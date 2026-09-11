@@ -13,6 +13,10 @@
 #   make run-part2    one Part 2 world, with a failure schedule
 #   make sweep        every Part 1 world
 #   make sweep-part2  every Part 2 world, against all three of its schedules
+#
+#   Add LOGS=1 to any sweep to keep a simlog per run under logs/, e.g.
+#     make sweep LOGS=1; make sweep-part2 LOGS=1
+#
 #   make test         the workspace unit tests
 #   make serve        serve the viewer at http://localhost:8080
 #
@@ -22,6 +26,7 @@
 #   make run-part2 PART2_WORLD=... FAILURES=...
 #   make program PROGRAM_DIR=examples/learning_switch
 #   make serve PORT=9000
+#   make sweep LOGS=1 LOGDIR=logs/run-a
 
 WASM_TARGET := wasm32-unknown-unknown
 PROGRAM_DIR := examples/our_switch
@@ -40,6 +45,13 @@ PART2_WORLD := worlds/practice/part2-ring-002.toml
 FAILURES    := worlds/practice/failures/part2-ring-002-f001.toml
 LOG         := run.simlog
 PORT        := 8080
+
+# Sweeps do not log by default: a simlog per world is a lot of bytes and most
+# sweeps you only read the scores. Set LOGS=1 to keep one per run instead,
+# named after the world (Part 1) or the failure schedule (Part 2),
+# so every environment in the sweep lands in its own file under $(LOGDIR).
+LOGS        :=
+LOGDIR      := logs
 
 .PHONY: all sim program viewer setup test clean run run-part2 sweep sweep-part2 serve
 
@@ -80,22 +92,30 @@ run-part2: sim program
 # did. Stopping at the first failure would hide the rest of the picture.
 sweep: sim program
 	@failed=""; \
+	logs="$(LOGS)"; \
+	if [ -n "$$logs" ]; then mkdir -p $(LOGDIR); fi; \
 	for w in worlds/practice/practice-*.toml; do \
+		b=$$(basename "$$w" .toml); \
 		echo "======== $$w"; \
 		$(SIM) run-world "$$w" --program $(PROGRAM_WASM) --score \
-			|| failed="$$failed $$(basename $$w .toml)"; \
+			$${logs:+--log $(LOGDIR)/$$b.simlog} \
+			|| failed="$$failed $$b"; \
 	done; \
 	if [ -n "$$failed" ]; then echo; echo "FAILED:$$failed"; exit 1; fi; \
 	echo; echo "All Part 1 worlds passed."
 
 sweep-part2: sim program
 	@failed=""; \
+	logs="$(LOGS)"; \
+	if [ -n "$$logs" ]; then mkdir -p $(LOGDIR); fi; \
 	for w in worlds/practice/part2-*.toml; do \
 		b=$$(basename "$$w" .toml); \
 		for f in worlds/practice/failures/$$b-f*.toml; do \
-			echo "======== $$b / $$(basename $$f .toml)"; \
+			fb=$$(basename "$$f" .toml); \
+			echo "======== $$b / $$fb"; \
 			$(SIM) run-world "$$w" --failures "$$f" --program $(PROGRAM_WASM) --score \
-				|| failed="$$failed $$(basename $$f .toml)"; \
+				$${logs:+--log $(LOGDIR)/$$fb.simlog} \
+				|| failed="$$failed $$fb"; \
 		done; \
 	done; \
 	if [ -n "$$failed" ]; then echo; echo "FAILED:$$failed"; exit 1; fi; \
