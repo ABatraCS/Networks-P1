@@ -49,7 +49,7 @@ const ADV_TICKS: u32 = 4; // 4 * 50 ms = 200 ms
 
 /// Advertisements start here and lose one per hop, so the hop count to the
 /// origin is `ADV_TTL - ev.ip_ttl`.
-const ADV_TTL: u8 = 16;
+const ADV_TTL: u8 = 64;
 
 /// A source address tells us an address, not a mask. Every practice world
 /// hands each app a /24, so that is the assumption.
@@ -124,7 +124,7 @@ impl SwitchProgram for OurSwitch {
         // own control traffic before it reaches the route lookup. T_ROUTE is
         // the real forwarding table and starts empty.
         setup.declare_table(T_PROTO, MatchKind::Exact, 8);
-        setup.declare_table(T_ROUTE, MatchKind::Lpm, 256);
+        setup.declare_table(T_ROUTE, MatchKind::Lpm, 1024);
         setup.set_program(text::parse_tiny_program(&pipeline_text()).unwrap());
 
         for (id, proto) in [
