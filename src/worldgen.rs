@@ -143,14 +143,27 @@ pub enum Family {
     /// every pair that crosses it, which is the largest blast radius any
     /// of these families can produce.
     Dumbbell,
+    /// Two hubs, each carrying its own spokes, joined by two routes that
+    /// share no link: one direct, one through a relay switch.
+    ///
+    /// Unlike `HubSpoke`, a spoke belongs to exactly one hub. The point is
+    /// the pair of routes, not the spokes: each hub has two ports that
+    /// both lead to the other hub, so a program keying its forwarding
+    /// state by destination rather than by port has two ports to choose
+    /// between and has to keep both straight when one of them dies.
+    ///
+    /// The closest this format can get to two parallel links between one
+    /// pair of switches, which `World::validate` rejects as a duplicate.
+    DualHub,
 }
 
 impl Family {
-    pub const ALL: [Family; 4] = [
+    pub const ALL: [Family; 5] = [
         Family::RingChords,
         Family::Grid,
         Family::HubSpoke,
         Family::Dumbbell,
+        Family::DualHub,
     ];
 
     pub fn as_str(&self) -> &'static str {
@@ -159,11 +172,19 @@ impl Family {
             Family::Grid => "grid",
             Family::HubSpoke => "hub_spoke",
             Family::Dumbbell => "dumbbell",
+            Family::DualHub => "dual_hub",
         }
     }
 
-    /// Fewest switches this family can build a 2-edge-connected world from.
+    /// Fewest switches this family needs, at its default link count.
     pub fn min_switches(&self) -> u32 {
+        self.min_switches_for(self.default_extra_links(u32::MAX))
+    }
+
+    /// Fewest switches this family needs once `extra` is known. Only
+    /// `DualHub` cares: each extra route costs a relay switch, which comes
+    /// out of the same budget as the spokes.
+    pub fn min_switches_for(&self, extra: u32) -> u32 {
         match self {
             Family::RingChords => 3,
             Family::Grid => 4,
@@ -172,7 +193,21 @@ impl Family {
             Family::HubSpoke => 4,
             // Three per side, because each side is a ring.
             Family::Dumbbell => 6,
+            // Two hubs, one relay per route past the direct one, and at
+            // least one spoke on each hub.
+            Family::DualHub => 5 + extra,
         }
+    }
+
+    /// Whether every link in this family should lie on a cycle.
+    ///
+    /// True wherever the shape allows it, and the generator repairs any
+    /// bridge the skeleton leaves behind. False for `DualHub`, where a
+    /// spoke hanging off a single hub *is* the shape: repairing those
+    /// bridges would attach every spoke to both hubs and turn it back
+    /// into `HubSpoke`.
+    pub fn bridgeless(&self) -> bool {
+        !matches!(self, Family::DualHub)
     }
 
     /// Extra edges beyond the skeleton, when the request does not say.
@@ -185,6 +220,9 @@ impl Family {
             Family::HubSpoke => 0,
             // Two waist links is the minimum that survives losing one.
             Family::Dumbbell => 0,
+            // One relay, so two routes between the hubs. Each extra adds
+            // another relay and another route.
+            Family::DualHub => 0,
         }
     }
 }
@@ -245,32 +283,35 @@ impl Request {
 
 pub fn generate(req: &Request) -> Result<World, WorldError> {
     let n = req.switches;
-    let min = req.family.min_switches();
-    if n < min {
-        return Err(WorldError::Invalid(format!(
-            "family {} needs at least {min} switches, got {n}",
-            req.family
-        )));
-    }
     if req.name.is_empty() {
         return Err(WorldError::Invalid("world needs a name".into()));
     }
 
-    let mut rng = Rng::new(derive_seed(req));
     let extra = req
         .extra_links
         .unwrap_or_else(|| req.family.default_extra_links(n));
+    let min = req.family.min_switches_for(extra);
+    if n < min {
+        return Err(WorldError::Invalid(format!(
+            "family {} with {extra} extra links needs at least {min} switches, got {n}",
+            req.family
+        )));
+    }
 
+    let mut rng = Rng::new(derive_seed(req));
     let mut edges = match req.family {
         Family::RingChords => ring_chords(n, extra, &mut rng),
         Family::Grid => grid(n, extra, &mut rng),
         Family::HubSpoke => hub_spoke(n, extra, &mut rng),
         Family::Dumbbell => dumbbell(n, extra, &mut rng),
+        Family::DualHub => dual_hub(n, extra, &mut rng),
     };
 
     // Families build a skeleton; this is what actually guarantees the
-    // promise in the module header.
-    repair_bridges(n, &mut edges, &mut rng);
+    // promise in the module header, for the families that make it.
+    if req.family.bridgeless() {
+        repair_bridges(n, &mut edges, &mut rng);
+    }
 
     let links: Vec<LinkSpec> = edges
         .iter()
@@ -311,9 +352,22 @@ pub fn generate(req: &Request) -> Result<World, WorldError> {
 
     // Produce and check, rather than trust ourselves.
     world.validate()?;
-    if let Some((a, b)) = first_bridge(n, &edges) {
+    if req.family.bridgeless()
+        && let Some((a, b)) = first_bridge(n, &edges)
+    {
         return Err(WorldError::Invalid(format!(
             "generated world has a bridge at {a}-{b}; no failure could be cut there"
+        )));
+    }
+    // A world of nothing but bridges can host no failure schedule at all,
+    // since `Schedule::validate` refuses every cut that partitions. Catch
+    // that here rather than at `gen-failures` time, where the world file
+    // already exists and looks fine.
+    if cuttable_links(n, &edges) == 0 {
+        return Err(WorldError::Invalid(format!(
+            "every link in '{}' is a bridge, so no failure schedule could \
+             ever be cut against it",
+            req.name
         )));
     }
     Ok(world)
@@ -437,6 +491,41 @@ fn dumbbell(n: u32, extra: u32, rng: &mut Rng) -> Edges {
     edges
 }
 
+/// Two hubs with their own spokes, joined by `1 + extra` routes that share
+/// no link and no switch except the hubs themselves.
+///
+/// The first route is the hubs wired directly together; each one after
+/// that goes through a relay of its own. So every hub ends up with
+/// `1 + extra` ports all leading to the same place, which is the property
+/// worth testing: killing one of those routes must move traffic onto
+/// another port to the same neighbourhood rather than anywhere new.
+///
+/// The spokes are bridges by construction, and deliberately left that way
+/// — see `Family::bridgeless`. Only the routes between the hubs can be
+/// cut, which is exactly where a schedule should be spending its events.
+fn dual_hub(n: u32, extra: u32, rng: &mut Rng) -> Edges {
+    let mut order: Vec<u32> = (0..n).collect();
+    rng.shuffle(&mut order);
+
+    let relays = 1 + extra as usize;
+    let hubs = [order[0], order[1]];
+    let relay_nodes = &order[2..2 + relays];
+    let spokes = &order[2 + relays..];
+
+    let mut edges = Edges::new();
+    add(&mut edges, hubs[0], hubs[1]);
+    for &r in relay_nodes {
+        add(&mut edges, hubs[0], r);
+        add(&mut edges, r, hubs[1]);
+    }
+    // Alternating keeps the two halves within one spoke of each other, so
+    // neither hub carries the whole world.
+    for (i, &s) in spokes.iter().enumerate() {
+        add(&mut edges, hubs[i % 2], s);
+    }
+    edges
+}
+
 // ---------------------------------------------------------------------------
 // Graph checks
 // ---------------------------------------------------------------------------
@@ -481,6 +570,15 @@ fn first_bridge(n: u32, edges: &Edges) -> Option<(u32, u32)> {
         .iter()
         .copied()
         .find(|&e| reachable(n, edges, Some(e), 0).len() != n as usize)
+}
+
+/// How many links could fail on their own without splitting the graph.
+/// A schedule can only ever cut these.
+fn cuttable_links(n: u32, edges: &Edges) -> usize {
+    edges
+        .iter()
+        .filter(|&&e| reachable(n, edges, Some(e), 0).len() == n as usize)
+        .count()
 }
 
 /// Add edges until no bridge is left.

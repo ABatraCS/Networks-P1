@@ -63,8 +63,21 @@ fn shipped_diameters_match_ours() {
     }
 }
 
+fn cuttable(world: &competitive_net_sim::world::World) -> Vec<(u32, u32)> {
+    world
+        .links
+        .iter()
+        .map(|l| (l.a.min(l.b), l.a.max(l.b)))
+        .filter(|&e| {
+            let mut down = BTreeSet::new();
+            down.insert(e);
+            world.connected_without(&down)
+        })
+        .collect()
+}
+
 #[test]
-fn every_family_generates_a_valid_two_edge_connected_world() {
+fn every_family_generates_a_valid_world_with_something_to_cut() {
     for family in Family::ALL {
         for switches in [family.min_switches(), 7, 12, 25] {
             if switches < family.min_switches() {
@@ -77,21 +90,127 @@ fn every_family_generates_a_valid_two_edge_connected_world() {
                 assert_eq!(world.switches.len(), switches as usize);
                 assert_eq!(world.apps.len(), switches as usize);
 
-                // No bridges: every single link can fail without splitting
-                // the world, which is what the schedule validator demands.
-                for l in &world.links {
-                    let mut down = BTreeSet::new();
-                    down.insert((l.a.min(l.b), l.a.max(l.b)));
-                    assert!(
-                        world.connected_without(&down),
-                        "{family} seed {seed}: link {}-{} is a bridge",
-                        l.a,
-                        l.b
+                // Every world needs at least one link a schedule can fail,
+                // or no failure schedule could ever be cut against it.
+                assert!(
+                    !cuttable(&world).is_empty(),
+                    "{family} seed {seed}: nothing can be cut"
+                );
+
+                // The bridgeless families promise more than that: every
+                // single link can fail without splitting the world.
+                if family.bridgeless() {
+                    assert_eq!(
+                        cuttable(&world).len(),
+                        world.links.len(),
+                        "{family} seed {seed}: has a bridge"
                     );
                 }
             }
         }
     }
+}
+
+/// The shape the `dual_hub` family exists to produce: two hubs, each with
+/// its own spokes, joined by routes that share no link. Each hub must end
+/// up with more than one port leading to the other hub, because that is
+/// the thing being tested.
+#[test]
+fn dual_hub_gives_each_hub_two_ports_toward_the_other() {
+    for switches in [5u32, 9, 24] {
+        for seed in 0..6u64 {
+            let req = worldgen::Request::new("dh", Family::DualHub, seed, switches);
+            let world = worldgen::generate(&req).expect("generates");
+
+            let mut degree: std::collections::BTreeMap<u32, usize> = Default::default();
+            for l in &world.links {
+                *degree.entry(l.a).or_default() += 1;
+                *degree.entry(l.b).or_default() += 1;
+            }
+
+            // Exactly the links between the hubs and the relays are
+            // cuttable; every spoke is a bridge by construction.
+            let cut = cuttable(&world);
+            assert_eq!(cut.len(), 3, "seed {seed}: expected one direct link and one relay route");
+
+            // Every node on a cuttable link is either a hub or a relay,
+            // and all of them sit on exactly two of those links. What
+            // separates them is the spokes: a relay carries none, so its
+            // whole degree is its two route legs.
+            let on_routes: BTreeSet<u32> = cut.iter().flat_map(|&(a, b)| [a, b]).collect();
+            let hubs: Vec<u32> = on_routes
+                .iter()
+                .copied()
+                .filter(|id| degree[id] > 2)
+                .collect();
+            let relays: Vec<u32> = on_routes
+                .iter()
+                .copied()
+                .filter(|id| degree[id] == 2)
+                .collect();
+            assert_eq!(hubs.len(), 2, "seed {seed}: expected exactly two hubs");
+            assert_eq!(relays.len(), 1, "seed {seed}: expected exactly one relay");
+
+            // The direct hub-to-hub link is one of the cuttable three.
+            let direct = (hubs[0].min(hubs[1]), hubs[0].max(hubs[1]));
+            assert!(cut.contains(&direct), "seed {seed}: hubs are not joined directly");
+
+            // Each hub reaches the other two ways, so losing either route
+            // leaves them connected.
+            for &e in &cut {
+                let mut down = BTreeSet::new();
+                down.insert(e);
+                assert!(world.connected_without(&down), "seed {seed}: {e:?}");
+            }
+
+            // No spoke is attached to both hubs; that would be hub_spoke.
+            for s in &world.switches {
+                if hubs.contains(&s.id) {
+                    continue;
+                }
+                let on_hubs = world
+                    .links
+                    .iter()
+                    .filter(|l| {
+                        (l.a == s.id && hubs.contains(&l.b)) || (l.b == s.id && hubs.contains(&l.a))
+                    })
+                    .count();
+                assert!(on_hubs <= 2, "seed {seed}: switch {} bridges the hubs", s.id);
+            }
+
+            assert!(degree.len() == switches as usize);
+        }
+    }
+}
+
+#[test]
+fn dual_hub_schedules_never_cut_a_spoke() {
+    let req = worldgen::Request::new("dh", Family::DualHub, 1, 20);
+    let world = worldgen::generate(&req).expect("generates");
+    let cut = cuttable(&world);
+
+    for seed in 0..6u64 {
+        let sched = failures::generate(&world, &failures::Request::new(seed, 6)).expect("cuts");
+        sched.validate(&world).expect("validates");
+        for f in &sched.failures {
+            let e = (f.link[0].min(f.link[1]), f.link[0].max(f.link[1]));
+            assert!(cut.contains(&e), "seed {seed}: cut a spoke at {e:?}");
+        }
+    }
+}
+
+#[test]
+fn extra_routes_widen_the_dual_hub_waist() {
+    let mut wide = worldgen::Request::new("dh", Family::DualHub, 1, 20);
+    wide.extra_links = Some(2);
+    let world = worldgen::generate(&wide).expect("generates");
+    // One direct link plus three relay routes, so seven cuttable links.
+    assert_eq!(cuttable(&world).len(), 7);
+
+    // And the family refuses a size that leaves no room for spokes.
+    let mut cramped = worldgen::Request::new("dh", Family::DualHub, 1, 5);
+    cramped.extra_links = Some(2);
+    assert!(worldgen::generate(&cramped).is_err());
 }
 
 #[test]

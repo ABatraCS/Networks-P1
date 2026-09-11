@@ -65,7 +65,7 @@ LOGDIR      := logs
 # These are regenerated in place, so treat $(HARD_DIR) as build output and
 # keep anything hand-written somewhere else.
 HARD_DIR       := worlds/generated
-HARD_FAMILIES  := ring_chords grid hub_spoke dumbbell
+HARD_FAMILIES  := ring_chords grid hub_spoke dumbbell dual_hub
 HARD_SWITCHES  := 24
 HARD_BUDGET_MS := 300
 HARD_COUNT     := 6

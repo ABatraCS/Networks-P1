@@ -28,21 +28,49 @@ two disagree.
 
 ## Families
 
-| Family        | Shape                                  | Diameter at 24 switches |
-| ------------- | -------------------------------------- | ----------------------- |
-| `ring_chords` | Hamiltonian cycle plus chords          | 12 with no chords       |
-| `grid`        | Near-square row-major mesh             | 8                       |
-| `hub_spoke`   | Two hubs, every spoke on both          | 2                       |
-| `dumbbell`    | Two rings joined at a narrow waist     | 11                      |
+| Family        | Shape                                    | Diameter at 24 switches |
+| ------------- | ---------------------------------------- | ----------------------- |
+| `ring_chords` | Hamiltonian cycle plus chords            | 12 with no chords       |
+| `grid`        | Near-square row-major mesh               | 8                       |
+| `hub_spoke`   | Two hubs, every spoke on both            | 2                       |
+| `dumbbell`    | Two rings joined at a narrow waist       | 11                      |
+| `dual_hub`    | Two hubs with own spokes, joined twice   | 3                       |
 
-Every generated world is 2-edge-connected: no single link is a bridge.
-This is not cosmetic. `Schedule::validate` refuses any failure that would
-partition the world, so a topology with bridges gives the failure generator
-a smaller pool to cut from, and a tree gives it nothing. Each family builds
-a skeleton and a repair pass covers whatever bridges are left.
+Four of the five are 2-edge-connected: no single link is a bridge. This is
+not cosmetic. `Schedule::validate` refuses any failure that would partition
+the world, so a topology with bridges gives the failure generator a smaller
+pool to cut from, and a tree gives it nothing. Each family builds a
+skeleton and a repair pass covers whatever bridges are left.
 
-Two hubs rather than one, for the same reason: a single hub makes every
-spoke link a bridge. The shipped hub worlds are dual-hub too.
+Two hubs rather than one in `hub_spoke`, for the same reason: a single hub
+makes every spoke link a bridge. The shipped hub worlds are dual-hub too.
+
+## `dual_hub`, and what it is for
+
+`dual_hub` is the exception, and the only family with bridges on purpose.
+Two hubs each carry their own spokes, and the hubs are joined by two routes
+that share no link: one direct, one through a relay switch. So each hub has
+**two ports that both lead to the other hub**.
+
+That is the property being tested. A program that keys its forwarding state
+by destination rather than by port has two ports to choose between here, and
+has to keep both straight when one of them goes down.
+
+The spokes are single points of failure and stay that way. Repairing those
+bridges would attach every spoke to both hubs, which is just `hub_spoke`
+again. The consequence is that only the three links between the hubs can
+ever be cut, which is exactly where a schedule should spend its events.
+Nothing enforces that by hand: a spoke cut would partition the world, so the
+generator refuses it on its own.
+
+`--extra-links N` adds N more relays, each forming another disjoint route,
+so a hub ends up with `N + 2` ports toward the other side. Relays come out
+of the same switch budget as the spokes.
+
+This is the closest the world format can get to two parallel links between
+one pair of switches. Actual parallel links are rejected by
+`World::validate` as a duplicate declaration, so the two-route shape stands
+in for them.
 
 ## Making a world harder
 
@@ -80,8 +108,11 @@ gitignored. Keep hand-written worlds elsewhere.
 
 Expect failures. That is the point. As of writing, `examples/our_switch`
 passes the grid, hub-spoke, and dumbbell worlds and fails all three
-sparse-ring schedules on both delivery and recovery, which is a more
-useful signal than a clean sweep.
+sparse-ring schedules on both delivery and recovery. It also misses the
+delivery floor on one of the three `dual_hub` schedules while passing every
+recovery deadline, which is a chokepoint effect rather than a routing bug:
+all cross-half traffic funnels through the two hub routes, so losing one of
+them costs packets even when the reroute itself is prompt.
 
 Override the knobs on the command line:
 
