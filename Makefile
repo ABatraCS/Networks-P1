@@ -21,7 +21,7 @@
 #   make gen-hard     a deliberately hard world per family, 3 schedules each
 #   make sweep-hard   generate that set, then run all of it
 #   make test         the workspace unit tests
-#   make serve        serve the viewer at http://localhost:8080
+#   make serve        build the viewer if needed, then serve it at http://localhost:8080
 #
 # Both run targets write $(LOG). Run one, then `make serve`, to get a replay to drag
 # onto the viewer page. Override any of these on the command line, e.g.
@@ -177,9 +177,16 @@ test:
 
 # Opening viewer/web/index.html straight off disk will not work: it loads wasm
 # as a module, so it has to come over HTTP.
+#
+# The bundle is built on demand through a sub-make, not as a prerequisite:
+# `viewer` is phony, so depending on it would rerun wasm-pack every time.
+# The browser is opened from a background subshell because http.server
+# blocks; the sleep gives it a moment to bind the port first.
 serve:
-	@test -d viewer/web/pkg || { echo "viewer not built yet -- run: make viewer"; exit 1; }
+	@test -d viewer/web/pkg || $(MAKE) viewer
 	@echo "Serving http://localhost:$(PORT) -- drag $(LOG) onto the page."
+	-@command -v xdg-open >/dev/null 2>&1 && \
+		{ sleep 1; xdg-open http://localhost:$(PORT) >/dev/null 2>&1; } &
 	python3 -m http.server -d viewer/web $(PORT)
 
 clean:
