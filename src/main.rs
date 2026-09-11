@@ -15,6 +15,9 @@ use competitive_net_sim::tinyvm::{
     TinyVmState,
 };
 use competitive_net_sim::types::{AppId, EntryId, MetaKey, PortId, Reg, SwitchId, TableId};
+use competitive_net_sim::world::Params;
+use competitive_net_sim::worldgen::{self, Family};
+use competitive_net_sim::failures;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -72,9 +75,98 @@ enum Cmd {
     },
 
     /// Generate world files. Same seed, same bytes, forever.
+    GenWorld {
+        /// Where to write the world. Overwritten if it exists.
+        out: PathBuf,
+
+        /// Topology family: ring_chords, grid, hub_spoke, or dumbbell.
+        #[arg(long)]
+        family: Family,
+
+        #[arg(long)]
+        seed: u64,
+
+        /// How many switches. One app hangs off each. Bigger worlds have
+        /// longer paths and take longer to converge.
+        #[arg(long)]
+        switches: u32,
+
+        /// Name recorded in the file. Defaults to the output stem, which
+        /// is also what a failure schedule has to match.
+        #[arg(long)]
+        name: Option<String>,
+
+        /// Edges beyond the family's skeleton. Zero is the hardest
+        /// setting: longest paths, widest blast radius per failure.
+        /// Unset takes the family's own default.
+        #[arg(long)]
+        extra_links: Option<u32>,
+
+        #[arg(long)]
+        duration_ms: Option<u64>,
+
+        #[arg(long)]
+        warmup_ms: Option<u64>,
+
+        #[arg(long)]
+        delivery_floor_pct: Option<f64>,
+
+        #[arg(long)]
+        link_capacity_mbps: Option<u64>,
+
+        #[arg(long)]
+        link_latency_us: Option<u64>,
+
+        /// Smaller queues drop sooner under a reroute burst.
+        #[arg(long)]
+        queue_capacity_bytes: Option<u64>,
+    },
 
     /// Generate failure schedules for a world. Separate seed from the
     /// world's, so one topology can host many schedules.
+    GenFailures {
+        /// The world to cut against.
+        world: PathBuf,
+
+        /// Where to write the schedule. Overwritten if it exists.
+        out: PathBuf,
+
+        #[arg(long)]
+        seed: u64,
+
+        /// How many down/up pairs.
+        #[arg(long, default_value_t = 3)]
+        count: u32,
+
+        /// How long a program gets to restore delivery after each event.
+        /// Tighter is harder.
+        #[arg(long)]
+        recovery_budget_ms: Option<u64>,
+
+        /// Refuse links that would reroute fewer than this many app
+        /// pairs. Raising it keeps only the failures that hurt.
+        #[arg(long, default_value_t = 0)]
+        min_blast_radius: u32,
+
+        /// When the first link may die. Must clear the world's warmup.
+        #[arg(long)]
+        first_event_ms: Option<u64>,
+
+        /// Down-time range, as a percentage of the recovery budget.
+        #[arg(long)]
+        window_min_pct: Option<u64>,
+
+        #[arg(long)]
+        window_max_pct: Option<u64>,
+
+        /// Quiet between events, as a percentage of the recovery budget.
+        /// Cannot go below 100.
+        #[arg(long)]
+        gap_min_pct: Option<u64>,
+
+        #[arg(long)]
+        gap_max_pct: Option<u64>,
+    },
 
     /// Score a `.simlog` that already exists, and print the report card.
     Score {
@@ -124,6 +216,83 @@ fn main() -> std::io::Result<()> {
     let cli = Cli::parse();
     match cli.cmd {
         Cmd::Simulate { log, until_ms } => run_demo(log, until_ms),
+        Cmd::GenWorld {
+            out,
+            family,
+            seed,
+            switches,
+            name,
+            extra_links,
+            duration_ms,
+            warmup_ms,
+            delivery_floor_pct,
+            link_capacity_mbps,
+            link_latency_us,
+            queue_capacity_bytes,
+        } => {
+            let mut params = Params::default();
+            if let Some(v) = duration_ms {
+                params.duration_ms = v;
+            }
+            if let Some(v) = warmup_ms {
+                params.warmup_ms = v;
+            }
+            if let Some(v) = delivery_floor_pct {
+                params.delivery_floor_pct = v;
+            }
+            if let Some(v) = link_capacity_mbps {
+                params.link_capacity_mbps = v;
+            }
+            if let Some(v) = link_latency_us {
+                params.link_latency_us = v;
+            }
+            if let Some(v) = queue_capacity_bytes {
+                params.queue_capacity_bytes = v;
+            }
+            let name = name.unwrap_or_else(|| stem(&out));
+            let mut req = worldgen::Request::new(name, family, seed, switches);
+            req.extra_links = extra_links;
+            req.params = params;
+            gen_world(&req, &out)
+        }
+        Cmd::GenFailures {
+            world,
+            out,
+            seed,
+            count,
+            recovery_budget_ms,
+            min_blast_radius,
+            first_event_ms,
+            window_min_pct,
+            window_max_pct,
+            gap_min_pct,
+            gap_max_pct,
+        } => {
+            let mut req = failures::Request::new(seed, count);
+            if let Some(v) = recovery_budget_ms {
+                req.recovery_budget_ms = v;
+                // The default first event is stated in budgets, so it has
+                // to follow a budget the caller overrode.
+                req.first_event_ms = 2 * v;
+            }
+            req.min_blast_radius = min_blast_radius;
+            if let Some(v) = first_event_ms {
+                req.first_event_ms = v;
+            }
+            if let Some(v) = window_min_pct {
+                req.window_min_pct = v;
+            }
+            if let Some(v) = window_max_pct {
+                req.window_max_pct = v;
+            }
+            if let Some(v) = gap_min_pct {
+                req.gap_min_pct = v;
+            }
+            if let Some(v) = gap_max_pct {
+                req.gap_max_pct = v;
+            }
+            gen_failures(&world, &req, &out)
+        }
         Cmd::Score {
             log,
             world,
@@ -182,6 +351,77 @@ fn main() -> std::io::Result<()> {
 }
 
 
+
+/// A world's name defaults to its filename, because a failure schedule
+/// names the world it was cut against and the two have to agree.
+fn stem(path: &std::path::Path) -> String {
+    path.file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "world".to_string())
+}
+
+fn invalid(e: impl std::fmt::Display) -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string())
+}
+
+fn gen_world(req: &worldgen::Request, out: &std::path::Path) -> std::io::Result<()> {
+    let world = worldgen::generate(req).map_err(invalid)?;
+    if let Some(dir) = out.parent()
+        && !dir.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(dir)?;
+    }
+    world.save(out).map_err(invalid)?;
+    println!(
+        "wrote {}: {}, {} switches, {} links, {} apps, diameter {}",
+        out.display(),
+        world.world.family,
+        world.switches.len(),
+        world.links.len(),
+        world.apps.len(),
+        world.world.diameter,
+    );
+    Ok(())
+}
+
+fn gen_failures(
+    world_path: &std::path::Path,
+    req: &failures::Request,
+    out: &std::path::Path,
+) -> std::io::Result<()> {
+    let world = competitive_net_sim::world::World::load(world_path).map_err(invalid)?;
+    let schedule = failures::generate(&world, req).map_err(invalid)?;
+    if let Some(dir) = out.parent()
+        && !dir.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(dir)?;
+    }
+    schedule.save(out).map_err(invalid)?;
+    println!(
+        "wrote {}: {} failures against {}, {} ms run, {} ms budget",
+        out.display(),
+        schedule.failures.len(),
+        schedule.schedule.world,
+        schedule.schedule.duration_ms,
+        schedule.schedule.recovery_budget_ms,
+    );
+    for f in &schedule.failures {
+        println!(
+            "  link {}-{} down {} ms, up {} ms, blast radius {}",
+            f.link[0], f.link[1], f.down_ms, f.up_ms, f.blast_radius
+        );
+    }
+    // `run-world` takes its run length from the schedule whenever one is
+    // given, so the world's own duration stops applying. Worth saying out
+    // loud rather than letting a 60 s world quietly run for 6 s.
+    if schedule.schedule.duration_ms != world.params.duration_ms {
+        println!(
+            "note: a run with this schedule lasts {} ms, not the world's own {} ms",
+            schedule.schedule.duration_ms, world.params.duration_ms
+        );
+    }
+    Ok(())
+}
 
 #[allow(clippy::too_many_arguments)]
 fn run_world(
