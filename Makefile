@@ -15,8 +15,11 @@
 #   make sweep-part2  every Part 2 world, against all three of its schedules
 #
 #   Add LOGS=1 to any sweep to keep a simlog per run under logs/, e.g.
-#     make sweep LOGS=1; make sweep-part2 LOGS=1
+#     make sweep LOGS=1; make sweep-part2 LOGS=1; make sweep-hard LOGS=1
 #
+# GENERATE
+#   make gen-hard     a deliberately hard world per family, 3 schedules each
+#   make sweep-hard   generate that set, then run all of it
 #   make test         the workspace unit tests
 #   make serve        serve the viewer at http://localhost:8080
 #
@@ -27,6 +30,7 @@
 #   make program PROGRAM_DIR=examples/learning_switch
 #   make serve PORT=9000
 #   make sweep LOGS=1 LOGDIR=logs/run-a
+#   make sweep-hard HARD_SWITCHES=40 HARD_BUDGET_MS=150
 
 WASM_TARGET := wasm32-unknown-unknown
 PROGRAM_DIR := examples/our_switch
@@ -48,12 +52,27 @@ PORT        := 8080
 
 # Sweeps do not log by default: a simlog per world is a lot of bytes and most
 # sweeps you only read the scores. Set LOGS=1 to keep one per run instead,
-# named after the world (Part 1) or the failure schedule (Part 2),
+# named after the world (Part 1) or the failure schedule (Part 2 and hard),
 # so every environment in the sweep lands in its own file under $(LOGDIR).
 LOGS        :=
 LOGDIR      := logs
 
-.PHONY: all sim program viewer setup test clean run run-part2 sweep sweep-part2 serve
+# The hard set. Three things make a world hard, and each is a knob here.
+# Sparse topologies (--extra-links 0) have long paths, so a reroute has
+# further to propagate. A tight recovery budget leaves less time to find
+# it. More events per schedule means fewer chances to get lucky.
+#
+# These are regenerated in place, so treat $(HARD_DIR) as build output and
+# keep anything hand-written somewhere else.
+HARD_DIR       := worlds/generated
+HARD_FAMILIES  := ring_chords grid hub_spoke dumbbell
+HARD_SWITCHES  := 24
+HARD_BUDGET_MS := 300
+HARD_COUNT     := 6
+HARD_SEED      := 1
+
+.PHONY: all sim program viewer setup test clean run run-part2 sweep sweep-part2 \
+        gen-hard sweep-hard serve
 
 all: sim program viewer
 
@@ -103,6 +122,38 @@ sweep: sim program
 	done; \
 	if [ -n "$$failed" ]; then echo; echo "FAILED:$$failed"; exit 1; fi; \
 	echo; echo "All Part 1 worlds passed."
+
+gen-hard: sim
+	@for fam in $(HARD_FAMILIES); do \
+		w=$(HARD_DIR)/hard-$$fam.toml; \
+		$(SIM) gen-world "$$w" --family $$fam --seed $(HARD_SEED) \
+			--switches $(HARD_SWITCHES) --extra-links 0 \
+			--duration-ms 60000 --delivery-floor-pct 98.0 || exit 1; \
+		for n in 1 2 3; do \
+			$(SIM) gen-failures "$$w" $(HARD_DIR)/failures/hard-$$fam-f00$$n.toml \
+				--seed $$n --count $(HARD_COUNT) \
+				--recovery-budget-ms $(HARD_BUDGET_MS) >/dev/null || exit 1; \
+		done; \
+	done
+
+# Same shape as sweep-part2: run everything, then report what failed.
+# Expect failures here — that is the point of the set.
+sweep-hard: sim program gen-hard
+	@failed=""; \
+	logs="$(LOGS)"; \
+	if [ -n "$$logs" ]; then mkdir -p $(LOGDIR); fi; \
+	for w in $(HARD_DIR)/hard-*.toml; do \
+		b=$$(basename "$$w" .toml); \
+		for f in $(HARD_DIR)/failures/$$b-f*.toml; do \
+			fb=$$(basename "$$f" .toml); \
+			echo "======== $$b / $$fb"; \
+			$(SIM) run-world "$$w" --failures "$$f" --program $(PROGRAM_WASM) --score \
+				$${logs:+--log $(LOGDIR)/$$fb.simlog} \
+				|| failed="$$failed $$fb"; \
+		done; \
+	done; \
+	if [ -n "$$failed" ]; then echo; echo "FAILED:$$failed"; exit 1; fi; \
+	echo; echo "All hard worlds passed."
 
 sweep-part2: sim program
 	@failed=""; \

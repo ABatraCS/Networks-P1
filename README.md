@@ -14,6 +14,7 @@ examples/hello_switch/       start here: it runs, forwards nothing, scores 0%
 examples/learning_switch/    55 lines: installs one route on the first punt
 worlds/practice/             5 topologies, each as a Part 1 and a Part 2 world
 worlds/practice/failures/    15 failure schedules, 3 per Part 2 world
+worlds/generated/            `make gen-hard` output: harder worlds of your own
 viewer/                      browser replay for any run you log
 docs/                        simulator reference
 ```

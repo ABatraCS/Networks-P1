@@ -4,3 +4,6 @@ target/
 
 # simulator run logs
 *.simlog
+
+# `make gen-hard` output, regenerated in place from the seeds in the Makefile
+worlds/generated/
