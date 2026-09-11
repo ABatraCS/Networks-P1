@@ -107,4 +107,5 @@ Open <http://localhost:8080> and drag `run.simlog` onto the page.
 | `docs/switch-programs.md` | Your API: the SDK, the TinyVM text format, the raw wasm ABI. |
 | `docs/tinyvm.md` | The data-plane instruction set. |
 | `docs/sim_log.md` | The `.simlog` format and the viewer. |
+| `docs/generating-worlds.md` | Making your own worlds and failure schedules, and making them hard. |
 | `docs/programming-a-switch.md`, `docs/building-a-network.md` | How the simulator is built. Not your API. |
