@@ -105,8 +105,35 @@ open http://localhost:8080
 ```
 
 Drag a `.simlog` onto the drop zone. The page lays out the topology on a
-canvas: switches in a ring, apps near their attached switch. Press play
-to animate packets. Use the speed selector (0.1× … 1000×) to scale time.
+canvas, apps hanging off their attached switch. Press play to animate
+packets. Use the speed selector (0.1× … 1000×) to scale time.
+
+### Layout
+
+A world is generated from a family — a ring with chords, a grid, a hub
+and spoke, a dumbbell — and its switch ids are then shuffled, so nothing
+in the log says what shape the topology was meant to be. The `layout`
+selector picks how to recover it.
+
+**topology shape** (the default) reads the shape back out of the links.
+It counts hops between every pair of switches and then looks for the
+drawing whose straight-line distances match those hop counts as closely
+as possible — Kamada-Kawai stress, minimized by majorization, from a
+classical-MDS starting point. A ring's hop counts can only be satisfied
+by a circle and a grid's by a mesh, so the family draws itself. The
+solver is deterministic: the same log always opens to the same picture.
+It runs once per log, in well under a second for the world sizes here.
+
+**circle by id** is the old layout: switches evenly spaced around a
+circle in id order. Useful when you want to find a switch by number
+rather than see the shape.
+
+Some graphs have no faithful flat drawing at all, and the header says
+`shape approximate` when this is one of them. Hub-and-spoke worlds
+always are: both hubs sit one hop from every spoke and every spoke is
+two hops from every other, which no arrangement of points on a plane
+can satisfy. The drawing is still the closest fit, but read its edge
+lengths loosely.
 
 Above the per-link `summary @` threshold — packets-per-link-per-frame —
 the viewer collapses individual packets into a heat-shaded summary

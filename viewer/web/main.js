@@ -1,6 +1,7 @@
 // Entry point. Loads the wasm bindings, wires drag/drop, drives the
 // canvas + inspector.
 import init, { LogPlayer } from './pkg/viewer.js';
+import { layoutGraph, layoutCircle, appDirection } from './layout.js';
 
 const ui = {
   drop: document.getElementById('dropzone'),
@@ -12,6 +13,8 @@ const ui = {
   time: document.getElementById('time'),
   speed: document.getElementById('speed'),
   threshold: document.getElementById('threshold'),
+  layoutMode: document.getElementById('layout-mode'),
+  layoutNote: document.getElementById('layout-note'),
   inspector: document.getElementById('inspector'),
   inspectorTitle: document.getElementById('inspector-title'),
   inspectorClose: document.getElementById('inspector-close'),
@@ -41,7 +44,12 @@ const state = {
   durationNs: 1,
   playing: false,
   lastFrameTs: 0,
-  // Layout: { switches: Map<id, {x,y}>, apps: Map<id, {x,y}> }
+  // Switch positions in a [0,1] box, independent of canvas size. Computed
+  // once per log (and again if the layout mode changes), because the
+  // solver is the expensive part and a resize does not change the shape.
+  normalized: null,
+  // Those positions in pixels, plus the apps hung off them:
+  // { switches: Map<id, {x,y}>, apps: Map<id, {x,y}> }. Recomputed on resize.
   layout: null,
   selectedSwitch: null,
   // Last drawn packets, populated each `draw()`. Each item is
@@ -144,6 +152,10 @@ ui.canvas.addEventListener('click', e => {
     showInspector(sw);
   }
 });
+ui.layoutMode.addEventListener('change', () => {
+  relayout();
+  draw();
+});
 ui.inspectorClose.addEventListener('click', () => {
   ui.inspector.hidden = true;
   state.selectedSwitch = null;
@@ -157,8 +169,11 @@ function loadLog(bytes) {
   state.durationNs = Number(state.player.duration_ns) || 1;
   state.cursorNs = 0;
   state.player.seek(0n);
-  state.layout = computeLayout(state.topology);
+  // Drop the previous log's shape before measuring, so nothing projects
+  // stale positions against the new topology.
+  state.normalized = null;
   resizeCanvas();
+  relayout();
   updateScrubber();
   draw();
 }
@@ -197,45 +212,148 @@ function tick(ts) {
 
 // ----- layout -----
 
-function computeLayout(topo) {
+// How far an app sits from the switch it is attached to, in pixels, and
+// the room the border has to leave for one.
+const APP_DIST = 64;
+const MARGIN = APP_DIST + 34;
+
+/**
+ * Solve for the shape of the switch graph, in a [0,1] box.
+ *
+ * A world's topology is generated from a family — a ring with chords, a
+ * grid, a hub and spoke, a dumbbell — and its switch ids are then
+ * shuffled, so the circle-by-id layout this viewer started with drew
+ * every family as the same circle. `layoutGraph` recovers the shape from
+ * the links instead, by placing switches so that the distance between
+ * any two of them tracks the number of hops between them.
+ */
+function solveLayout(topo) {
+  const ids = topo.switches.map(s => s.id);
+  if (ui.layoutMode && ui.layoutMode.value === 'circle') {
+    return layoutCircle(ids);
+  }
+  const edges = topo.links
+    .filter(l => l.a_kind === 1 && l.b_kind === 1)
+    .map(l => [l.a_id, l.b_id]);
+  // Keep two switches at least a node's width apart, so every one of
+  // them stays clickable even where the shape wants them on one spot.
+  // 0.08 of the box clears the 44px disks at the sizes drawn here.
+  return layoutGraph(ids, edges, 0.08);
+}
+
+/**
+ * Place the solved shape on the canvas, then hang the apps off it.
+ *
+ * One scale factor serves both axes — a ring squashed to the canvas
+ * aspect ratio would read as an ellipse — but it is chosen against the
+ * shape's own extent rather than the square it was normalized into, so a
+ * wide, short topology like a dumbbell uses the full width of a wide
+ * canvas instead of a square patch in the middle of it.
+ */
+function projectLayout(topo, normalized) {
   const switches = new Map();
   const apps = new Map();
   const W = ui.canvas.width;
   const H = ui.canvas.height;
-  // Switches: arrange on a circle.
-  const sCount = topo.switches.length;
-  const r = Math.min(W, H) * 0.32;
-  topo.switches.forEach((s, i) => {
-    const angle = (i / Math.max(sCount, 1)) * Math.PI * 2 - Math.PI / 2;
-    switches.set(s.id, {
-      x: W / 2 + Math.cos(angle) * r,
-      y: H / 2 + Math.sin(angle) * r,
-    });
-  });
-  // Apps: anchor near their first connected switch (or just along the
-  // top edge if none found).
-  topo.apps.forEach((a, i) => {
-    let anchor = null;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of normalized.positions.values()) {
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+  }
+  const spanX = Math.max(maxX - minX, 1e-6);
+  const spanY = Math.max(maxY - minY, 1e-6);
+  const availW = Math.max(W - 2 * MARGIN, 1);
+  const availH = Math.max(H - 2 * MARGIN, 1);
+  const scale = Math.min(availW / spanX, availH / spanY);
+  const originX = (W - spanX * scale) / 2 - minX * scale;
+  const originY = (H - spanY * scale) / 2 - minY * scale;
+  for (const [id, p] of normalized.positions) {
+    switches.set(id, { x: originX + p.x * scale, y: originY + p.y * scale });
+  }
+
+  // Which switch each app hangs off, and how many share it.
+  const appSwitch = new Map();
+  const perSwitch = new Map();
+  for (const a of topo.apps) {
+    let sw = null;
     for (const link of topo.links) {
-      if (link.a_kind === 0 && link.a_id === a.id && link.b_kind === 1) {
-        anchor = switches.get(link.b_id);
-        break;
-      }
-      if (link.b_kind === 0 && link.b_id === a.id && link.a_kind === 1) {
-        anchor = switches.get(link.a_id);
-        break;
-      }
+      if (link.a_kind === 0 && link.a_id === a.id && link.b_kind === 1) { sw = link.b_id; break; }
+      if (link.b_kind === 0 && link.b_id === a.id && link.a_kind === 1) { sw = link.a_id; break; }
     }
-    if (anchor) {
-      const cx = W / 2, cy = H / 2;
-      const dx = anchor.x - cx, dy = anchor.y - cy;
-      const len = Math.sqrt(dx * dx + dy * dy) || 1;
-      apps.set(a.id, { x: anchor.x + (dx / len) * 80, y: anchor.y + (dy / len) * 80 });
-    } else {
+    appSwitch.set(a.id, sw);
+    if (sw !== null) {
+      if (!perSwitch.has(sw)) perSwitch.set(sw, []);
+      perSwitch.get(sw).push(a.id);
+    }
+  }
+
+  // Directions from each switch toward its switch neighbours, so an app
+  // can be put somewhere that is not already occupied by a link.
+  const neighborDirs = new Map();
+  for (const link of topo.links) {
+    if (link.a_kind !== 1 || link.b_kind !== 1) continue;
+    const pa = switches.get(link.a_id);
+    const pb = switches.get(link.b_id);
+    if (!pa || !pb) continue;
+    const dx = pb.x - pa.x, dy = pb.y - pa.y;
+    const len = Math.hypot(dx, dy) || 1;
+    if (!neighborDirs.has(link.a_id)) neighborDirs.set(link.a_id, []);
+    if (!neighborDirs.has(link.b_id)) neighborDirs.set(link.b_id, []);
+    neighborDirs.get(link.a_id).push({ x: dx / len, y: dy / len });
+    neighborDirs.get(link.b_id).push({ x: -dx / len, y: -dy / len });
+  }
+
+  topo.apps.forEach((a, i) => {
+    const sw = appSwitch.get(a.id);
+    const anchor = sw === null ? null : switches.get(sw);
+    if (!anchor) {
+      // An app with no switch link has nothing to hang off; park it on
+      // the top edge, as this viewer always has.
       apps.set(a.id, { x: 60 + i * 100, y: 40 });
+      return;
     }
+    const siblings = perSwitch.get(sw);
+    const dir = appDirection(neighborDirs.get(sw) || [], siblings.indexOf(a.id), siblings.length);
+    apps.set(a.id, { x: anchor.x + dir.x * APP_DIST, y: anchor.y + dir.y * APP_DIST });
   });
   return { switches, apps };
+}
+
+function relayout() {
+  if (!state.topology) return;
+  state.normalized = solveLayout(state.topology);
+  state.layout = projectLayout(state.topology, state.normalized);
+  showLayoutNote();
+}
+
+/**
+ * Say how well the drawing matches the graph.
+ *
+ * Not every graph has a faithful flat drawing. A hub-and-spoke world is
+ * the honest example: both hubs are one hop from every spoke and the
+ * spokes are all two hops from each other, which no arrangement of
+ * points on a plane can satisfy. The drawing is still the closest one
+ * available, but its edge lengths mean much less, so say so rather than
+ * letting a hairball pass for the topology.
+ */
+function showLayoutNote() {
+  if (!ui.layoutNote) return;
+  if (!state.normalized || ui.layoutMode.value === 'circle') {
+    ui.layoutNote.textContent = '';
+    return;
+  }
+  const n = state.topology.switches.length;
+  const pairs = Math.max((n * (n - 1)) / 2, 1);
+  const perPair = state.normalized.stress / pairs;
+  const approximate = perPair > 0.05;
+  ui.layoutNote.textContent = approximate ? 'shape approximate' : '';
+  ui.layoutNote.title = approximate
+    ? 'No arrangement of points on a plane can match this graph\u2019s hop '
+      + 'counts, so distances on the canvas are the closest fit rather than '
+      + 'the real thing. A hub-and-spoke world is the usual cause: both hubs '
+      + 'are one hop from every spoke, and every spoke is two hops from '
+      + 'every other.'
+    : '';
 }
 
 function nodePos(kind, id) {
@@ -277,11 +395,25 @@ function resizeCanvas() {
   const rect = ui.canvas.getBoundingClientRect();
   ui.canvas.width = Math.max(rect.width, 800);
   ui.canvas.height = Math.max(rect.height, 500);
-  if (state.layout && state.topology) {
-    state.layout = computeLayout(state.topology);
+  // The shape is already solved; a resize only rescales it.
+  if (state.normalized && state.topology) {
+    state.layout = projectLayout(state.topology, state.normalized);
   }
 }
 window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+
+// The canvas is a flex child, so the inspector opening or closing
+// resizes it with no window resize to notice. Left unhandled the backing
+// store keeps its old dimensions and everything is drawn stretched — a
+// ring turns into an ellipse the moment you click a switch.
+new ResizeObserver(() => {
+  const rect = ui.canvas.getBoundingClientRect();
+  const w = Math.max(rect.width, 800);
+  const h = Math.max(rect.height, 500);
+  if (Math.abs(w - ui.canvas.width) < 1 && Math.abs(h - ui.canvas.height) < 1) return;
+  resizeCanvas();
+  draw();
+}).observe(ui.canvas);
 
 // ----- draw -----
 

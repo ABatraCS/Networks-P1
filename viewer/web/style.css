@@ -49,6 +49,14 @@ select, input[type="number"] {
   border-radius: 4px;
   padding: 0.1rem 0.3rem;
 }
+/* Shown when the topology has no faithful flat drawing, so the edge
+   lengths on the canvas should not be read too closely. */
+#layout-note {
+  color: #c9a227;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: help;
+}
 #dropzone {
   padding: 0.8rem;
   margin: 0.4rem 1rem;
