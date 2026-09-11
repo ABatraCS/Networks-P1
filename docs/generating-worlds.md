@@ -118,6 +118,20 @@ Override the knobs on the command line:
 
 ```sh
 make sweep-hard HARD_SWITCHES=40 HARD_BUDGET_MS=150
+make sweep-hard HARD_COUNT=10                    # more events per schedule
+make gen-hard HARD_FAMILIES="grid dumbbell" HARD_SEED=7
+make gen-hard HARD_EXTRA_LINKS=4                 # loosen every family at once
+```
+
+Every run in a sweep writes its own simlog under `logs/`, named after the
+failure schedule, so any one of them can be dragged onto the viewer
+afterwards. A full `sweep-hard` is hundreds of megabytes of them. Pass
+`LOGS=` when you only want the scores, or `LOGDIR=` to put one sweep's logs
+somewhere of their own:
+
+```sh
+make sweep-hard LOGS=
+make sweep-hard LOGDIR=logs/budget-150 HARD_BUDGET_MS=150
 ```
 
 ## Reproducibility
