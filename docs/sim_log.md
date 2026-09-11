@@ -140,6 +140,24 @@ the viewer collapses individual packets into a heat-shaded summary
 showing pkt/s and bps. Reduce playback speed (or raise the threshold) to
 see individual packets again.
 
+### Cut links
+
+A link that is down is drawn red and dashed, and it is drawn after the
+traffic badges rather than before, so a badge can never cover the one
+thing on the canvas you least want hidden. It reverts the instant the
+link comes back, at whatever cursor position, not just during playback.
+
+`blink cuts` adds a ring at the midpoint of each cut link, pulsing at
+about 1.2 Hz, to pull the eye to a failure off in the corner of a big
+world. Untick it for a static picture; the red dashed line stays either
+way. The blink keeps animating while playback is paused, repainting at
+roughly 14 Hz rather than the full frame rate, since each repaint
+re-walks the log to rebuild the frame.
+
+A failed switch is a grey disk, and one whose CPU alone has failed is
+yellow: the data plane still forwards, but your program has stopped
+being woken.
+
 ### Pause + inspect
 
 While paused, click any switch to open the inspector pane. It shows:
@@ -162,8 +180,8 @@ cursor's timestamp.
 | Switch                 | Green disk, `S<id>` label                   |
 | Switch (CPU failed)    | Yellow disk                                 |
 | Switch (whole failed)  | Grey disk                                   |
-| Link                   | Solid 2px line                              |
-| Link (failed)          | Dashed 1px line                             |
+| Link                   | Solid 2px grey line                         |
+| Link (cut)             | Red dashed line, over the traffic badges    |
 | Data packet            | White dot moving along link                 |
 | SimpleBGP packet       | Yellow dot                                  |
 | TraceReply             | Blue dot                                    |

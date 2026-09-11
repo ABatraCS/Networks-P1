@@ -14,6 +14,7 @@ const ui = {
   speed: document.getElementById('speed'),
   threshold: document.getElementById('threshold'),
   layoutMode: document.getElementById('layout-mode'),
+  highlightCuts: document.getElementById('highlight-cuts'),
   layoutNote: document.getElementById('layout-note'),
   inspector: document.getElementById('inspector'),
   inspectorTitle: document.getElementById('inspector-title'),
@@ -62,6 +63,8 @@ const state = {
   selectedPacket: null,
   // Currently inspected link summary (link id as Number), or null.
   selectedLink: null,
+  // Pending repaint that keeps the cut-link blink animating while paused.
+  blinkTimer: 0,
 };
 
 await init();
@@ -156,6 +159,7 @@ ui.layoutMode.addEventListener('change', () => {
   relayout();
   draw();
 });
+ui.highlightCuts.addEventListener('change', draw);
 ui.inspectorClose.addEventListener('click', () => {
   ui.inspector.hidden = true;
   state.selectedSwitch = null;
@@ -444,20 +448,24 @@ function draw() {
   const summaryByLink = new Map(frame.summaries.map(s => [Number(s.link), s]));
   const summaryHits = [];
 
-  // Links.
+  // Links. A cut one is held back and drawn after the traffic badges,
+  // which are wide enough to sit right on top of it otherwise — the one
+  // thing on the canvas you least want covered up.
+  const cuts = [];
   for (const link of state.topology.links) {
     const a = nodePos(link.a_kind, link.a_id);
     const b = nodePos(link.b_kind, link.b_id);
     if (!a || !b) continue;
-    const failed = failedLinks.has(link.id);
-    ctx.strokeStyle = failed ? '#553' : '#444';
-    ctx.lineWidth = failed ? 1 : 2;
-    ctx.setLineDash(failed ? [4, 4] : []);
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    if (failedLinks.has(link.id)) {
+      cuts.push({ a, b });
+    } else {
+      ctx.strokeStyle = '#444';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
 
     const sum = summaryByLink.get(link.id);
     if (sum) {
@@ -479,6 +487,34 @@ function draw() {
         toNs: BigInt(state.cursorNs),
       });
     }
+  }
+
+  // Cut links, on top of everything drawn so far: red and dashed at the
+  // same width as a live link, so a failure reads as louder than what is
+  // working rather than fainter.
+  const blink = ui.highlightCuts.checked && cuts.length > 0;
+  // One sine, ~1.2 Hz, shared by every marker so they pulse together.
+  const pulse = blink
+    ? 0.5 + 0.5 * Math.sin((performance.now() / 1000) * Math.PI * 2 * 1.2)
+    : 0;
+  for (const c of cuts) {
+    ctx.strokeStyle = '#ff4d4d';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(c.a.x, c.a.y);
+    ctx.lineTo(c.b.x, c.b.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (!blink) continue;
+    // A ring at the midpoint, breathing in size and opacity together, to
+    // pull the eye to a cut that may be off in a corner of a big world.
+    const mx = (c.a.x + c.b.x) / 2, my = (c.a.y + c.b.y) / 2;
+    ctx.strokeStyle = `rgba(255, 77, 77, ${(0.3 + 0.7 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(mx, my, 13 + 9 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   // Moving packets.
@@ -552,6 +588,19 @@ function draw() {
     }
   }
   state.lastSummaries = summaryHits;
+
+  // Nothing repaints the canvas while playback is paused, so the blink
+  // has to drive itself. Well under 60 Hz: each repaint re-walks the log
+  // to rebuild the frame, and a 1.2 Hz pulse looks the same either way.
+  if (blink && !state.playing) scheduleBlink();
+}
+
+function scheduleBlink() {
+  if (state.blinkTimer) return;
+  state.blinkTimer = setTimeout(() => {
+    state.blinkTimer = 0;
+    if (!state.playing) draw();
+  }, 70);
 }
 
 function packetColor(kind) {
