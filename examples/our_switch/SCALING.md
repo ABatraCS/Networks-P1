@@ -118,8 +118,8 @@ postcard sizes for the actions this program emits:
 | Action | Bytes |
 |---|---|
 | greeting inject (4-byte payload) | 21 |
-| advertisement inject, one prefix | 28 |
-| advertisement inject, seven prefixes | 58 |
+| advertisement inject, one prefix | 32 |
+| advertisement inject, seven prefixes | 62 |
 | install_route | 14 |
 | delete_entry | 6 |
 | schedule_timer | 5 |
@@ -129,9 +129,14 @@ Those give the exact port counts at which each call stops fitting. Port ids abov
 
 | Call | Largest port count that fits |
 |---|---|
-| refresh tick: greeting and advertisement per port, plus the timer | 83 |
+| refresh tick: greeting and advertisement per port, plus the timer | 77 |
 | plain tick: greeting per port, plus the timer | 191 |
-| `originate` alone, from customer discovery | 145 |
+| `originate` alone, from customer discovery | 127 |
+| re-flood and originate in one call | 63 |
+
+That last row is why adopting an epoch sets a flag instead of originating on the
+spot (`DESIGN.md` section 7). Doing both in one handler call would have capped
+the program at 63 ports, and the 64-switch `hub_spoke` world gives each hub 64.
 
 Over the limit, `src/wasm.rs:340-342` rejects the entire return and marks the
 program failed for the rest of the run. Every action in that return is lost,
@@ -139,13 +144,13 @@ including the `schedule_timer` that re-arms the clock, so the switch would go
 silent even if it were allowed to keep running.
 
 The failure lands on the hub families. `hub_spoke` wires both hubs to every spoke,
-so a hub has roughly N ports. At 50 switches a hub emits about 2,400 bytes on a
-refresh tick: it passes, with less than 2x margin, and it fails somewhere around 84
-spokes. `dual_hub` splits the spokes between two hubs, so each hub has about N/2
-ports and reaches the same wall at about 170 switches. At 1,000 switches a hub in
-either family exceeds the budget on the very first refresh tick, which is the
-fourth tick of the run, before any customer has been advertised. Grid, ring and
-dumbbell have bounded degree and never approach this.
+so a hub has roughly N ports. At 50 switches a hub emits about 2,650 bytes on a
+refresh tick: it passes, with less than 2x margin, and it fails somewhere around 78
+ports. `dual_hub` splits the spokes between two hubs, so each hub has about N/2
+ports and reaches the same wall at about 156 switches. At 1,000 switches a hub in
+either family exceeds the budget on its first refresh tick, before any customer has
+been advertised. Grid, ring and dumbbell have bounded degree and never approach
+this.
 
 `DESIGN.md` puts the worst case near 750 bytes. That figure assumes an 8-port
 switch, which is the right assumption for the worlds it was written against and the
@@ -271,17 +276,19 @@ stays theoretical.
 
 ## What to fix, in order
 
-1. **Raise `ADV_TTL`.** One constant, no new mechanism, unlocks every size for
-   reach. Do this first because it is nearly free.
-2. **Raise the `T_ROUTE` declaration from 256 to 1,024,** and make
-   `program_forwarding` honest about install failure. 256 is our number and there
-   is no reason for it; 1,024 is the grader's. The silent-loss bug is worth
-   removing even at 15 switches, because it turns a capacity problem into a black
-   hole.
-3. **Chunk the injects across returns.** Unlocks hub topologies past 83 ports, and
+1. ~~**Raise `ADV_TTL`.**~~ Done: 64. One constant, no new mechanism, unlocked
+   every size for reach.
+2. **Make `program_forwarding` honest about install failure.** The declaration
+   is now 1,024, the grader's own ceiling, so the table will not fill below a
+   thousand switches. The silent-loss bug is still worth removing, because it
+   turns a capacity problem into a black hole rather than an error.
+3. **Chunk the injects across returns.** Unlocks hub topologies past 77 ports, and
    removes a failure mode that kills the switch outright rather than degrading it.
+   The epoch's one-tick deferral dodges the worst case rather than fixing it.
 4. **Jitter the origination phase per switch.** Turns the refresh burst into a
-   trickle and keeps link queues clear for customer traffic.
+   trickle and keeps link queues clear for customer traffic. Note that the
+   epoch reconvergence of `DESIGN.md` section 7 is a synchronized burst by
+   design, so this matters to it too.
 5. **Shard the route table across the fourteen unused tables.** The only way past
    1,024 prefixes, since aggregation is not available. Mechanical, and only needed
    if a target size exceeds 1,000 switches.
