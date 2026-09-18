@@ -1490,10 +1490,6 @@ interval_ms = 10
 size_bytes = 100
 "#;
 
-    fn world() -> World {
-        World::from_str(WORLD).expect("test world parses")
-    }
-
     /// The triangle, plus switch 3 hanging off switch 2 by a single link.
     ///
     /// Link 3 (2-3) is a bridge: while it is down, app 103 has no path to
