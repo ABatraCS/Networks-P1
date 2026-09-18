@@ -66,6 +66,24 @@ pub struct ScheduleMeta {
     pub duration_ms: u64,
     #[serde(default)]
     pub generator: u32,
+    /// Whether this schedule is allowed to cut a link the world cannot
+    /// survive losing — a bridge, whose loss leaves some switches with no
+    /// path to the rest.
+    ///
+    /// Off unless a schedule says otherwise, so every schedule written
+    /// before this flag existed keeps its old meaning and its old bytes.
+    /// Set from what the generator actually chose rather than from what it
+    /// was asked for: a run permitted to partition but which happened to
+    /// pick only safe links is a safe schedule, and says so.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub allow_partition: bool,
+}
+
+/// `skip_serializing_if` for a `bool` that defaults to false. Spelled out
+/// rather than `std::ops::Not::not`, which resolves but makes the reader
+/// prove it to themselves.
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -325,6 +343,9 @@ pub fn generate(world: &World, req: &Request) -> Result<Schedule, WorldError> {
             recovery_budget_ms: budget,
             duration_ms,
             generator: GENERATOR_VERSION,
+            // Filled in from what was actually chosen once the policy flag
+            // exists; nothing generated so far can partition the world.
+            allow_partition: false,
         },
         failures,
     };
@@ -453,8 +474,11 @@ impl Schedule {
                     f.link[0], f.link[1], f.up_ms, f.down_ms
                 )));
             }
-            // One at a time, for now. A1's worlds are 2-edge-connected,
-            // which covers exactly one concurrent failure — no more.
+            // One at a time. Two open failures would make "which event is
+            // this loss attributable to" unanswerable, and the report card
+            // is built entirely out of per-event recovery times. It also
+            // keeps the set of links down at any instant to at most one,
+            // which is the shape the scorer's reachability model assumes.
             if f.down_ms < prev_end {
                 return Err(bad(format!(
                     "link {}-{} dies at {} ms, while another failure is still open",
@@ -479,14 +503,16 @@ impl Schedule {
                     budget
                 )));
             }
-            // Never partition. Automatic while failures are one at a time
-            // and worlds are 2-edge-connected — checked anyway, because the
-            // check is what makes it true rather than likely.
+            // Never partition the world unless the schedule says it may.
+            // This check is the whole gate: the families with bridges in
+            // them are generated on purpose, so nothing upstream makes a
+            // partitioning cut impossible any more.
             let mut down = BTreeSet::new();
             down.insert(link);
-            if !world.connected_without(&down) {
+            if !world.connected_without(&down) && !self.schedule.allow_partition {
                 return Err(bad(format!(
-                    "failing link {}-{} would partition the world",
+                    "failing link {}-{} would partition the world, and this \
+                     schedule does not set allow_partition",
                     f.link[0], f.link[1]
                 )));
             }
