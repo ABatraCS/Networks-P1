@@ -1,18 +1,18 @@
 # our_switch — where the design breaks as the network grows
 
-`DESIGN.md` describes a flooded prefix advertisement that passes every Part 1 and
-Part 2 world. Those worlds have 5 to 15 switches. This document asks what happens
-at 50, 1,000, and 10,000 switches, assuming the same shape of world: one customer
-app per switch, one /24 per customer, the same link and pipe configuration.
+`DESIGN.md` describes a link-state flood that passes every Part 1 and Part 2
+world. Those worlds have 5 to 15 switches. This document asks what happens at 50,
+1,000, and 10,000 switches, assuming the same shape of world: one customer app per
+switch, one /24 per customer, the same link and pipe configuration.
 
-The short answer. At 50 switches the design mostly holds, with two topology
-families already close to a wall. At 1,000 it breaks on three independent hard
-limits before any performance question arises. At 10,000 the flooding model itself
-is the wrong shape.
+The short answer. At 50 switches the design holds, with one topology family
+already close to a wall. At 1,000 it breaks on two hard limits before any
+performance question arises. At 10,000 the flooding model itself is the wrong
+shape, and a single area is no longer the right decomposition.
 
-Fuel is not a concern at any of these sizes. The heaviest handler loops over local
-ports or over one advertisement's prefixes, nowhere near the 4,000,000-instruction
-ceiling. Nothing below is about fuel.
+This was rewritten when the routing changed from distance-vector to link-state.
+Two of the original six issues are gone outright, one is gone as a correctness
+problem, and the shortest-path search is a new cost that did not exist before.
 
 ---
 
@@ -20,19 +20,38 @@ ceiling. Nothing below is about fuel.
 
 | Issue | 50 | 1,000 | 10,000 |
 |---|---|---|---|
-| 1. Route table declared at 256, 1,024 per table | fine | overflows, silently loses routes | needs sharding across tables |
-| 2. 4,096-byte output budget vs port fan-out | hub_spoke at half budget | any hub dies at t=0, permanently | same |
-| 3. TTL 16 caps route reach at 16 hops | dumbbell can exceed it | grid diameter 62, most pairs unroutable | diameter 198 |
-| 4. Synchronized refresh bursts | negligible | link queues near full every 200 ms | link and punt queues overflow every burst |
+| 1. Route table capacity, 1,024 per table | fine | at the ceiling; trimmed, not silently lost | needs sharding across tables |
+| 2. 4,096-byte output budget vs port fan-out | hub_spoke near half budget | any hub dies at t=0, permanently | same |
+| 3. ~~TTL caps reach~~ — fixed, TTL 255 and the flood is bounded by sequence | fine | fine | fine |
+| 4. ~~Synchronized refresh bursts~~ — fixed, phase is offset by `switch_id` | fine | fine | spread over a 1 s refresh |
 | 5. Flood volume, N advertisements per link per refresh | negligible | tolerable bandwidth, heavy event load | impractical |
-| 6. Tie reshuffle on timer drift | cosmetic | reinstalls most routes on most switches | same, worse |
+| 6. ~~Tie reshuffle on timer drift~~ — fixed, ties break on ids | fine | fine | fine |
+| 7. **New:** advertisement size grows with node degree | hub at 108 B | hub at ~4 KB, at the input ceiling | fatal for a hub |
+| 8. **New:** the shortest-path search is O(V + E x degree) per change | negligible | ~10% of the fuel budget | over budget without an incremental search |
 
-Issues 1 through 3 are hard walls: the program stops working correctly. Issues 4
-through 6 are cost and quality.
+Issue 2 is a hard wall: the program stops working correctly, permanently. Issues 1,
+7 and 8 become walls at the sizes named. Issue 5 is cost.
+
+**What the rewrite fixed.** Issue 3 is gone because the TTL is no longer a distance
+metric — the strictly-newer-sequence rule bounds the flood, so the TTL is only a
+loop guard and sits at 255. Issue 4 is gone because the refresh phase is offset by
+`switch_id`. Issue 6 is gone because ties break on the lowest
+`(neighbour id, port)` pair rather than on arrival order; the measurement that
+named it — a hub reinstalling ~400 entries per 100 ms forever — is now 276 installs
+across a whole run. Issue 1 is no longer a *silent* loss: `compute_desired` trims
+to the declared ceiling deterministically, and `installed` records only what was
+actually emitted, so the capacity problem stays a capacity problem instead of
+becoming a black hole.
 
 ---
 
-## 1. Route table capacity, and a silent-loss bug sitting on top of it
+## 1. Route table capacity
+
+> **The silent-loss bug this section was named for is fixed.** `compute_desired`
+> trims to the declared ceiling in a deterministic order, and `installed` records
+> only the actions actually emitted, so a full table now means a route that is
+> missing rather than one the controller wrongly believes it installed. The
+> capacity analysis below stands unchanged.
 
 `init` declares `T_ROUTE` with 256 entries (`lib.rs:127`). `docs/LIMITS.md` caps
 any one table at 1,024. One /24 per switch means the table needs one entry per
@@ -159,7 +178,12 @@ wrong one for anything with a hub in it.
 The fix is to split the injects across several returns, keeping a cursor into
 `local_ports` and re-arming a short timer until the sweep finishes.
 
-## 3. TTL 16 is a reach limit, not just a flood limit
+## 3. TTL as a reach limit — fixed
+
+> **No longer applies.** The TTL stopped being a distance metric when the
+> advertisement stopped carrying distances: the strictly-newer-sequence rule bounds
+> the flood on its own, so the TTL is only a loop guard and sits at 255. Reach is
+> now bounded by the database, not by a hop count. Kept for the record.
 
 `ADV_TTL = 16` and the simulator decrements before the pipeline runs, so an
 advertisement dies after 16 hops. A switch farther than 16 hops from an origin never
@@ -181,7 +205,12 @@ link and nothing else. Hop counts still come out of `ADV_TTL - ev.ip_ttl` unchan
 
 That covers 10,000 for reach, though not for table size.
 
-## 4. Every switch refreshes in the same microsecond
+## 4. Every switch refreshes in the same microsecond — fixed
+
+> **No longer applies.** The refresh fires when
+> `(tick + switch_id) % LSA_REFRESH_TICKS == 0`, so originations are spread evenly
+> across the refresh interval instead of landing together. The synchronized epoch
+> reconvergence that made this worse is gone with the epoch. Kept for the record.
 
 `src/main.rs:478` arms every switch's first timer at t=0, and every switch uses the
 same `TICK_NS` with no jitter. The phases do drift, because `ScheduleTimer` is
@@ -240,55 +269,117 @@ switches also miss and also punt. Those punts compete with advertisements on the
 same pipe during exactly the window where convergence is happening. It resolves
 itself once routes exist, but at 10,000 the window is long enough to matter.
 
-## 6. Route reshuffle on timer drift
+## 6. Route reshuffle on timer drift — fixed
 
-`DESIGN.md` section 6 records this as a cosmetic wart: where two shortest paths
-tie, the winner is whichever copy arrives first, and that flips when the switches'
-timer phases drift. The severity scales with how many ties exist.
+This used to be the design's largest source of pointless work: where two shortest
+paths tied, the winner was whichever copy arrived first, and that flipped whenever
+the switches' timer phases drifted. On a grid nearly every pair has multiple
+equal-length paths, so nearly every route was a tie.
 
-On a grid nearly every source-destination pair has multiple equal-length paths, so
-nearly every route is a tie. At 1,000 switches a drift event reinstalls most routes
-on most switches: about 20 KB of delete and install pairs per switch on the config
-pipe, and a re-sort of a 1,000-entry LPM table per install. It stays loop-free, and
-delivery is unaffected because both paths are shortest paths, but it is a large
-amount of churn purchasing nothing.
+The shortest-path search breaks ties on the lowest `(neighbour id, port)` pair,
+reduced across a whole level before the level is committed. The answer is therefore
+a function of switch ids and port ids alone — never of arrival order, timer phase,
+or map iteration order, which is also why the database and every intermediate are
+`BTreeMap`s rather than `HashMap`s.
 
-Breaking ties toward the port already installed removes it. Doing that safely needs
-per-port TTL tracking, so the switch can tell "the incumbent is still tied" from
-"the incumbent got worse".
+Measured on `hard-hub_spoke-f001`, installs into `T_ROUTE` after t=200 ms:
+**3,564 under the old scheme, 276 under this one.** On `hard-grid-f001`, 1,880
+against 184. The remaining installs are real topology changes.
+
+---
+
+## 7. Advertisement size grows with node degree
+
+An advertisement is `11 + 4n + 5p` bytes for `n` neighbours and `p` prefixes. The
+distance-vector version carried only prefixes, so its size was independent of how
+many cables a switch had; this one names every neighbour, so a hub's advertisement
+grows linearly with its fan-out.
+
+| | degree | advertisement |
+|---|---|---|
+| leaf | 1 | 20 B |
+| grid interior | 4 | 32 B |
+| `hard-hub_spoke` hub | 23 | 108 B |
+| 1,000-switch hub | 999 | ~4,006 B |
+
+The wall is not bandwidth, it is the **4,096-byte input ceiling**. `PuntEventW`
+carries the whole payload, and a punt that encodes above 4,096 bytes does not drop
+— it kills the program that receives it, for the rest of the run. So a hub with
+about a thousand ports produces an advertisement that murders every one of its
+neighbours. The neighbour count is also a single byte, truncating silently past 255.
+
+Real OSPF has the same shape of problem and answers it by splitting the domain into
+areas, so no single advertisement ever describes a thousand adjacencies. That is
+the fix here too, and it is a large one.
+
+---
+
+## 8. The shortest-path search costs fuel that nothing used to
+
+The old handlers looped over local ports or over one advertisement's prefixes.
+This one runs a breadth-first search over the whole database on every change.
+
+Per search: `V` nodes, `E` edges, and the bidirectional check does a linear
+`contains` over the far node's neighbour list for each edge considered, so the cost
+is roughly `O(V log V + E x degree)` with a `BTreeMap` factor on top.
+
+| switches | edges | rough ops per search |
+|---|---|---|
+| 24 | 40 | ~2,000 |
+| 1,000 | 3,000 | ~400,000 |
+| 10,000 | 30,000 | ~5,000,000 |
+
+Against a 4,000,000-instruction ceiling *per call*, 1,000 switches is comfortable
+and 10,000 is over — and a reconcile can run on every accepted advertisement, so
+during a reconvergence storm that is the cost per punt, not per tick.
+
+Three things buy headroom before the architecture has to change. Sorting each
+advertisement's neighbour list at the origin turns the `contains` into a binary
+search. Coalescing the reconcile to once per tick during a burst trades up to one
+tick of latency for a bounded recompute rate. And an incremental search — only
+recomputing the subtree an advertisement actually disturbed — is what real
+implementations do, at a substantial cost in complexity.
 
 ---
 
 ## Smaller things, not size-dependent
 
-**Sequence numbers are compared across origins.** `routes` is keyed by prefix
-address alone, so a prefix that moves to a different origin switch is rejected
-until the new origin's sequence number climbs past the old one's. In these worlds
-customers do not move, so it does not fire. Keying the stored sequence by origin as
-well as prefix is the fix.
+**~~Sequence numbers are compared across origins.~~** Fixed by the rewrite. The
+database is keyed by origin, so each switch's advertisements are sequenced
+independently and a prefix that moves between switches is resolved by the search —
+nearest origin wins, lowest id breaks the tie — rather than by a sequence race.
 
-**The prefix count is one byte.** `self.my_prefixes.len() as u8` at `lib.rs:250`
-truncates silently past 255 customers on a single switch. No world comes close, and
-a hub with 500 spokes still has 500 neighbours rather than 500 customers, so this
-stays theoretical.
+**The prefix and neighbour counts are one byte each.** Both truncate silently past
+255. No world comes close on prefixes. The neighbour count is the one that matters,
+and issue 7 covers it.
+
+**There is no database resynchronisation after a partition heals.** Each side holds
+advertisements that went stale while it was apart, bounded by the 1 s refresh. Not
+score-affecting on any shipped family; `DESIGN.md` section 7 has the analysis and
+the fifteen-line fix.
 
 ---
 
 ## What to fix, in order
 
-1. ~~**Raise `ADV_TTL`.**~~ Done: 64. One constant, no new mechanism, unlocked
-   every size for reach.
-2. **Make `program_forwarding` honest about install failure.** The declaration
-   is now 1,024, the grader's own ceiling, so the table will not fill below a
-   thousand switches. The silent-loss bug is still worth removing, because it
-   turns a capacity problem into a black hole rather than an error.
-3. **Chunk the injects across returns.** Unlocks hub topologies past 77 ports, and
-   removes a failure mode that kills the switch outright rather than degrading it.
-   The epoch's one-tick deferral dodges the worst case rather than fixing it.
-4. **Jitter the origination phase per switch.** Turns the refresh burst into a
-   trickle and keeps link queues clear for customer traffic. Note that the
-   epoch reconvergence of `DESIGN.md` section 7 is a synchronized burst by
-   design, so this matters to it too.
-5. **Shard the route table across the fourteen unused tables.** The only way past
+1. ~~**Raise the advertisement TTL.**~~ Done, and then made irrelevant: the flood
+   is bounded by the sequence number, so the TTL is a loop guard at 255.
+2. ~~**Make the installer honest about failure.**~~ Done. `compute_desired` trims
+   to the declared ceiling deterministically, and `installed` records only actions
+   actually emitted, so a full table is a missing route rather than a black hole.
+3. ~~**Jitter the origination phase per switch.**~~ Done: the refresh is offset by
+   `switch_id`, and there is no longer a synchronized epoch reconvergence to
+   worry about.
+4. **Chunk the injects across returns.** The one remaining hard wall, and the only
+   issue here that kills a switch outright rather than degrading it. The route diff
+   already measures itself against the budget and defers what does not fit; the
+   *flood* does not, deliberately, so this is the piece to do next. Unlocks hub
+   topologies past roughly 30 ports.
+5. **Sort each advertisement's neighbour list at the origin.** Two lines, turns the
+   bidirectional check's linear scan into a binary search, and buys most of the
+   headroom issue 8 needs.
+6. **Shard the route table across the fourteen unused tables.** The only way past
    1,024 prefixes, since aggregation is not available. Mechanical, and only needed
    if a target size exceeds 1,000 switches.
+7. **Split the domain into areas.** The answer to issues 5, 7 and 8 at once, and
+   the only one of these that is a redesign rather than a patch.

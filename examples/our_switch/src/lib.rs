@@ -58,13 +58,13 @@ const LSA_DST_IP: u32 = 0x0000_0000;
 
 /// The clock, which is also the greeting cadence and therefore the
 /// granularity of both failure detection and link-restore detection.
-const TICK_NS: u64 = 20_000_000; // 20 ms
+const TICK_NS: u64 = 10_000_000; // 10 ms
 
 /// How many greeting periods a neighbour may miss before we call its port
-/// dead. Measured from the cut this is 40-80 ms, not a flat 60: the last
-/// greeting landed somewhere in the 20 ms before the break, and the tick
-/// that reaps is itself on a 20 ms grid. A false death would need a greeting
-/// gap above 60 ms, against a worst-case queueing delay on a full 64 KB
+/// dead. Measured from the cut this is 20-40 ms, not a flat 30: the last
+/// greeting landed somewhere in the 10 ms before the break, and the tick
+/// that reaps is itself on a 10 ms grid. A false death would need a greeting
+/// gap above 30 ms, against a worst-case queueing delay on a full 64 KB
 /// queue of about half a millisecond, so there is no realistic false
 /// positive here.
 const DEAD_AFTER_TICKS: u64 = 3;
@@ -74,7 +74,7 @@ const DEAD_AFTER_TICKS: u64 = 3;
 /// has to cover an advertisement lost to a queue drop, and resynchronise two
 /// sides of a partition that has healed. The phase is offset per switch so a
 /// hub never takes every neighbour's refresh in the same tick.
-const LSA_REFRESH_TICKS: u32 = 50; // 50 * 20 ms = 1 s
+const LSA_REFRESH_TICKS: u32 = 100; // 100 * 10 ms = 1 s
 
 /// Advertisements are no longer a distance metric — the sequence number
 /// bounds the flood, not the TTL — so this only has to exceed the diameter.
@@ -130,10 +130,6 @@ struct Lsa {
     seq: u32,
     neighbours: Vec<u32>,
     prefixes: Vec<(u32, u8)>,
-    /// The bytes exactly as they arrived. Re-flooding forwards these rather
-    /// than re-encoding, so every switch in the network stores the same
-    /// advertisement byte for byte.
-    raw: Vec<u8>,
 }
 
 /// A prefix we originate. Unlike the distance-vector version this carries
@@ -497,7 +493,6 @@ impl OurSwitch {
                 seq: lsa.seq,
                 neighbours: lsa.neighbours,
                 prefixes: lsa.prefixes,
-                raw: ev.payload.clone(),
             },
         );
         self.spf_dirty = true;
@@ -956,7 +951,6 @@ mod tests {
                 seq: 1,
                 neighbours: nbrs.to_vec(),
                 prefixes: prefixes.to_vec(),
-                raw: Vec::new(),
             },
         );
     }
