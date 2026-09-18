@@ -32,6 +32,19 @@
         <input type="checkbox" id="highlight-cuts" checked>
         blink cuts
       </label>
+      <label title="Every switch's chosen egress for one destination. Taken together the arrows are every route to it.">
+        <input type="checkbox" id="show-fwd">
+        routes to
+        <select id="route-dst" style="width:11rem"></select>
+      </label>
+      <label title="Ring a switch that installed or deleted a route in the last 100ms of simulated time">
+        <input type="checkbox" id="flash-changes">
+        flash changes
+      </label>
+      <label title="The hops the selected packet actually took. Click a packet first.">
+        <input type="checkbox" id="show-packet-route">
+        packet route
+      </label>
       <span id="layout-note"></span>
     </div>
   </header>

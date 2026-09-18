@@ -15,6 +15,10 @@ const ui = {
   threshold: document.getElementById('threshold'),
   layoutMode: document.getElementById('layout-mode'),
   highlightCuts: document.getElementById('highlight-cuts'),
+  showFwd: document.getElementById('show-fwd'),
+  routeDst: document.getElementById('route-dst'),
+  flashChanges: document.getElementById('flash-changes'),
+  showPacketRoute: document.getElementById('show-packet-route'),
   layoutNote: document.getElementById('layout-note'),
   inspector: document.getElementById('inspector'),
   inspectorTitle: document.getElementById('inspector-title'),
@@ -61,6 +65,10 @@ const state = {
   lastSummaries: [],
   // Currently inspected packet (BigInt id), or null.
   selectedPacket: null,
+  // `inspect_packet` result for `selectedPacket`, or null. Cached because
+  // that query walks the whole log, so it is refreshed when the selection
+  // or the cursor moves rather than on every repaint.
+  packetRoute: null,
   // Currently inspected link summary (link id as Number), or null.
   selectedLink: null,
   // Pending repaint that keeps the cut-link blink animating while paused.
@@ -135,7 +143,9 @@ ui.canvas.addEventListener('click', e => {
     state.selectedSwitch = null;
     state.selectedLink = null;
     state.selectedPacket = pkt.packetId;
+    refreshPacketRoute();
     showPacketInspector(pkt);
+    draw();
     return;
   }
   // Then link summary badges.
@@ -143,6 +153,7 @@ ui.canvas.addEventListener('click', e => {
   if (sum !== null) {
     state.selectedSwitch = null;
     state.selectedPacket = null;
+    state.packetRoute = null;
     state.selectedLink = sum.link;
     showLinkSummaryInspector(sum);
     return;
@@ -151,8 +162,24 @@ ui.canvas.addEventListener('click', e => {
   if (sw !== null) {
     state.selectedSwitch = sw;
     state.selectedPacket = null;
+    state.packetRoute = null;
     state.selectedLink = null;
     showInspector(sw);
+    draw();
+    return;
+  }
+  // An app answers a different question than a switch does — not "what is
+  // your state" but "how does the network reach you" — so clicking one
+  // aims the forwarding overlay at it and switches the overlay on. This is
+  // the discovery path for the whole feature.
+  const app = pickApp(x, y);
+  if (app !== null) {
+    const a = state.topology.apps.find(t => t.id === app);
+    if (a) {
+      ui.routeDst.value = String(Number(a.ip) >>> 0);
+      ui.showFwd.checked = true;
+      draw();
+    }
   }
 });
 ui.layoutMode.addEventListener('change', () => {
@@ -160,6 +187,11 @@ ui.layoutMode.addEventListener('change', () => {
   draw();
 });
 ui.highlightCuts.addEventListener('change', draw);
+// The forwarding overlays keep no state of their own: the controls *are*
+// the state, read at render time, as `highlight-cuts` does.
+for (const el of [ui.showFwd, ui.routeDst, ui.flashChanges, ui.showPacketRoute]) {
+  el.addEventListener('change', draw);
+}
 ui.inspectorClose.addEventListener('click', () => {
   ui.inspector.hidden = true;
   state.selectedSwitch = null;
@@ -176,16 +208,69 @@ function loadLog(bytes) {
   // Drop the previous log's shape before measuring, so nothing projects
   // stale positions against the new topology.
   state.normalized = null;
+  // A packet id from the previous log means nothing in this one.
+  state.selectedPacket = null;
+  state.packetRoute = null;
   resizeCanvas();
   relayout();
+  populateRouteDst();
   updateScrubber();
   draw();
+}
+
+/**
+ * Fill the `routes to` picker with one option per app.
+ *
+ * App IPs are the only destinations a log names — `AppAdded` carries
+ * `{ id, ip, dst_ip }` and no prefix length — and a host IP is the right
+ * key regardless: the overlay does a longest-prefix match on it, so
+ * whatever prefix each switch happens to hold is what answers.
+ */
+function populateRouteDst() {
+  const prev = ui.routeDst.value;
+  ui.routeDst.innerHTML = '';
+  const none = document.createElement('option');
+  none.value = '';
+  none.textContent = '(pick a destination)';
+  ui.routeDst.appendChild(none);
+  const apps = [...state.topology.apps].sort((a, b) => a.id - b.id);
+  const known = new Set(apps.map(a => Number(a.ip) >>> 0));
+  for (const a of apps) {
+    const opt = document.createElement('option');
+    opt.value = String(Number(a.ip) >>> 0);
+    opt.textContent = `A${a.id} — ${fmtIp(a.ip)}`;
+    ui.routeDst.appendChild(opt);
+  }
+  // Default to wherever the first app is sending, so checking the box is
+  // usually the only thing needed to see something interesting.
+  const sender = apps.find(a => known.has(Number(a.dst_ip) >>> 0));
+  if (prev !== '' && known.has(Number(prev) >>> 0)) ui.routeDst.value = prev;
+  else if (sender) ui.routeDst.value = String(Number(sender.dst_ip) >>> 0);
+}
+
+/**
+ * Re-read the selected packet's observed hops.
+ *
+ * Deliberately not called from `draw()`: `inspect_packet` is the one
+ * scanning query in the overlay work, and the hop list only changes when
+ * the selection or the cursor does.
+ */
+function refreshPacketRoute() {
+  if (!state.player || state.selectedPacket === null) {
+    state.packetRoute = null;
+    return;
+  }
+  state.packetRoute = state.player.inspect_packet(
+    BigInt(state.selectedPacket),
+    BigInt(state.cursorNs),
+  ) || null;
 }
 
 function seek(ns) {
   state.cursorNs = ns;
   state.player.seek(BigInt(ns));
   updateScrubber();
+  refreshPacketRoute();
   if (state.selectedSwitch !== null) showInspector(state.selectedSwitch);
   else if (state.selectedPacket !== null) {
     showPacketInspector({ packetId: state.selectedPacket, kind: 0 });
@@ -210,6 +295,13 @@ function tick(ts) {
   }
   state.player.seek(BigInt(state.cursorNs));
   updateScrubber();
+  // A drawn route has to grow as the packet travels, or it would freeze at
+  // whatever extent it had when it was clicked. This costs a second log
+  // scan per frame on top of `frame()`, which is why it is gated on the
+  // checkbox and on something actually being selected.
+  if (ui.showPacketRoute.checked && state.selectedPacket !== null) {
+    refreshPacketRoute();
+  }
   draw();
   if (state.playing) requestAnimationFrame(tick);
 }
@@ -374,6 +466,15 @@ function pickSwitch(x, y) {
   return null;
 }
 
+function pickApp(x, y) {
+  const R = 14; // drawn r=12, with a little slack
+  for (const [id, pos] of state.layout.apps) {
+    const dx = x - pos.x, dy = y - pos.y;
+    if (dx * dx + dy * dy < R * R) return id;
+  }
+  return null;
+}
+
 function pickSummary(x, y) {
   for (const s of state.lastSummaries) {
     if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) {
@@ -421,6 +522,154 @@ new ResizeObserver(() => {
 
 // ----- draw -----
 
+// `SwitchFwdOut.status` / `.path_status`, mirroring the PATH_* constants in
+// viewer/src/lib.rs.
+const PATH_OK = 0;
+const PATH_LOOP = 1;
+const PATH_BLACKHOLE = 2;
+const PATH_LINK_DOWN = 3;
+const PATH_SWITCH_DOWN = 4;
+const PATH_NO_PROGRAM = 5;
+const PATH_TOO_LONG = 6;
+
+// Hues picked to stay clear of the existing vocabulary: #444 live link,
+// #ff4d4d dashed cut, #2c5 switch, white packet dot.
+const FWD_CYAN = '#39d0d8';     // a route that reaches the destination
+const FWD_MAGENTA = '#ff5ec4';  // a route that loops, or points into a cut
+const FWD_AMBER = '#e8a33d';    // a route that goes nowhere
+const ROUTE_GREEN = '#4ade80';  // the path a real packet actually took
+// How long a table change stays ringed, in *simulated* nanoseconds.
+const FLASH_WINDOW_NS = 100_000_000;
+
+/**
+ * A short arrow leaving `a` in the direction of `b`.
+ *
+ * Drawn at the source end of the cable rather than its midpoint, so both
+ * endpoints' opinions about one link are visible side by side — which is
+ * what makes a two-switch loop legible as two arrows aimed at each other.
+ * Returns the tip and the unit normal, for labelling.
+ */
+function drawNextHopArrow(ctx, a, b, color, dashed) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  const START = 24, LEN = 18, HEAD = 6;
+  // Never overshoot the far node on a short cable.
+  const span = Math.min(LEN, Math.max(len - START - 12, 6));
+  const x0 = a.x + ux * START, y0 = a.y + uy * START;
+  const x1 = x0 + ux * span, y1 = y0 + uy * span;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash(dashed ? [4, 3] : []);
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const nx = -uy, ny = ux;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - ux * HEAD + nx * HEAD * 0.6, y1 - uy * HEAD + ny * HEAD * 0.6);
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - ux * HEAD - nx * HEAD * 0.6, y1 - uy * HEAD - ny * HEAD * 0.6);
+  ctx.stroke();
+  return { x: x1, y: y1, nx, ny };
+}
+
+/** Colour and dash for a path ending in `pathStatus`. */
+function pathStyle(pathStatus) {
+  switch (pathStatus) {
+    case PATH_OK: return [FWD_CYAN, false];
+    // A loop is a live forwarding decision that never terminates, so it
+    // gets a solid line in a hue reserved for "wrong", not "broken".
+    case PATH_LOOP: return [FWD_MAGENTA, false];
+    // Pointing into a cut cable: the signature of a stale route, and the
+    // one state worth staring at during a reconvergence window.
+    case PATH_LINK_DOWN: return [FWD_MAGENTA, true];
+    default: return [FWD_AMBER, true];
+  }
+}
+
+/**
+ * One leg of an observed route: the link `linkId`, oriented so the arrow
+ * points at the node that received the packet.
+ */
+function routeLeg(linkId, towardKind, towardId) {
+  const link = state.topology.links.find(l => l.id === Number(linkId));
+  if (!link) return null;
+  const a = nodePos(link.a_kind, link.a_id);
+  const b = nodePos(link.b_kind, link.b_id);
+  if (!a || !b) return null;
+  const bIsTarget = link.b_kind === towardKind && link.b_id === towardId;
+  return bIsTarget ? { from: a, to: b } : { from: b, to: a };
+}
+
+/**
+ * The path one packet actually took, leg by leg.
+ *
+ * Each hop names the link it *arrived* on, which is what makes the first
+ * leg drawable at all: the simulator emits no egress event for a packet an
+ * app originates, but the first switch's ingress port sits on that cable.
+ * The final switch-to-app leg has no ingress frame either, so it comes
+ * from `outcome_link` instead.
+ */
+function drawPacketRoute(ctx, route) {
+  const legs = [];
+  for (const h of route.hops) {
+    if (h.ingress_link == null) continue;
+    const leg = routeLeg(h.ingress_link, 1, h.switch);
+    if (leg) legs.push(leg);
+  }
+  if (route.outcome === 1 && route.outcome_link != null && route.outcome_node != null) {
+    const leg = routeLeg(route.outcome_link, 0, route.outcome_node);
+    if (leg) legs.push(leg);
+  }
+  if (legs.length === 0) return;
+
+  ctx.strokeStyle = ROUTE_GREEN;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  for (const l of legs) {
+    ctx.beginPath();
+    ctx.moveTo(l.from.x, l.from.y);
+    ctx.lineTo(l.to.x, l.to.y);
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+
+  // Direction and order at each leg's midpoint, so a path that doubles
+  // back over a cable it already used still reads in sequence.
+  legs.forEach((l, i) => {
+    const dx = l.to.x - l.from.x, dy = l.to.y - l.from.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const mx = l.from.x + ux * len * 0.5, my = l.from.y + uy * len * 0.5;
+    const nx = -uy, ny = ux;
+    ctx.strokeStyle = '#0d0d0f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(mx + ux * 6, my + uy * 6);
+    ctx.lineTo(mx - ux * 4 + nx * 5, my - uy * 4 + ny * 5);
+    ctx.moveTo(mx + ux * 6, my + uy * 6);
+    ctx.lineTo(mx - ux * 4 - nx * 5, my - uy * 4 - ny * 5);
+    ctx.stroke();
+    ctx.fillStyle = ROUTE_GREEN;
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(i + 1), mx + nx * 11, my + ny * 11);
+  });
+
+  // How it ended, at the far end of the last leg.
+  if (route.outcome === 0) return;
+  const end = legs[legs.length - 1].to;
+  ctx.fillStyle = route.outcome === 1 ? ROUTE_GREEN : '#ff4d4d';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(route.outcome === 1 ? '✓' : '✕', end.x + 17, end.y - 17);
+}
+
 function draw() {
   const ctx = ui.canvas.getContext('2d');
   const W = ui.canvas.width, H = ui.canvas.height;
@@ -447,6 +696,19 @@ function draw() {
   const cpuFailed = new Set(frame.cpu_failed.map(Number));
   const summaryByLink = new Map(frame.summaries.map(s => [Number(s.link), s]));
   const summaryHits = [];
+
+  // The forwarding overlay. Unlike `frame()` above this reads only folded
+  // switch state and never walks the log, so it is cheap enough for the
+  // repaint path — and it is skipped outright when both boxes are off, so
+  // the default view pays nothing for the feature existing.
+  //
+  // `flash changes` works without a destination: `changed_ago_ns` does not
+  // depend on one, so an unpicked destination still rings the switches.
+  const dstIp = ui.routeDst.value === '' ? null : Number(ui.routeDst.value) >>> 0;
+  const wantArrows = ui.showFwd.checked && dstIp !== null;
+  const fwd = (wantArrows || ui.flashChanges.checked)
+    ? state.player.forwarding_view(dstIp === null ? 0 : dstIp)
+    : null;
 
   // Links. A cut one is held back and drawn after the traffic badges,
   // which are wide enough to sit right on top of it otherwise — the one
@@ -489,6 +751,52 @@ function draw() {
     }
   }
 
+  // Next-hop arrows: every switch's chosen egress for the picked
+  // destination. Taken together they are the sink tree, which is the
+  // forwarding tables rendered spatially *and* every end-to-end route to
+  // that destination at once — so a loop or a blackhole falls out of the
+  // picture instead of needing to be hunted for.
+  //
+  // Colour follows `path_status`, how the whole path leaving the switch
+  // ends, so an entire broken subtree lights up rather than only the one
+  // switch at fault. `status`, the switch's own fault, marks the culprit
+  // with an ✕ in the marker pass below.
+  if (wantArrows) {
+    for (const f of fwd) {
+      const a = state.layout.switches.get(f.switch);
+      // No link means nothing to point along: no matching entry, a
+      // non-forwarding action, or a port with no cable. The ✕ says so.
+      if (!a || f.link == null) continue;
+      const peer = f.peer_kind === 0
+        ? state.layout.apps.get(f.peer_id)
+        : state.layout.switches.get(f.peer_id);
+      if (!peer) continue;
+      const [color, dashed] = pathStyle(f.path_status);
+      const tip = drawNextHopArrow(ctx, a, peer, color, dashed);
+      // Distance to the destination, so the tree can be read as a gradient
+      // and a switch routing the long way round is obvious.
+      if (f.hops_to_dst != null) {
+        ctx.fillStyle = FWD_CYAN;
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(f.hops_to_dst), tip.x + tip.nx * 8, tip.y + tip.ny * 8);
+      }
+      // Which table entry produced this arrow, spelled out for the selected
+      // switch only — one label is readable where a dozen would be a wall of
+      // text. The id is the same one the inspector's table lists, so the two
+      // views can be lined up against each other.
+      if (state.selectedSwitch === f.switch && f.prefix != null) {
+        ctx.fillStyle = color;
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`#${f.entry_id} ${fmtIp(f.prefix)}/${f.prefix_len}`,
+          tip.x - tip.nx * 11, tip.y - tip.ny * 11);
+      }
+    }
+  }
+
   // Cut links, on top of everything drawn so far: red and dashed at the
   // same width as a live link, so a failure reads as louder than what is
   // working rather than fainter.
@@ -515,6 +823,17 @@ function draw() {
     ctx.beginPath();
     ctx.arc(mx, my, 13 + 9 * pulse, 0, Math.PI * 2);
     ctx.stroke();
+  }
+
+  // The selected packet's observed path. Above the cut layer so a route
+  // crossing a cut stays readable, below the packet dots so the animated
+  // packet still sits on top of its own trail.
+  //
+  // This is ground truth from the log, where the arrows above are a
+  // prediction from the tables. The two agreeing means converged; the two
+  // disagreeing is a packet in flight on a path the tables have abandoned.
+  if (ui.showPacketRoute.checked && state.packetRoute) {
+    drawPacketRoute(ctx, state.packetRoute);
   }
 
   // Moving packets.
@@ -587,6 +906,43 @@ function draw() {
       ctx.fillText(fmtIp(s.bgp_speaker_ip), p.x, p.y + 24);
     }
   }
+
+  // Forwarding markers, last so a switch disk cannot occlude them.
+  if (fwd) {
+    for (const f of fwd) {
+      const p = state.layout.switches.get(f.switch);
+      if (!p) continue;
+      if (ui.flashChanges.checked && f.changed_ago_ns != null) {
+        // The ring decays in *simulated* time, not wall clock: it means
+        // "this switch changed a route 40ms of sim time before the
+        // cursor", which is a fact about where the cursor is rather than an
+        // animation. So it holds still while paused — which is what you
+        // want while reading it — and sweeps outward across the network
+        // during playback as a flood propagates. Deliberately unlike the
+        // cut-link blink, and so it needs no `scheduleBlink` of its own.
+        const decay = Math.max(0, Math.min(1,
+          1 - Number(f.changed_ago_ns) / FLASH_WINDOW_NS));
+        if (decay > 0) {
+          ctx.strokeStyle = `rgba(57, 208, 216, ${(0.9 * decay).toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 26 + 8 * decay, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      // This switch itself drops the packet: nothing matched, the action
+      // does not forward, or the chosen port has no cable. Different causes,
+      // the same consequence, so one marker covers them.
+      const dead = f.status === PATH_BLACKHOLE || f.status === PATH_NO_PROGRAM;
+      if (wantArrows && dead) {
+        ctx.fillStyle = FWD_AMBER;
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✕', p.x + 19, p.y - 19);
+      }
+    }
+  }
   state.lastSummaries = summaryHits;
 
   // Nothing repaints the canvas while playback is paused, so the blink
@@ -628,6 +984,34 @@ function setInspectorMode(mode) {
   }
 }
 
+/**
+ * An entry's match condition.
+ *
+ * An Lpm table is keyed on a destination IP everywhere in this codebase, so
+ * its key reads as a prefix. An Exact table can be keyed on anything —
+ * `our_switch` uses one for `ip_proto` — so its key stays a number.
+ */
+function fmtTableKey(kind, e) {
+  if (kind === 'Lpm') {
+    return `${fmtIp(e.key)}/${Math.min(Number(e.prefix_len), 32)}`;
+  }
+  const n = BigInt(e.key);
+  return `${n} <span style="color:#666">0x${n.toString(16)}</span>`;
+}
+
+/**
+ * What an entry does. A forwarding action names the peer on the port it
+ * chose, which is the thing worth reading; every other action falls back to
+ * the string the Rust side already formats.
+ */
+function fmtTableAction(e, peerByPort) {
+  if (e.egress_port == null) return e.action;
+  const peer = peerByPort.get(e.egress_port);
+  return peer
+    ? `→ p${e.egress_port} <span style="color:#9c9">${peer}</span>`
+    : `→ p${e.egress_port} <span style="color:#c77">(no link)</span>`;
+}
+
 function showInspector(switchId) {
   const data = state.player.inspect_switch(switchId);
   if (!data) return;
@@ -666,6 +1050,10 @@ function showInspector(switchId) {
     wrap.appendChild(tbl);
     ui.inspectorPorts.appendChild(wrap);
   }
+  // Which peer sits on each port, so a forwarding entry can name where it
+  // sends rather than just which local port number it picked.
+  const peerByPort = new Map(data.ports.map(
+    p => [p.port, `${p.peer_kind === 0 ? 'A' : 'S'}${p.peer_id}`]));
   ui.inspectorTables.innerHTML = '';
   for (const t of data.tables) {
     const div = document.createElement('div');
@@ -676,11 +1064,12 @@ function showInspector(switchId) {
       const wrap = document.createElement('div');
       wrap.className = 'table-wrap';
       const tbl = document.createElement('table');
-      tbl.innerHTML = `<thead><tr><th>id</th><th>key</th><th>plen</th><th>action</th></tr></thead>`;
+      tbl.innerHTML = `<thead><tr><th>id</th><th>match</th><th>action</th></tr></thead>`;
       const tbody = document.createElement('tbody');
       for (const e of t.entries) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${e.id}</td><td>0x${e.key.toString(16)}</td><td>${e.prefix_len}</td><td>${e.action}</td>`;
+        tr.innerHTML = `<td>${e.id}</td><td>${fmtTableKey(t.kind, e)}</td>`
+          + `<td>${fmtTableAction(e, peerByPort)}</td>`;
         tbody.appendChild(tr);
       }
       tbl.appendChild(tbody);
@@ -728,7 +1117,9 @@ function showLinkSummaryInspector(sum) {
     tr.addEventListener('click', () => {
       state.selectedLink = null;
       state.selectedPacket = p.packet_id;
+      refreshPacketRoute();
       showPacketInspector({ packetId: p.packet_id, kind: 0 });
+      draw();
     });
     tbody.appendChild(tr);
   }
@@ -737,11 +1128,33 @@ function showLinkSummaryInspector(sum) {
   ui.inspectorLink.appendChild(wrap);
 }
 
+/**
+ * How a packet ended, as one line. "in flight" is relative to the cursor,
+ * not to the log: a packet delivered later still reads as in flight until
+ * the cursor reaches its delivery.
+ */
+function packetOutcomeText(data) {
+  const at = data.outcome_at_ns != null
+    ? ` @ ${(Number(data.outcome_at_ns) / 1e9).toFixed(6)}s`
+    : '';
+  const node = data.outcome_node == null
+    ? '?'
+    : `${data.outcome_kind === 0 ? 'A' : 'S'}${data.outcome_node}`;
+  switch (data.outcome) {
+    case 1: return `delivered to ${node}${at}`;
+    case 2: return `dropped at ${node}${at} (${data.drop_reason || 'unknown'})`;
+    default: return 'in flight at the cursor';
+  }
+}
+
 function showPacketInspector(pick) {
   ui.inspector.hidden = false;
   ui.inspectorTitle.textContent = `Packet 0x${BigInt(pick.packetId).toString(16)}`;
   setInspectorMode('packet');
-  const data = state.player.inspect_packet(BigInt(pick.packetId), BigInt(state.cursorNs));
+  // The same `inspect_packet` result the route layer draws from. Every
+  // caller refreshes it just before getting here, so the pane and the
+  // canvas cannot disagree and the log is walked once instead of twice.
+  const data = state.packetRoute;
   ui.inspectorPacket.innerHTML = '';
   if (!data) {
     ui.inspectorPacket.textContent = '(no ingress event seen yet for this packet)';
@@ -758,7 +1171,8 @@ function showPacketInspector(pick) {
     ['ip_ttl', String(data.ip_ttl)],
     ['label_top', String(data.label_top)],
     ['label_depth', String(data.label_depth)],
-    ['hops', data.history.map(s => `S${s}`).join(' → ') || '(none)'],
+    ['hops', data.hops.map(h => `S${h.switch}`).join(' → ') || '(none)'],
+    ['outcome', packetOutcomeText(data)],
   ];
   for (const [k, v] of rows) {
     const dt = document.createElement('dt');
