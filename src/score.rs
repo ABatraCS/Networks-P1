@@ -501,11 +501,13 @@ pub fn score_file(
     let mut loop_ids: Vec<(u64, u64)> = Vec::new();
     let mut loss_ids: Vec<(u64, u64)> = Vec::new();
 
-    // Path quality and latency ride along on the same pass. Both are
-    // meaningless for a packet that never arrived, so both are taken over
-    // delivered packets only.
+    // Path quality, latency and wasted work ride along on the same pass.
+    // The first two are meaningless for a packet that never arrived, so
+    // they are taken over delivered packets; the third is the other half
+    // of the same question and is taken over exactly the rest.
     let mut topo = traffic.topology();
     let mut stretch = StretchStat::default();
+    let mut waste = metrics::WasteStat::default();
     let mut lat_samples: Vec<u64> = Vec::new();
 
     for (id, k) in &pkts {
@@ -531,22 +533,33 @@ pub fn score_file(
                 loop_ids.push((*id, at));
             }
         }
-        match (k.drop, k.punted, k.delivered) {
+        let why = match (k.drop, k.punted, k.delivered) {
             (Some(r), _, _) => {
                 *drops.entry(r.to_string()).or_insert(0) += 1;
                 if r == "ttl expired" {
                     ttl_drops += 1;
                 }
+                Some(r.to_string())
             }
             // Punted and never seen again: the program was handed the
             // packet and did not forward it.
             (None, Some(r), false) => {
-                *drops.entry(format!("{r}, and the program never sent it on"))
-                    .or_insert(0) += 1;
+                let label = format!("{r}, and the program never sent it on");
+                *drops.entry(label.clone()).or_insert(0) += 1;
+                Some(label)
             }
-            _ => {}
-        }
+            // Never arrived and nothing says where it stopped.
+            (None, None, false) => Some("still in flight or unaccounted for".to_string()),
+            _ => None,
+        };
         if !k.delivered {
+            measure_waste(
+                &mut waste,
+                &mut topo,
+                &app_switch,
+                k,
+                why.as_deref().unwrap_or("unknown"),
+            );
             // Attribute the loss to the most recent link event at or just
             // after this packet left, so an in-flight packet counts
             // against the failure that killed it.
@@ -637,14 +650,16 @@ pub fn score_file(
     }
     let converged_us = measurable.then(|| last_cold_ns / 1000);
 
-    let latency = metrics::latency_stat(&mut lat_samples);
     let measured = traffic.finish(
         run_ms,
-        stretch,
-        latency,
-        cold_losses,
-        converged_us,
-        clean_until_ms,
+        metrics::PerPacket {
+            stretch,
+            latency: metrics::latency_stat(&mut lat_samples),
+            waste,
+            cold_losses,
+            converged_us,
+            clean_until_ms,
+        },
     );
 
     // ---- criteria ----
@@ -816,6 +831,47 @@ pub fn score_file(
         example_loop,
         example_loss,
     })
+}
+
+/// Record how far one packet that never arrived got before it died.
+///
+/// The interesting comparison is against the path it would have taken if
+/// it had worked. A packet dropped at the first switch cost one cable; one
+/// dropped at hop six of a six-hop path was forwarded by five switches
+/// that each believed they knew the way.
+fn measure_waste(
+    s: &mut metrics::WasteStat,
+    topo: &mut metrics::Topology,
+    app_switch: &HashMap<u32, u32>,
+    k: &Pkt,
+    reason: &str,
+) {
+    let hops = k.hops as u64;
+    s.packets += 1;
+    s.total_hops += hops;
+    s.wasted_bytes += k.size * hops;
+    if hops <= 1 {
+        s.at_first_hop += 1;
+    }
+    s.worst_hops = s.worst_hops.max(k.hops);
+
+    let e = s.by_reason.entry(reason.to_string()).or_insert((0, 0));
+    e.0 += 1;
+    e.1 += hops;
+
+    if let (Some(from), Some(to)) = (
+        app_switch.get(&k.src_app).copied(),
+        app_switch.get(&k.dst_app).copied(),
+    ) {
+        if let Some(d) = topo.dist(k.epoch, from, to) {
+            let ideal = d as u64 + 1;
+            s.with_ideal += 1;
+            s.total_ideal += ideal;
+            if hops >= ideal {
+                s.reached_end += 1;
+            }
+        }
+    }
 }
 
 /// Judge one delivered packet's path against the best one available when
@@ -1765,6 +1821,31 @@ size_bytes = 100
         assert_eq!(s.packets, 1);
         assert_eq!(s.at_ideal, 1, "three hops was the shortest path left");
         assert_eq!(s.total_ideal, 3);
+    }
+
+    /// Where a doomed packet dies is the difference between one wasted
+    /// cable and a whole crossing of the network. The triangle can show
+    /// both: app 100 hangs off switch 0, so a packet dropped there never
+    /// went anywhere, and one dropped at switch 1 after going the long way
+    /// round got further than a working path would have taken it.
+    #[test]
+    fn wasted_work_counts_how_far_doomed_packets_got() {
+        let mut l = Log::new();
+        l.dropped(200, 100, 101, &[0], DropReasonW::NoRoute);
+        l.dropped(300, 100, 101, &[0, 2, 1], DropReasonW::NoRoute);
+        let w = l.score(&params()).metrics.waste;
+
+        assert_eq!(w.packets, 2);
+        assert_eq!(w.total_hops, 4, "one hop plus three");
+        assert_eq!(w.at_first_hop, 1);
+        assert_eq!(w.worst_hops, 3);
+        // 100-byte packets: one crossed one cable, the other three.
+        assert_eq!(w.wasted_bytes, 400);
+        // The ideal is two hops, so only the three-hop one went the
+        // distance a working packet would have.
+        assert_eq!((w.with_ideal, w.total_ideal), (2, 4));
+        assert_eq!(w.reached_end, 1);
+        assert_eq!(w.by_reason.get("no route"), Some(&(2, 4)));
     }
 
     /// Control traffic is invisible to the grade and visible to the meter.

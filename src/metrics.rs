@@ -138,6 +138,76 @@ pub struct LatencyStat {
     pub max_us: u64,
 }
 
+/// How far packets that never arrived got before they died.
+///
+/// A packet with nowhere to go should be dropped by the first switch that
+/// looks at it. Every hop past that is a cable and a pipeline spent moving
+/// a packet that was never going to be delivered, and the far end of the
+/// range — a packet crossing the whole network to be dropped at the last
+/// switch — means every switch on the path held a route that pointed into
+/// a hole.
+///
+/// Depth is counted in switch arrivals, so the minimum is 1: the packet
+/// reached one switch and stopped. A packet dropped on its very first
+/// cable, before reaching any switch, logs no ingress and is invisible to
+/// the scorer entirely, here and in `sent`.
+#[derive(Debug, Clone, Default)]
+pub struct WasteStat {
+    pub packets: u64,
+    pub total_hops: u64,
+    /// `size * hops`, the capacity spent carrying packets that never
+    /// arrived. A subset of [`MetricsReport::byte_hops`].
+    pub wasted_bytes: u64,
+    /// Died at the first switch they reached — the cheapest possible place
+    /// to discover there is no route.
+    pub at_first_hop: u64,
+    /// Travelled at least as far as a whole path would have taken them and
+    /// died anyway. Every switch along the way had a route pointing at the
+    /// next one, and the last had nothing.
+    pub reached_end: u64,
+    /// Packets whose endpoints had a computable ideal at send time, and
+    /// the sum of those ideals, so the two means are comparable.
+    pub with_ideal: u64,
+    pub total_ideal: u64,
+    pub worst_hops: u32,
+    /// Per drop reason: `(packets, total hops)`. Which cause is expensive
+    /// matters more than which is common — a no-route drop at hop 1 is the
+    /// system working, and the same drop at hop 6 is five switches wrong.
+    pub by_reason: BTreeMap<String, (u64, u64)>,
+}
+
+impl WasteStat {
+    pub fn mean_hops(&self) -> f64 {
+        if self.packets == 0 {
+            0.0
+        } else {
+            self.total_hops as f64 / self.packets as f64
+        }
+    }
+
+    /// Mean ideal path length for the same packets, where one existed.
+    pub fn mean_ideal(&self) -> f64 {
+        if self.with_ideal == 0 {
+            0.0
+        } else {
+            self.total_ideal as f64 / self.with_ideal as f64
+        }
+    }
+}
+
+/// The measurements that need one packet at a time rather than one frame
+/// at a time, which is why the scorer computes them and [`Traffic::finish`]
+/// only carries them through.
+#[derive(Debug, Clone, Default)]
+pub struct PerPacket {
+    pub stretch: StretchStat,
+    pub latency: LatencyStat,
+    pub waste: WasteStat,
+    pub cold_losses: u64,
+    pub converged_us: Option<u64>,
+    pub clean_until_ms: Option<u64>,
+}
+
 /// Everything [`Traffic`] ends up with. Held by the report card.
 #[derive(Debug, Clone, Default)]
 pub struct MetricsReport {
@@ -157,6 +227,7 @@ pub struct MetricsReport {
 
     pub stretch: StretchStat,
     pub latency: LatencyStat,
+    pub waste: WasteStat,
 
     /// How many packets went missing before the first link event: the
     /// price of not knowing the topology yet. Zero is the interesting
@@ -316,6 +387,46 @@ impl MetricsReport {
                     "   ! {} packets took fewer hops than the topology allows. That is a\
                      \n   ! measurement bug in this section, not a program result.",
                     s.impossible
+                ));
+            }
+            o.push(String::new());
+        }
+
+        let w = &self.waste;
+        if w.packets > 0 {
+            o.push(" WASTED WORK  (packets that never arrived, in the scored window)".into());
+            o.push(format!(
+                "   {} packets died {:.2} hops in, against a {:.2}-hop path to where\
+                 \n   they were going",
+                w.packets,
+                w.mean_hops(),
+                w.mean_ideal(),
+            ));
+            o.push(format!(
+                "   {} ({:.1}%) died at the first switch they reached, which is the\
+                 \n   cheapest place to find out; worst went {} hops",
+                w.at_first_hop,
+                100.0 * w.at_first_hop as f64 / w.packets as f64,
+                w.worst_hops,
+            ));
+            if w.reached_end > 0 {
+                o.push(format!(
+                    "   {} ({:.1}%) got at least as far as a whole path would have taken\
+                     \n   them and died anyway: every switch on the way had a route, and\
+                     \n   the last one had nothing",
+                    w.reached_end,
+                    100.0 * w.reached_end as f64 / w.packets as f64,
+                ));
+            }
+            o.push(format!(
+                "   {} byte-hops spent carrying them, {:.4}% of everything the run moved",
+                w.wasted_bytes,
+                100.0 * w.wasted_bytes as f64 / self.byte_hops.max(1) as f64,
+            ));
+            for (reason, (n, hops)) in &w.by_reason {
+                o.push(format!(
+                    "     {n:>8}  died {:.2} hops in  —  {reason}",
+                    *hops as f64 / (*n).max(1) as f64
                 ));
             }
             o.push(String::new());
@@ -664,16 +775,16 @@ impl Traffic {
     }
 
     /// Roll up everything but the per-packet measurements, which the
-    /// scorer computes and passes back in.
-    pub fn finish(
-        self,
-        run_ms: u64,
-        stretch: StretchStat,
-        latency: LatencyStat,
-        cold_losses: u64,
-        converged_us: Option<u64>,
-        clean_until_ms: Option<u64>,
-    ) -> MetricsReport {
+    /// scorer computes and hands back in `per_packet`.
+    pub fn finish(self, run_ms: u64, per_packet: PerPacket) -> MetricsReport {
+        let PerPacket {
+            stretch,
+            latency,
+            waste,
+            cold_losses,
+            converged_us,
+            clean_until_ms,
+        } = per_packet;
         let mut protos: Vec<ProtoStat> = self
             .by_proto
             .iter()
@@ -702,6 +813,7 @@ impl Traffic {
             to_app_control: (self.to_app_traversals, self.to_app_bytes),
             stretch,
             latency,
+            waste,
             cold_losses,
             converged_us,
             clean_until_ms,
@@ -784,14 +896,7 @@ mod tests {
         t.on_ingress(1, 0, 90, 30, false); // control, core
         t.on_ingress(2, 1, 90, 30, false); // control, core
 
-        let r = t.finish(
-            1000,
-            StretchStat::default(),
-            LatencyStat::default(),
-            0,
-            None,
-            None,
-        );
+        let r = t.finish(1000, PerPacket::default());
         assert_eq!(r.byte_hops, 260);
 
         let data = r.protos.iter().find(|p| p.proto == 0).unwrap();
