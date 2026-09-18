@@ -1248,10 +1248,10 @@ impl Report {
             push(
                 p,
                 &format!(
-                    "   {} packets were sent while their two apps had no physical path                     
-   between them. They are in neither the numerator nor the                     
-   denominator of the delivery rate: no program could have                     
-   carried them.",
+                    "   {} packets were sent while their two apps had no physical path\
+                     \n   between them. They are in neither the numerator nor the\
+                     \n   denominator of the delivery rate: no program could have\
+                     \n   carried them.",
                     self.unavoidable_sent
                 ),
             );

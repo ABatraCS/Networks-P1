@@ -79,7 +79,9 @@ enum Cmd {
         /// Where to write the world. Overwritten if it exists.
         out: PathBuf,
 
-        /// Topology family: ring_chords, grid, hub_spoke, or dumbbell.
+        /// Topology family. `worldgen::Family::ALL` is the list; an
+        /// unknown name is refused with every accepted one named, so this
+        /// line stays out of the business of enumerating them.
         #[arg(long)]
         family: Family,
 
@@ -147,6 +149,13 @@ enum Cmd {
         /// pairs. Raising it keeps only the failures that hurt.
         #[arg(long, default_value_t = 0)]
         min_blast_radius: u32,
+
+        /// Whether the schedule may cut a link the world cannot survive:
+        /// `forbid` (the default), `allow` for either kind, `only` for
+        /// bridges alone. A world with no bridge refuses `only` rather
+        /// than quietly handing back an ordinary schedule.
+        #[arg(long, default_value = "forbid")]
+        partitions: failures::Partitions,
 
         /// When the first link may die. Must clear the world's warmup.
         #[arg(long)]
@@ -262,6 +271,7 @@ fn main() -> std::io::Result<()> {
             count,
             recovery_budget_ms,
             min_blast_radius,
+            partitions,
             first_event_ms,
             window_min_pct,
             window_max_pct,
@@ -276,6 +286,7 @@ fn main() -> std::io::Result<()> {
                 req.first_event_ms = 2 * v;
             }
             req.min_blast_radius = min_blast_radius;
+            req.partitions = partitions;
             if let Some(v) = first_event_ms {
                 req.first_event_ms = v;
             }
@@ -406,9 +417,23 @@ fn gen_failures(
         schedule.schedule.recovery_budget_ms,
     );
     for f in &schedule.failures {
+        let mut down = std::collections::BTreeSet::new();
+        down.insert((f.link[0].min(f.link[1]), f.link[0].max(f.link[1])));
+        let splits = !world.connected_without(&down);
         println!(
-            "  link {}-{} down {} ms, up {} ms, blast radius {}",
-            f.link[0], f.link[1], f.down_ms, f.up_ms, f.blast_radius
+            "  link {}-{} down {} ms, up {} ms, blast radius {}{}",
+            f.link[0],
+            f.link[1],
+            f.down_ms,
+            f.up_ms,
+            f.blast_radius,
+            if splits { " (partitions the world)" } else { "" }
+        );
+    }
+    if schedule.schedule.allow_partition {
+        println!(
+            "note: this schedule partitions the world. Traffic with no path while a \
+             cut is open is excused by the scorer, not charged to the program."
         );
     }
     // `run-world` takes its run length from the schedule whenever one is
