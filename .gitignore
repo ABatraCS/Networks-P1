@@ -7,3 +7,6 @@ target/
 
 # `make gen-hard` output, regenerated in place from the seeds in the Makefile
 worlds/generated/
+
+# `make card` output, built from examples/our_switch/DESIGN_CARD.tex
+examples/our_switch/DESIGN_CARD.pdf

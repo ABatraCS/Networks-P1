@@ -1,0 +1,47 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\setlist{nosep,leftmargin=*}
+\titleformat{\section}{\bfseries\large}{}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\pagestyle{empty}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+{\LARGE\bfseries our\_switch design card}\\
+Karmanyaah Malhotra, Arnav Batra
+
+\section*{The idea}
+It's basically OSPF. Every switch floods an LSA saying who its neighbors are and what customer prefix it has, everyone builds the same graph, runs Dijkstra (really BFS, all links cost 1), and installs the first hop. The route table is just whatever SPF says right now, so unreachable stuff gets withdrawn.
+
+\section*{Data plane}
+Two stages. First one exact-matches on IP protocol and punts our control packets (89 = hello, 90 = LSA). Second one is an LPM table on \code{ip\_dst} that holds the actual routes. A miss punts. The sim already decrements TTL so we don't.
+
+\section*{Hellos}
+Every 20\,ms each switch sends a hello with its switch id out every port, TTL 1. Miss three in a row and the port is marked down, which triggers a new LSA.
+
+\section*{Finding customers}
+No config, so we cheat with punts: a packet punting on a port that has never sent us a hello means there's a customer there, and its /24 is ours. That goes in our LSA.
+
+\section*{Flooding + SPF}
+LSAs have a per-origin sequence number. Accept and re-flood only if it's strictly newer, drop our own, forward the bytes unchanged. SPF only uses an edge if \emph{both} ends claim it, so when a link dies, one side's new LSA is enough for the whole network to stop using it. No aging needed. Ties break on switch id so routes don't flap.
+
+\section*{Tables}
+After any change we recompute the wanted table, diff against what's installed, and emit deletes then installs (the sim's install doesn't dedup). If that would blow the 4\,KB per-call limit we stop at a clean boundary and finish next tick.
+
+\section*{What we had before}
+Distance vector-ish: flood your prefix, take the copy with the fewest hops. Worked, but nothing was ever withdrawn, partitions black-holed, and we needed a hacky global epoch counter to force re-advertisements after failures.
+
+\section*{Metrics}
+Besides the graded stuff (delivery, reachability, loops, per-event recovery time) we made the scorer partition-aware, so traffic with genuinely no path isn't counted against you but black-holing a reachable pair still is. We also added a metrics section: control overhead per link, byte-hops, path stretch vs.\ the shortest path at send time, latency percentiles, table churn, and how far dead packets get before dropping.
+
+\section*{Testing}
+The assignment worlds are $\le$15 switches. We also generated 24-switch worlds across seven topology families, a 50-switch ring swept over chord counts, a 64-switch set, and ``storm'' schedules (12 failures, 100\,ms budget) including ones that deliberately partition the network. Not required, but that's where the interesting failures showed up.
+
+\end{document}

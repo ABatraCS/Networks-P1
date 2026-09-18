@@ -5,8 +5,9 @@
 #   make sim          the simulator binary
 #   make program      our switch program, as wasm32-unknown-unknown
 #   make viewer       the browser replay bundle (viewer/web/pkg/)
+#   make card         the one-page design card, as PDF (needs pdflatex)
 #   make setup        install the wasm target (run once)
-#   make clean        drop every target/ dir and the viewer bundle
+#   make clean        drop every target/ dir, the viewer bundle and the card
 #
 # RUN
 #   make run          one Part 1 world (no failures)
@@ -122,7 +123,7 @@ HARD_FAILFLAGS :=
 # bare ring; every chord adds a shortcut and another way around a failure.
 CHORD_VALUES := 0 1 2 4 8
 
-.PHONY: all sim program viewer setup test clean run run-part2 sweep sweep-part2 \
+.PHONY: all sim program viewer card setup test clean run run-part2 sweep sweep-part2 \
         gen-hard sweep-hard sweep-chords serve
 
 all: sim program viewer
@@ -144,6 +145,19 @@ viewer:
 		echo "  cargo install wasm-pack"; \
 		exit 1; }
 	./viewer/build.sh
+
+# The design card lives next to DESIGN.md. pdflatex writes its scratch files
+# beside the source, so build in that directory and sweep them up after.
+CARD_TEX := $(PROGRAM_DIR)/DESIGN_CARD.tex
+CARD_PDF := $(CARD_TEX:.tex=.pdf)
+
+card: $(CARD_PDF)
+
+$(CARD_PDF): $(CARD_TEX)
+	@command -v pdflatex >/dev/null 2>&1 || { echo "pdflatex not found"; exit 1; }
+	cd $(dir $<) && pdflatex -interaction=nonstopmode -halt-on-error $(notdir $<) >/dev/null
+	@rm -f $(basename $<).aux $(basename $<).log $(basename $<).out
+	@echo "==> $@"
 
 run: sim program
 	@mkdir -p $(dir $(LOG))
@@ -288,3 +302,4 @@ clean:
 	cargo clean --manifest-path viewer/Cargo.toml
 	@for m in $(ALL_PROGRAMS); do cargo clean --manifest-path $$m; done
 	rm -rf viewer/web/pkg
+	rm -f $(CARD_PDF) $(basename $(CARD_TEX)).aux $(basename $(CARD_TEX)).log $(basename $(CARD_TEX)).out
