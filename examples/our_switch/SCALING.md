@@ -23,7 +23,7 @@ ceiling. Nothing below is about fuel.
 | 1. Route table declared at 256, 1,024 per table | fine | overflows, silently loses routes | needs sharding across tables |
 | 2. 4,096-byte output budget vs port fan-out | hub_spoke at half budget | any hub dies at t=0, permanently | same |
 | 3. TTL 16 caps route reach at 16 hops | dumbbell can exceed it | grid diameter 62, most pairs unroutable | diameter 198 |
-| 4. Synchronized refresh bursts | negligible | link queues near full every 200 ms | link and punt queues overflow every burst |
+| 4. Synchronized refresh bursts | negligible | link queues near full every 240 ms | link and punt queues overflow every burst |
 | 5. Flood volume, N advertisements per link per refresh | negligible | tolerable bandwidth, heavy event load | impractical |
 | 6. Tie reshuffle on timer drift | cosmetic | reinstalls most routes on most switches | same, worse |
 
@@ -186,18 +186,19 @@ That covers 10,000 for reach, though not for table size.
 `src/main.rs:478` arms every switch's first timer at t=0, and every switch uses the
 same `TICK_NS` with no jitter. The phases do drift, because `ScheduleTimer` is
 measured from config-pipe arrival rather than from when the timer fired, but the
-drift is small and the population stays roughly in step. So every 200 ms all N
+drift is small and the population stays roughly in step. So every 240 ms all N
 origins bump their sequence numbers at once and the whole network re-floods in one
 wave.
 
-An advertisement carrying one prefix is 35 bytes on the wire. In one burst each
-link carries one copy per origin in each direction:
+An advertisement carrying one prefix is 39 bytes on the wire: 20 bytes of header
+that `inject_packet` charges, 14 bytes of fixed payload, and 5 per prefix. In one
+burst each link carries one copy per origin in each direction:
 
 | Switches | Bytes per link per direction, per burst | Against a 64 KB link queue |
 |---|---|---|
-| 50 | 1.75 KB | 3% |
-| 1,000 | 35 KB | 55% |
-| 10,000 | 350 KB | 5x over |
+| 50 | 1.95 KB | 3% |
+| 1,000 | 39 KB | 61% |
+| 10,000 | 390 KB | 6x over |
 
 At 1,000 the queue is more than half full of control traffic at the instant the
 burst passes, sharing it with customer data. Denser families concentrate it
