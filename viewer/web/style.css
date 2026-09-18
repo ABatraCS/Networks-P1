@@ -24,10 +24,15 @@ header h1 {
   font-weight: 600;
   color: #aaa;
 }
+/* Wraps, because there are now more toggles than fit one line on a laptop
+   and a non-wrapping row squeezes the scrubber down to nothing. The canvas
+   is a flex child, so a taller header shrinks it — which the canvas'
+   ResizeObserver already handles. */
 #controls {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
   flex: 1;
 }
 #controls button {
@@ -40,7 +45,7 @@ header h1 {
   font-size: 1rem;
 }
 #controls button:hover { background: #3a3a40; }
-#scrubber { flex: 1; }
+#scrubber { flex: 1; min-width: 12rem; }
 #time { font-variant-numeric: tabular-nums; min-width: 5rem; }
 select, input[type="number"] {
   background: #2c2c30;
