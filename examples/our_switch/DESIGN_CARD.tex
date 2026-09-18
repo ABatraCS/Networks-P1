@@ -1,47 +1,132 @@
 \documentclass[10pt,letterpaper]{article}
-\usepackage[margin=0.75in]{geometry}
+\usepackage[margin=0.42in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage{enumitem}
+\usepackage{multicol}
 \usepackage{titlesec}
-\setlist{nosep,leftmargin=*}
-\titleformat{\section}{\bfseries\large}{}{0pt}{}
-\titlespacing*{\section}{0pt}{7pt}{2pt}
+\setlength{\columnsep}{0.24in}
+\titleformat{\section}{\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3pt}{0pt}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{3pt}
+\setlength{\parskip}{1pt}
+\linespread{0.94}
 \pagestyle{empty}
 \newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\cost}{\textbf{Cost.}}
 
 \begin{document}
+\small
 
-{\LARGE\bfseries our\_switch design card}\\
-Karmanyaah Malhotra, Arnav Batra
+{\LARGE\bfseries our\_switch design card}\hfill Karmanyaah Malhotra, Arnav Batra
 
-\section*{The idea}
-It's basically OSPF. Every switch floods an LSA saying who its neighbors are and what customer prefix it has, everyone builds the same graph, runs Dijkstra (really BFS, all links cost 1), and installs the first hop. The route table is just whatever SPF says right now, so unreachable stuff gets withdrawn.
+\vspace{2pt}
+It's basically OSPF: every switch floods who its neighbours are, everyone builds the same graph,
+runs shortest path, and installs the first hop. Below: the call we made at each piece, the one we
+didn't, and what ours cost.
+\vspace{2pt}
 
-\section*{Data plane}
-Two stages: exact match on IP protocol to punt our control packets (89 = hello, 90 = LSA), then an LPM table on \code{ip\_dst} for the routes. A miss punts. The sim already decrements TTL.
+\begin{multicols}{2}
 
-\section*{Hellos}
-Every 10\,ms each switch sends a hello with its switch id out every port, TTL 1. Miss three in a row and the port is marked down (20--40\,ms from the cut), which triggers a new LSA. A hello on a dead port means it's back, and we re-originate right away.
+\section*{Routing model --- flood links, not routes}
+DV shipped first and passed 22 of 23 hard runs, so the rewrite was structural, not a scoring fix. DV never withdrew anything: a route whose origin had gone unreachable kept pointing
+into a dead cable, so a partition black-holed. And the switch that notices a failure is rarely the
+one that must reroute --- neighbours all held the prefix at the same sequence, and the re-flood
+rule fires only on a strictly greater one, so nothing moved until the \emph{prefix's origin} spoke
+again. A global epoch counter forced that, and crawled one hop per tick across transit. Flooding
+links makes the route table a derived view of the database: what the search can't reach is absent
+from the next diff, so withdrawal falls out for free. \cost{} Every switch holds the whole graph
+and re-runs SPF on each change, $O(V + E\,{\times}\,\mathrm{degree})$. Free at 24 switches, about
+a tenth of the fuel budget at 1{,}000.
 
-\section*{Finding customers}
-No config, so we cheat with punts: a packet punting on a port that never sent us a hello means a customer is there, and its /24 goes in our LSA.
+\section*{Edge validity --- both ends must agree, not ageing LSAs}
+An edge A--B is usable only if A's advertisement names B \emph{and} B's names A. That one rule
+replaced LSA expiry: no MaxAge, no ageing timer. One side's flood is enough for the whole network
+to stop crossing a dead link --- no round trip, and nobody has to ask the origin for anything: the
+epoch counter, gone. A partition resolves for free: we keep the far side's stale LSA
+forever, but our own adjacency no longer names it, so the search never crosses and everything
+beyond leaves the tree. \cost{} No database
+resynchronisation when a partition heals --- only the two endpoints re-originate, so a stale view
+can persist for up to one refresh. Bounded, not score-affecting on any family we ship, and still a
+gap.
 
-\section*{Flooding + SPF}
-LSAs have a per-origin sequence number. Accept and re-flood only if it's strictly newer, drop our own, forward the bytes unchanged. Refresh once a second, staggered per switch; that's just insurance against a dropped flood, not liveness. SPF only uses an edge if \emph{both} ends claim it, so one side's new LSA is enough for everyone to stop using a dead link. No aging needed. Ties break on switch id so routes don't flap.
+\section*{Path selection --- BFS on hops, ties on ids}
+Weighted Dijkstra buys nothing here: every link in every world is 100\,$\mu$s and 1\,Gbps, so
+there is no cost to discover, and no field of a punt exposes queue depth, so a load-sensitive
+metric would be guesswork. Uniform cost is cheaper and easier to keep deterministic. Ties break on
+the lowest \code{(neighbour id, port)}, and a level's candidates are reduced to the minimum before
+the level commits, so which parent got walked first cannot reach the answer. Not cosmetic: under
+arrival-order ties the old code reinstalled $\sim$400 entries per 100\,ms on a hub, forever, with
+the topology static --- 3564 installs after convergence against 276 now. \cost{} No ECMP; a tie
+always picks the same cable, so we never spread load across one.
 
-\section*{Tables}
-After any change we recompute the wanted table, diff against what's installed, and emit deletes then installs. If that would blow the 4\,KB per-call limit we stop at a clean boundary and finish next tick.
+\section*{Timers --- a 10\,ms hello, a 1\,s refresh, opposite jobs}
+\code{on\_link\_event} exists and the simulator never calls it, so failure is inferred from silence. Three missed hellos calls a port dead: 20--40\,ms from the cut, not a flat 30, since the
+last hello landed somewhere inside the 10\,ms window and the reaping tick is itself on a 10\,ms
+grid. Two would be jumpier for little gain; three leaves a 30\,ms margin against a worst-case
+queueing delay of about half a millisecond, so false positives aren't realistic. We halved the
+tick from 20\,ms because it is the direct lever on both detection windows, paid for in hello
+traffic. The refresh is the opposite call: the bidirectional check does all the correctness work,
+so re-origination is only insurance against a flood lost to a queue drop. It went from DV's
+240\,ms to a second, and advertisement traffic fell fourfold (grid, per link direction: 18.44 to
+4.60\,kbps). Phase is offset by \code{switch\_id} so a hub never takes every neighbour's refresh at
+once.
 
-\section*{What we had before}
-Distance vector-ish: flood your prefix, take the copy with the fewest hops. Worked, but nothing was ever withdrawn, partitions black-holed, and it needed a hacky global epoch counter to force re-advertisements after failures.
+\section*{Customer discovery --- inferred from punts, /24 assumed}
+There is no configuration, so ports are classified by what we have heard on them: one that has
+carried a data punt and never a hello faces a customer, and its prefix goes in our next
+advertisement. Three states, not two --- \emph{unknown} until either arrives, which at t=0 is
+every port, and so counts as floodable. A source address tells us an address, not a mask, so a /24
+is a stated assumption that matches every practice world. \cost{} The ``never a hello'' guard
+matters more under link state than under DV: transit switches punt during convergence \emph{and}
+for destinations we deliberately withdrew, and without it every switch on the path would claim the
+source's /24.
 
-\section*{Metrics}
-Besides the graded stuff (delivery, reachability, loops, per-event recovery) we made the scorer partition-aware: traffic with genuinely no path isn't counted against you, black-holing a reachable pair still is. Plus a cost section: control overhead per link, byte-hops, path stretch vs.\ the shortest path at send time, latency percentiles, table churn, how far dead packets get before dropping.
+\section*{Data plane --- two stages, the rest in the controller}
+Exact match on \code{ip\_proto} to punt our control traffic (89 hello, 90 LSA), then one LPM on
+\code{ip\_dst}. A miss punts. Nothing else goes down there: TinyVM has no ingress-port field, no
+clock, and no action can read a register array back, so per-port state \emph{cannot} live in the
+data plane. It lives in wasm linear memory, which persists for the run, as ordinary \code{BTreeMap}s. Two stages we deliberately do not run: TTL decrement, since the simulator
+already does it before the pipeline and repeating it would spend two per hop, and the TTL-64
+clamp, written but gated off because app packets already start at 64.
 
-\section*{Testing}
-The assignment worlds are $\le$15 switches. We also generated 24-switch worlds across seven families, a 50-switch ring swept over chord counts, a 64-switch set, and ``storm'' schedules (12 failures, 100\,ms budget), some deliberately partitioning the network. Not required, but that's where the interesting stuff showed up. Results: 5/5 Part 1, 15/15 Part 2, 23/23 hard (old design: 22). Against the old code at the same tick: worst recovery 37\,ms vs.\ 46, $\sim$4$\times$ less advertisement traffic, $\sim$13$\times$ less table churn once converged (the old one reinstalled tied routes forever). On the partition world every DOWN event costs zero packets; the remaining losses are all on link-UP, where a withdrawn route can't come back until the next hello. Keeping the stale route would score better and be wrong.
+\section*{Wire format --- hand-rolled, length-checked, version 3}
+Payloads are opaque bytes to the simulator, so there is no serializer on offer: little-endian by
+hand, $11 + 4n + 5p$ bytes, counts stated up front. 108\,B for the 23-port \code{hub\_spoke} hub, 2306\,B at the structural maximum --- under the 4096-byte \emph{input}
+ceiling, which matters because an oversized punt kills the program that receives it. Every read is
+length-checked, and a prefix is dropped rather than trusted if its length is 0, above 32, or its
+address is 0 --- LPM treats \code{prefix\_len == 0} as match-all, so one malformed advertisement
+would install a default route swallowing every miss, and a decoder panic kills that switch for the
+run. \cost{} Advertisement size grows with degree --- 108\,B is comfortable, but the same hub at
+1{,}000 switches sits at the ceiling.
 
+\section*{Table writes --- recompute and diff, sized before emitting}
+One function is the only installer and the only writer of \code{installed}: rebuild the desired
+table from scratch, emit withdrawals first, then changes as adjacent delete-install pairs ---
+\code{install} does not check the entry id, so re-installing silently accumulates duplicates until
+the table fills. Full recompute over incremental update is a deliberate simplicity call: the
+state is small, and a rebuild cannot drift from the database the way a patch can. Overrunning the
+4096-byte per-call budget isn't reported and retried; the call is rejected and the program is dead
+for the run. So the diff is measured with the host's own encoder first, truncates only at a pair
+boundary, and stays dirty. The flood sits deliberately \emph{outside} that guard: a deferred route
+action costs one tick, a dropped flood copy means a neighbour never hears the advertisement.
+
+\section*{Withdrawal --- the tradeoff we knowingly lose points on}
+A link coming back is noticed only when its first hello arrives, 0 to 10\,ms. Because we withdrew
+those routes, anything sent in that window punts and drops, and the scorer charges it to us, since
+by then a path genuinely existed. On \code{thin\_waist} every DOWN event costs \textbf{zero}
+packets and every UP event costs 12 to 25. Keeping the stale route across the outage would score
+better and is exactly the black hole this design exists to remove, so we don't. We shortened it where we
+honestly could: halving the tick, and originating immediately on a port coming back rather than
+waiting for the next tick.
+
+\section*{Where that lands}
+5/5 Part 1, 15/15 Part 2, 23/23 on a generated hard set --- seven families at 24 switches, a
+50-switch ring swept over chord counts, a 64-switch set, partitioning 12-failure storm schedules --- where
+DV managed 22. Against DV rebuilt at the same 10\,ms tick, so the clock
+isn't doing the work: worst-case recovery 37\,ms against 46, roughly 4$\times$ less advertisement
+traffic, roughly 13$\times$ less table churn once converged. We also made the scorer
+partition-aware --- no path, no charge; black-holing a reachable pair still counts --- and added
+ungraded cost metrics: control overhead, byte-hops, path stretch, latency, churn.
+
+\end{multicols}
 \end{document}
