@@ -5,7 +5,8 @@ it, floods that customer's prefix to the whole network in a sequence-numbered
 advertisement, and installs a longest-prefix-match route toward whichever port
 heard the advertisement with the fewest hops.
 
-No aggregation, no withdrawal, no failure handling. Those come later.
+No aggregation and no withdrawal; those come later. A failed link is
+detected, from a neighbour that stops greeting, and section 7 covers that.
 
 ---
 
@@ -130,8 +131,8 @@ chosen egress port actually changed. Without the "only when changed" guard, the
 200 ms refresh rewrites every route on every switch every round.
 
 **Out of scope, worth knowing.** With no withdrawal, routes to an origin that dies
-persist forever. The sequence refresh does reroute around a failed link at roughly
-the advertisement interval, which is why that interval is a named constant.
+persist forever. Rerouting around a failed link is handled, but by the epoch in
+section 7, not by anything in this section.
 
 ---
 
@@ -142,9 +143,10 @@ One tick constant drives greetings; a tick counter derives the advertisement
 cadence from it.
 
 ```rust
-const TICK_NS: u64 = 50_000_000;   // 50 ms, greeting cadence
-const ADV_TICKS: u32 = 4;          // 4 * 50 ms = 200 ms advertisement refresh
-const ADV_TTL: u8 = 16;
+const TICK_NS: u64 = 20_000_000;   // 20 ms, greeting cadence
+const ADV_TICKS: u32 = 12;         // 12 * 20 ms = 240 ms advertisement refresh
+const DEAD_AFTER_TICKS: u64 = 3;   // 3 * 20 ms = 60 ms to call a neighbour dead
+const ADV_TTL: u8 = 64;
 const CUSTOMER_PREFIX_LEN: u8 = 24;
 const CLAMP_TTL_IN_DATAPLANE: bool = false;
 const PROTO_GREETING: u8 = 89;
@@ -172,14 +174,15 @@ entry id: unique per prefix, and nonzero for every real prefix.
 unchanged, so it is hand-rolled little-endian:
 
 ```
-byte  0      version = 1
+byte  0      version = 2
 bytes 1..5   origin switch id (u32 le)
 bytes 5..9   sequence number (u32 le)
-byte  9      count
+bytes 9..13  epoch (u32 le)
+byte  13     count
 then count * 5 bytes: prefix address (u32 le), prefix length (u8)
 ```
 
-Eleven bytes for one prefix, 45 for seven.
+Nineteen bytes for one prefix, 49 for seven.
 
 **Output budget.** The cap is 4096 encoded bytes per call (`docs/LIMITS.md`).
 Worst-case `on_punt`: seven delete/install pairs at roughly 42 bytes each, plus
@@ -205,14 +208,15 @@ punts exactly once.
 build, so one row carries everything the acceptance and re-flood rules need:
 
 ```rust
-struct PortInfo { last_greeting_ns: Option<u64>, last_src_ip: Option<u32>, neighbour: Option<u32> }
+struct PortInfo { last_greeting_ns: Option<u64>, last_src_ip: Option<u32>, neighbour: Option<u32>, down: bool }
 struct Route { seq: u32, ttl: u8 }
 ```
 
 plus `routes` keyed by prefix address, `installed` mapping prefix address to the
-port the data plane currently holds, `my_prefixes`, and `my_seq`. The chosen port
-lives only in `installed`, so there is one copy of it and nothing to drift; a
-delete/install pair is emitted only when the newly chosen port differs from it.
+port the data plane currently holds, `my_prefixes`, `my_seq`, and the `epoch` and
+`reoriginate_pending` of section 7. The chosen port lives only in `installed`, so
+there is one copy of it and nothing to drift; a delete/install pair is emitted
+only when the newly chosen port differs from it.
 
 **Data plane.** Two stages, plus the optional clamp:
 
@@ -280,18 +284,17 @@ window, full reachability, and zero packets that revisited a switch or died of
 TTL. The packets lost during discovery all fall inside the 200 ms warmup, which is
 what the warmup is for.
 
-Part 2 was expected to score badly on recovery, and does not: all fifteen runs
-pass, worst recovery 195 ms across every world and schedule. The reason is
-visible in the number. Recovery is bounded by the refresh interval, because a
-dead next hop is replaced when the next sequence number arrives by another path.
-That is the whole mechanism, so `ADV_TICKS` is the recovery knob, and lowering it
-buys faster recovery at the cost of more control traffic. Two things this does
-*not* mean: a route to an origin that has become unreachable is still never
-withdrawn, and nothing here detects a failure, it only outruns one.
+Part 2 passes on every run and every schedule, and so does a harder generated set
+of five families at 64 switches with six failure events each. Worst recovery over
+those fifteen harder runs is 104 ms, against a 300 ms budget, and it no longer
+tracks `ADV_TICKS`: it tracks `DEAD_AFTER_TICKS`, which is section 7's point. One
+thing this still does *not* mean: a route to an origin that has become
+unreachable is never withdrawn.
 
-Flooding terminates. Advertisement receptions across the grid world hold flat at
-850 per second for the whole run, against 3,330 data packets per second, and do
-not grow.
+Flooding terminates. Advertisement receptions hold flat for the whole run and do
+not grow. Measured on a 64-switch grid, control traffic is 46.3 kbps per link
+direction, of which 38.7 kbps is advertisements and 7.6 kbps greetings, against a
+1 Gbps link.
 
 One known cosmetic wart. Where two shortest paths tie, the winner is whichever
 copy arrives first, and that depends on the relative phase of the switches'
@@ -301,3 +304,73 @@ most routes once, around t=6.75 s, and is otherwise silent. Both paths are
 shortest paths, so delivery and loop-freedom are unaffected. Breaking ties toward
 the port already installed would remove it, but doing that safely needs per-port
 TTL tracking, which is more machinery than this pass is meant to carry.
+
+---
+
+## 7. Failure detection, and the epoch
+
+Recovery used to be bounded by `ADV_TICKS`, because a dead next hop was only
+replaced when a fresh sequence number happened to arrive by another path. That
+tied two unrelated things to one knob: a short refresh was the only way to
+recover quickly, and a short refresh floods the whole network on a timer whether
+or not anything has changed.
+
+They are separate now.
+
+**Detection.** `PortInfo` already recorded `last_greeting_ns` on every greeting
+and never read the value, only whether it was set. Each tick, a port whose last
+greeting is older than `DEAD_AFTER_TICKS` ticks is marked `down`. That makes the
+tick the detection latency, which is why `TICK_NS` came down to 20 ms while the
+refresh went up to 240 ms — a greeting is 29 bytes on one cable, and a flood is
+one advertisement across every link in the network.
+
+`last_greeting_ns` is deliberately left alone when a port goes down. Clearing it
+would make the port match `is_customer_port`, and we would start advertising the
+dead neighbour's subnet as our own customer. Greetings keep going out on a dead
+port, because a greeting arriving is the only way we ever learn the link is back.
+
+**Why detection alone is not enough.** The switch that notices the failure is
+rarely the switch that has to change. If A loses its next hop toward prefix P,
+A cannot re-learn P from a neighbour: every neighbour holds P at the same
+sequence number A does, and the re-flood rule fires only on a strictly greater
+one. Nothing moves until P's *origin* sends a new sequence number. A can announce
+its own prefixes all it likes and P is still unreachable.
+
+**The epoch.** So a topology change bumps a single network-wide counter, carried
+in every advertisement. Any switch that hears an epoch newer than its own adopts
+it and originates once under it. Since originating bumps that switch's own
+sequence number, every origin in the network re-floods, which is exactly the
+reconvergence the refresh timer would eventually have produced — now, on the
+failure, instead of on the clock.
+
+Three properties make this cheap and safe:
+
+- **It costs one refresh round per event.** A switch originates at most once per
+  epoch, because it adopts the value rather than incrementing it. Against roughly
+  four refresh rounds a second, a handful of failure events is nothing.
+- **It reuses the existing flood.** No new protocol number, no new message, no
+  second dedup table. The acceptance rule, the re-flood rule and the loop-freedom
+  argument of section 3 are untouched, because everything still moves as ordinary
+  sequence-numbered advertisements.
+- **It reaches switches with no customers.** The repair path originates even when
+  `my_prefixes` is empty. An empty advertisement teaches nobody a route, which is
+  why the periodic path still refuses to send one, but it carries the epoch, and
+  the neighbours who adopt it do have prefixes.
+
+**The one-tick deferral.** Adopting an epoch sets `reoriginate_pending` rather
+than originating on the spot, and the next tick sends it. The reason is the
+output budget: re-flooding an advertisement and originating our own in the same
+call both inject on every port, and two injects per port is what the 4,096-byte
+ceiling cannot take on a hub with 64 of them. Deferring costs up to one tick,
+20 ms, and costs it once rather than once per hop — the epoch itself has already
+crossed the network at flood speed inside the advertisement that carried it.
+
+**Link-up is a change too.** A greeting arriving on a port marked down bumps the
+epoch the same way. Routes that moved off that port during the outage would
+otherwise stay moved until the next refresh.
+
+**What this buys.** On the 64-switch hard set, worst recovery went from 198 ms at
+a 200 ms refresh to 104 ms at a 240 ms refresh, while control traffic on the grid
+fell from 87 kbps per link direction to 46 kbps. Recovery is now bounded by
+`DEAD_AFTER_TICKS * TICK_NS` plus one tick plus two flood traversals, none of
+which is the refresh interval. `ADV_TICKS` is free to grow.

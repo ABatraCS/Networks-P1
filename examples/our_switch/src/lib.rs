@@ -22,6 +22,11 @@
 //! - Nothing is known at t=0, so advertisements fire on change, not only on
 //!   the timer. A purely periodic schedule converges after the scoring
 //!   window has already opened.
+//! - A link dying is noticed here too, by a neighbour that stops greeting.
+//!   The port is marked down and an epoch counter is bumped; every switch
+//!   that hears a newer epoch originates at once, so the whole network
+//!   re-floods on the failure rather than on the refresh timer. That is what
+//!   lets the refresh interval be long.
 
 use std::collections::HashMap;
 use switch_program_sdk::*;
@@ -42,14 +47,30 @@ const CTRL_IP: u32 = 0xe000_0005; // 224.0.0.5
 const ADV_DST_IP: u32 = 0x0000_0000;
 
 /// How often the clock wakes us up, and how many of those ticks make one
-/// advertisement refresh. The refresh is the knob that decides how fast a
-/// route can move after the topology changes.
-const TICK_NS: u64 = 50_000_000; // 50 ms
-const ADV_TICKS: u32 = 4; // 4 * 50 ms = 200 ms
+/// advertisement refresh.
+///
+/// These two used to be one knob: the refresh decided how fast a route could
+/// move after a failure, so it had to be short, and a short refresh floods
+/// the whole network on a timer. Now that a dead neighbour is detected from
+/// missed greetings, they pull apart. The tick is the greeting cadence and
+/// therefore the detection latency, so it wants to be short; a greeting is
+/// 29 bytes on one cable and costs a fraction of what a flood does. The
+/// refresh only has to cover a lost advertisement, so it wants to be long.
+const TICK_NS: u64 = 20_000_000; // 20 ms
+const ADV_TICKS: u32 = 12; // 12 * 20 ms = 240 ms
+
+/// How many greeting periods a neighbour may miss before we call its port
+/// dead. Greetings go out every tick, so this is the detection latency, and
+/// since the refresh no longer carries recovery it is the dominant term in
+/// it. Two reacts faster and is likelier to read a delayed greeting as a
+/// death; a false death costs one needless re-flood, not correctness. Three
+/// ticks is 60 ms, against a worst-case queueing delay on a full 64 KB queue
+/// of about half a millisecond, so there is no realistic false positive.
+const DEAD_AFTER_TICKS: u64 = 3;
 
 /// Advertisements start here and lose one per hop, so the hop count to the
 /// origin is `ADV_TTL - ev.ip_ttl`.
-const ADV_TTL: u8 = 16;
+const ADV_TTL: u8 = 64;
 
 /// A source address tells us an address, not a mask. Every practice world
 /// hands each app a /24, so that is the assumption.
@@ -60,8 +81,8 @@ const CUSTOMER_PREFIX_LEN: u8 = 24;
 /// would never fire. Flip it to true to get the stage back.
 const CLAMP_TTL_IN_DATAPLANE: bool = false;
 
-/// Wire version of the advertisement payload.
-const ADV_VERSION: u8 = 1;
+/// Wire version of the advertisement payload. Version 2 added the epoch.
+const ADV_VERSION: u8 = 2;
 
 /// Entry ids in T_PROTO. A table miss leaves the result metadata untouched,
 /// so 0 is indistinguishable from a miss and is never used.
@@ -75,6 +96,11 @@ struct PortInfo {
     last_greeting_ns: Option<u64>,
     last_src_ip: Option<u32>,
     neighbour: Option<u32>,
+    /// Set once the neighbour has missed `DEAD_AFTER_TICKS` greetings, and
+    /// cleared by the next greeting to arrive. `last_greeting_ns` is left
+    /// alone, because clearing it would make the port look customer-facing
+    /// and we would start advertising the dead neighbour's subnet as ours.
+    down: bool,
 }
 
 /// One row of the route table we build. The sequence number lives per
@@ -91,6 +117,7 @@ struct Route {
 struct Adv {
     origin: u32,
     seq: u32,
+    epoch: u32,
     prefixes: Vec<(u32, u8)>,
 }
 
@@ -113,6 +140,19 @@ pub struct OurSwitch {
     my_prefixes: Vec<(u32, u8)>,
     my_seq: u32,
 
+    /// Highest epoch we have heard of. Any switch that sees a link change
+    /// bumps it; everybody else adopts it and re-originates once. One
+    /// counter for the whole network, so it needs no per-origin bookkeeping
+    /// and a switch cannot be made to re-originate twice for one failure.
+    epoch: u32,
+
+    /// An epoch we have adopted but not yet originated under. The
+    /// origination waits for the next tick on purpose: injecting on every
+    /// port twice in one call is exactly what the 4,096-byte output budget
+    /// cannot take on a hub, and the epoch itself has already travelled at
+    /// flood speed in the advertisement that carried it.
+    reoriginate_pending: bool,
+
     tick: u32,
 }
 
@@ -124,7 +164,7 @@ impl SwitchProgram for OurSwitch {
         // own control traffic before it reaches the route lookup. T_ROUTE is
         // the real forwarding table and starts empty.
         setup.declare_table(T_PROTO, MatchKind::Exact, 8);
-        setup.declare_table(T_ROUTE, MatchKind::Lpm, 256);
+        setup.declare_table(T_ROUTE, MatchKind::Lpm, 1024);
         setup.set_program(text::parse_tiny_program(&pipeline_text()).unwrap());
 
         for (id, proto) in [
@@ -153,6 +193,8 @@ impl SwitchProgram for OurSwitch {
             installed: HashMap::new(),
             my_prefixes: Vec::new(),
             my_seq: 0,
+            epoch: 0,
+            reoriginate_pending: false,
             tick: 0,
         };
         (me, setup)
@@ -171,12 +213,11 @@ impl SwitchProgram for OurSwitch {
         out
     }
 
-    fn on_timer(&mut self, _ev: TimerEvent) -> Vec<Action> {
+    fn on_timer(&mut self, ev: TimerEvent) -> Vec<Action> {
         let mut out = Vec::new();
 
-        // Say hello on every cable, forever. A neighbour that stops greeting
-        // is a neighbour something has broken in front of, and nobody else
-        // is going to tell us.
+        // Say hello on every cable, forever, the dead ones included: a
+        // greeting arriving is the only way we ever find out a link is back.
         let payload = self.switch_id.to_le_bytes().to_vec();
         for port in &self.local_ports {
             out.push(actions::inject_packet(
@@ -189,9 +230,20 @@ impl SwitchProgram for OurSwitch {
             ));
         }
 
+        // A neighbour that stops greeting is a neighbour something has broken
+        // in front of, and nobody else is going to tell us. Noticing it here
+        // is what decouples recovery from ADV_TICKS.
+        if self.reap_dead_ports(ev.now_ns) {
+            self.topology_changed();
+        }
+
         self.tick = self.tick.wrapping_add(1);
-        if self.tick % ADV_TICKS == 0 {
-            self.originate(&mut out);
+        // A pending repair outranks the schedule, and goes out even with no
+        // prefixes of our own: the epoch it carries is the news.
+        let repair = self.reoriginate_pending;
+        self.reoriginate_pending = false;
+        if repair || self.tick % ADV_TICKS == 0 {
+            self.send_adv(&mut out, repair);
         }
 
         // Forget this and we get exactly one wake-up for the whole run.
@@ -214,6 +266,44 @@ impl OurSwitch {
         }
     }
 
+    fn is_down(&self, port: u16) -> bool {
+        self.ports.get(&port).is_some_and(|i| i.down)
+    }
+
+    /// True for a port an advertisement should leave by: a live cable with a
+    /// switch on the far side. A port nothing has ever been heard on counts,
+    /// since at t=0 that is every port we have.
+    fn floods_to(&self, port: u16) -> bool {
+        !self.is_customer_port(port) && !self.is_down(port)
+    }
+
+    /// Mark every port whose neighbour has gone quiet, and say whether any
+    /// changed. A port that has never heard a greeting has no neighbour to
+    /// lose, so it is never reaped -- that is the customer's port.
+    fn reap_dead_ports(&mut self, now_ns: u64) -> bool {
+        let deadline = now_ns.saturating_sub(DEAD_AFTER_TICKS * TICK_NS);
+        let mut changed = false;
+        for info in self.ports.values_mut() {
+            if info.down {
+                continue;
+            }
+            if info.last_greeting_ns.is_some_and(|t| t < deadline) {
+                info.down = true;
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// A link went down, or came back. Both are news the whole network needs,
+    /// because the switch that has to reroute is rarely the one that noticed:
+    /// losing a next hop is repaired by the *origin* of that prefix sending a
+    /// fresh sequence number, and only a new epoch makes it do that early.
+    fn topology_changed(&mut self) {
+        self.epoch = self.epoch.wrapping_add(1);
+        self.reoriginate_pending = true;
+    }
+
     /// Send our own advertisement. The single path that originates one, so
     /// the sequence number cannot be bumped anywhere else.
     ///
@@ -221,14 +311,20 @@ impl OurSwitch {
     /// t=0 that is every switch — which is exactly why the first timer tick
     /// must not spend a sequence number on one.
     fn originate(&mut self, out: &mut Vec<Action>) {
-        if self.my_prefixes.is_empty() {
+        self.send_adv(out, false);
+    }
+
+    /// `even_if_empty` is the repair path. A switch with no customers still
+    /// has to pass a new epoch on, and an empty advertisement carries one.
+    fn send_adv(&mut self, out: &mut Vec<Action>, even_if_empty: bool) {
+        if self.my_prefixes.is_empty() && !even_if_empty {
             return;
         }
         self.my_seq = self.my_seq.wrapping_add(1);
         let payload = self.encode_adv();
         let src = self.control_src_ip();
         for port in &self.local_ports {
-            if self.is_customer_port(*port) {
+            if !self.floods_to(*port) {
                 continue;
             }
             out.push(actions::inject_packet(
@@ -243,10 +339,11 @@ impl OurSwitch {
     }
 
     fn encode_adv(&self) -> Vec<u8> {
-        let mut p = Vec::with_capacity(10 + 5 * self.my_prefixes.len());
+        let mut p = Vec::with_capacity(14 + 5 * self.my_prefixes.len());
         p.push(ADV_VERSION);
         p.extend_from_slice(&self.switch_id.to_le_bytes());
         p.extend_from_slice(&self.my_seq.to_le_bytes());
+        p.extend_from_slice(&self.epoch.to_le_bytes());
         p.push(self.my_prefixes.len() as u8);
         for (addr, len) in &self.my_prefixes {
             p.extend_from_slice(&addr.to_le_bytes());
@@ -277,6 +374,8 @@ impl OurSwitch {
         let was_customer = self.is_customer_port(ev.ingress_port);
 
         let info = self.ports.entry(ev.ingress_port).or_default();
+        let was_down = info.down;
+        info.down = false;
         info.last_greeting_ns = Some(ev.now_ns);
         if ev.payload.len() >= 4 {
             info.neighbour = Some(u32::from_le_bytes([
@@ -301,6 +400,13 @@ impl OurSwitch {
                 self.originate(out);
             }
         }
+
+        // The cable is back. That is as much a change as losing it was, and
+        // nothing else would notice: routes that moved off this port during
+        // the outage stay moved until somebody re-floods.
+        if was_down {
+            self.topology_changed();
+        }
     }
 
     fn on_route_adv(&mut self, ev: &PuntEvent, out: &mut Vec<Action>) {
@@ -311,6 +417,15 @@ impl OurSwitch {
         // Our own advertisement, come back around a ring.
         if adv.origin == self.switch_id {
             return;
+        }
+
+        // Somebody's link changed. Adopting the epoch and originating under
+        // it is the repair: it makes us re-send our own prefixes with a fresh
+        // sequence number, which is the only thing that can pull a neighbour
+        // off a next hop that has died. Every switch does this once per epoch.
+        if adv.epoch > self.epoch {
+            self.epoch = adv.epoch;
+            self.reoriginate_pending = true;
         }
 
         let mut saw_newer = false;
@@ -356,7 +471,7 @@ impl OurSwitch {
         // ingress does the TTL decrement, so we pass ours along as-is.
         if saw_newer && ev.ip_ttl > 0 {
             for port in &self.local_ports {
-                if *port == ev.ingress_port || self.is_customer_port(*port) {
+                if *port == ev.ingress_port || !self.floods_to(*port) {
                     continue;
                 }
                 out.push(actions::inject_packet(
@@ -411,18 +526,19 @@ fn mask_addr(ip: u32, len: u8) -> u32 {
 /// Parse an advertisement. Every read is length-checked: a panic in here
 /// kills the program for the rest of the run.
 fn decode_adv(b: &[u8]) -> Option<Adv> {
-    if b.len() < 10 || b[0] != ADV_VERSION {
+    if b.len() < 14 || b[0] != ADV_VERSION {
         return None;
     }
     let origin = u32::from_le_bytes([b[1], b[2], b[3], b[4]]);
     let seq = u32::from_le_bytes([b[5], b[6], b[7], b[8]]);
-    let count = b[9] as usize;
-    if b.len() < 10 + 5 * count {
+    let epoch = u32::from_le_bytes([b[9], b[10], b[11], b[12]]);
+    let count = b[13] as usize;
+    if b.len() < 14 + 5 * count {
         return None;
     }
     let mut prefixes = Vec::with_capacity(count);
     for i in 0..count {
-        let o = 10 + 5 * i;
+        let o = 14 + 5 * i;
         prefixes.push((
             u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]),
             b[o + 4],
@@ -431,6 +547,7 @@ fn decode_adv(b: &[u8]) -> Option<Adv> {
     Some(Adv {
         origin,
         seq,
+        epoch,
         prefixes,
     })
 }

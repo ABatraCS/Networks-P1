@@ -12,6 +12,7 @@ pub mod switch;
 pub mod tinyvm;
 pub mod types;
 pub mod world;
+pub mod worldgen;
 
 #[cfg(feature = "wasm")]
 pub mod wasm;

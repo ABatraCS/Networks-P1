@@ -22,6 +22,17 @@
         <input type="number" id="threshold" min="1" value="20" style="width:4rem">
         pkts/link/frame
       </label>
+      <label>layout
+        <select id="layout-mode">
+          <option value="shape" selected>topology shape</option>
+          <option value="circle">circle by id</option>
+        </select>
+      </label>
+      <label title="Ring a cut link so it is hard to miss">
+        <input type="checkbox" id="highlight-cuts" checked>
+        blink cuts
+      </label>
+      <span id="layout-note"></span>
     </div>
   </header>
 

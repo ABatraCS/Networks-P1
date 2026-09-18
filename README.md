@@ -14,6 +14,7 @@ examples/hello_switch/       start here: it runs, forwards nothing, scores 0%
 examples/learning_switch/    55 lines: installs one route on the first punt
 worlds/practice/             5 topologies, each as a Part 1 and a Part 2 world
 worlds/practice/failures/    15 failure schedules, 3 per Part 2 world
+worlds/generated/            `make gen-hard` output: harder worlds of your own
 viewer/                      browser replay for any run you log
 docs/                        simulator reference
 ```
@@ -107,4 +108,5 @@ Open <http://localhost:8080> and drag `run.simlog` onto the page.
 | `docs/switch-programs.md` | Your API: the SDK, the TinyVM text format, the raw wasm ABI. |
 | `docs/tinyvm.md` | The data-plane instruction set. |
 | `docs/sim_log.md` | The `.simlog` format and the viewer. |
+| `docs/generating-worlds.md` | Making your own worlds and failure schedules, and making them hard. |
 | `docs/programming-a-switch.md`, `docs/building-a-network.md` | How the simulator is built. Not your API. |

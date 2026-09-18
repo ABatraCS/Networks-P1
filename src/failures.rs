@@ -23,14 +23,20 @@
 //! - **Down and up are paired.** An event list would let a link go down and
 //!   never return. Pairing makes that unrepresentable rather than checked.
 
-use std::collections::BTreeSet;
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
 use crate::world::{World, WorldError};
+use crate::worldgen::Rng;
 
 /// Bumped whenever the schedule generator's output changes for a fixed seed.
-pub const GENERATOR_VERSION: u32 = 2;
+///
+/// Numbered from 100 to stay clear of the course generator's own versions,
+/// for the reason spelled out in `crate::worldgen::GENERATOR_VERSION`: a
+/// seed only identifies a schedule relative to the generator that cut it.
+pub const GENERATOR_VERSION: u32 = 100;
 
 /// How long a program gets to restore delivery after a link changes state.
 /// Schedules carry their own budget; this is the fallback.
@@ -88,7 +94,71 @@ pub enum Action {
 // Request
 // ---------------------------------------------------------------------------
 
+/// What to cut, and how tightly.
+///
+/// Every field here is a difficulty knob. A smaller `recovery_budget_ms`
+/// gives a program less time to notice and reroute. A narrower window
+/// range leaves less slack around each event. A higher `min_blast_radius`
+/// refuses the links whose loss barely matters and keeps only the ones
+/// that force a real reconvergence.
+#[derive(Debug, Clone)]
+pub struct Request {
+    pub seed: u64,
+    /// How many down/up pairs to cut.
+    pub count: u32,
+    pub recovery_budget_ms: u64,
+    /// When the first link may die. Must clear the world's warmup, or the
+    /// first failure lands while the program is still allowed not to know
+    /// the topology.
+    pub first_event_ms: u64,
+    /// How long a link stays down, as a multiple of the budget, scaled by
+    /// 100. `150` is 1.5x. Floored at the budget regardless.
+    pub window_min_pct: u64,
+    pub window_max_pct: u64,
+    /// Quiet between one restoration and the next failure, same scaling.
+    /// Below 100 the schedule would fail its own validator.
+    pub gap_min_pct: u64,
+    pub gap_max_pct: u64,
+    /// Refuse links that reroute fewer than this many app pairs. Zero
+    /// takes any link that does not partition the world.
+    pub min_blast_radius: u32,
+}
 
+impl Request {
+    pub fn new(seed: u64, count: u32) -> Self {
+        let budget = DEFAULT_RECOVERY_BUDGET_MS;
+        Self {
+            seed,
+            count,
+            recovery_budget_ms: budget,
+            first_event_ms: 2 * budget,
+            window_min_pct: 150,
+            window_max_pct: 300,
+            gap_min_pct: 120,
+            gap_max_pct: 250,
+            min_blast_radius: 0,
+        }
+    }
+
+    fn check(&self) -> Result<(), WorldError> {
+        if self.count == 0 {
+            return Err(bad("a schedule needs at least one failure".into()));
+        }
+        if self.recovery_budget_ms == 0 {
+            return Err(bad("recovery budget must be positive".into()));
+        }
+        // The validator rejects a gap under the budget, so a request that
+        // asks for one is asking for a file that cannot be written.
+        if self.gap_min_pct < 100 || self.window_min_pct < 100 {
+            return Err(bad(
+                "window and gap minimums are percentages of the recovery budget \
+                 and cannot go below 100"
+                    .into(),
+            ));
+        }
+        Ok(())
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Generation
@@ -106,6 +176,9 @@ fn norm(a: u32, b: u32) -> (u32, u32) {
 /// `std` is explicitly not stable across Rust releases, and a published
 /// schedule that silently retimes itself when the toolchain moves is worse
 /// than no schedule at all.
+fn fnv1a(bytes: &[u8]) -> u64 {
+    crate::worldgen::fnv1a(bytes)
+}
 
 /// What makes this world *this* world.
 ///
@@ -118,11 +191,146 @@ fn norm(a: u32, b: u32) -> (u32, u32) {
 /// difference does not retime a schedule, and `world.generator`, because a
 /// generator change that actually moves a world moves its edge set, which
 /// is already here.
+fn fingerprint(world: &World) -> u64 {
+    let mut key = Vec::new();
+    key.extend_from_slice(world.world.name.as_bytes());
+    for e in world.links.iter().map(|l| norm(l.a, l.b)).collect::<BTreeSet<_>>() {
+        key.extend_from_slice(&e.0.to_le_bytes());
+        key.extend_from_slice(&e.1.to_le_bytes());
+    }
+    for a in &world.apps {
+        key.extend_from_slice(&a.id.to_le_bytes());
+        key.extend_from_slice(&a.switch.to_le_bytes());
+    }
+    fnv1a(&key)
+}
 
 /// A measurement window: never shorter than the recovery budget, never a
 /// constant. The floor keeps the schedule scoreable; the jitter stops a
 /// timer tuned to the pattern from working.
+fn window(rng: &mut Rng, budget: u64, min_pct: u64, max_pct: u64) -> u64 {
+    let lo = budget.saturating_mul(min_pct) / 100;
+    let hi = budget.saturating_mul(max_pct) / 100;
+    rng.range(lo, hi).max(budget)
+}
 
+/// Cut a schedule against a world.
+///
+/// Produces the file and then runs `validate` on it, rather than trusting
+/// the arithmetic above to have satisfied every rule.
+pub fn generate(world: &World, req: &Request) -> Result<Schedule, WorldError> {
+    req.check()?;
+
+    // A failure inside the warmup window is unmeasurable: packets sent
+    // there do not count, so the recovery it forces is invisible to the
+    // scorer. Easy to hit by accident, because the default first event is
+    // stated in recovery budgets and a tight budget pulls it forward.
+    if req.first_event_ms < world.params.warmup_ms {
+        return Err(bad(format!(
+            "first failure at {} ms lands inside the world's {} ms warmup, \
+             where nothing is scored",
+            req.first_event_ms, world.params.warmup_ms
+        )));
+    }
+
+    let budget = req.recovery_budget_ms;
+    let mut rng = Rng::new(fnv1a(
+        &[
+            req.seed.to_le_bytes(),
+            fingerprint(world).to_le_bytes(),
+            (req.count as u64).to_le_bytes(),
+            budget.to_le_bytes(),
+        ]
+        .concat(),
+    ));
+
+    // Only links whose loss leaves the world in one piece are cuttable at
+    // all; the blast floor then drops the ones that would not teach the
+    // program anything.
+    let mut candidates: Vec<((u32, u32), u32)> = Vec::new();
+    let mut best = 0;
+    let mut survivable = 0;
+    for l in &world.links {
+        let link = norm(l.a, l.b);
+        let mut down = BTreeSet::new();
+        down.insert(link);
+        if !world.connected_without(&down) {
+            continue;
+        }
+        survivable += 1;
+        let blast = blast_radius(world, link);
+        best = best.max(blast);
+        if blast >= req.min_blast_radius {
+            candidates.push((link, blast));
+        }
+    }
+    if candidates.is_empty() {
+        if survivable == 0 {
+            return Err(bad(format!(
+                "world '{}' has no link that can fail without partitioning it",
+                world.world.name
+            )));
+        }
+        // Naming the ceiling turns a dead end into a usable knob: the
+        // caller can see how hard this world can actually be pushed
+        // instead of bisecting for it.
+        return Err(bad(format!(
+            "world '{}' has no link that reroutes {} app pairs; its hardest \
+             link reroutes {best}",
+            world.world.name, req.min_blast_radius
+        )));
+    }
+    candidates.sort();
+
+    let mut failures = Vec::new();
+    let mut clock = req.first_event_ms + rng.below(budget.max(1));
+    let mut previous: Option<(u32, u32)> = None;
+
+    for _ in 0..req.count {
+        // Avoid cutting the same link twice running when there is a
+        // choice: back-to-back repeats let a program cache one answer.
+        let choices: Vec<&((u32, u32), u32)> = candidates
+            .iter()
+            .filter(|(l, _)| Some(*l) != previous)
+            .collect();
+        let pool = if choices.is_empty() {
+            candidates.iter().collect()
+        } else {
+            choices
+        };
+        let (link, blast) = **rng.pick(&pool).expect("pool is non-empty");
+
+        let down_ms = clock;
+        let up_ms = down_ms + window(&mut rng, budget, req.window_min_pct, req.window_max_pct);
+        failures.push(Failure {
+            link: [link.0, link.1],
+            down_ms,
+            up_ms,
+            blast_radius: blast,
+        });
+
+        clock = up_ms + window(&mut rng, budget, req.gap_min_pct, req.gap_max_pct);
+        previous = Some(link);
+    }
+
+    // The run has to outlast the final restoration by a full budget, or
+    // the last recovery is measured against a window that never closes.
+    let last_up = failures.last().map(|f| f.up_ms).unwrap_or(0);
+    let duration_ms = last_up + budget + window(&mut rng, budget, 100, 200);
+
+    let schedule = Schedule {
+        schedule: ScheduleMeta {
+            world: world.world.name.clone(),
+            seed: req.seed,
+            recovery_budget_ms: budget,
+            duration_ms,
+            generator: GENERATOR_VERSION,
+        },
+        failures,
+    };
+    schedule.validate(world)?;
+    Ok(schedule)
+}
 
 // ---------------------------------------------------------------------------
 // Distances and blast radius
@@ -130,8 +338,56 @@ fn norm(a: u32, b: u32) -> (u32, u32) {
 
 /// Shortest-path hop counts between every pair of switches that hosts an
 /// app, optionally with one link removed.
+fn hop_distances(world: &World, without: Option<(u32, u32)>) -> BTreeMap<(u32, u32), Option<u32>> {
+    let mut adj: BTreeMap<u32, Vec<u32>> = world.switches.iter().map(|s| (s.id, Vec::new())).collect();
+    for l in &world.links {
+        if without == Some(norm(l.a, l.b)) {
+            continue;
+        }
+        adj.entry(l.a).or_default().push(l.b);
+        adj.entry(l.b).or_default().push(l.a);
+    }
+
+    let hosts: BTreeSet<u32> = world.apps.iter().map(|a| a.switch).collect();
+    let mut out = BTreeMap::new();
+    for &start in &hosts {
+        let mut dist: BTreeMap<u32, u32> = BTreeMap::new();
+        dist.insert(start, 0);
+        let mut q = VecDeque::new();
+        q.push_back(start);
+        while let Some(x) = q.pop_front() {
+            let d = dist[&x];
+            for &y in adj.get(&x).map(|v| v.as_slice()).unwrap_or(&[]) {
+                if let Entry::Vacant(slot) = dist.entry(y) {
+                    slot.insert(d + 1);
+                    q.push_back(y);
+                }
+            }
+        }
+        for &end in &hosts {
+            out.insert((start, end), dist.get(&end).copied());
+        }
+    }
+    out
+}
 
 /// App pairs whose shortest-path length changes when this link dies.
+pub fn blast_radius(world: &World, link: (u32, u32)) -> u32 {
+    let before = hop_distances(world, None);
+    let after = hop_distances(world, Some(norm(link.0, link.1)));
+
+    let mut changed = 0;
+    for (i, a) in world.apps.iter().enumerate() {
+        for b in world.apps.iter().skip(i + 1) {
+            let key = (a.switch, b.switch);
+            if before.get(&key) != after.get(&key) {
+                changed += 1;
+            }
+        }
+    }
+    changed
+}
+
 
 // ---------------------------------------------------------------------------
 // Load, validate, drive
