@@ -43,7 +43,7 @@
 //! sent; the recovery time for that event is how long the losses kept
 //! coming.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use crate::failures::Schedule;
@@ -68,6 +68,12 @@ pub const DEFAULT_DELIVERY_FLOOR: f64 = 0.95;
 /// the link died, so its loss belongs to that event and not to the quiet
 /// stretch before it.
 const IN_FLIGHT_GRACE_MS: u64 = 5;
+
+/// The same slack in nanoseconds, for comparisons against the raw frame
+/// timestamps. Reachability is tracked in nanoseconds because that is the
+/// resolution the log has; rounding to milliseconds first would invent a
+/// same-millisecond ordering ambiguity that the source data does not have.
+const IN_FLIGHT_GRACE_NS: u64 = IN_FLIGHT_GRACE_MS * 1_000_000;
 
 /// How far the observed send count may drift from the workload spec
 /// before the report card says something.
@@ -152,6 +158,13 @@ pub struct LinkEvent {
     /// How many packets it cost.
     pub cost: u64,
     pub ok: bool,
+    /// Packets this event made physically undeliverable, which are charged
+    /// to nobody. Reported so a quiet timeline row is not mistaken for a
+    /// partition that never happened.
+    pub excused: u64,
+    /// Whether this event split the switch graph into more pieces, or put
+    /// it back together.
+    pub partitioning: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -160,6 +173,31 @@ pub struct PairStat {
     pub dst: u32,
     pub sent: u64,
     pub delivered: u64,
+}
+
+/// An ordered app pair, and the traffic between them that no program could
+/// have carried.
+#[derive(Debug, Clone)]
+pub struct UnavoidablePair {
+    pub src: u32,
+    pub dst: u32,
+    /// Packets excluded from the delivery rate for this pair.
+    pub excused: u64,
+    /// Time inside the scored window with no path between the two, in ms.
+    pub dark_ms: u64,
+    /// Whether the pair never had a single serviceable send. Such a pair
+    /// cannot be judged on reachability at all.
+    pub fully_dark: bool,
+}
+
+/// A stretch of the run when the switch graph was in more than one piece.
+#[derive(Debug, Clone)]
+pub struct PartitionWindow {
+    pub from_ms: u64,
+    /// `None` when the run ended still split.
+    pub to_ms: Option<u64>,
+    /// One sorted list of switch ids per piece.
+    pub pieces: Vec<Vec<u32>>,
 }
 
 /// A worked example the report card shows instead of asserting something
@@ -200,6 +238,20 @@ pub struct Report {
 
     pub pairs: Vec<PairStat>,
     pub unreachable: Vec<PairStat>,
+
+    /// Packets left out of `sent` and `delivered` because their two apps
+    /// had no path between them. Zero on every world without a bridge.
+    pub unavoidable_sent: u64,
+    /// Of those, the ones that arrived regardless. Normally zero; a
+    /// program that holds a packet across the outage and sends it after
+    /// the restore can produce a few.
+    pub unavoidable_delivered: u64,
+    /// Excused packets that revisited a switch. Kept out of
+    /// `looping_packets` so that count stays comparable, reported because
+    /// a loop is a bug whether or not the packet had anywhere to go.
+    pub excused_looping: u64,
+    pub unavoidable_pairs: Vec<UnavoidablePair>,
+    pub partitions: Vec<PartitionWindow>,
 
     pub events: Vec<LinkEvent>,
     pub baseline_loss: u64,
@@ -266,6 +318,137 @@ fn drop_name(r: &DropReasonW) -> &'static str {
         DropReasonW::LinkDrop => "link down or queue full",
         DropReasonW::SwitchFailed => "switch failed",
         DropReasonW::Recirculation => "recirculation limit",
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Which switches could reach which, instant by instant
+// ---------------------------------------------------------------------------
+
+/// The topology's connectivity over time, as the log recorded it.
+///
+/// Built from the link events in the log rather than from the failure
+/// schedule, for two reasons: the log is what actually happened, and
+/// `score-log` is routinely handed a schedule that was never validated
+/// against the world. Nothing here consults a schedule flag.
+struct Reachability {
+    /// `(from_ns, switch -> component id)`, in time order. The first step
+    /// starts at 0 with every link up, and each one holds until the next.
+    /// Components are labelled by their lowest switch id, so two switches
+    /// could reach each other exactly when their labels match.
+    steps: Vec<(u64, BTreeMap<u32, u32>)>,
+    /// Whether any step has the graph in more than one piece. Every
+    /// partition-aware path in the scorer is gated on this, so a world
+    /// without bridges is scored by exactly the code it was before.
+    ever_split: bool,
+}
+
+impl Reachability {
+    /// `resolved` is `(at_ns, normalised switch pair, went_down)`, in time
+    /// order, as the log reported it.
+    fn build(world: &World, resolved: &[(u64, (u32, u32), bool)]) -> Self {
+        let mut steps = Vec::with_capacity(resolved.len() + 1);
+        let mut down: BTreeSet<(u32, u32)> = BTreeSet::new();
+        steps.push((0, world.components_without(&down)));
+
+        // Events sharing an instant are one step: a link failing and
+        // another coming back at the same nanosecond must both apply
+        // before anyone asks what the graph looked like.
+        let mut i = 0;
+        while i < resolved.len() {
+            let at = resolved[i].0;
+            while i < resolved.len() && resolved[i].0 == at {
+                let (_, link, went_down) = resolved[i];
+                if went_down {
+                    down.insert(link);
+                } else {
+                    down.remove(&link);
+                }
+                i += 1;
+            }
+            steps.push((at, world.components_without(&down)));
+        }
+
+        // More than one distinct label at any instant means the graph came
+        // apart at that instant.
+        let ever_split = steps
+            .iter()
+            .any(|(_, m)| m.values().collect::<BTreeSet<_>>().len() > 1);
+        Self { steps, ever_split }
+    }
+
+    /// The component map in force at `ns`. An event at exactly `ns` has
+    /// already been applied.
+    fn at(&self, ns: u64) -> &BTreeMap<u32, u32> {
+        let i = match self.steps.binary_search_by_key(&ns, |(t, _)| *t) {
+            Ok(i) => i,
+            // `steps` always starts at 0, so this never underflows.
+            Err(i) => i - 1,
+        };
+        &self.steps[i].1
+    }
+
+    fn connected_at(&self, ns: u64, a: u32, b: u32) -> bool {
+        let m = self.at(ns);
+        matches!((m.get(&a), m.get(&b)), (Some(x), Some(y)) if x == y)
+    }
+
+    /// Nanoseconds in `[from, to)` during which `a` and `b` were in
+    /// different pieces.
+    fn dark_ns_between(&self, from: u64, to: u64, a: u32, b: u32) -> u64 {
+        if to <= from {
+            return 0;
+        }
+        let mut dark = 0;
+        for (i, (start, m)) in self.steps.iter().enumerate() {
+            let end = self.steps.get(i + 1).map(|(t, _)| *t).unwrap_or(u64::MAX);
+            let lo = (*start).max(from);
+            let hi = end.min(to);
+            if lo >= hi {
+                continue;
+            }
+            let together = matches!((m.get(&a), m.get(&b)), (Some(x), Some(y)) if x == y);
+            if !together {
+                dark += hi - lo;
+            }
+        }
+        dark
+    }
+
+    /// The stretches when the graph was in more than one piece, for the
+    /// report card.
+    fn windows(&self, run_ns: u64) -> Vec<PartitionWindow> {
+        let mut out: Vec<PartitionWindow> = Vec::new();
+        for (i, (start, m)) in self.steps.iter().enumerate() {
+            let mut groups: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+            for (sw, comp) in m {
+                groups.entry(*comp).or_default().push(*sw);
+            }
+            if groups.len() < 2 {
+                continue;
+            }
+            let end = self.steps.get(i + 1).map(|(t, _)| *t);
+            let pieces: Vec<Vec<u32>> = groups.into_values().collect();
+            // Merge with the previous window when the pieces did not change,
+            // so a cut that outlives an unrelated event reads as one outage.
+            match out.last_mut() {
+                Some(prev) if prev.to_ms == Some(*start / 1_000_000) && prev.pieces == pieces => {
+                    prev.to_ms = end.map(|t| t / 1_000_000);
+                }
+                _ => out.push(PartitionWindow {
+                    from_ms: *start / 1_000_000,
+                    to_ms: end.map(|t| t / 1_000_000),
+                    pieces,
+                }),
+            }
+        }
+        // A run that ended while still split has no closing event.
+        for w in out.iter_mut() {
+            if w.to_ms.is_none() {
+                w.to_ms = Some(run_ns / 1_000_000);
+            }
+        }
+        out
     }
 }
 
@@ -397,21 +580,38 @@ pub fn score_file(
     let hi = run_ms.saturating_sub(p.tail_guard_ms);
 
     // ---- link events, in time order, from the log itself ----
+    //
+    // Resolved to switch pairs once, then read two ways: as the timeline
+    // the report card prints, and as the connectivity model below. Doing
+    // the lookup twice would let an event for an unknown link id survive
+    // in one view and vanish from the other.
     raw_events.sort_by_key(|(t, _, _)| *t);
-    let mut events: Vec<LinkEvent> = raw_events
+    let resolved: Vec<(u64, (u32, u32), bool)> = raw_events
         .iter()
-        .filter_map(|(ns, id, down)| {
-            link_ends.get(id).map(|link| LinkEvent {
-                at_ms: ns / 1_000_000,
-                link: *link,
-                down: *down,
-                silence_began_ms: None,
-                recovered_ms: None,
-                cost: 0,
-                ok: true,
-            })
+        .filter_map(|(ns, id, down)| link_ends.get(id).map(|link| (*ns, *link, *down)))
+        .collect();
+
+    let mut events: Vec<LinkEvent> = resolved
+        .iter()
+        .map(|(ns, link, down)| LinkEvent {
+            at_ms: ns / 1_000_000,
+            link: *link,
+            down: *down,
+            silence_began_ms: None,
+            recovered_ms: None,
+            cost: 0,
+            ok: true,
+            excused: 0,
+            partitioning: false,
         })
         .collect();
+
+    let reach = Reachability::build(world, &resolved);
+
+    // An app's access link is never in the world's link set, so it can
+    // never fail: whether two apps can reach each other is exactly whether
+    // their two switches can. The whole excusal rule below rests on that.
+    let app_switch: HashMap<u32, u32> = world.apps.iter().map(|a| (a.id, a.switch)).collect();
 
     // ---- roll the packets up ----
     let mut sent = 0u64;
@@ -424,6 +624,13 @@ pub fn score_file(
     let mut baseline_loss = 0u64;
     // Per event: (count, first loss ms, last loss ms) in absolute time.
     let mut ev_loss: Vec<(u64, u64, u64)> = vec![(0, u64::MAX, 0); events.len()];
+    // Per event: packets it made physically undeliverable. Counted, never
+    // charged.
+    let mut ev_excused: Vec<u64> = vec![0; events.len()];
+    let mut unavoidable_sent = 0u64;
+    let mut unavoidable_delivered = 0u64;
+    let mut excused_looping = 0u64;
+    let mut unavoidable_pair: BTreeMap<(u32, u32), u64> = BTreeMap::new();
     let mut loop_ids: Vec<(u64, u64)> = Vec::new();
     let mut loss_ids: Vec<(u64, u64)> = Vec::new();
 
@@ -432,6 +639,48 @@ pub fn score_file(
         if at < lo || at >= hi {
             continue;
         }
+
+        // Traffic no program could have carried leaves the scoring
+        // population entirely, before anything downstream counts it. Two
+        // ways a packet qualifies:
+        //
+        //   A. its two apps had no path between them when it was sent, so
+        //      it never had anywhere to go; or
+        //   B. it was launched onto a live path and the link died
+        //      underneath it while it was still in flight, and it did not
+        //      arrive.
+        //
+        // Leg B mirrors the attribution slack just below, which already
+        // reaches `IN_FLIGHT_GRACE_MS` forward to blame the event that
+        // killed a packet: a packet is excused exactly when the event it
+        // would have been charged to is the event that made it
+        // undeliverable. It only applies to packets that were lost —
+        // one that arrived, arrived, and is scored like any other.
+        if reach.ever_split {
+            let (sa, sb) = (app_switch[&k.src_app], app_switch[&k.dst_app]);
+            let dark_at_send = !reach.connected_at(k.first_ns, sa, sb);
+            let died_in_flight = !dark_at_send
+                && !k.delivered
+                && !reach.connected_at(k.first_ns + IN_FLIGHT_GRACE_NS, sa, sb);
+            if dark_at_send || died_in_flight {
+                unavoidable_sent += 1;
+                if k.delivered {
+                    unavoidable_delivered += 1;
+                }
+                if k.looped {
+                    excused_looping += 1;
+                }
+                *unavoidable_pair.entry((k.src_app, k.dst_app)).or_insert(0) += 1;
+                if let Some(i) = events
+                    .iter()
+                    .rposition(|e| e.at_ms <= at + IN_FLIGHT_GRACE_MS)
+                {
+                    ev_excused[i] += 1;
+                }
+                continue;
+            }
+        }
+
         sent += 1;
         let e = pair.entry((k.src_app, k.dst_app)).or_insert((0, 0));
         e.0 += 1;
@@ -498,7 +747,42 @@ pub fn score_file(
             e.recovered_ms = Some(last.saturating_sub(e.at_ms));
         }
         e.ok = e.recovered_ms.unwrap_or(0) <= p.recovery_budget_ms;
+        e.excused = ev_excused[i];
+        // Did the graph change shape across this event? Compared one
+        // nanosecond either side, because `at` is the instant the event has
+        // already been applied.
+        if reach.ever_split {
+            let event_ns = e.at_ms * 1_000_000;
+            let before = reach.at(event_ns.saturating_sub(1));
+            let after = reach.at(event_ns);
+            let pieces = |m: &BTreeMap<u32, u32>| m.values().collect::<BTreeSet<_>>().len();
+            e.partitioning = pieces(before) != pieces(after);
+        }
     }
+
+    // Per pair: what was excused, and how much of the scored window it had
+    // no path at all. `dark_ms` is clipped to the window because that is
+    // the only stretch the card claims to describe.
+    let mut unavoidable_pairs: Vec<UnavoidablePair> = unavoidable_pair
+        .iter()
+        .map(|(&(src, dst), &excused)| {
+            let (sa, sb) = (app_switch[&src], app_switch[&dst]);
+            UnavoidablePair {
+                src,
+                dst,
+                excused,
+                dark_ms: reach.dark_ns_between(lo * 1_000_000, hi * 1_000_000, sa, sb) / 1_000_000,
+                fully_dark: false,
+            }
+        })
+        .collect();
+    unavoidable_pairs.sort_by_key(|u| (u.src, u.dst));
+
+    let partitions = if reach.ever_split {
+        reach.windows(run_ns)
+    } else {
+        Vec::new()
+    };
 
     let mut pairs: Vec<PairStat> = pair
         .iter()
@@ -516,9 +800,19 @@ pub fn score_file(
         .cloned()
         .collect();
 
-    // Every ordered pair the workload declares should have moved traffic.
+    // A pair that only ever sent while it had no path is not silent and is
+    // not a black hole — it is ungradable, and it has to come out of the
+    // denominator rather than count against the program.
+    for u in unavoidable_pairs.iter_mut() {
+        u.fully_dark = !pair.contains_key(&(u.src, u.dst));
+    }
+    let fully_dark = unavoidable_pairs.iter().filter(|u| u.fully_dark).count();
+
+    // Every ordered pair the workload declares should have moved traffic,
+    // less the ones that never had a path to move it over.
     let expected_pairs = world.apps.len() * world.apps.len().saturating_sub(1);
-    let silent_pairs = expected_pairs.saturating_sub(pairs.len());
+    let gradable_pairs = expected_pairs.saturating_sub(fully_dark);
+    let silent_pairs = gradable_pairs.saturating_sub(pairs.len());
 
     let delivery_rate = if sent == 0 {
         0.0
@@ -532,15 +826,35 @@ pub fn score_file(
     criteria.push(Criterion {
         id: "C1",
         name: "delivery",
-        detail: format!(
-            "{:.2}% of {} packets ({} lost), floor {:.2}%",
-            100.0 * delivery_rate,
-            sent,
-            sent - delivered,
-            100.0 * p.delivery_floor
-        ),
+        detail: if unavoidable_sent == 0 {
+            format!(
+                "{:.2}% of {} packets ({} lost), floor {:.2}%",
+                100.0 * delivery_rate,
+                sent,
+                sent - delivered,
+                100.0 * p.delivery_floor
+            )
+        } else {
+            format!(
+                "{:.2}% of {} deliverable packets ({} lost), floor {:.2}%; \
+                 {} more had no path when they were sent and are not counted",
+                100.0 * delivery_rate,
+                sent,
+                sent - delivered,
+                100.0 * p.delivery_floor,
+                unavoidable_sent
+            )
+        },
         status: if sent == 0 {
-            Status::Fail
+            // Nothing gradable. Either the run carried no workload at all,
+            // which is a broken setup, or every packet in the window was
+            // physically undeliverable, which is a schedule with nothing to
+            // ask. Only the first is the program's problem.
+            if unavoidable_sent > 0 {
+                Status::Skipped
+            } else {
+                Status::Fail
+            }
         } else if delivery_rate >= p.delivery_floor {
             Status::Pass
         } else {
@@ -553,15 +867,23 @@ pub fn score_file(
         id: "C2",
         name: "reachability",
         detail: format!(
-            "{reached}/{expected_pairs} app pairs delivered at least one packet\
-             {}",
+            "{reached}/{gradable_pairs} app pairs delivered at least one packet\
+             {}{}",
             if silent_pairs > 0 {
                 format!(" ({silent_pairs} pairs sent nothing at all)")
             } else {
                 String::new()
+            },
+            if fully_dark > 0 {
+                format!(" ({fully_dark} pairs never had a physical path)")
+            } else {
+                String::new()
             }
         ),
-        status: if reached == expected_pairs {
+        // Every pair that could be graded had to deliver something. A pair
+        // with no serviceable send at all is not in `pairs`, and has
+        // already come out of `gradable_pairs`.
+        status: if unreachable.is_empty() && silent_pairs == 0 {
             Status::Pass
         } else {
             Status::Fail
@@ -624,17 +946,35 @@ pub fn score_file(
     let crate::world::Workload::AllPairsCbr { interval_ms, .. } = world.workload;
     if interval_ms > 0 && hi > lo {
         let expected = world.apps.len() as f64 * (hi - lo) as f64 / interval_ms as f64;
+        // Against everything the apps actually put on the wire. Excused
+        // packets were still sent; leaving them out here would report a
+        // shortfall in the workload every time a link partitioned.
+        let offered = sent + unavoidable_sent;
         if expected > 0.0 {
-            let drift = (sent as f64 - expected).abs() / expected;
+            let drift = (offered as f64 - expected).abs() / expected;
             if drift > INTEGRITY_TOLERANCE {
                 integrity.push(format!(
                     "workload spec implies about {:.0} packets in the scored window, \
-                     the log shows {sent} ({:+.1}%)",
+                     the log shows {offered} ({:+.1}%)",
                     expected,
-                    100.0 * (sent as f64 - expected) / expected
+                    100.0 * (offered as f64 - expected) / expected
                 ));
             }
         }
+    }
+    if unavoidable_delivered > 0 {
+        integrity.push(format!(
+            "{unavoidable_delivered} packets sent with no path were delivered anyway \
+             — either the program held them across the outage, or the log disagrees \
+             with the world file"
+        ));
+    }
+    if unavoidable_sent > 0 && unavoidable_sent > sent {
+        integrity.push(format!(
+            "more than half the workload in the scored window was physically \
+             undeliverable ({unavoidable_sent} of {}); this run measures very little",
+            sent + unavoidable_sent
+        ));
     }
     if let Some(s) = schedule {
         if s.schedule.world != world.world.name {
@@ -686,6 +1026,11 @@ pub fn score_file(
         loop_detection_exact: exact_loops,
         pairs,
         unreachable,
+        unavoidable_sent,
+        unavoidable_delivered,
+        excused_looping,
+        unavoidable_pairs,
+        partitions,
         events,
         baseline_loss,
         drops_by_reason: drops,
@@ -845,6 +1190,19 @@ impl Report {
                         if e.ok { "ok" } else { "OVER BUDGET" },
                     ),
                 );
+                // Appended rather than given a column, so the header and the
+                // format above stay exactly what they were on a run where
+                // nothing was ever cut off.
+                if e.excused > 0 {
+                    push(
+                        p,
+                        &format!(
+                            "        {} packets had no path at all while this lasted, \
+                             and are charged to nobody",
+                            e.excused
+                        ),
+                    );
+                }
             }
             if self.baseline_loss > 0 {
                 push(
@@ -853,6 +1211,78 @@ impl Report {
                         "  {} packets were lost while every link was up. That is not a\
                          \n  failure-recovery problem; it is a steady-state one.",
                         self.baseline_loss
+                    ),
+                );
+            }
+            push(p, "");
+        }
+
+        if !self.partitions.is_empty() {
+            push(p, " PARTITIONS");
+            for w in &self.partitions {
+                let pieces: Vec<String> = w
+                    .pieces
+                    .iter()
+                    .map(|ids| {
+                        let list: Vec<String> = ids.iter().map(|i| i.to_string()).collect();
+                        format!("{{{}}}", list.join(","))
+                    })
+                    .collect();
+                push(
+                    p,
+                    &format!(
+                        "   {:>6} - {:<6} ms   the network was in {} pieces: {}",
+                        w.from_ms,
+                        w.to_ms.map(|t| t.to_string()).unwrap_or_else(|| "end".into()),
+                        w.pieces.len(),
+                        pieces.join(" | ")
+                    ),
+                );
+            }
+            push(p, "");
+        }
+
+        // Before the drop table, because it explains most of what is in it.
+        if self.unavoidable_sent > 0 {
+            push(p, " TRAFFIC THAT COULD NOT HAVE BEEN DELIVERED");
+            push(
+                p,
+                &format!(
+                    "   {} packets were sent while their two apps had no physical path\
+                     \n   between them. They are in neither the numerator nor the\
+                     \n   denominator of the delivery rate: no program could have\
+                     \n   carried them.",
+                    self.unavoidable_sent
+                ),
+            );
+            for u in self.unavoidable_pairs.iter().take(8) {
+                push(
+                    p,
+                    &format!(
+                        "     app {} -> app {}  {:>6} packets   dark {} ms{}",
+                        u.src,
+                        u.dst,
+                        u.excused,
+                        u.dark_ms,
+                        if u.fully_dark { "   (never had a path)" } else { "" },
+                    ),
+                );
+            }
+            if self.unavoidable_pairs.len() > 8 {
+                push(
+                    p,
+                    &format!(
+                        "     ... and {} more pairs",
+                        self.unavoidable_pairs.len() - 8
+                    ),
+                );
+            }
+            if self.excused_looping > 0 {
+                push(
+                    p,
+                    &format!(
+                        "   {} of them revisited a switch anyway, which is still a bug.",
+                        self.excused_looping
                     ),
                 );
             }
@@ -895,6 +1325,28 @@ impl Report {
                 }
                 "C4" => {
                     for e in self.events.iter().filter(|e| !e.ok) {
+                        // A partitioning link coming back is a different
+                        // event from a reroute, and the interesting one: a
+                        // switch the rest of the network had stopped hearing
+                        // from is suddenly back, and has to be routed to
+                        // again rather than around.
+                        if e.partitioning && !e.down {
+                            push(
+                                p,
+                                &format!(
+                                    "   link {}-{} came back at t={} ms and the switches\
+                                     \n   behind it rejoined the network. Traffic to them did\
+                                     \n   not resume until +{} ms, and {} packets were lost\
+                                     \n   getting there.",
+                                    e.link.0,
+                                    e.link.1,
+                                    e.at_ms,
+                                    e.recovered_ms.unwrap_or(0),
+                                    e.cost
+                                ),
+                            );
+                            continue;
+                        }
                         push(
                             p,
                             &format!(
@@ -1038,9 +1490,74 @@ interval_ms = 10
 size_bytes = 100
 "#;
 
-    fn world() -> World {
-        World::from_str(WORLD).expect("test world parses")
-    }
+    /// The triangle, plus switch 3 hanging off switch 2 by a single link.
+    ///
+    /// Link 3 (2-3) is a bridge: while it is down, app 103 has no path to
+    /// anyone and nobody has a path to it, however good the program is.
+    const BRIDGE_WORLD: &str = r#"
+[world]
+name = "b"
+family = "core_edge"
+diameter = 2
+
+[params]
+link_capacity_mbps = 1000
+link_latency_us = 100
+queue_capacity_bytes = 65536
+warmup_ms = 100
+duration_ms = 1000
+
+[[switch]]
+id = 0
+as_id = 0
+[[switch]]
+id = 1
+as_id = 0
+[[switch]]
+id = 2
+as_id = 0
+[[switch]]
+id = 3
+as_id = 0
+
+[[link]]
+a = 0
+b = 1
+[[link]]
+a = 1
+b = 2
+[[link]]
+a = 0
+b = 2
+[[link]]
+a = 2
+b = 3
+
+[[app]]
+id = 100
+switch = 0
+prefix = "10.0.1.0/24"
+[[app]]
+id = 101
+switch = 1
+prefix = "10.0.2.0/24"
+[[app]]
+id = 102
+switch = 2
+prefix = "10.0.3.0/24"
+[[app]]
+id = 103
+switch = 3
+prefix = "10.0.4.0/24"
+
+[workload]
+kind = "all_pairs_cbr"
+interval_ms = 10
+size_bytes = 100
+"#;
+
+    /// The link id of the bridge in `BRIDGE_WORLD`: fourth declared, so 3.
+    const BRIDGE: u32 = 3;
 
     /// App id -> the address the world gives it.
     fn addr(app: u32) -> u32 {
@@ -1069,10 +1586,18 @@ size_bytes = 100
         path: PathBuf,
         log: Option<EventLogger>,
         next: u64,
+        world: World,
     }
 
     impl Log {
         fn new() -> Self {
+            Log::with(WORLD)
+        }
+
+        /// A log against a world of your choosing, so a test can use a
+        /// topology with a bridge in it.
+        fn with(toml: &str) -> Self {
+            let w = World::from_str(toml).expect("test world parses");
             let dir = tempfile::tempdir().unwrap();
             let path = dir.path().join("run.simlog");
             let log = EventLogger::create(&path).unwrap();
@@ -1081,6 +1606,7 @@ size_bytes = 100
                 path,
                 log: Some(log),
                 next: 1,
+                world: w,
             };
             me.topology();
             me
@@ -1091,7 +1617,8 @@ size_bytes = 100
         }
 
         fn topology(&mut self) {
-            for id in 0..3u32 {
+            let ids: Vec<u32> = self.world.switches.iter().map(|s| s.id).collect();
+            for id in ids {
                 self.ev(
                     0,
                     LogEvent::SwitchAdded {
@@ -1111,7 +1638,16 @@ size_bytes = 100
                     },
                 );
             }
-            for (id, a, b) in [(0u32, 0u32, 1u32), (1, 1, 2), (2, 0, 2)] {
+            // Link id is the declaration index, which is what `link_down`
+            // and `link_up` below take, and what `World::build` does too.
+            let links: Vec<(u32, u32, u32)> = self
+                .world
+                .links
+                .iter()
+                .enumerate()
+                .map(|(i, l)| (i as u32, l.a, l.b))
+                .collect();
+            for (id, a, b) in links {
                 self.ev(
                     0,
                     LogEvent::LinkAdded {
@@ -1197,7 +1733,8 @@ size_bytes = 100
         /// Close the file and score it.
         fn score(&mut self, p: &ScoreParams) -> Report {
             self.log = None; // flush
-            score_file(&self.path, &world(), None, None, p).unwrap()
+            let w = self.world.clone();
+            score_file(&self.path, &w, None, None, p).unwrap()
         }
     }
 
@@ -1532,5 +2069,337 @@ size_bytes = 100
         assert!(text.contains("REPORT CARD"));
         assert!(text.contains("world 't'"));
         assert!(text.contains("ring_chords, 3 switches, 3 links, 3 apps"));
+    }
+    // -----------------------------------------------------------------
+    // Partitions
+    //
+    // `BRIDGE_WORLD` is the triangle with switch 3 on the end of a single
+    // link. While that link is down there is no path to app 103 at all, so
+    // the question these tests ask is always the same one: does the card
+    // separate what the program got wrong from what nothing could have got
+    // right?
+    // -----------------------------------------------------------------
+
+    /// Every app pair in a full mesh of traffic, with the pairs involving
+    /// `dark` dropped instead of delivered. `cut` is the window the bridge
+    /// is down for.
+    fn partition_run(cut: Option<(u64, u64)>, dark: u32) -> Log {
+        let mut l = Log::with(BRIDGE_WORLD);
+        if let Some((down, _)) = cut {
+            l.link_down(down, BRIDGE);
+        }
+        let apps = [100u32, 101, 102, 103];
+        let mut t = 200;
+        for s in apps {
+            for d in apps {
+                if s == d {
+                    continue;
+                }
+                let inside = cut.map(|(a, b)| t >= a && t < b).unwrap_or(false);
+                let touches_dark = s == dark || d == dark;
+                if inside && touches_dark {
+                    l.dropped(t, s, d, &[s - 100], DropReasonW::NoRoute);
+                } else {
+                    l.delivered(t, s, d, &[s - 100, d - 100]);
+                }
+                t += 10;
+            }
+        }
+        if let Some((_, up)) = cut {
+            l.link_up(up, BRIDGE);
+        }
+        l
+    }
+
+    /// The point of the whole exercise. Traffic to a switch with no path to
+    /// it is not the program's failure, so it must not move the delivery
+    /// rate in either direction.
+    #[test]
+    fn traffic_to_a_stranded_switch_is_not_counted_against_the_program() {
+        let mut l = partition_run(Some((150, 600)), 103);
+        let r = l.score(&params());
+
+        assert!(r.unavoidable_sent > 0, "the cut stranded app 103: {}", r.render());
+        assert_eq!(r.unavoidable_delivered, 0, "none of them could have arrived");
+        assert_eq!(
+            r.delivered, r.sent,
+            "everything that had a path got there: {}",
+            r.render()
+        );
+        assert_eq!(
+            r.criteria.iter().find(|c| c.id == "C1").unwrap().status,
+            Status::Pass,
+            "{}",
+            r.render()
+        );
+        assert!(
+            !r.partitions.is_empty(),
+            "the card should say the network came apart: {}",
+            r.render()
+        );
+    }
+
+    /// The C4 regression this work exists for. Loss on a pair that has no
+    /// path lasts as long as the outage, which is always longer than the
+    /// recovery budget — attributing it to the event would fail every
+    /// partition run no matter how fast the program reconverged.
+    #[test]
+    fn a_partition_does_not_blow_the_recovery_budget() {
+        let mut l = partition_run(Some((150, 600)), 103);
+        let r = l.score(&params());
+
+        let down = r.events.iter().find(|e| e.down).expect("a DOWN event");
+        assert_eq!(down.cost, 0, "no loss is chargeable here: {}", r.render());
+        assert!(down.excused > 0, "but plenty was excused: {}", r.render());
+        assert!(down.ok, "so the event is within budget: {}", r.render());
+        assert_eq!(
+            r.criteria.iter().find(|c| c.id == "C4").unwrap().status,
+            Status::Pass,
+            "{}",
+            r.render()
+        );
+    }
+
+    /// Excusing the stranded side must not excuse the rest. A program that
+    /// loses traffic between two switches that never lost their path is
+    /// still over budget.
+    #[test]
+    fn the_side_that_stayed_up_is_still_graded() {
+        let mut l = Log::with(BRIDGE_WORLD);
+        l.link_down(150, BRIDGE);
+        // App 103 is unreachable, and 100 -> 101 is black-holed for well
+        // over the budget even though both ends stayed connected.
+        for t in [200, 300, 400, 500] {
+            l.dropped(t, 100, 103, &[0], DropReasonW::NoRoute);
+            l.dropped(t, 100, 101, &[0], DropReasonW::NoRoute);
+        }
+        l.link_up(600, BRIDGE);
+        let r = l.score(&params());
+
+        let down = r.events.iter().find(|e| e.down).expect("a DOWN event");
+        assert!(down.cost > 0, "100 -> 101 is chargeable: {}", r.render());
+        assert!(
+            !down.ok,
+            "and it ran past the {} ms budget: {}",
+            params().recovery_budget_ms,
+            r.render()
+        );
+        assert!(down.excused > 0, "while 103's traffic was excused");
+        assert_eq!(
+            r.criteria.iter().find(|c| c.id == "C4").unwrap().status,
+            Status::Fail,
+            "{}",
+            r.render()
+        );
+    }
+
+    /// Routing *to* a region that has just reappeared is the harder half of
+    /// the problem, and it is what the restore event measures.
+    #[test]
+    fn rejoining_a_stranded_switch_is_measured() {
+        let mut l = Log::with(BRIDGE_WORLD);
+        l.link_down(150, BRIDGE);
+        l.link_up(400, BRIDGE);
+
+        // A realistic run, so that recovery is the criterion that fails and
+        // not delivery: the healthy pairs carry traffic throughout, every
+        // pair involving app 103 gets going again after the restore, and the
+        // only real loss is one packet the program was still black-holing
+        // toward the rejoined switch 300 ms later.
+        let healthy = [100u32, 101, 102];
+        let mut t = 200;
+        for _ in 0..4 {
+            for s in healthy {
+                for d in healthy {
+                    if s != d {
+                        l.delivered(t, s, d, &[s - 100, d - 100]);
+                        t += 10;
+                    }
+                }
+            }
+        }
+        for s in healthy {
+            l.delivered(t, s, 103, &[s - 100, 2, 3]);
+            l.delivered(t + 5, 103, s, &[3, 2, s - 100]);
+            t += 10;
+        }
+        l.dropped(700, 100, 103, &[0], DropReasonW::NoRoute);
+        let r = l.score(&params());
+
+        assert_eq!(
+            r.criteria.iter().find(|c| c.id == "C1").unwrap().status,
+            Status::Pass,
+            "delivery must not be the failure here: {}",
+            r.render()
+        );
+        assert_eq!(
+            r.criteria.iter().find(|c| c.id == "C2").unwrap().status,
+            Status::Pass,
+            "every pair moved something: {}",
+            r.render()
+        );
+
+        let up = r.events.iter().find(|e| !e.down).expect("an UP event");
+        assert!(up.partitioning, "the restore healed a split: {}", r.render());
+        assert_eq!(up.recovered_ms, Some(300), "{}", r.render());
+        assert!(!up.ok, "which is over budget: {}", r.render());
+        assert_eq!(
+            r.criteria.iter().find(|c| c.id == "C4").unwrap().status,
+            Status::Fail
+        );
+        assert!(
+            r.render().contains("rejoined the network"),
+            "the card should name what happened: {}",
+            r.render()
+        );
+    }
+
+    /// A pair that never had a path during the scored window cannot be
+    /// judged on reachability. Counting it as unreachable would fail a
+    /// program for a cut it had no say in.
+    #[test]
+    fn a_pair_dark_for_the_whole_window_does_not_fail_reachability() {
+        let mut l = Log::with(BRIDGE_WORLD);
+        l.link_down(10, BRIDGE); // before the warmup ends, and never restored
+        let apps = [100u32, 101, 102];
+        let mut t = 200;
+        for s in apps {
+            for d in apps {
+                if s != d {
+                    l.delivered(t, s, d, &[s - 100, d - 100]);
+                    t += 10;
+                }
+            }
+            l.dropped(t, s, 103, &[s - 100], DropReasonW::NoRoute);
+            l.dropped(t + 1, 103, s, &[3], DropReasonW::NoRoute);
+            t += 10;
+        }
+        let r = l.score(&params());
+
+        assert_eq!(
+            r.criteria.iter().find(|c| c.id == "C2").unwrap().status,
+            Status::Pass,
+            "{}",
+            r.render()
+        );
+        let dark = r.unavoidable_pairs.iter().filter(|u| u.fully_dark).count();
+        assert_eq!(dark, 6, "three pairs each way with app 103: {}", r.render());
+        assert!(
+            r.render().contains("never had a path"),
+            "and the card names them: {}",
+            r.render()
+        );
+    }
+
+    /// The excusal must not become a hiding place: a pair that kept its
+    /// path and still delivered nothing is a black hole, partition or no
+    /// partition.
+    #[test]
+    fn a_black_hole_on_a_live_pair_still_fails_during_a_partition() {
+        let mut l = Log::with(BRIDGE_WORLD);
+        l.link_down(150, BRIDGE);
+        for t in [200, 300, 400, 500] {
+            l.dropped(t, 100, 103, &[0], DropReasonW::NoRoute);
+            l.dropped(t + 1, 100, 101, &[0], DropReasonW::NoRoute);
+        }
+        l.link_up(600, BRIDGE);
+        let r = l.score(&params());
+
+        assert_eq!(
+            r.criteria.iter().find(|c| c.id == "C2").unwrap().status,
+            Status::Fail,
+            "{}",
+            r.render()
+        );
+        assert!(
+            r.unreachable.iter().any(|u| u.src == 100 && u.dst == 101),
+            "100 -> 101 never lost its path and never delivered: {:?}",
+            r.unreachable
+        );
+        assert!(
+            !r.unavoidable_pairs.iter().any(|u| u.src == 100 && u.dst == 101),
+            "and it is not excused"
+        );
+    }
+
+    /// Launched onto a live path, killed by the cut that landed underneath
+    /// it. Charging that to the program would charge it to the very event
+    /// that made it undeliverable.
+    #[test]
+    fn a_packet_that_dies_in_flight_at_the_cut_is_excused() {
+        let mut l = Log::with(BRIDGE_WORLD);
+        l.dropped(198, 100, 103, &[0, 2], DropReasonW::LinkDrop);
+        l.link_down(200, BRIDGE);
+        l.link_up(600, BRIDGE);
+        let r = l.score(&params());
+
+        assert_eq!(r.unavoidable_sent, 1, "{}", r.render());
+        assert_eq!(r.sent, 0, "it is out of the scored population: {}", r.render());
+    }
+
+    /// The other half of the same rule, and the reason it is two rules and
+    /// not one: a packet that arrived before the cut landed is a delivery,
+    /// and pulling it out of both sides of the ratio would quietly shave
+    /// real successes off the denominator.
+    #[test]
+    fn a_packet_delivered_just_before_the_cut_still_counts() {
+        let mut l = Log::with(BRIDGE_WORLD);
+        l.delivered(198, 100, 103, &[0, 2, 3]);
+        l.link_down(200, BRIDGE);
+        l.link_up(600, BRIDGE);
+        let r = l.score(&params());
+
+        assert_eq!(r.sent, 1, "{}", r.render());
+        assert_eq!(r.delivered, 1);
+        assert_eq!(r.unavoidable_sent, 0, "nothing to excuse: {}", r.render());
+        assert_eq!(r.unavoidable_delivered, 0);
+    }
+
+    /// A schedule that leaves nothing gradable should not hand out a pass
+    /// for delivery. There is no measurement to pass.
+    #[test]
+    fn everything_excused_is_not_a_pass_for_delivery() {
+        let mut l = Log::with(BRIDGE_WORLD);
+        l.link_down(10, BRIDGE);
+        for t in [200, 300, 400] {
+            l.dropped(t, 100, 103, &[0], DropReasonW::NoRoute);
+        }
+        let r = l.score(&params());
+
+        assert_eq!(r.sent, 0);
+        assert!(r.unavoidable_sent > 0);
+        assert_eq!(
+            r.criteria.iter().find(|c| c.id == "C1").unwrap().status,
+            Status::Skipped,
+            "{}",
+            r.render()
+        );
+        assert!(
+            r.integrity.iter().any(|w| w.contains("measures very little")),
+            "and the card says the schedule is the problem: {:?}",
+            r.integrity
+        );
+    }
+
+    /// Every world without a bridge must be scored by exactly the code it
+    /// was before any of this existed, and say exactly what it said.
+    #[test]
+    fn a_world_without_bridges_reports_nothing_new() {
+        let mut l = Log::new();
+        l.link_down(300, 0);
+        l.delivered(310, 100, 101, &[0, 2, 1]);
+        l.link_up(500, 0);
+        l.delivered(510, 100, 101, &[0, 1]);
+        let r = l.score(&params());
+
+        assert_eq!(r.unavoidable_sent, 0);
+        assert_eq!(r.excused_looping, 0);
+        assert!(r.unavoidable_pairs.is_empty());
+        assert!(r.partitions.is_empty());
+        assert!(r.events.iter().all(|e| e.excused == 0 && !e.partitioning));
+        let text = r.render();
+        for heading in ["PARTITIONS", "COULD NOT HAVE BEEN DELIVERED", "rejoined"] {
+            assert!(!text.contains(heading), "{heading} should not appear:\n{text}");
+        }
     }
 }

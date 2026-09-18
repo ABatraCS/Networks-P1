@@ -20,7 +20,14 @@
 #
 # GENERATE
 #   make gen-hard     a deliberately hard world per family, 3 schedules each
+#                     plus a fourth for the two families that can be split
 #   make sweep-hard   generate that set, then run all of it
+#
+# Two of the families -- core_edge and thin_waist -- keep their bridges on
+# purpose, so a schedule against them can cut a link the world cannot survive
+# and leave some app pairs with no path at all. The scorer excuses traffic
+# that could not have been delivered rather than charging it to the program;
+# a failing card on those worlds is a real finding, not the partition.
 #   make sweep-chords one ring_chords world per chord count, scored
 #   make test         the workspace unit tests
 #   make serve        build the viewer if needed, then serve it at http://localhost:8080
@@ -39,6 +46,9 @@
 #   make sweep-hard HARD_COUNT=10             # more events per schedule
 #   make gen-hard HARD_EXTRA_LINKS=4          # 4 chords on the ring, more redundancy
 #   make sweep-chords CHORD_VALUES="0 3 6"
+#   make gen-hard HARD_PARTITIONS_THIN_WAIST=    # ordinary cuts on that world
+#   make sweep-hard HARD_STORM_COUNT=24 HARD_STORM_BUDGET_MS=80
+#   make gen-hard HARD_FAILFLAGS="--window-max-pct 150"
 
 WASM_TARGET := wasm32-unknown-unknown
 PROGRAM_DIR := examples/our_switch
@@ -74,7 +84,7 @@ LOGDIR      := logs
 # These are regenerated in place, so treat $(HARD_DIR) as build output and
 # keep anything hand-written somewhere else.
 HARD_DIR        := worlds/generated
-HARD_FAMILIES   := ring_chords grid hub_spoke dumbbell dual_hub
+HARD_FAMILIES   := ring_chords grid hub_spoke dumbbell dual_hub core_edge thin_waist
 HARD_SWITCHES   := 24
 HARD_BUDGET_MS  := 300
 HARD_COUNT      := 6
@@ -85,6 +95,26 @@ HARD_SEED       := 1
 # adds. Zero keeps the set at its hardest. Raising it loosens every family at
 # once, so raise it when you want a gentler set, not to tune one topology.
 HARD_EXTRA_LINKS := 0
+
+# Which failure policy the partitionable families get. core_edge's uplinks
+# outnumber its core links, so `allow` already produces a mix of ordinary
+# reroutes and outright partitions. thin_waist has one bridge among
+# twenty-five links, so uniform picking would almost never find it and it
+# takes `only`. Set either to empty for an ordinary schedule on that world:
+#   make gen-hard HARD_PARTITIONS_THIN_WAIST=
+HARD_PARTITIONS_CORE_EDGE  := allow
+HARD_PARTITIONS_THIN_WAIST := only
+
+# A fourth schedule for those two families: many events, a tight budget and
+# the minimum quiet between them, so the world spends a large share of the
+# run in two pieces. Named f004 because sweep-hard globs $(HARD_DIR)/failures/
+# hard-<family>-f*.toml -- anything else is generated and never run.
+HARD_STORM_COUNT     := 12
+HARD_STORM_BUDGET_MS := 100
+
+# Appended to every gen-failures call, for the flags without a knob of their
+# own, e.g. HARD_FAILFLAGS="--window-max-pct 150 --gap-max-pct 150"
+HARD_FAILFLAGS :=
 
 # The chord sweep. One ring_chords world per value in $(CHORD_VALUES), each
 # with the same switch count, seed and schedules as the hard set, so the only
@@ -149,14 +179,31 @@ sweep: sim program
 gen-hard: sim
 	@for fam in $(HARD_FAMILIES); do \
 		w=$(HARD_DIR)/hard-$$fam.toml; \
+		case "$$fam" in \
+			core_edge)  part="$(HARD_PARTITIONS_CORE_EDGE)";; \
+			thin_waist) part="$(HARD_PARTITIONS_THIN_WAIST)";; \
+			*)          part="";; \
+		esac; \
 		$(SIM) gen-world "$$w" --family $$fam --seed $(HARD_SEED) \
 			--switches $(HARD_SWITCHES) --extra-links $(HARD_EXTRA_LINKS) \
 			--duration-ms 60000 --delivery-floor-pct 98.0 || exit 1; \
 		for n in 1 2 3; do \
 			$(SIM) gen-failures "$$w" $(HARD_DIR)/failures/hard-$$fam-f00$$n.toml \
 				--seed $$n --count $(HARD_COUNT) \
-				--recovery-budget-ms $(HARD_BUDGET_MS) >/dev/null || exit 1; \
+				--recovery-budget-ms $(HARD_BUDGET_MS) \
+				$${part:+--partitions $$part} $(HARD_FAILFLAGS) \
+				>/dev/null || exit 1; \
 		done; \
+		if [ -n "$$part" ]; then \
+			$(SIM) gen-failures "$$w" $(HARD_DIR)/failures/hard-$$fam-f004.toml \
+				--seed 4 --count $(HARD_STORM_COUNT) \
+				--recovery-budget-ms $(HARD_STORM_BUDGET_MS) \
+				--first-event-ms 400 \
+				--window-min-pct 100 --window-max-pct 150 \
+				--gap-min-pct 100 --gap-max-pct 150 \
+				--partitions $$part $(HARD_FAILFLAGS) \
+				>/dev/null || exit 1; \
+		fi; \
 	done
 
 # Same shape as sweep-part2: run everything, then report what failed.

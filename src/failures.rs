@@ -66,6 +66,24 @@ pub struct ScheduleMeta {
     pub duration_ms: u64,
     #[serde(default)]
     pub generator: u32,
+    /// Whether this schedule is allowed to cut a link the world cannot
+    /// survive losing — a bridge, whose loss leaves some switches with no
+    /// path to the rest.
+    ///
+    /// Off unless a schedule says otherwise, so every schedule written
+    /// before this flag existed keeps its old meaning and its old bytes.
+    /// Set from what the generator actually chose rather than from what it
+    /// was asked for: a run permitted to partition but which happened to
+    /// pick only safe links is a safe schedule, and says so.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub allow_partition: bool,
+}
+
+/// `skip_serializing_if` for a `bool` that defaults to false. Spelled out
+/// rather than `std::ops::Not::not`, which resolves but makes the reader
+/// prove it to themselves.
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -88,6 +106,62 @@ pub struct Failure {
 pub enum Action {
     Down,
     Up,
+}
+
+// ---------------------------------------------------------------------------
+// Partition policy
+// ---------------------------------------------------------------------------
+
+/// Whether a schedule may cut a link the world cannot survive losing.
+///
+/// Three states rather than a percentage, because the interesting setting
+/// is not "some fraction of events". A `thin_waist` world has one bridge
+/// among twenty-five links: a pool that merely permits bridges and picks
+/// uniformly would cut the waist in six events about a fifth of the time,
+/// so the family built to be partitioned would usually never be. The knob
+/// has to be able to say *only* the bridges.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Partitions {
+    /// Never. Every cut leaves the world in one piece — what every
+    /// schedule written before this flag existed does.
+    Forbid,
+    /// Either kind. On a world whose bridges outnumber its cycles this
+    /// gives a mix; on a 2-edge-connected world it is `Forbid`.
+    Allow,
+    /// Bridges only. The one setting that guarantees a partition.
+    Only,
+}
+
+impl Partitions {
+    pub const ALL: [Partitions; 3] = [Partitions::Forbid, Partitions::Allow, Partitions::Only];
+
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Partitions::Forbid => "forbid",
+            Partitions::Allow => "allow",
+            Partitions::Only => "only",
+        }
+    }
+}
+
+impl std::fmt::Display for Partitions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl std::str::FromStr for Partitions {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Partitions::ALL
+            .into_iter()
+            .find(|p| p.as_str() == s)
+            .ok_or_else(|| {
+                let names: Vec<&str> = Partitions::ALL.iter().map(|p| p.as_str()).collect();
+                format!("unknown partition policy `{s}`; expected one of {}", names.join(", "))
+            })
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -120,8 +194,12 @@ pub struct Request {
     pub gap_min_pct: u64,
     pub gap_max_pct: u64,
     /// Refuse links that reroute fewer than this many app pairs. Zero
-    /// takes any link that does not partition the world.
+    /// takes any link the policy below admits.
     pub min_blast_radius: u32,
+    /// Whether a cut may partition the world. A filter on the candidate
+    /// pool, like `min_blast_radius`, and like it deliberately not folded
+    /// into the seed: `Forbid` has to keep writing the bytes it always did.
+    pub partitions: Partitions,
 }
 
 impl Request {
@@ -137,6 +215,7 @@ impl Request {
             gap_min_pct: 120,
             gap_max_pct: 250,
             min_blast_radius: 0,
+            partitions: Partitions::Forbid,
         }
     }
 
@@ -244,20 +323,25 @@ pub fn generate(world: &World, req: &Request) -> Result<Schedule, WorldError> {
         .concat(),
     ));
 
-    // Only links whose loss leaves the world in one piece are cuttable at
-    // all; the blast floor then drops the ones that would not teach the
-    // program anything.
+    // Which links the policy will even look at, and then the blast floor
+    // drops the ones that would not teach the program anything.
     let mut candidates: Vec<((u32, u32), u32)> = Vec::new();
     let mut best = 0;
-    let mut survivable = 0;
+    let mut admitted = 0;
     for l in &world.links {
         let link = norm(l.a, l.b);
         let mut down = BTreeSet::new();
         down.insert(link);
-        if !world.connected_without(&down) {
+        let survives = world.connected_without(&down);
+        let admit = match req.partitions {
+            Partitions::Forbid => survives,
+            Partitions::Allow => true,
+            Partitions::Only => !survives,
+        };
+        if !admit {
             continue;
         }
-        survivable += 1;
+        admitted += 1;
         let blast = blast_radius(world, link);
         best = best.max(blast);
         if blast >= req.min_blast_radius {
@@ -265,18 +349,35 @@ pub fn generate(world: &World, req: &Request) -> Result<Schedule, WorldError> {
         }
     }
     if candidates.is_empty() {
-        if survivable == 0 {
-            return Err(bad(format!(
-                "world '{}' has no link that can fail without partitioning it",
-                world.world.name
-            )));
+        if admitted == 0 {
+            return match req.partitions {
+                // Unchanged wording: this is the error every caller that
+                // predates the policy flag already knows.
+                Partitions::Forbid => Err(bad(format!(
+                    "world '{}' has no link that can fail without partitioning it",
+                    world.world.name
+                ))),
+                // Refused rather than quietly downgraded to an ordinary
+                // schedule, which would hide the misconfiguration behind a
+                // file that looks fine.
+                Partitions::Only => Err(bad(format!(
+                    "world '{}' is 2-edge-connected, so no single failure could \
+                     partition it; drop --partitions only",
+                    world.world.name
+                ))),
+                Partitions::Allow => Err(bad(format!(
+                    "world '{}' has no links to cut",
+                    world.world.name
+                ))),
+            };
         }
         // Naming the ceiling turns a dead end into a usable knob: the
         // caller can see how hard this world can actually be pushed
-        // instead of bisecting for it.
+        // instead of bisecting for it. "Disturbs" rather than "reroutes"
+        // because a bridge cut strands pairs instead of moving them.
         return Err(bad(format!(
-            "world '{}' has no link that reroutes {} app pairs; its hardest \
-             link reroutes {best}",
+            "world '{}' has no link that disturbs {} app pairs; its hardest \
+             link disturbs {best}",
             world.world.name, req.min_blast_radius
         )));
     }
@@ -313,10 +414,35 @@ pub fn generate(world: &World, req: &Request) -> Result<Schedule, WorldError> {
         previous = Some(link);
     }
 
+    // Whether anything chosen actually partitions the world. Derived from
+    // what came out rather than from what was asked for, so a run permitted
+    // to partition but which happened to pick only safe links produces the
+    // same file `Forbid` would have.
+    let allow_partition = failures.iter().any(|f| {
+        let mut down = BTreeSet::new();
+        down.insert(norm(f.link[0], f.link[1]));
+        !world.connected_without(&down)
+    });
+
     // The run has to outlast the final restoration by a full budget, or
     // the last recovery is measured against a window that never closes.
     let last_up = failures.last().map(|f| f.up_ms).unwrap_or(0);
-    let duration_ms = last_up + budget + window(&mut rng, budget, 100, 200);
+    let mut duration_ms = last_up + budget + window(&mut rng, budget, 100, 200);
+
+    // A restored pair needs a chance to *send* before the window shuts, and
+    // one budget of wall clock is not that: the workload is round-robin, so
+    // an ordered pair only gets a packet every `(apps - 1) * interval_ms`,
+    // which at 24 apps is 230 ms. Add a full round plus the scorer's tail
+    // guard, or a pair that came back near the end lands one send the
+    // program cannot have converged for yet and is scored as a black hole.
+    //
+    // Only when the schedule partitions, so every other schedule keeps the
+    // duration — and the bytes — it had before.
+    if allow_partition {
+        let crate::world::Workload::AllPairsCbr { interval_ms, .. } = world.workload;
+        let round_trip = world.apps.len().saturating_sub(1) as u64 * interval_ms;
+        duration_ms += round_trip + crate::score::DEFAULT_TAIL_GUARD_MS;
+    }
 
     let schedule = Schedule {
         schedule: ScheduleMeta {
@@ -325,6 +451,7 @@ pub fn generate(world: &World, req: &Request) -> Result<Schedule, WorldError> {
             recovery_budget_ms: budget,
             duration_ms,
             generator: GENERATOR_VERSION,
+            allow_partition,
         },
         failures,
     };
@@ -453,8 +580,11 @@ impl Schedule {
                     f.link[0], f.link[1], f.up_ms, f.down_ms
                 )));
             }
-            // One at a time, for now. A1's worlds are 2-edge-connected,
-            // which covers exactly one concurrent failure — no more.
+            // One at a time. Two open failures would make "which event is
+            // this loss attributable to" unanswerable, and the report card
+            // is built entirely out of per-event recovery times. It also
+            // keeps the set of links down at any instant to at most one,
+            // which is the shape the scorer's reachability model assumes.
             if f.down_ms < prev_end {
                 return Err(bad(format!(
                     "link {}-{} dies at {} ms, while another failure is still open",
@@ -479,14 +609,16 @@ impl Schedule {
                     budget
                 )));
             }
-            // Never partition. Automatic while failures are one at a time
-            // and worlds are 2-edge-connected — checked anyway, because the
-            // check is what makes it true rather than likely.
+            // Never partition the world unless the schedule says it may.
+            // This check is the whole gate: the families with bridges in
+            // them are generated on purpose, so nothing upstream makes a
+            // partitioning cut impossible any more.
             let mut down = BTreeSet::new();
             down.insert(link);
-            if !world.connected_without(&down) {
+            if !world.connected_without(&down) && !self.schedule.allow_partition {
                 return Err(bad(format!(
-                    "failing link {}-{} would partition the world",
+                    "failing link {}-{} would partition the world, and this \
+                     schedule does not set allow_partition",
                     f.link[0], f.link[1]
                 )));
             }

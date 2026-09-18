@@ -6,13 +6,19 @@
 //! across releases, and a published world that silently reshapes itself
 //! when a dependency moves is worse than no generator at all.
 //!
-//! Every world this produces is **2-edge-connected** — no single link is a
-//! bridge. That is not decoration. `Schedule::validate` rejects any failure
-//! that would partition the world, so a topology with a bridge hands the
-//! failure generator a smaller candidate set, and a topology that is a tree
-//! hands it an empty one. Rather than generate hopefully and check, each
-//! family builds a skeleton and then `repair_bridges` covers whatever is
-//! left over.
+//! Most of these worlds are **2-edge-connected** — no single link is a
+//! bridge. That is not decoration. `Schedule::validate` refuses to cut a
+//! link that would partition the world unless the schedule asks to, so a
+//! topology with a bridge hands the failure generator a smaller candidate
+//! set and a topology that is a tree hands it an empty one. Rather than
+//! generate hopefully and check, those families build a skeleton and then
+//! `repair_bridges` covers whatever is left over.
+//!
+//! Three families keep their bridges instead, because the bridge is the
+//! shape: `dual_hub`'s spokes, `core_edge`'s uplinks, `thin_waist`'s waist.
+//! Repairing those would turn each one into a family that already exists.
+//! They are what a partitioning schedule is generated against — see
+//! `Family::bridgeless` and `failures::Partitions`.
 //!
 //! Difficulty lives in two knobs. `switches` grows the world, and
 //! `extra_links` controls how much redundancy it has: fewer extra links
@@ -155,15 +161,43 @@ pub enum Family {
     /// The closest this format can get to two parallel links between one
     /// pair of switches, which `World::validate` rejects as a duplicate.
     DualHub,
+    /// A core of routers wired into a 2-edge-connected ring, with every
+    /// other switch single-homed onto exactly one of them.
+    ///
+    /// Unlike `HubSpoke`, where a spoke sits on both hubs, a switch here
+    /// has one uplink and no second way home, so every edge link is a
+    /// bridge. That is the point: this is the shape where one cut takes a
+    /// switch off the map rather than merely lengthening the path to it,
+    /// and a program cannot route around it at all. What is worth grading
+    /// is whether it stops black-holing the pairs it can still reach, and
+    /// how quickly it routes to the stranded switch once the link is back.
+    ///
+    /// The core is `core_size(n)` routers; `extra` adds chords across it.
+    /// Edge switches are dealt round-robin, so no one core router carries
+    /// the whole world.
+    CoreEdge,
+    /// Two rings joined by exactly one link.
+    ///
+    /// `Dumbbell` uses two waist links so the waist survives losing one.
+    /// This family uses one, on purpose. The waist is the only bridge in
+    /// the world, and cutting it separates every app on the left from every
+    /// app on the right — not a reroute, but a stretch where half the pairs
+    /// have nowhere to go. The largest blast radius this format can express.
+    ///
+    /// `extra` adds chords inside each ring. Nothing crosses the waist but
+    /// the waist; a second crossing link would make this `Dumbbell`.
+    ThinWaist,
 }
 
 impl Family {
-    pub const ALL: [Family; 5] = [
+    pub const ALL: [Family; 7] = [
         Family::RingChords,
         Family::Grid,
         Family::HubSpoke,
         Family::Dumbbell,
         Family::DualHub,
+        Family::CoreEdge,
+        Family::ThinWaist,
     ];
 
     pub fn as_str(&self) -> &'static str {
@@ -173,6 +207,8 @@ impl Family {
             Family::HubSpoke => "hub_spoke",
             Family::Dumbbell => "dumbbell",
             Family::DualHub => "dual_hub",
+            Family::CoreEdge => "core_edge",
+            Family::ThinWaist => "thin_waist",
         }
     }
 
@@ -196,18 +232,35 @@ impl Family {
             // Two hubs, one relay per route past the direct one, and at
             // least one spoke on each hub.
             Family::DualHub => 5 + extra,
+            // The smallest ring `core_size` will build, plus one switch to
+            // hang off it. Chords cost edges, not switches.
+            Family::CoreEdge => 4,
+            // Three per side, because each side is a ring. Same as
+            // `Dumbbell`; only the number of waist links differs.
+            Family::ThinWaist => 6,
         }
     }
 
     /// Whether every link in this family should lie on a cycle.
     ///
     /// True wherever the shape allows it, and the generator repairs any
-    /// bridge the skeleton leaves behind. False for `DualHub`, where a
-    /// spoke hanging off a single hub *is* the shape: repairing those
-    /// bridges would attach every spoke to both hubs and turn it back
-    /// into `HubSpoke`.
+    /// bridge the skeleton leaves behind. False for the three families
+    /// where a bridge *is* the shape — a `DualHub` spoke, a `CoreEdge`
+    /// uplink, the `ThinWaist` waist — because repairing those would turn
+    /// each one into a family that already exists.
     pub fn bridgeless(&self) -> bool {
-        !matches!(self, Family::DualHub)
+        // A full match rather than a negated `matches!`: this is the switch
+        // that decides whether the repair pass runs, and exhaustiveness
+        // means a family added later has to say which side it is on instead
+        // of inheriting `true` and failing the bridge check downstream with
+        // a confusing message.
+        match self {
+            Family::RingChords | Family::Grid | Family::HubSpoke | Family::Dumbbell => true,
+            // Three shapes where a bridge *is* the shape: dual_hub's
+            // spokes, core_edge's uplinks, thin_waist's waist. Repairing
+            // any of them turns that family into one that already exists.
+            Family::DualHub | Family::CoreEdge | Family::ThinWaist => false,
+        }
     }
 
     /// Extra edges beyond the skeleton, when the request does not say.
@@ -223,6 +276,12 @@ impl Family {
             // One relay, so two routes between the hubs. Each extra adds
             // another relay and another route.
             Family::DualHub => 0,
+            // Roughly one chord per three core routers, so a core_edge
+            // world is a meshed core by default rather than a bare ring.
+            // `--extra-links 0` still means skeleton only, as everywhere.
+            Family::CoreEdge => (n / 9).max(1),
+            // Bare rings are the shape, as in `Dumbbell`.
+            Family::ThinWaist => 0,
         }
     }
 }
@@ -305,6 +364,8 @@ pub fn generate(req: &Request) -> Result<World, WorldError> {
         Family::HubSpoke => hub_spoke(n, extra, &mut rng),
         Family::Dumbbell => dumbbell(n, extra, &mut rng),
         Family::DualHub => dual_hub(n, extra, &mut rng),
+        Family::CoreEdge => core_edge(n, extra, &mut rng),
+        Family::ThinWaist => thin_waist(n, extra, &mut rng),
     };
 
     // Families build a skeleton; this is what actually guarantees the
@@ -370,6 +431,40 @@ pub fn generate(req: &Request) -> Result<World, WorldError> {
             req.name
         )));
     }
+
+    // The families that keep their bridges get their shape checked too. The
+    // bridge check above only fires for `bridgeless()` families, so without
+    // this a builder could drift, still validate, still produce a connected
+    // world, and just quietly stop being the thing a partitioning schedule
+    // was written to exercise.
+    let bridges = edges.len() - cuttable_links(n, &edges);
+    match req.family {
+        Family::ThinWaist => {
+            if bridges != 1 {
+                return Err(WorldError::Invalid(format!(
+                    "thin_waist world '{}' has {bridges} bridges, not one; its \
+                     waist is not the only way across",
+                    req.name
+                )));
+            }
+        }
+        Family::CoreEdge => {
+            let adj = adjacency(n, &edges, None);
+            let degree = |s: u32| adj.get(&s).map(|v| v.len()).unwrap_or(0);
+            for &(a, b) in edges.iter() {
+                let is_bridge = reachable(n, &edges, Some((a, b)), 0).len() != n as usize;
+                if is_bridge && degree(a) != 1 && degree(b) != 1 {
+                    return Err(WorldError::Invalid(format!(
+                        "core_edge world '{}' has a bridge at {a}-{b} that is not \
+                         an edge switch's uplink; its core is not 2-edge-connected",
+                        req.name
+                    )));
+                }
+            }
+        }
+        _ => {}
+    }
+
     Ok(world)
 }
 
@@ -409,6 +504,103 @@ fn scatter(edges: &mut Edges, n: u32, want: u32, rng: &mut Rng) {
         let b = rng.below(n as u64) as u32;
         add(edges, a, b);
     }
+}
+
+/// Scatter random edges among `nodes` only, until `want` of them have
+/// landed inside that set.
+///
+/// Deliberately not `scatter` with an argument. `scatter` measures progress
+/// against `edges.len()` and clamps to the whole graph's pair count, which
+/// is the right sum when the target *is* the whole graph and the wrong one
+/// for a subset: a core of five inside a world of fifteen already carries
+/// more edges than the core has pairs, so that clamp would refuse every
+/// chord. This counts only the edges inside the set, which is the number
+/// the clamp is actually about. The two are alike enough to tempt a merge
+/// and different enough that merging them would move the other families'
+/// bytes.
+fn scatter_among(edges: &mut Edges, nodes: &[u32], want: u32, rng: &mut Rng) {
+    if nodes.len() < 2 || want == 0 {
+        return;
+    }
+    let set: BTreeSet<u32> = nodes.iter().copied().collect();
+    let inside = |e: &mut Edges| {
+        e.iter()
+            .filter(|(a, b)| set.contains(a) && set.contains(b))
+            .count()
+    };
+    let capacity = (nodes.len() * (nodes.len() - 1)) / 2;
+    let target = (inside(edges) + want as usize).min(capacity);
+    let mut attempts = 0;
+    while inside(edges) < target && attempts < 200 * (want as usize + 1) {
+        attempts += 1;
+        let a = *rng.pick(nodes).expect("node set is non-empty");
+        let b = *rng.pick(nodes).expect("node set is non-empty");
+        add(edges, a, b);
+    }
+}
+
+/// How many of a `core_edge` world's switches make up its core.
+///
+/// A third of them, never fewer than three, because three is the smallest
+/// ring and a ring is the smallest 2-edge-connected shape there is. Public
+/// so the tests can assert a generated world matches this rather than
+/// restate the arithmetic and drift from it.
+pub fn core_size(n: u32) -> u32 {
+    (n / 3).max(3).min(n)
+}
+
+/// A ring of `core_size(n)` routers with `extra` chords across it, and
+/// every remaining switch hanging off exactly one of them.
+///
+/// The edge links are bridges by construction and deliberately left that
+/// way — see `Family::bridgeless`. Only the core links can be cut without
+/// partitioning the world, so an ordinary schedule spends its events there;
+/// `Partitions::Allow` or `Only` is how a schedule reaches the edges.
+fn core_edge(n: u32, extra: u32, rng: &mut Rng) -> Edges {
+    let mut order: Vec<u32> = (0..n).collect();
+    rng.shuffle(&mut order);
+    let k = core_size(n) as usize;
+    let (core, edge) = order.split_at(k);
+
+    let mut edges = Edges::new();
+    for i in 0..core.len() {
+        add(&mut edges, core[i], core[(i + 1) % core.len()]);
+    }
+    scatter_among(&mut edges, core, extra, rng);
+
+    // Round-robin, so the core carries the edge switches evenly. No global
+    // `scatter` here: a second uplink on any edge switch would undo the one
+    // property this family exists for.
+    for (i, &s) in edge.iter().enumerate() {
+        add(&mut edges, core[i % k], s);
+    }
+    edges
+}
+
+/// Two rings joined by exactly one link, with `extra` chords inside each.
+///
+/// The waist is the only bridge, and the chords stay on their own side of
+/// it: a second crossing link would make this `Dumbbell`.
+fn thin_waist(n: u32, extra: u32, rng: &mut Rng) -> Edges {
+    let mut order: Vec<u32> = (0..n).collect();
+    rng.shuffle(&mut order);
+    // `min_switches` is 6, so neither side is ever smaller than three.
+    let (left, right) = order.split_at(n as usize / 2);
+
+    let mut edges = Edges::new();
+    for side in [left, right] {
+        for i in 0..side.len() {
+            add(&mut edges, side[i], side[(i + 1) % side.len()]);
+        }
+        scatter_among(&mut edges, side, extra, rng);
+    }
+
+    // One waist link, and only one. The endpoints are on opposite sides, so
+    // this is never a self-loop and never a duplicate — no retry needed.
+    let a = *rng.pick(left).expect("left side is non-empty");
+    let b = *rng.pick(right).expect("right side is non-empty");
+    add(&mut edges, a, b);
+    edges
 }
 
 fn ring_chords(n: u32, chords: u32, rng: &mut Rng) -> Edges {

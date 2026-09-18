@@ -449,9 +449,15 @@ impl World {
         seen.len() == self.switches.len()
     }
 
-    /// Would the topology stay connected with these edges removed?
-    /// The failure-schedule generator asks this before committing a cut.
-    pub fn connected_without(&self, down: &BTreeSet<(u32, u32)>) -> bool {
+    /// Connected components of the switch graph with these edges removed.
+    ///
+    /// Every switch maps to the lowest switch id in its component, so two
+    /// switches can reach each other exactly when their values are equal.
+    /// Labelling by lowest member rather than by a discovery counter keeps
+    /// the answer independent of declaration order and stable as one
+    /// down-set gives way to the next, which is what lets a caller compare
+    /// two instants without re-deriving what the labels meant.
+    pub fn components_without(&self, down: &BTreeSet<(u32, u32)>) -> BTreeMap<u32, u32> {
         let norm = |a: u32, b: u32| (a.min(b), a.max(b));
         let mut adj: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
         for s in &self.switches {
@@ -464,22 +470,44 @@ impl World {
             adj.entry(l.a).or_default().push(l.b);
             adj.entry(l.b).or_default().push(l.a);
         }
+
+        // `adj` is a BTreeMap, so this reaches starts in ascending id order.
+        // A whole component is stamped before the loop moves on, so the
+        // switch that seeds one is always its lowest member.
+        let mut label: BTreeMap<u32, u32> = BTreeMap::new();
+        for &start in adj.keys() {
+            if label.contains_key(&start) {
+                continue;
+            }
+            let mut q = VecDeque::new();
+            label.insert(start, start);
+            q.push_back(start);
+            while let Some(n) = q.pop_front() {
+                for &m in adj.get(&n).map(|v| v.as_slice()).unwrap_or(&[]) {
+                    if !label.contains_key(&m) {
+                        label.insert(m, start);
+                        q.push_back(m);
+                    }
+                }
+            }
+        }
+        label
+    }
+
+    /// Would the topology stay connected with these edges removed?
+    /// The failure-schedule generator asks this before committing a cut.
+    ///
+    /// One component, holding every switch. Expressed through
+    /// [`World::components_without`] so that this question and the finer
+    /// one the scorer asks — *which* switches were cut off from which —
+    /// cannot drift apart: same traversal, same edges skipped, same answer.
+    pub fn connected_without(&self, down: &BTreeSet<(u32, u32)>) -> bool {
         let start = match self.switches.first() {
             Some(s) => s.id,
             None => return false,
         };
-        let mut seen = BTreeSet::new();
-        let mut q = VecDeque::new();
-        seen.insert(start);
-        q.push_back(start);
-        while let Some(n) = q.pop_front() {
-            for &m in adj.get(&n).map(|v| v.as_slice()).unwrap_or(&[]) {
-                if seen.insert(m) {
-                    q.push_back(m);
-                }
-            }
-        }
-        seen.len() == self.switches.len()
+        let label = self.components_without(down);
+        label.len() == self.switches.len() && label.values().all(|v| *v == label[&start])
     }
 
     /// Every bridge (cut edge) in the topology, as normalised `(lo, hi)`
@@ -815,6 +843,108 @@ size_bytes = 100
         let mut down = BTreeSet::new();
         assert!(w.connected_without(&down));
         down.insert((0, 1));
+        assert!(!w.connected_without(&down));
+    }
+
+    /// A world with `n` switches, these links, and one app per switch.
+    /// Assembled as TOML and parsed, so it clears the same validation a
+    /// world off disk does.
+    fn world_with(n: u32, links: &[(u32, u32)]) -> World {
+        let mut t = String::from(
+            "[world]\nname = \"g\"\n\n[params]\nduration_ms = 1000\nwarmup_ms = 100\n",
+        );
+        for id in 0..n {
+            t.push_str(&format!("\n[[switch]]\nid = {id}\n"));
+        }
+        for (a, b) in links {
+            t.push_str(&format!("\n[[link]]\na = {a}\nb = {b}\n"));
+        }
+        for id in 0..n {
+            t.push_str(&format!(
+                "\n[[app]]\nid = {}\nswitch = {id}\nprefix = \"10.2.{id}.0/24\"\n",
+                100 + id
+            ));
+        }
+        t.push_str("\n[workload]\nkind = \"all_pairs_cbr\"\ninterval_ms = 10\nsize_bytes = 100\n");
+        World::from_str(&t).expect("assembled world parses")
+    }
+
+    /// The body `connected_without` had before it was expressed through
+    /// `components_without`: one BFS from the first switch, counting what it
+    /// reaches. Kept so the equivalence test below compares code against
+    /// code rather than against a table someone typed by hand.
+    fn connected_without_reference(w: &World, down: &BTreeSet<(u32, u32)>) -> bool {
+        let norm = |a: u32, b: u32| (a.min(b), a.max(b));
+        let mut adj: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+        for s in &w.switches {
+            adj.entry(s.id).or_default();
+        }
+        for l in &w.links {
+            if down.contains(&norm(l.a, l.b)) {
+                continue;
+            }
+            adj.entry(l.a).or_default().push(l.b);
+            adj.entry(l.b).or_default().push(l.a);
+        }
+        let start = match w.switches.first() {
+            Some(s) => s.id,
+            None => return false,
+        };
+        let mut seen = BTreeSet::new();
+        let mut q = VecDeque::new();
+        seen.insert(start);
+        q.push_back(start);
+        while let Some(n) = q.pop_front() {
+            for &m in adj.get(&n).map(|v| v.as_slice()).unwrap_or(&[]) {
+                if seen.insert(m) {
+                    q.push_back(m);
+                }
+            }
+        }
+        seen.len() == w.switches.len()
+    }
+
+    /// `connected_without` is now a thin reading of `components_without`,
+    /// and both the failure generator and the schedule validator stand on
+    /// it — a disagreement here would let a schedule cut a link that
+    /// partitions the world. Enumerate every down-set a four-link world
+    /// has and check the rewrite against the body it replaced. Sixteen
+    /// cases is cheap, and exhaustiveness is what makes the rewrite safe
+    /// to have made at all.
+    #[test]
+    fn connected_without_still_agrees_with_the_body_it_replaced() {
+        let links = [(0u32, 1u32), (1, 2), (2, 3), (0, 3)];
+        let w = world_with(4, &links);
+        for mask in 0..(1u32 << links.len()) {
+            let down: BTreeSet<(u32, u32)> = links
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| mask & (1 << i) != 0)
+                .map(|(_, &e)| e)
+                .collect();
+            assert_eq!(
+                w.connected_without(&down),
+                connected_without_reference(&w, &down),
+                "down-set {down:?}"
+            );
+        }
+    }
+
+    /// Two switches can reach each other exactly when their labels match,
+    /// so the label has to name the component rather than the order it was
+    /// discovered in. Lowest member is that name.
+    #[test]
+    fn components_without_labels_by_lowest_switch() {
+        // A triangle, with switch 3 hanging off switch 2 by a single link.
+        let w = world_with(4, &[(0, 1), (1, 2), (0, 2), (2, 3)]);
+
+        let whole: BTreeMap<u32, u32> = [(0, 0), (1, 0), (2, 0), (3, 0)].into_iter().collect();
+        assert_eq!(w.components_without(&BTreeSet::new()), whole);
+
+        let mut down = BTreeSet::new();
+        down.insert((2, 3));
+        let split: BTreeMap<u32, u32> = [(0, 0), (1, 0), (2, 0), (3, 3)].into_iter().collect();
+        assert_eq!(w.components_without(&down), split, "cutting 2-3 strands switch 3");
         assert!(!w.connected_without(&down));
     }
 
