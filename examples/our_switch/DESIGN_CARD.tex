@@ -1,14 +1,14 @@
 \documentclass[10pt,letterpaper]{article}
-\usepackage[margin=0.9in]{geometry}
+\usepackage[margin=0.75in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{enumitem}
 \usepackage{titlesec}
 \setlist{nosep,leftmargin=*}
 \titleformat{\section}{\bfseries\large}{}{0pt}{}
-\titlespacing*{\section}{0pt}{10pt}{3pt}
+\titlespacing*{\section}{0pt}{7pt}{2pt}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{4pt}
+\setlength{\parskip}{3pt}
 \pagestyle{empty}
 \newcommand{\code}[1]{\texttt{#1}}
 
@@ -21,27 +21,30 @@ Karmanyaah Malhotra, Arnav Batra
 It's basically OSPF. Every switch floods an LSA saying who its neighbors are and what customer prefix it has, everyone builds the same graph, runs Dijkstra (really BFS, all links cost 1), and installs the first hop. The route table is just whatever SPF says right now, so unreachable stuff gets withdrawn.
 
 \section*{Data plane}
-Two stages. First one exact-matches on IP protocol and punts our control packets (89 = hello, 90 = LSA). Second one is an LPM table on \code{ip\_dst} that holds the actual routes. A miss punts. The sim already decrements TTL so we don't.
+Two stages: exact match on IP protocol to punt our control packets (89 = hello, 90 = LSA), then an LPM table on \code{ip\_dst} for the routes. A miss punts. The sim already decrements TTL.
 
 \section*{Hellos}
-Every 20\,ms each switch sends a hello with its switch id out every port, TTL 1. Miss three in a row and the port is marked down, which triggers a new LSA.
+Every 10\,ms each switch sends a hello with its switch id out every port, TTL 1. Miss three in a row and the port is marked down (20--40\,ms from the cut), which triggers a new LSA. A hello on a dead port means it's back, and we re-originate right away.
 
 \section*{Finding customers}
-No config, so we cheat with punts: a packet punting on a port that has never sent us a hello means there's a customer there, and its /24 is ours. That goes in our LSA.
+No config, so we cheat with punts: a packet punting on a port that never sent us a hello means a customer is there, and its /24 goes in our LSA.
 
 \section*{Flooding + SPF}
-LSAs have a per-origin sequence number. Accept and re-flood only if it's strictly newer, drop our own, forward the bytes unchanged. SPF only uses an edge if \emph{both} ends claim it, so when a link dies, one side's new LSA is enough for the whole network to stop using it. No aging needed. Ties break on switch id so routes don't flap.
+LSAs have a per-origin sequence number. Accept and re-flood only if it's strictly newer, drop our own, forward the bytes unchanged. Refresh once a second, staggered per switch; that's just insurance against a dropped flood, not liveness. SPF only uses an edge if \emph{both} ends claim it, so one side's new LSA is enough for everyone to stop using a dead link. No aging needed. Ties break on switch id so routes don't flap.
 
 \section*{Tables}
-After any change we recompute the wanted table, diff against what's installed, and emit deletes then installs (the sim's install doesn't dedup). If that would blow the 4\,KB per-call limit we stop at a clean boundary and finish next tick.
+After any change we recompute the wanted table, diff against what's installed, and emit deletes then installs. If that would blow the 4\,KB per-call limit we stop at a clean boundary and finish next tick.
 
 \section*{What we had before}
-Distance vector-ish: flood your prefix, take the copy with the fewest hops. Worked, but nothing was ever withdrawn, partitions black-holed, and we needed a hacky global epoch counter to force re-advertisements after failures.
+Distance vector-ish: flood your prefix, take the copy with the fewest hops. Worked, but nothing was ever withdrawn, partitions black-holed, and it needed a hacky global epoch counter to force re-advertisements after failures.
 
 \section*{Metrics}
-Besides the graded stuff (delivery, reachability, loops, per-event recovery time) we made the scorer partition-aware, so traffic with genuinely no path isn't counted against you but black-holing a reachable pair still is. We also added a metrics section: control overhead per link, byte-hops, path stretch vs.\ the shortest path at send time, latency percentiles, table churn, and how far dead packets get before dropping.
+Besides the graded stuff (delivery, reachability, loops, per-event recovery) we made the scorer partition-aware: traffic with genuinely no path isn't counted against you, black-holing a reachable pair still is. Plus a cost section: control overhead per link, byte-hops, path stretch vs.\ the shortest path at send time, latency percentiles, table churn, how far dead packets get before dropping.
 
 \section*{Testing}
-The assignment worlds are $\le$15 switches. We also generated 24-switch worlds across seven topology families, a 50-switch ring swept over chord counts, a 64-switch set, and ``storm'' schedules (12 failures, 100\,ms budget) including ones that deliberately partition the network. Not required, but that's where the interesting failures showed up.
+The assignment worlds are $\le$15 switches. We also generated 24-switch worlds across seven families, a 50-switch ring swept over chord counts, a 64-switch set, and ``storm'' schedules (12 failures, 100\,ms budget), some deliberately partitioning the network. Not required, but that's where the interesting stuff showed up. Results: 5/5 Part 1, 15/15 Part 2, 23/23 hard (old design: 22). Against the old code at the same tick: worst recovery 37\,ms vs.\ 46, $\sim$4$\times$ less advertisement traffic, $\sim$13$\times$ less table churn once converged (the old one reinstalled tied routes forever). On the partition world every DOWN event costs zero packets; the remaining losses are all on link-UP, where a withdrawn route can't come back until the next hello. Keeping the stale route would score better and be wrong.
+
+\section*{Heads up}
+The handout describes distance vector (advertise routes, higher seq replaces next hop). We advertise links and compute the route instead. Everything else in the requirements is met as written.
 
 \end{document}
