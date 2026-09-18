@@ -128,7 +128,7 @@ silently (`let _ = t.install(entry)` in `src/switch.rs`). Re-installing an entry
 therefore accumulates duplicates until the table fills. Every route update emits
 `DeleteTableEntry` then `InstallTableEntry`, in that order, and only when the
 chosen egress port actually changed. Without the "only when changed" guard, the
-200 ms refresh rewrites every route on every switch every round.
+periodic refresh rewrites every route on every switch every round.
 
 **Out of scope, worth knowing.** With no withdrawal, routes to an origin that dies
 persist forever. Rerouting around a failed link is handled, but by the epoch in
@@ -292,9 +292,36 @@ thing this still does *not* mean: a route to an origin that has become
 unreachable is never withdrawn.
 
 Flooding terminates. Advertisement receptions hold flat for the whole run and do
-not grow. Measured on a 64-switch grid, control traffic is 46.3 kbps per link
-direction, of which 38.7 kbps is advertisements and 7.6 kbps greetings, against a
-1 Gbps link.
+not grow. On a 64-switch grid with no failures, control traffic is 69.4 kbps per
+link direction, of which 59.8 kbps is advertisements and 9.6 kbps greetings,
+against a 1 Gbps link. The greeting figure is forced rather than measured: a
+greeting is 24 bytes on the wire, one leaves every port every 20 ms, and
+24 * 8 * 50 is 9.6 kbps. Workload traffic on the same run is 121.9 kbps, so
+control is about a third of what the network carries — and 0.007% of what one
+1 Gbps cable could carry, which is the number that matters for whether this
+scales.
+
+Every packet on that run took a shortest path — stretch 1.0000x over 382,080
+delivered packets — and 64 were lost learning the topology, one per app, the
+last of them sent at t=100 us. Those are the first packet out of each customer,
+punted for having no route to a destination nobody has advertised yet. They are
+what the 200 ms warmup exists to forgive.
+
+**How to reproduce any of this.** The numbers above and below are printed by the
+report card itself, under the criteria, and every run writes them:
+
+```
+target/release/competitive_net_sim gen-world /tmp/grid64.toml \
+    --family grid --seed 1 --switches 64 --extra-links 0 \
+    --duration-ms 60000 --delivery-floor-pct 98.0
+target/release/competitive_net_sim run-world /tmp/grid64.toml \
+    --program examples/our_switch/target/wasm32-unknown-unknown/release/hello_switch.wasm \
+    --score
+```
+
+Control traffic is the TRAFFIC block, stretch the PATH QUALITY block, and
+discovery loss the CONTROL PLANE block. The figures this document used to quote
+had no tool behind them and did not reproduce; these do.
 
 One known cosmetic wart. Where two shortest paths tie, the winner is whichever
 copy arrives first, and that depends on the relative phase of the switches'
@@ -321,7 +348,7 @@ They are separate now.
 and never read the value, only whether it was set. Each tick, a port whose last
 greeting is older than `DEAD_AFTER_TICKS` ticks is marked `down`. That makes the
 tick the detection latency, which is why `TICK_NS` came down to 20 ms while the
-refresh went up to 240 ms — a greeting is 29 bytes on one cable, and a flood is
+refresh went up to 240 ms — a greeting is 24 bytes on one cable, and a flood is
 one advertisement across every link in the network.
 
 `last_greeting_ns` is deliberately left alone when a port goes down. Clearing it
@@ -369,8 +396,42 @@ crossed the network at flood speed inside the advertisement that carried it.
 epoch the same way. Routes that moved off that port during the outage would
 otherwise stay moved until the next refresh.
 
-**What this buys.** On the 64-switch hard set, worst recovery went from 198 ms at
-a 200 ms refresh to 104 ms at a 240 ms refresh, while control traffic on the grid
-fell from 87 kbps per link direction to 46 kbps. Recovery is now bounded by
-`DEAD_AFTER_TICKS * TICK_NS` plus one tick plus two flood traversals, none of
-which is the refresh interval. `ADV_TICKS` is free to grow.
+**What this buys, and what it costs.** Both halves are measured against the
+commit before this design landed, the same 64-switch hard set run twice, five
+families and three schedules each.
+
+Recovery roughly halves. Worst recovery over the fifteen runs goes from 198 ms
+to 104 ms, and the mean of the per-run worsts from 179 ms to 85 ms. It shows up
+in the grade: the old program misses the 98% delivery floor on four of the
+fifteen, all four of them on the two sparsest families, and the current one
+passes all fifteen.
+
+Control traffic does not fall. This is worth being plain about, because an
+earlier version of this document claimed it dropped from 87 kbps per link
+direction to 46, and that is not what happens.
+
+| | pre-greeting | current |
+|---|---|---|
+| 64-switch grid, no failures | 68.5 kbps/dir | 69.4 kbps/dir |
+| 64-switch hard set, mean | 58.1 kbps/dir | 78.4 kbps/dir |
+
+On a quiet network the two are within 1%, and the mechanism is a coincidence
+worth knowing. The longer refresh really does cut the flooding: advertisement
+traversals fall from 3,101,504 to 2,576,000, a ratio of 0.831 against the
+refresh ratio of 200/240 = 0.833, which is as exact as this gets. But the epoch
+field made each advertisement 39 bytes instead of 35, and the greeting cadence
+went from 50 ms to 20 ms. The saving and the two costs cancel.
+
+On a network that is actually failing the trade is real and it is not free: 35%
+more control traffic, because every link event now bumps the epoch and makes
+every switch in the network re-originate, which is a whole extra flood per
+event on top of the refresh. That is the thing being bought. Halving recovery
+by flooding on the failure instead of on the clock means flooding *more*, not
+less — the refresh interval got longer, and the number of floods did not.
+
+One cost does fall. Table churn on the quiet grid drops from 53,029 installs to
+37,339, because routes that used to flap while a stale next hop aged out now
+move once.
+
+Recovery is bounded by `DEAD_AFTER_TICKS * TICK_NS` plus one tick plus two flood
+traversals, none of which is the refresh interval. `ADV_TICKS` is free to grow.

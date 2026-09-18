@@ -54,7 +54,8 @@ const ADV_DST_IP: u32 = 0x0000_0000;
 /// the whole network on a timer. Now that a dead neighbour is detected from
 /// missed greetings, they pull apart. The tick is the greeting cadence and
 /// therefore the detection latency, so it wants to be short; a greeting is
-/// 29 bytes on one cable and costs a fraction of what a flood does. The
+/// 24 bytes on one cable (`inject_packet` charges 20 bytes of header plus the
+/// 4-byte payload) and costs a fraction of what a flood does. The
 /// refresh only has to cover a lost advertisement, so it wants to be long.
 const TICK_NS: u64 = 20_000_000; // 20 ms
 const ADV_TICKS: u32 = 12; // 12 * 20 ms = 240 ms
