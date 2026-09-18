@@ -47,6 +47,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use crate::failures::Schedule;
+use crate::metrics::{self, MetricsReport, StretchStat, Traffic};
 use crate::sim_log::{DropReasonW, LogEvent, NodeRefW};
 use crate::world::{Prefix, World, WorldError};
 
@@ -206,6 +207,10 @@ pub struct Report {
 
     pub drops_by_reason: BTreeMap<String, u64>,
 
+    /// Traffic, path quality and control-plane cost. Measured, never
+    /// graded: none of it decides pass or fail.
+    pub metrics: MetricsReport,
+
     pub criteria: Vec<Criterion>,
     pub integrity: Vec<String>,
 
@@ -237,6 +242,15 @@ struct Pkt {
     src_app: u32,
     dst_app: u32,
     first_ns: u64,
+    /// When the destination app received it, for the latency percentiles.
+    delivered_ns: u64,
+    /// Size and protocol off the first snapshot, so the last hop — switch
+    /// to app, which logs no ingress — can be weighed like the others.
+    size: u64,
+    proto: u8,
+    /// Which topology epoch the packet was sent in. Stretch is judged
+    /// against the paths that existed then, not against the full graph.
+    epoch: u32,
     delivered: bool,
     misdelivered: bool,
     looped: bool,
@@ -292,7 +306,12 @@ pub fn score_file(
         addr_app.insert(pfx.first_host(), a.id);
     }
 
+    // App id -> the switch it hangs off, which is where a path starts and
+    // ends when the ideal is computed.
+    let app_switch: HashMap<u32, u32> = world.apps.iter().map(|a| (a.id, a.switch)).collect();
+
     let mut pkts: HashMap<u64, Pkt> = HashMap::new();
+    let mut traffic = Traffic::new();
     let mut link_ends: HashMap<u32, (u32, u32)> = HashMap::new();
     let mut raw_events: Vec<(u64, u32, bool)> = Vec::new();
     let mut run_ns: u64 = 0;
@@ -304,26 +323,55 @@ pub fn score_file(
     crate::sim_log::writer::for_each_frame(log, |frame| {
         run_ns = run_ns.max(frame.at_ns);
         match frame.event {
-            LogEvent::LinkAdded { id, a, b, .. } => {
-                if let (NodeRefW::Switch(x), NodeRefW::Switch(y)) = (a, b) {
+            LogEvent::SwitchAdded { id, .. } => traffic.on_switch_added(id),
+
+            LogEvent::LinkAdded {
+                id,
+                a,
+                a_port,
+                b,
+                b_port,
+                ..
+            } => {
+                if let (NodeRefW::Switch(x), NodeRefW::Switch(y)) = (&a, &b) {
+                    let (x, y) = (*x, *y);
                     link_ends.insert(id, (x.min(y), x.max(y)));
                 }
+                traffic.on_link_added(id, a, a_port, b, b_port);
             }
-            LogEvent::LinkFailed { id } => raw_events.push((frame.at_ns, id, true)),
-            LogEvent::LinkRestored { id } => raw_events.push((frame.at_ns, id, false)),
+            LogEvent::LinkFailed { id } => {
+                raw_events.push((frame.at_ns, id, true));
+                traffic.on_link_event(id, true);
+            }
+            LogEvent::LinkRestored { id } => {
+                raw_events.push((frame.at_ns, id, false));
+                traffic.on_link_event(id, false);
+            }
+
+            LogEvent::TableEntryInstalled { switch, .. } => traffic.on_table_op(switch, true),
+            LogEvent::TableEntryDeleted { switch, .. } => traffic.on_table_op(switch, false),
 
             LogEvent::PacketIngress {
                 switch,
+                port,
                 packet: snap,
-                ..
             } => {
-                // Data only, and only between two declared app addresses.
-                if snap.kind != 0 {
-                    return;
-                }
-                let (src, dst) = match (addr_app.get(&snap.ip_src), addr_app.get(&snap.ip_dst)) {
-                    (Some(s), Some(d)) if s != d => (*s, *d),
-                    _ => return,
+                // Scoring is data only, and only between two declared app
+                // addresses. Traffic accounting is not: the control packets
+                // a program invents are exactly what it is here to weigh,
+                // so it happens before the filter, not after it.
+                let workload = if snap.kind == 0 {
+                    match (addr_app.get(&snap.ip_src), addr_app.get(&snap.ip_dst)) {
+                        (Some(s), Some(d)) if s != d => Some((*s, *d)),
+                        _ => None,
+                    }
+                } else {
+                    None
+                };
+                traffic.on_ingress(switch, port, snap.ip_proto, snap.size_bytes, workload.is_some());
+                let (src, dst) = match workload {
+                    Some(pair) => pair,
+                    None => return,
                 };
                 if switch > MAX_TRACKED_SWITCH {
                     exact_loops = false;
@@ -337,6 +385,10 @@ pub fn score_file(
                     src_app: src,
                     dst_app: dst,
                     first_ns: frame.at_ns,
+                    delivered_ns: 0,
+                    size: snap.size_bytes,
+                    proto: snap.ip_proto,
+                    epoch: traffic.epoch(),
                     delivered: false,
                     misdelivered: false,
                     looped: false,
@@ -354,13 +406,32 @@ pub fn score_file(
                 e.last_switch = switch;
             }
 
+            // A switch putting a packet onto a customer's cable. Workload
+            // traffic is picked up at delivery instead, where the protocol
+            // is known; what lands here is a program greeting a port it has
+            // not yet identified, which costs the cable all the same.
+            LogEvent::PacketEgress {
+                link,
+                packet_id,
+                size_bytes,
+                ..
+            } => {
+                if !pkts.contains_key(&packet_id) {
+                    traffic.on_access_egress(link, size_bytes);
+                }
+            }
+
             LogEvent::PacketDelivered { app, packet_id } => {
                 if let Some(e) = pkts.get_mut(&packet_id) {
                     if app == e.dst_app {
                         e.delivered = true;
+                        e.delivered_ns = frame.at_ns;
                     } else {
                         e.misdelivered = true;
                     }
+                    // The switch-to-app hop logs no ingress, and a
+                    // misdelivered packet crossed that cable too.
+                    traffic.on_delivery(e.proto, e.size, true);
                 }
             }
 
@@ -380,8 +451,11 @@ pub fn score_file(
                 reason,
                 packet_id,
             } => {
+                let label = traffic
+                    .drop_label(&at, &reason)
+                    .unwrap_or_else(|| drop_name(&reason));
                 if let Some(e) = pkts.get_mut(&packet_id) {
-                    e.drop = Some(drop_name(&reason));
+                    e.drop = Some(label);
                     if let NodeRefW::Switch(s) = at {
                         e.last_switch = s;
                     }
@@ -427,6 +501,13 @@ pub fn score_file(
     let mut loop_ids: Vec<(u64, u64)> = Vec::new();
     let mut loss_ids: Vec<(u64, u64)> = Vec::new();
 
+    // Path quality and latency ride along on the same pass. Both are
+    // meaningless for a packet that never arrived, so both are taken over
+    // delivered packets only.
+    let mut topo = traffic.topology();
+    let mut stretch = StretchStat::default();
+    let mut lat_samples: Vec<u64> = Vec::new();
+
     for (id, k) in &pkts {
         let at = k.first_ns / 1_000_000;
         if at < lo || at >= hi {
@@ -438,6 +519,8 @@ pub fn score_file(
         if k.delivered {
             delivered += 1;
             e.1 += 1;
+            lat_samples.push(k.delivered_ns.saturating_sub(k.first_ns));
+            measure_stretch(&mut stretch, &mut topo, &app_switch, k);
         }
         if k.misdelivered && !k.delivered {
             misdelivered += 1;
@@ -525,6 +608,44 @@ pub fn score_file(
     } else {
         delivered as f64 / sent as f64
     };
+
+    // ---- cold-start convergence ----
+    //
+    // "When did every pair first deliver" would measure the workload's
+    // round-robin schedule as much as the program, so the question asked
+    // here is the one a design can act on: when did the losses of not
+    // knowing the topology yet stop. Once a link has gone down that is no
+    // longer separable from recovery, so the window ends at the first
+    // event, and a run whose first event lands inside the warmup cannot
+    // answer it at all.
+    //
+    // The warmup is deliberately not applied here. These are exactly the
+    // packets the scored window exists to forgive, and forgiving them is
+    // not the same as pretending they did not happen.
+    let clean_until_ms = events.first().map(|e| e.at_ms);
+    let measurable = !clean_until_ms.is_some_and(|t| t <= p.warmup_ms);
+    let horizon_ns = clean_until_ms.unwrap_or(run_ms).saturating_mul(1_000_000);
+    let mut cold_losses = 0u64;
+    let mut last_cold_ns = 0u64;
+    if measurable {
+        for k in pkts.values() {
+            if !k.delivered && k.first_ns < horizon_ns {
+                cold_losses += 1;
+                last_cold_ns = last_cold_ns.max(k.first_ns);
+            }
+        }
+    }
+    let converged_us = measurable.then(|| last_cold_ns / 1000);
+
+    let latency = metrics::latency_stat(&mut lat_samples);
+    let measured = traffic.finish(
+        run_ms,
+        stretch,
+        latency,
+        cold_losses,
+        converged_us,
+        clean_until_ms,
+    );
 
     // ---- criteria ----
     let mut criteria = Vec::new();
@@ -689,11 +810,56 @@ pub fn score_file(
         events,
         baseline_loss,
         drops_by_reason: drops,
+        metrics: measured,
         criteria,
         integrity,
         example_loop,
         example_loss,
     })
+}
+
+/// Judge one delivered packet's path against the best one available when
+/// it was sent.
+///
+/// `Pkt::hops` counts arrivals at a switch, so a route crossing N cables
+/// between the two edge switches reads as N+1: the shortest-path distance
+/// plus the packet's arrival at its own edge switch. Two apps on one switch
+/// are therefore an ideal of 1, not 0.
+fn measure_stretch(
+    s: &mut StretchStat,
+    topo: &mut metrics::Topology,
+    app_switch: &HashMap<u32, u32>,
+    k: &Pkt,
+) {
+    let (from, to) = match (app_switch.get(&k.src_app), app_switch.get(&k.dst_app)) {
+        (Some(a), Some(b)) => (*a, *b),
+        _ => return,
+    };
+    let ideal = match topo.dist(k.epoch, from, to) {
+        Some(d) => d as u64 + 1,
+        // Partitioned when it was sent, yet delivered anyway: it left
+        // before the cut and beat it across. There is no ideal to hold it
+        // to, so it is counted apart rather than scored.
+        None => {
+            s.unscored += 1;
+            return;
+        }
+    };
+    let hops = k.hops as u64;
+    if hops < ideal {
+        s.impossible += 1;
+        return;
+    }
+    s.packets += 1;
+    s.total_hops += hops;
+    s.total_ideal += ideal;
+    let extra = (hops - ideal) as u32;
+    if extra == 0 {
+        s.at_ideal += 1;
+    } else {
+        s.extra[(extra - 1).min(3) as usize] += 1;
+    }
+    s.worst_extra = s.worst_extra.max(extra);
 }
 
 /// Second pass: pull one packet's whole journey out of the log so the
@@ -865,6 +1031,10 @@ impl Report {
                 push(p, &format!("   {n:>8}  {reason}"));
             }
             push(p, "");
+        }
+
+        for line in self.metrics.render_lines() {
+            push(p, &line);
         }
 
         if let Some(c) = self.first_failure() {
@@ -1184,6 +1354,36 @@ size_bytes = 100
                 },
             );
             id
+        }
+
+        /// One packet of a program's own: a protocol it made up, between
+        /// addresses no app owns. It arrives at a switch and stops there.
+        ///
+        /// Every link in this fixture is wired to port 0 on both ends, so
+        /// the traffic accounting cannot tell the switch's cables apart.
+        /// It does not need to while they are all switch-to-switch; add an
+        /// app link here and the core/access split stops meaning anything.
+        fn control(&mut self, at_ms: u64, switch: u32, proto: u8, size: u64) {
+            let id = self.next;
+            self.next += 1;
+            self.ev(
+                at_ms,
+                LogEvent::PacketIngress {
+                    switch,
+                    port: 0,
+                    packet: PacketSnapshotW {
+                        id,
+                        kind: 0,
+                        size_bytes: size,
+                        ip_src: 0xa9fe_0001,
+                        ip_dst: 0,
+                        ip_proto: proto,
+                        ip_ttl: 64,
+                        label_top: 0,
+                        label_depth: 0,
+                    },
+                },
+            );
         }
 
         fn link_down(&mut self, at_ms: u64, link: u32) {
@@ -1532,5 +1732,69 @@ size_bytes = 100
         assert!(text.contains("REPORT CARD"));
         assert!(text.contains("world 't'"));
         assert!(text.contains("ring_chords, 3 switches, 3 links, 3 apps"));
+    }
+
+    /// The triangle gives every pair a one-hop path and a two-hop one, so
+    /// the long way round is a stretch of exactly one extra hop.
+    #[test]
+    fn stretch_is_measured_against_the_short_way_round() {
+        let mut l = Log::new();
+        l.delivered(200, 100, 101, &[0, 1]); // straight there
+        l.delivered(300, 100, 101, &[0, 2, 1]); // the long way
+        let s = l.score(&params()).metrics.stretch;
+
+        assert_eq!(s.packets, 2);
+        assert_eq!(s.at_ideal, 1);
+        assert_eq!(s.extra[0], 1, "one packet one hop over");
+        assert_eq!(s.worst_extra, 1);
+        assert_eq!(s.impossible, 0);
+        // Two hops ideal each; one packet spent three.
+        assert_eq!((s.total_hops, s.total_ideal), (5, 4));
+    }
+
+    /// A link that is down when the packet is sent changes what counts as
+    /// ideal. Cut 0-1 and the long way round is the *only* way, so the same
+    /// three-hop path that scored +1 above scores as perfect here.
+    #[test]
+    fn the_ideal_follows_the_links_that_were_up_at_the_time() {
+        let mut l = Log::new();
+        l.link_down(150, 0); // 0-1
+        l.delivered(200, 100, 101, &[0, 2, 1]);
+        let s = l.score(&params()).metrics.stretch;
+
+        assert_eq!(s.packets, 1);
+        assert_eq!(s.at_ideal, 1, "three hops was the shortest path left");
+        assert_eq!(s.total_ideal, 3);
+    }
+
+    /// Control traffic is invisible to the grade and visible to the meter.
+    /// That split is the whole point of the traffic section: a program
+    /// cannot inflate its delivery rate with its own packets, and cannot
+    /// hide their cost either.
+    #[test]
+    fn control_traffic_is_weighed_but_never_scored() {
+        let mut l = Log::new();
+        l.delivered(200, 100, 101, &[0, 1]);
+        for t in 0..4 {
+            l.control(200 + t, 1, 90, 30);
+        }
+        let r = l.score(&params());
+
+        assert_eq!(r.sent, 1, "the program's own packets are not workload");
+        assert_eq!(r.delivered, 1);
+
+        let ctrl = r
+            .metrics
+            .protos
+            .iter()
+            .find(|p| p.proto == 90)
+            .expect("a row for the program's protocol");
+        assert!(!ctrl.workload);
+        assert_eq!((ctrl.traversals, ctrl.core_bytes), (4, 120));
+
+        // Two switch arrivals plus the hop to the app, at 100 bytes, and
+        // 120 bytes of control on top.
+        assert_eq!(r.metrics.byte_hops, 300 + 120);
+        assert!(r.metrics.protos.iter().any(|p| p.workload));
     }
 }

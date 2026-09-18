@@ -3,6 +3,7 @@ pub mod controller;
 pub mod event;
 pub mod failures;
 pub mod link;
+pub mod metrics;
 pub mod network;
 pub mod packet;
 pub mod sim;
