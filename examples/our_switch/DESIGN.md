@@ -434,30 +434,30 @@ From `CS356-A2-Handout-2026-10-05.pdf`:
 
 **[user]** = the user decided; **[claude]** = Claude decided. D-rows are from the
 approved plan; C-rows were decided during implementation, where the plan was silent
-or inconsistent. `lib.rs:N` is `examples/our_switch/src/lib.rs`; `src/...` is the
-simulator.
+or inconsistent. Bare file names (`control.rs`, `dataplane.rs`, ...) are under
+`examples/our_switch/src/` (section 15); `src/...` is the simulator.
 
 | # | Decision | By | Why |
 |---|---|---|---|
-| D1 | Round robin, every customer weight 1 (`CUST_QUEUE_WEIGHT`, `lib.rs:82`) | **[user]** | Max-min fair is an equal split of what is left; equal weights are that split. |
+| D1 | Round robin, every customer weight 1 (`CUST_QUEUE_WEIGHT`, `dataplane.rs`) | **[user]** | Max-min fair is an equal split of what is left; equal weights are that split. |
 | D2 | Discipline `Drr` | **[user]** | The only round robin the simulator has; StrictPriority is lowest-queue-wins with no equal ranks. |
 | D3 | q0 = control (HELLO, LSA, and anything not in the contract, acks included); q(1+i) = customer *i* in contract order | **[user]** | A packet nobody classified, and every unqueued inject, lands in q0 anyway (`src/wasm.rs:901`); one queue per customer satisfies requirement 8 by construction. |
-| D4 | Cap 4 packets per customer queue, 4 on the control queue (`lib.rs:74-75`) | **[user]** | One congested port is then 4 + 4×5 = 24 of the 40-packet pool. |
-| D5 | `DEAD_AFTER_TICKS` 3 → 10 (`lib.rs:115`) | **[user]** | A HELLO now waits behind up to one DRR round (~20 ms at 2 Mbit/s) plus 2 ms of action latency; 30 ms was sized for an idle 1 Gbps link. |
+| D4 | Cap 4 packets per customer queue, 4 on the control queue (`CTRL_QUEUE_CAP`, `CUST_QUEUE_CAP`, `dataplane.rs`) | **[user]** | One congested port is then 4 + 4×5 = 24 of the 40-packet pool. |
+| D5 | `DEAD_AFTER_TICKS` 3 → 10 (`control.rs`) | **[user]** | A HELLO now waits behind up to one DRR round (~20 ms at 2 Mbit/s) plus 2 ms of action latency; 30 ms was sized for an idle 1 Gbps link. |
 | D6 | No control bypass, no hybrid strict-over-DRR, no high control weight | **[user]** ideas, **[claude]** findings | Injects queue like anything else (`src/sim.rs:911-912`); DRR visits in fixed order and weight only sets bytes per visit (`src/egress.rs:149-169`), so a bigger q0 weight does not shorten a HELLO's wait. |
 | D6b | Byte-fair, not packet-fair | **[user]**, accepted as forced | The simulator has only byte-fair DRR; see section 10. |
-| D7 | `link_down` on reap; `link_up` on the first greeting and on the first after a reap; never on a port that has not greeted (`lib.rs:471`, `lib.rs:577`) | **[claude]** | The handout requires declarations; tying them to the existing liveness state means the declaration can never disagree with what routing believes. |
-| D8 | Queue picked by an LPM table on `ip_src` (`T_CUST`, `lib.rs:45`), entries pre-installed in `init_with`, entry id = `prefix_addr`; a miss leaves q0 | **[claude]** | The contract is static, so the classifier is too: no controller work per packet. Same id convention as `T_ROUTE`; ids are per table (`src/tinyvm.rs:192`). |
-| D9 | `set_queues` on the first `on_timer`, on every local port including app port 100 (`lib.rs:358`) | **[claude]** | `init` returns `ProgramSetup`, which carries no actions; port 100 carries customer packets to the receiving app like any other port. |
+| D7 | `link_down` on reap; `link_up` on the first greeting and on the first after a reap; never on a port that has not greeted (`reap_dead_ports`, `on_greeting`, `control.rs`) | **[claude]** | The handout requires declarations; tying them to the existing liveness state means the declaration can never disagree with what routing believes. |
+| D8 | Queue picked by an LPM table on `ip_src` (`T_CUST`, `dataplane.rs`), entries pre-installed in `init_with`, entry id = `prefix_addr`; a miss leaves q0 | **[claude]** | The contract is static, so the classifier is too: no controller work per packet. Same id convention as `T_ROUTE`; ids are per table (`src/tinyvm.rs:192`). |
+| D9 | `set_queues` on the first `on_timer`, on every local port including app port 100 (`configure_queues_once`, `dataplane.rs`) | **[claude]** | `init` returns `ProgramSetup`, which carries no actions; port 100 carries customer packets to the receiving app like any other port. |
 | D10 | No drop lines; drop-tail only | **[claude]** | Measure first; an early-drop line is a tuning decision. |
-| D11 | `port_drops` accumulated per port and queue, nothing reads it (`lib.rs:504`) | **[claude]** | The input traffic engineering will need; cheap to keep now. |
-| D12 | More than 15 customers share the last queue (`customer_queue`, `lib.rs:919`) | **[claude]** | The simulator honours 16 queues per port and ignores the rest (`src/switch.rs:13`); sharing the last queue is better than falling into q0. |
+| D11 | `port_drops` accumulated per port and queue, nothing reads it (`Load::record`, `dataplane.rs`) | **[claude]** | The input traffic engineering will need; cheap to keep now. |
+| D12 | More than 15 customers share the last queue (`customer_queue`, `dataplane.rs`) | **[claude]** | The simulator honours 16 queues per port and ignores the rest (`src/switch.rs:13`); sharing the last queue is better than falling into q0. |
 | D13 | Routing unchanged (hop-count BFS); Part 2 TE deferred | **[claude]** | Basic fit first, measured; section 12 shows the Part 2 gap. |
 | C1 | Plan step 4 said "take at most 15" customers into `T_CUST`, D12 says clamp to the last queue. Resolved toward D12: every contract row (up to `CUST_TABLE_MAX` = 64) gets an entry, queue `min(1+i, 15)` (now 63 and `min(2+i, 15)`, C9) | **[claude]** | Skipping entries would put customers 16+ in the control queue, the one outcome D3 exists to prevent. |
 | C2 | `T_CUST` is declared in `init`, filled in `init_with` | **[claude]** | `add_entry` on an undeclared table is a silent no-op in the SDK; plain `init` still works with an empty table, and then everything stays in q0. |
 | C3 | `link_up` is pushed before the immediate re-origination in `on_greeting` | **[claude]** | Order inside one returned vector is irrelevant to the simulator; this keeps the declaration next to the state change that justifies it. |
 | C4 | A compile-time assertion pins `Q_CONTROL == 0` and `Q_FIRST_CUSTOMER == 1` (now also `Q_ACK == 1`, `Q_FIRST_CUSTOMER == 2`, C9) | **[claude]** | `queue_specs` builds the list positionally and q0 is where misses land; renumbering either constant alone would silently break D3. |
-| C5 | The test helper `switch_with` builds ports with `declared_up: true` | **[claude]** | It models switch-facing ports that have already greeted, so no test sees a spurious first `link_up`. |
+| C5 | The test helper `switch_with` builds ports with `declared_up: true` (superseded by C14: it now feeds each port a real greeting) | **[claude]** | It models switch-facing ports that have already greeted, so no test sees a spurious first `link_up`. |
 | C6 | `queue_specs` stops at 16 queues total even though `T_CUST` can name more customers | **[claude]** | Matches D12 and the simulator's own cut; no queue list longer than what is honoured. |
 | D14 | A separate ack queue: q1 = every source not in the contract (acks, in practice), customers move to q2+. Supersedes the "acks in q0" half of D3 | **[user]** | Keep acks out of the control queue and away from customer queues; section 13 measures it. |
 | D15 | Measure every build at loads 0.5, 1, 1.5, 2, 2.5, not just the graded 1 and 1.5 | **[user]** | See where the design bends, per the handout's load dial. |
@@ -467,6 +467,17 @@ simulator.
 | D16 | Remove the ack queue (D14) again: acks back in q0 with control, customers back at q1+ | **[user]** | Section 13 showed it changed nothing measurable. Code restored to the pre-D14 layout; C7–C9 no longer apply. |
 | D17 | Control queue (q0) gets an extremely large DRR weight, so it empties fully on every visit however congested it gets | **[user]** | Guarantees control and acks never wait a second round, by construction rather than by their being small. |
 | C10 | The weight is `u32::MAX` (`CTRL_QUEUE_WEIGHT`), the largest the wire format carries | **[claude]** | The simulator's quantum is `weight x 1000` with `saturating_mul` (`src/egress.rs:156`), so the maximum cannot overflow; anything above the 4-packet cap already drains q0, so the exact value only has to be "enough". Not strict priority: q0 still waits one rotation. |
+| D18 | Clean up the code: move the tests out of `lib.rs`, split data plane from control plane, and ask the advisor for further simplifications | **[user]** | The single 1,387-line file had become unreadable. Section 15. |
+| C11 | Five modules: `lib.rs` (state + entry points only), `dataplane.rs`, `control.rs`, `lsa.rs`, `routes.rs` | **[claude]**, advisor's proposal | Split by who acts: what is loaded into the switch, what the controller hears and says, the wire format, and the route computation. |
+| C12 | Tests in `src/tests/` (one file per topic), not a top-level `tests/` | **[claude]** | The crate is `cdylib` only, which an integration test cannot link against, and the tests use crate-private items. |
+| C13 | `init_with` is the real constructor (`OurSwitch::new` + `dataplane::setup`); `init` builds an empty `InitInput` and calls it | **[claude]**, advisor | Replaces construct-then-patch, and one constructor serves the tests too. |
+| C14 | Tests drive the switch through its handlers (greetings, data punts, reaps) instead of writing its fields | **[claude]** | They survive internal changes, which is what let C17 land without touching them. |
+| C15 | One `Lsa` type with free `lsa::encode`/`decode`; the tests use the real encoder | **[claude]**, advisor | `Lsa` and `DecodedLsa` differed by one field, and the test helper was a second, hand-written encoder. |
+| C16 | `compute_desired` split into `shortest_paths` and the prefix table; `reconcile` uses one budget check for both loops | **[claude]**, advisor | Each half is one idea. |
+| C17 | Per-port state is an enum: absent (unknown), `Customer`, or `Switch(Link { neighbour, last_greeting_ns, down })`, replacing five fields and five helpers | **[claude]**, advisor | The hazard the old `down` comment warned about, a dead link looking customer-facing, can no longer be expressed. `declared_up` is gone: on a switch port it was always `!down`. |
+| C18 | A customer port that turns out to greet gives back every prefix claimed on that port, not only the /24 of its latest source | **[claude]** | The port was never a customer's, so nothing claimed from it is ours. Identical on every practice world, where this never happens. |
+| C19 | A greeting shorter than 4 bytes is ignored entirely | **[claude]** | It names no neighbour. Before, it refreshed liveness for a neighbour it could not name. Ours are always 4 bytes. |
+| C20 | Link capacities and drop counts grouped as `Load`, still unread (D11) | **[claude]**, advisor | The main struct shows only the state that drives behaviour. |
 
 ---
 
@@ -689,3 +700,37 @@ It is kept because it makes the guarantee hold by construction, at no measured c
 What would move the worst greeting gap further is strict priority for q0, which the
 simulator does not offer alongside DRR (D6): the gap is the wait for q0's *turn*, one
 rotation through the customer queues, not the wait inside q0.
+
+---
+
+## 15. Code layout
+
+D18 and C11–C20. The A1 sections above describe behaviour that is unchanged;
+where they name a function, it now lives in one of these files.
+
+| file | lines | what is in it |
+|---|---|---|
+| `lib.rs` | 158 | `OurSwitch` state, `init_with`/`init`, `on_punt`/`on_timer` as ordered lists of steps |
+| `dataplane.rs` | 208 | tables, TinyVM program, queue layout and `configure_queues_once`, `Load` (capacities, drops) |
+| `control.rs` | 258 | `Port`/`Link`, liveness and link declarations, greetings, customer discovery, `originate`, the flood |
+| `lsa.rs` | 76 | the advertisement wire format |
+| `routes.rs` | 170 | `shortest_paths`, `compute_desired`, `reconcile` and its output budget |
+| `tests/` | 347 | `wire.rs`, `routing.rs`, `queues.rs`, `links.rs`, shared helpers in `mod.rs` |
+
+1,217 lines in all, against 1,387 in the single file.
+
+Section 5's `on_timer` list predates A2. Two steps now run before its step 1:
+folding the drop report into `Load` (D11), and, on the first tick only, sending the
+queue layout (D9). `on_timer` in `lib.rs` lists the full order.
+
+**No behaviour change, verified bit for bit.** The simulator is deterministic, so the
+25 JSON cards of section 14 (every practice world, loads 0.5–2.5) are a golden set.
+After the module split (C11–C16, C20) and again after the port enum (C17–C19),
+every card was identical to section 14's except the program path and wall-clock
+time. All 15 unit tests pass (one new: a late greeting gives back a wrongly claimed
+prefix) and the wasm builds without warnings.
+
+**Kept on purpose, despite looking simplifiable:** delete-then-install pairs in
+`reconcile`, strictly-newer-only acceptance in `on_lsa`, the flood outside the
+output budget, the bidirectional check, and our own adjacency derived live rather
+than stored. Each prevents a failure described in sections 3–5.
