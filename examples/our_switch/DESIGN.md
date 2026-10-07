@@ -453,12 +453,17 @@ simulator.
 | D11 | `port_drops` accumulated per port and queue, nothing reads it (`lib.rs:504`) | **[claude]** | The input traffic engineering will need; cheap to keep now. |
 | D12 | More than 15 customers share the last queue (`customer_queue`, `lib.rs:919`) | **[claude]** | The simulator honours 16 queues per port and ignores the rest (`src/switch.rs:13`); sharing the last queue is better than falling into q0. |
 | D13 | Routing unchanged (hop-count BFS); Part 2 TE deferred | **[claude]** | Basic fit first, measured; section 12 shows the Part 2 gap. |
-| C1 | Plan step 4 said "take at most 15" customers into `T_CUST`, D12 says clamp to the last queue. Resolved toward D12: every contract row (up to `CUST_TABLE_MAX` = 64) gets an entry, queue `min(1+i, 15)` | **[claude]** | Skipping entries would put customers 16+ in the control queue, the one outcome D3 exists to prevent. |
+| C1 | Plan step 4 said "take at most 15" customers into `T_CUST`, D12 says clamp to the last queue. Resolved toward D12: every contract row (up to `CUST_TABLE_MAX` = 64) gets an entry, queue `min(1+i, 15)` (now 63 and `min(2+i, 15)`, C9) | **[claude]** | Skipping entries would put customers 16+ in the control queue, the one outcome D3 exists to prevent. |
 | C2 | `T_CUST` is declared in `init`, filled in `init_with` | **[claude]** | `add_entry` on an undeclared table is a silent no-op in the SDK; plain `init` still works with an empty table, and then everything stays in q0. |
 | C3 | `link_up` is pushed before the immediate re-origination in `on_greeting` | **[claude]** | Order inside one returned vector is irrelevant to the simulator; this keeps the declaration next to the state change that justifies it. |
-| C4 | A compile-time assertion pins `Q_CONTROL == 0` and `Q_FIRST_CUSTOMER == 1` | **[claude]** | `queue_specs` builds the list positionally and q0 is where misses land; renumbering either constant alone would silently break D3. |
+| C4 | A compile-time assertion pins `Q_CONTROL == 0` and `Q_FIRST_CUSTOMER == 1` (now also `Q_ACK == 1`, `Q_FIRST_CUSTOMER == 2`, C9) | **[claude]** | `queue_specs` builds the list positionally and q0 is where misses land; renumbering either constant alone would silently break D3. |
 | C5 | The test helper `switch_with` builds ports with `declared_up: true` | **[claude]** | It models switch-facing ports that have already greeted, so no test sees a spurious first `link_up`. |
 | C6 | `queue_specs` stops at 16 queues total even though `T_CUST` can name more customers | **[claude]** | Matches D12 and the simulator's own cut; no queue list longer than what is honoured. |
+| D14 | A separate ack queue: q1 = every source not in the contract (acks, in practice), customers move to q2+. Supersedes the "acks in q0" half of D3 | **[user]** | Keep acks out of the control queue and away from customer queues; section 13 measures it. |
+| D15 | Measure every build at loads 0.5, 1, 1.5, 2, 2.5, not just the graded 1 and 1.5 | **[user]** | See where the design bends, per the handout's load dial. |
+| C7 | The ack catch-all is a T_CUST entry with key 0, prefix_len 0, installed **after** every customer entry, entry id 1 (`ENTRY_ACK_CATCHALL`) | **[claude]** | The simulator's LPM returns the first matching entry in install order, not the longest prefix (`src/tinyvm.rs:198-224`); placed first it would swallow every customer. No real prefix address is 1. |
+| C8 | Ack queue cap 4 full-size packets (100 acks), weight 1 | **[claude]** | Same as every other queue; acks are 40 B, so 4 kB is far more than one reverse flow keeps waiting. |
+| C9 | Customers in T_CUST capped at `CUST_TABLE_MAX - 1` = 63, queues `min(2+i, 15)`; C1 and C4 are updated accordingly | **[claude]** | The catch-all needs the 64th slot. |
 
 ---
 
@@ -580,3 +585,73 @@ routing: the fair share is computed over detours we never use (requirement 10).
 direction at about 4 ms; zero `link_down`. Control and ack drops are zero in every
 run, and every switch-facing and app port reports the DRR layout (`queue_layouts` in
 the `--json` card: discipline 2, `[4,1,0]` per queue).
+
+---
+
+## 13. The ack queue, and every build at five loads
+
+Three builds, every practice world, loads 0.5 / 1 / 1.5 / 2 / 2.5 (D15):
+
+- **baseline** — the A1 switch as brought over (`afd830e`): one 40-packet FIFO per port, 30 ms dead timer.
+- **no ack queue** — section 9 through D13: q0 control + acks, one DRR queue per customer.
+- **ack queue** — D14: q0 control, q1 acks, customers from q2.
+
+**Worst F1 / worst F2** (floors 40 / 55):
+
+| world | load | baseline | no ack queue | ack queue |
+|---|---|---|---|---|
+| a2p1-dumb-004 | 0.5 | 32/98 FAIL | 77/92 ok | 77/92 ok |
+| a2p1-dumb-004 | 1 | 14/97 FAIL | 88/96 ok | 88/96 ok |
+| a2p1-dumb-004 | 1.5 | 13/97 FAIL | 89/92 ok | 89/92 ok |
+| a2p1-dumb-004 | 2 | 9/93 FAIL | 88/93 ok | 88/93 ok |
+| a2p1-dumb-004 | 2.5 | 7/94 FAIL | 88/94 ok | 89/94 ok |
+| a2p1-grid-009 | 0.5 | 6/53 FAIL | 95/98 ok | 95/98 ok |
+| a2p1-grid-009 | 1 | 3/60 FAIL | 90/98 ok | 90/98 ok |
+| a2p1-grid-009 | 1.5 | 4/68 FAIL | 71/95 ok | 71/95 ok |
+| a2p1-grid-009 | 2 | 2/70 FAIL | 46/92 ok | 46/92 ok |
+| a2p1-grid-009 | 2.5 | 1/87 FAIL | 36/91 FAIL | 36/91 FAIL |
+| a2p1-ring-020 | 0.5 | 19/55 FAIL | 72/78 ok | 72/78 ok |
+| a2p1-ring-020 | 1 | 3/81 FAIL | 63/80 ok | 61/80 ok |
+| a2p1-ring-020 | 1.5 | 4/89 FAIL | 66/82 ok | 66/82 ok |
+| a2p1-ring-020 | 2 | 4/92 FAIL | 67/84 ok | 67/84 ok |
+| a2p1-ring-020 | 2.5 | 3/97 FAIL | 63/84 ok | 63/84 ok |
+| a2p2-dumb-003 | 0.5 | 1/18 FAIL | 26/49 FAIL | 26/49 FAIL |
+| a2p2-dumb-003 | 1 | 0/14 FAIL | 22/45 FAIL | 22/45 FAIL |
+| a2p2-dumb-003 | 1.5 | 0/13 FAIL | 18/42 FAIL | 18/42 FAIL |
+| a2p2-dumb-003 | 2 | 0/13 FAIL | 15/41 FAIL | 15/41 FAIL |
+| a2p2-dumb-003 | 2.5 | 0/13 FAIL | 15/38 FAIL | 15/38 FAIL |
+| a2p2-grid-006 | 0.5 | 9/38 FAIL | 22/38 FAIL | 22/38 FAIL |
+| a2p2-grid-006 | 1 | 4/59 FAIL | 29/58 FAIL | 29/58 FAIL |
+| a2p2-grid-006 | 1.5 | 4/68 FAIL | 33/78 FAIL | 33/78 FAIL |
+| a2p2-grid-006 | 2 | 2/19 FAIL | 32/98 FAIL | 32/98 FAIL |
+| a2p2-grid-006 | 2.5 | 2/19 FAIL | 30/104 FAIL | 30/104 FAIL |
+
+| | baseline | no ack queue | ack queue |
+|---|---|---|---|
+| runs passed, of 25 | 0 | 14 | 14 |
+| graded runs passed (×1, ×1.5), of 10 | 0 | 6 | 6 |
+| ack drops, Part 2 worlds, per run | 220–328 | 0 | 0 |
+| ack drops, Part 1 worlds, per run | 0–69 | 0 | 0 |
+| worst small-customer p99 (Jane Street, Fortnite) | 1.3–211 ms (162–211 on dumb-004 and Part 2) | 1.3–12.5 ms | 1.3–12.5 ms |
+| worst greeting gap | 16–96 ms | 14.7–20.4 ms | 14.7–20.4 ms |
+
+**Per-customer DRR is the whole gain; the ack queue adds nothing measurable.** Every
+F1, F2, drop count and delay is within run-to-run noise of the build without it (largest
+F1 change: ring ×1, 63% to 61%; largest drop change: grid ×1.5, 321 to 285). That is
+what the mechanism predicts: in the build without it, acks already shared q0 only with
+40–60 B control packets, q0 earns 1000 B of credit per DRR visit, so it drains completely
+every visit, and acks travel the uncongested reverse direction anyway. Zero ack drops
+before, zero after.
+
+**What the ack queue does buy is structural, not measured:** control packets no longer
+share a queue with traffic whose volume grows with load, so a heavy reverse flow can no
+longer delay a greeting. It costs one queue slot per port (customers past the 14th now
+share the last queue instead of past the 15th).
+
+**The baseline shows why D5 matters.** With one shared FIFO, greeting gaps reach 96 ms.
+The A1 30 ms dead timer would have called those links dead; the A1 build makes no
+declarations, so F3 doesn't see it, but it would have rerouted around healthy links.
+
+**Where it bends:** `grid-009` F1 falls with load (95 → 36%) and fails at ×2.5, always on
+Fortnite (app 107), a 200 B rate-matching sender. Every other Part 1 world is flat across
+loads. Part 2 fails at every load in every build; that is routing (D13), not queueing.
