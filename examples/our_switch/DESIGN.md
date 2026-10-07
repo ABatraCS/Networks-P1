@@ -478,6 +478,7 @@ or inconsistent. Bare file names (`control.rs`, `dataplane.rs`, ...) are under
 | C18 | A customer port that turns out to greet gives back every prefix claimed on that port, not only the /24 of its latest source | **[claude]** | The port was never a customer's, so nothing claimed from it is ours. Identical on every practice world, where this never happens. |
 | C19 | A greeting shorter than 4 bytes is ignored entirely | **[claude]** | It names no neighbour. Before, it refreshed liveness for a neighbour it could not name. Ours are always 4 bytes. |
 | C20 | Link capacities and drop counts grouped as `Load`, still unread (D11) | **[claude]**, advisor | The main struct shows only the state that drives behaviour. |
+| D19 | Record the class-based queueing idea from industry (archetypes with their own queues) as the **Discrete Classification Algorithm** in a new `IDEAS.md`. An idea, not adopted | **[user]** | Keep options and their reasoning apart from decisions. `IDEAS.md` also records the measured drop signatures of AIMD and rate-matching that an A3 classifier could use. |
 
 ---
 
