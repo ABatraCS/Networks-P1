@@ -40,6 +40,46 @@ use switch_program_sdk::*;
 /// between `declare_table`, the pipeline text, and the installs.
 const T_PROTO: u32 = 1;
 const T_ROUTE: u32 = 2;
+/// Which egress queue a packet joins, by source prefix. Filled once, in
+/// `init_with`, from the customer contract, and never touched again.
+const T_CUST: u32 = 3;
+
+/// The declared size of T_CUST. One entry per contract row; the contract is
+/// the same at every switch and is not expected to come near this.
+const CUST_TABLE_MAX: usize = 64;
+
+/// The queue layout on every port. Queue 0 is ours: greetings, LSAs, and
+/// anything whose source is not in the contract (acks included), because a
+/// T_CUST miss leaves the queue choice alone and an injected packet without
+/// `in_queue` goes to queue 0. Customer `i`, in contract order, gets queue
+/// `Q_FIRST_CUSTOMER + i`, so no two customers -- and in particular no AIMD
+/// sender and no rate-matching sender -- ever share one.
+const Q_CONTROL: u16 = 0;
+const Q_FIRST_CUSTOMER: u16 = 1;
+// Queue 0 is where an unqueued inject and a T_CUST miss both land, so the
+// control queue has to be queue 0, and `queue_specs` builds the list on the
+// assumption that customers start right after it.
+const _: () = assert!(Q_CONTROL == 0 && Q_FIRST_CUSTOMER == Q_CONTROL + 1);
+
+/// The simulator honours this many queues per port and silently ignores the
+/// rest (`MAX_QUEUES_PER_PORT`, src/switch.rs:13). Customers past the 15th
+/// share the last queue rather than fall into the control queue.
+const MAX_QUEUES: usize = 16;
+
+/// Queue depths, in full-size packets (1000 B; the switch converts to
+/// bytes). Drop-tail only, no early-drop line. Four per queue keeps one
+/// congested port at 4 + 4 x customers -- 24 packets for five customers --
+/// inside the 40-packet switch pool, and caps the wait behind any one
+/// customer at 4 kB.
+const CTRL_QUEUE_CAP: u32 = 4;
+const CUST_QUEUE_CAP: u32 = 4;
+
+/// DRR weight per customer queue. Every customer the same: round robin.
+/// The simulator's DRR is byte-fair, not packet-fair -- a weight buys
+/// `weight x 1000` bytes of credit per visit (src/egress.rs:156) -- so a
+/// 200-byte sender moves five packets in the turn a 1000-byte sender moves
+/// one. Equal bits, which is what the floors measure.
+const CUST_QUEUE_WEIGHT: u32 = 1;
 
 /// The declared size of the route table, and the ceiling the simulator
 /// enforces per table. `compute_desired` trims to this, because a full table
@@ -61,13 +101,18 @@ const LSA_DST_IP: u32 = 0x0000_0000;
 const TICK_NS: u64 = 10_000_000; // 10 ms
 
 /// How many greeting periods a neighbour may miss before we call its port
-/// dead. Measured from the cut this is 20-40 ms, not a flat 30: the last
-/// greeting landed somewhere in the 10 ms before the break, and the tick
-/// that reaps is itself on a 10 ms grid. A false death would need a greeting
-/// gap above 30 ms, against a worst-case queueing delay on a full 64 KB
-/// queue of about half a millisecond, so there is no realistic false
-/// positive here.
-const DEAD_AFTER_TICKS: u64 = 3;
+/// dead -- and, since A2, before we *declare* it dead with `link_down`,
+/// which on a world where no link fails is a floor failure by itself.
+///
+/// The A1 value was 3 (30 ms), justified by half a millisecond of queueing
+/// on an idle 1 Gbps link. That premise is gone: links now run at a few
+/// Mbit/s and are deliberately overloaded, and a greeting waits in queue 0
+/// behind whatever the DRR round serves first. One full round on a port with
+/// five busy customer queues is about 5 x 1000 B = 40 kbit, 20 ms on a
+/// 2 Mbit/s link, plus 2 ms for the action to land and 0.5 ms of wire. Ten
+/// ticks (100 ms) leaves room for several such rounds and a dropped greeting
+/// or two before a healthy neighbour is called dead.
+const DEAD_AFTER_TICKS: u64 = 10;
 
 /// Periodic re-origination, as a number of ticks. This is not ageing and not
 /// liveness — the bidirectional check does all the correctness work. It only
@@ -121,6 +166,10 @@ struct PortInfo {
     /// alone, because clearing it would make the port look customer-facing
     /// and we would start advertising the dead neighbour's subnet as ours.
     down: bool,
+    /// We have told the simulator this link is up and have not since said
+    /// otherwise. Keeps `link_up` to one call per transition rather than
+    /// one per greeting.
+    declared_up: bool,
 }
 
 /// One remote switch's advertisement, as it arrived. Never our own: our own
@@ -170,9 +219,62 @@ pub struct OurSwitch {
     spf_dirty: bool,
 
     tick: u32,
+
+    /// port -> capacity of its link, bits per second, as told at init.
+    /// Kept for traffic engineering; nothing reads it yet.
+    port_capacity: BTreeMap<u16, u64>,
+
+    /// The customer contract, as told at init, in the order given. A
+    /// customer's index here fixes its queue on every port.
+    customers: Vec<Customer>,
+
+    /// Whether the first timer has sent `set_queues` yet. `init` returns a
+    /// `ProgramSetup`, which has no room for actions, so the queue layout
+    /// can only go out from the first call that may return some.
+    queues_configured: bool,
+
+    /// Drops reported by every timer since the start: port -> (total, per
+    /// queue). Accumulated only; nothing reads it yet.
+    drops: BTreeMap<u16, (u64, Vec<u64>)>,
 }
 
 impl SwitchProgram for OurSwitch {
+    /// `init` plus what the world tells a switch at the start: each port's
+    /// capacity (parallel to `local_ports`) and the customer contract. The
+    /// contract becomes T_CUST, one LPM entry per customer pointing at that
+    /// customer's queue, installed before the first packet moves.
+    fn init_with(input: InitInput) -> (Self, ProgramSetup) {
+        let port_capacity = input
+            .local_ports
+            .iter()
+            .copied()
+            .zip(input.port_capacity_bps.iter().copied())
+            .collect();
+        let (mut me, mut setup) = Self::init(input.switch_id, input.local_ports);
+        me.port_capacity = port_capacity;
+        me.customers = input.customers;
+
+        for (i, c) in me.customers.iter().take(CUST_TABLE_MAX).enumerate() {
+            setup.add_entry(
+                T_CUST,
+                TableEntry {
+                    // The same convention as T_ROUTE: the prefix address is
+                    // the id, unique and nonzero for any real prefix. Ids are
+                    // per table (src/tinyvm.rs:192), so sharing a value with
+                    // that customer's route entry is harmless.
+                    id: wire::EntryIdW(c.prefix_addr as u64),
+                    key: c.prefix_addr as u64,
+                    prefix_len: c.prefix_len,
+                    priority: 0,
+                    action: TableAction::SetQueue {
+                        queue: wire::QueueIdW(customer_queue(i)),
+                    },
+                },
+            );
+        }
+        (me, setup)
+    }
+
     fn init(switch_id: u32, local_ports: Vec<u16>) -> (Self, ProgramSetup) {
         let mut setup = ProgramSetup::new();
 
@@ -181,6 +283,11 @@ impl SwitchProgram for OurSwitch {
         // the real forwarding table and starts empty.
         setup.declare_table(T_PROTO, MatchKind::Exact, 8);
         setup.declare_table(T_ROUTE, MatchKind::Lpm, ROUTE_TABLE_MAX as u32);
+        // T_CUST picks the egress queue from the source prefix. Declared here
+        // so `init_with` can fill it; `add_entry` on an undeclared table is a
+        // silent no-op. Left empty when called through plain `init`, and then
+        // every packet stays in queue 0.
+        setup.declare_table(T_CUST, MatchKind::Lpm, CUST_TABLE_MAX as u32);
         setup.set_program(text::parse_tiny_program(&pipeline_text()).unwrap());
 
         for (id, proto) in [(ENTRY_GREETING, PROTO_GREETING), (ENTRY_LSA, PROTO_LSA)] {
@@ -212,6 +319,10 @@ impl SwitchProgram for OurSwitch {
             lsa_dirty: false,
             spf_dirty: false,
             tick: 0,
+            port_capacity: BTreeMap::new(),
+            customers: Vec::new(),
+            queues_configured: false,
+            drops: BTreeMap::new(),
         };
         (me, setup)
     }
@@ -237,10 +348,24 @@ impl SwitchProgram for OurSwitch {
     fn on_timer(&mut self, ev: TimerEvent) -> Vec<Action> {
         let mut out = Vec::new();
 
+        self.count_drops(&ev);
+
+        // Once, on the very first tick: give every port its queues. Until
+        // this lands (2 ms after the first timer) each port runs the default
+        // single FIFO. Every local port, the app port 100 included -- it is
+        // in `local_ports`, and the packets leaving on it are customer
+        // packets like any others.
+        if !self.queues_configured {
+            for port in &self.local_ports {
+                out.push(actions::set_queues(*port, Discipline::Drr, self.queue_specs()));
+            }
+            self.queues_configured = true;
+        }
+
         // First, so that the advertisement we are about to flood already
         // omits the dead neighbour and so that this same call stops routing
         // across it. Detection and repair land in one wake-up, not two.
-        if self.reap_dead_ports(ev.now_ns) {
+        if self.reap_dead_ports(ev.now_ns, &mut out) {
             self.lsa_dirty = true;
             self.spf_dirty = true;
         }
@@ -339,22 +464,54 @@ impl OurSwitch {
         None
     }
 
-    /// Mark every port whose neighbour has gone quiet, and say whether any
-    /// changed. A port that has never heard a greeting has no neighbour to
-    /// lose, so it is never reaped -- that is the customer's port.
-    fn reap_dead_ports(&mut self, now_ns: u64) -> bool {
+    /// Mark every port whose neighbour has gone quiet, declare it down, and
+    /// say whether any changed. A port that has never heard a greeting has
+    /// no neighbour to lose, so it is never reaped -- that is the customer's
+    /// port -- and so it can never be declared down either.
+    fn reap_dead_ports(&mut self, now_ns: u64, out: &mut Vec<Action>) -> bool {
         let deadline = now_ns.saturating_sub(DEAD_AFTER_TICKS * TICK_NS);
         let mut changed = false;
-        for info in self.ports.values_mut() {
+        for (&port, info) in self.ports.iter_mut() {
             if info.down {
                 continue;
             }
             if info.last_greeting_ns.is_some_and(|t| t < deadline) {
                 info.down = true;
                 changed = true;
+                // A2 grades this call against the truth, and no link fails
+                // in A2: every one of these is a false alarm and fails F3.
+                // It is here because it is what the control plane concluded.
+                out.push(actions::link_down(port));
+                info.declared_up = false;
             }
         }
         changed
+    }
+
+    /// The queue list every port gets: control first, then one per customer
+    /// in contract order, cut at what the simulator honours.
+    fn queue_specs(&self) -> Vec<QueueSpec> {
+        let mut specs = vec![QueueSpec::new(CTRL_QUEUE_CAP)];
+        let n = self.customers.len().min(MAX_QUEUES - Q_FIRST_CUSTOMER as usize);
+        for _ in 0..n {
+            specs.push(QueueSpec::new(CUST_QUEUE_CAP).weight(CUST_QUEUE_WEIGHT));
+        }
+        specs
+    }
+
+    /// Fold this timer's drop report into the running totals. The same
+    /// shape as `load_report`'s `measure` step 1; nothing reads it yet.
+    fn count_drops(&mut self, ev: &TimerEvent) {
+        for d in &ev.port_drops {
+            let a = self.drops.entry(d.port).or_default();
+            a.0 += d.dropped as u64;
+            if a.1.len() < d.queues.len() {
+                a.1.resize(d.queues.len(), 0);
+            }
+            for (k, n) in d.queues.iter().enumerate() {
+                a.1[k] += *n as u64;
+            }
+        }
     }
 
     /// Send our own advertisement. The single path that originates one, so
@@ -414,6 +571,13 @@ impl OurSwitch {
         let was_down = info.down;
         let old_neighbour = info.neighbour;
         info.down = false;
+        // The first greeting ever, or the first after a reap: say so, once.
+        // Only switch-facing ports ever greet, so a customer's port is never
+        // declared either way.
+        if was_down || !info.declared_up {
+            out.push(actions::link_up(ev.ingress_port));
+            info.declared_up = true;
+        }
         info.last_greeting_ns = Some(ev.now_ns);
         if ev.payload.len() >= 4 {
             info.neighbour = Some(u32::from_le_bytes([
@@ -750,6 +914,12 @@ fn action_len(a: &Action) -> usize {
         .unwrap_or(64)
 }
 
+/// The queue customer `i` (contract order) joins. Past the last queue the
+/// simulator honours, customers share that last queue -- never queue 0.
+fn customer_queue(i: usize) -> u16 {
+    (Q_FIRST_CUSTOMER as usize + i).min(MAX_QUEUES - 1) as u16
+}
+
 fn mask_addr(ip: u32, len: u8) -> u32 {
     if len == 0 {
         0
@@ -817,7 +987,11 @@ fn decode_lsa(b: &[u8]) -> Option<DecodedLsa> {
 
 /// Stage 0 classifies the protocol and punts our control traffic. Stage 1 is
 /// the forwarding lookup: LPM masks from the MSB of the low 32 bits, so the
-/// key is the plain address and `prefix_len` is the mask length.
+/// key is the plain address and `prefix_len` is the mask length. Stage 2
+/// picks the egress queue from the source prefix; `SetQueue`, like
+/// `SetEgress`, records a decision without ending the pipeline
+/// (docs/tinyvm.md:106), so it can follow the route stage. A miss leaves
+/// queue 0.
 ///
 /// The optional clamp stage runs first. Its branch lands on a trailing
 /// `noop` because the validator rejects a target past the last instruction.
@@ -846,6 +1020,9 @@ fn pipeline_text() -> String {
         stage alu=4 mem=1
             load    r1, ip_dst
             table   t2, r1 -> m1
+        stage alu=4 mem=1
+            load    r2, ip_src
+            table   t3, r2 -> m2
         ",
     );
     src
@@ -929,6 +1106,10 @@ mod tests {
             lsa_dirty: false,
             spf_dirty: false,
             tick: 0,
+            port_capacity: BTreeMap::new(),
+            customers: Vec::new(),
+            queues_configured: false,
+            drops: BTreeMap::new(),
         };
         for &(port, nbr) in ports {
             s.ports.insert(
@@ -938,6 +1119,7 @@ mod tests {
                     last_src_ip: None,
                     neighbour: Some(nbr),
                     down: false,
+                    declared_up: true,
                 },
             );
         }
@@ -1034,5 +1216,160 @@ mod tests {
         let mut again = Vec::new();
         s.reconcile(&mut again);
         assert!(again.is_empty());
+    }
+
+    fn timer(now_ns: u64) -> TimerEvent {
+        TimerEvent {
+            now_ns,
+            port_drops: Vec::new(),
+        }
+    }
+
+    fn greeting(port: u16, from: u32, now_ns: u64) -> PuntEvent {
+        PuntEvent {
+            now_ns,
+            switch_id: 0,
+            ingress_port: port,
+            reason: PuntReason::Custom(PROTO_GREETING as u32),
+            packet_size: 24,
+            ip_src: 0xa9fe_0000 | from,
+            ip_dst: CTRL_IP,
+            ip_proto: PROTO_GREETING,
+            ip_ttl: 0,
+            payload: from.to_le_bytes().to_vec(),
+        }
+    }
+
+    /// The (port, up) of every link declaration in `out`, in order.
+    fn declarations(out: &[Action]) -> Vec<(u16, bool)> {
+        out.iter()
+            .filter_map(|a| match a {
+                Action::DeclareLink { port, up } => Some((port.0, *up)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The contract becomes T_CUST: one LPM entry per customer, keyed on
+    /// its source prefix, sending it to queue 1 + its index.
+    #[test]
+    fn init_with_puts_each_customer_in_its_own_queue() {
+        let customers = vec![
+            Customer { prefix_addr: 0x0a00_0500, prefix_len: 24, cca: Cca::Aimd, ask_bps: Some(4_000_000) },
+            Customer { prefix_addr: 0x0a00_0900, prefix_len: 24, cca: Cca::RateMatch, ask_bps: None },
+            Customer { prefix_addr: 0x0a00_0a00, prefix_len: 24, cca: Cca::RateMatch, ask_bps: Some(200_000) },
+        ];
+        let (me, setup) = OurSwitch::init_with(InitInput {
+            switch_id: 3,
+            local_ports: vec![0, 1, 100],
+            port_capacity_bps: vec![10_000_000, 2_000_000, 1_000_000_000],
+            customers: customers.clone(),
+        });
+        assert_eq!(me.port_capacity[&1], 2_000_000);
+        assert_eq!(me.customers, customers);
+
+        let wire = setup.into_wire();
+        let t = wire
+            .tables
+            .iter()
+            .find(|t| t.id.0 == T_CUST)
+            .expect("T_CUST declared");
+        assert!(matches!(t.kind, MatchKind::Lpm));
+        assert_eq!(t.initial_entries.len(), customers.len());
+        for (i, (e, c)) in t.initial_entries.iter().zip(&customers).enumerate() {
+            assert_eq!(e.id.0, c.prefix_addr as u64);
+            assert_eq!(e.key, c.prefix_addr as u64);
+            assert_eq!(e.prefix_len, c.prefix_len);
+            match e.action {
+                TableAction::SetQueue { queue } => assert_eq!(queue.0, 1 + i as u16),
+                ref other => panic!("expected SetQueue, got {other:?}"),
+            }
+        }
+    }
+
+    /// Past the fifteenth customer, everyone shares the last queue rather
+    /// than falling into the control queue.
+    #[test]
+    fn customers_past_the_queue_limit_share_the_last_queue() {
+        assert_eq!(customer_queue(0), 1);
+        assert_eq!(customer_queue(14), 15);
+        assert_eq!(customer_queue(15), 15);
+        assert_eq!(customer_queue(40), 15);
+    }
+
+    /// The first timer configures every local port, the app port included,
+    /// with control plus one queue per customer. The second configures
+    /// nothing.
+    #[test]
+    fn the_first_timer_sets_queues_once_on_every_port() {
+        let (mut me, _) = OurSwitch::init_with(InitInput {
+            switch_id: 1,
+            local_ports: vec![0, 1, 100],
+            port_capacity_bps: vec![2_000_000, 2_000_000, 1_000_000_000],
+            customers: vec![
+                Customer { prefix_addr: 0x0a00_0100, prefix_len: 24, cca: Cca::Aimd, ask_bps: None },
+                Customer { prefix_addr: 0x0a00_0200, prefix_len: 24, cca: Cca::RateMatch, ask_bps: None },
+            ],
+        });
+        let configs = |out: &[Action]| -> Vec<(u16, u8, Vec<QueueSpec>)> {
+            out.iter()
+                .filter_map(|a| match a {
+                    Action::SetQueueConfig { port, discipline, queues } => {
+                        Some((port.0, *discipline, queues.clone()))
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+
+        let first = configs(&me.on_timer(timer(0)));
+        assert_eq!(first.iter().map(|c| c.0).collect::<Vec<_>>(), vec![0, 1, 100]);
+        for (_, d, q) in &first {
+            assert_eq!(*d, Discipline::Drr as u8);
+            assert_eq!(q.len(), 3);
+            assert_eq!(q[0].max_packets, CTRL_QUEUE_CAP);
+            assert!(q[1..].iter().all(|s| s.max_packets == CUST_QUEUE_CAP && s.weight == 1));
+        }
+
+        assert!(configs(&me.on_timer(timer(TICK_NS))).is_empty());
+    }
+
+    /// A port that greeted and went quiet is declared down once; a port that
+    /// never greeted (a customer's) is never declared at all. The first
+    /// greeting declares up once, a repeat says nothing, and a greeting
+    /// after a reap declares up again.
+    #[test]
+    fn link_declarations_follow_greetings() {
+        let (mut me, _) = OurSwitch::init(0, vec![1, 2]);
+
+        let mut out = Vec::new();
+        me.on_greeting(&greeting(1, 7, 0), &mut out);
+        assert_eq!(declarations(&out), vec![(1, true)]);
+
+        let mut out = Vec::new();
+        me.on_greeting(&greeting(1, 7, TICK_NS), &mut out);
+        assert!(declarations(&out).is_empty());
+
+        // Port 2 carries customer traffic and never greets.
+        me.ports.entry(2).or_default().last_src_ip = Some(0x0a00_0901);
+
+        // Still within the deadline: nothing.
+        let mut out = Vec::new();
+        assert!(!me.reap_dead_ports(TICK_NS * DEAD_AFTER_TICKS, &mut out));
+        assert!(declarations(&out).is_empty());
+
+        // Past it: port 1 only, and only once.
+        let mut out = Vec::new();
+        let late = TICK_NS * (DEAD_AFTER_TICKS + 2);
+        assert!(me.reap_dead_ports(late, &mut out));
+        assert_eq!(declarations(&out), vec![(1, false)]);
+        let mut out = Vec::new();
+        assert!(!me.reap_dead_ports(late + TICK_NS, &mut out));
+        assert!(declarations(&out).is_empty());
+
+        // Back: declared up again.
+        let mut out = Vec::new();
+        me.on_greeting(&greeting(1, 7, late + 2 * TICK_NS), &mut out);
+        assert_eq!(declarations(&out), vec![(1, true)]);
     }
 }

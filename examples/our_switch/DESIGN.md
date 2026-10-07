@@ -392,3 +392,191 @@ the cut holds the fresh view and everything beyond it is that switch's decision,
 which means a stale view cannot form a loop. The fix, if a world ever needs it, is
 about fifteen lines: on a port coming back, re-inject every stored advertisement out
 that one port and let the ordinary accept-and-forward rule carry it from there.
+
+---
+
+# Assignment 2
+
+The A1 switch, unchanged in how it routes, fitted to a network that is now
+congested on purpose. It reads the customer contract at start, gives every
+customer its own queue on every port behind a control queue, serves them by
+deficit round robin, and declares its links. Part 2 traffic engineering is not
+here yet; section 12 shows what that costs.
+
+---
+
+## 8. A2 requirements as stated
+
+From `CS356-A2-Handout-2026-10-05.pdf`:
+
+1. The switch controls three things: **the queue** (buffer per customer, and when a
+   packet is dropped), **the schedule** (which waiting packet goes next), and **the
+   path** (which route each customer takes).
+2. **Protect control packets.** HELLOs share links and queues with customer traffic;
+   a dropped HELLO can make a healthy link look dead. Control may be served first.
+3. **Declare link state.** `link_down(port)` when the control plane decides a link
+   is dead, `link_up(port)` when it is alive again. Compared against the truth.
+4. **F1** every customer gets at least 40% of its max-min fair share, in every graded
+   one-second window.
+5. **F2** all customers together get at least 55% of the max-min total.
+6. **F3** no `link_down`, ever. No link fails in A2, so any declaration is false.
+7. The buffer is **40,000 bytes per switch** (40 full-size packets), shared by every
+   port; at most 5 ports; 0.5 ms on every link; capacity per link, told at init.
+8. **Never put an AIMD sender and a rate-matching sender in the same queue.**
+9. A1 rules still hold: no loops, no customer starved. The 99.9% delivery gate is
+   gone; loss is legal.
+10. Graded at load ×1 and ×1.5. Part 2: fair share is computed over every path up to
+    two hops longer than the shortest, and grading starts at 3 s.
+
+---
+
+## 9. Decision log
+
+**[user]** = the user decided; **[claude]** = Claude decided. D-rows are from the
+approved plan; C-rows were decided during implementation, where the plan was silent
+or inconsistent. `lib.rs:N` is `examples/our_switch/src/lib.rs`; `src/...` is the
+simulator.
+
+| # | Decision | By | Why |
+|---|---|---|---|
+| D1 | Round robin, every customer weight 1 (`CUST_QUEUE_WEIGHT`, `lib.rs:82`) | **[user]** | Max-min fair is an equal split of what is left; equal weights are that split. |
+| D2 | Discipline `Drr` | **[user]** | The only round robin the simulator has; StrictPriority is lowest-queue-wins with no equal ranks. |
+| D3 | q0 = control (HELLO, LSA, and anything not in the contract, acks included); q(1+i) = customer *i* in contract order | **[user]** | A packet nobody classified, and every unqueued inject, lands in q0 anyway (`src/wasm.rs:901`); one queue per customer satisfies requirement 8 by construction. |
+| D4 | Cap 4 packets per customer queue, 4 on the control queue (`lib.rs:74-75`) | **[user]** | One congested port is then 4 + 4×5 = 24 of the 40-packet pool. |
+| D5 | `DEAD_AFTER_TICKS` 3 → 10 (`lib.rs:115`) | **[user]** | A HELLO now waits behind up to one DRR round (~20 ms at 2 Mbit/s) plus 2 ms of action latency; 30 ms was sized for an idle 1 Gbps link. |
+| D6 | No control bypass, no hybrid strict-over-DRR, no high control weight | **[user]** ideas, **[claude]** findings | Injects queue like anything else (`src/sim.rs:911-912`); DRR visits in fixed order and weight only sets bytes per visit (`src/egress.rs:149-169`), so a bigger q0 weight does not shorten a HELLO's wait. |
+| D6b | Byte-fair, not packet-fair | **[user]**, accepted as forced | The simulator has only byte-fair DRR; see section 10. |
+| D7 | `link_down` on reap; `link_up` on the first greeting and on the first after a reap; never on a port that has not greeted (`lib.rs:471`, `lib.rs:577`) | **[claude]** | The handout requires declarations; tying them to the existing liveness state means the declaration can never disagree with what routing believes. |
+| D8 | Queue picked by an LPM table on `ip_src` (`T_CUST`, `lib.rs:45`), entries pre-installed in `init_with`, entry id = `prefix_addr`; a miss leaves q0 | **[claude]** | The contract is static, so the classifier is too: no controller work per packet. Same id convention as `T_ROUTE`; ids are per table (`src/tinyvm.rs:192`). |
+| D9 | `set_queues` on the first `on_timer`, on every local port including app port 100 (`lib.rs:358`) | **[claude]** | `init` returns `ProgramSetup`, which carries no actions; port 100 carries customer packets to the receiving app like any other port. |
+| D10 | No drop lines; drop-tail only | **[claude]** | Measure first; an early-drop line is a tuning decision. |
+| D11 | `port_drops` accumulated per port and queue, nothing reads it (`lib.rs:504`) | **[claude]** | The input traffic engineering will need; cheap to keep now. |
+| D12 | More than 15 customers share the last queue (`customer_queue`, `lib.rs:919`) | **[claude]** | The simulator honours 16 queues per port and ignores the rest (`src/switch.rs:13`); sharing the last queue is better than falling into q0. |
+| D13 | Routing unchanged (hop-count BFS); Part 2 TE deferred | **[claude]** | Basic fit first, measured; section 12 shows the Part 2 gap. |
+| C1 | Plan step 4 said "take at most 15" customers into `T_CUST`, D12 says clamp to the last queue. Resolved toward D12: every contract row (up to `CUST_TABLE_MAX` = 64) gets an entry, queue `min(1+i, 15)` | **[claude]** | Skipping entries would put customers 16+ in the control queue, the one outcome D3 exists to prevent. |
+| C2 | `T_CUST` is declared in `init`, filled in `init_with` | **[claude]** | `add_entry` on an undeclared table is a silent no-op in the SDK; plain `init` still works with an empty table, and then everything stays in q0. |
+| C3 | `link_up` is pushed before the immediate re-origination in `on_greeting` | **[claude]** | Order inside one returned vector is irrelevant to the simulator; this keeps the declaration next to the state change that justifies it. |
+| C4 | A compile-time assertion pins `Q_CONTROL == 0` and `Q_FIRST_CUSTOMER == 1` | **[claude]** | `queue_specs` builds the list positionally and q0 is where misses land; renumbering either constant alone would silently break D3. |
+| C5 | The test helper `switch_with` builds ports with `declared_up: true` | **[claude]** | It models switch-facing ports that have already greeted, so no test sees a spurious first `link_up`. |
+| C6 | `queue_specs` stops at 16 queues total even though `T_CUST` can name more customers | **[claude]** | Matches D12 and the simulator's own cut; no queue list longer than what is honoured. |
+
+---
+
+## 10. Corrections the simulator forces
+
+**There is no scheduler tick.** The wire pulls the next packet when it goes idle;
+nothing runs between packets. A queue's turn is whatever the discipline says at
+that instant.
+
+**Injected packets queue like everything else.** `handle_config_arrive` puts an
+`InjectPacket` straight into `enqueue_at_port` (`src/sim.rs:911-912`). There is no
+path that skips the egress queue, so "control bypasses the queues" is not
+expressible; the best available is a queue of its own.
+
+**StrictPriority has no equal priorities.** Queue 0 first, then 1, and so on
+(`src/egress.rs:97-106`). Customers cannot share a rank, so strict priority over
+customers is unfair by construction, and there is no hybrid strict-over-DRR
+discipline.
+
+**Packet-fair round robin is not expressible (D6b).** The DRR quantum is
+`weight × unit_bytes` (`src/egress.rs:156`), and `unit_bytes` is the world's
+full-size packet, 1000 B. Weight 1 therefore buys 1000 B per visit: one 1000-byte
+packet, or five 200-byte JaneStreet/Fortnite packets. The SDK's `Discipline::Drr`
+doc ("`weight` packets of credit per round") is wrong on this point. Byte-fair is
+what the floors measure (bits), so this is the right answer anyway.
+
+**A higher control weight buys nothing (D6).** DRR visits queues in fixed order
+(`src/egress.rs:149-169`). A bigger quantum lets q0 send more per visit, but a
+HELLO's wait is set by how long the other queues take to be visited, and at weight 1
+q0 (1000 B per visit, 24 B HELLOs) already drains completely every visit.
+
+**A `T_CUST` miss is queue 0.** A table miss leaves the queue decision untouched, and
+the default is 0. Acks and every source outside the contract therefore share the
+control queue (D3).
+
+**`local_ports` includes the app port 100** (`src/world.rs:41`). It gets the same
+queue layout. Apps never greet, so port 100 is never declared either way.
+
+**The effective tick is 12 ms, not 10.** `schedule_timer` is itself an action and
+goes through the config pipe (`src/sim.rs:886-891`), so it lands about 2 ms after the
+call that returned it. The cards measure a median greeting gap of 12.0 ms on every
+link of every practice world. `DEAD_AFTER_TICKS` is measured against `TICK_NS` in
+`reap_dead_ports`, so 10 ticks is 100 ms of wall time, about eight real greetings.
+The same stretch applies to every tick-counted figure from A1: `LSA_REFRESH_TICKS` is
+about 1.2 s, not 1 s.
+
+**The queue limit is 16 per port, silently.** `queue_shapes` takes at most
+`MAX_QUEUES_PER_PORT` (`src/switch.rs:13`, `:267-273`) and drops the rest without an
+error.
+
+**The binary is still `hello_switch.wasm`.** `Cargo.toml` names the crate
+`hello_switch`; the Makefile reads the name from the manifest, so it is left alone.
+
+---
+
+## 11. Open questions
+
+**Acks and unknown sources share q0 with control (D3).** If ack drops ever show in
+`drops[port].1[0]`, split out a q1 catch-all (one `T_CUST` entry key 0 / len 0 →
+`SetQueue 1`, which LPM ranks below every real prefix). Measured: zero control and
+zero ack drops in all ten runs of section 12.
+
+**Pool oversubscription.** One congested port is 4 + 4×N ≤ 24 packets, safe. Two
+congested ports on one switch can exhaust the 40-packet pool and PoolFull-drop a
+HELLO regardless of discipline. Not seen yet: every drop in section 12 is "queue
+full", none "pool full".
+
+**AIMD and RateMatch never share a queue** under D3, so requirement 8 holds; a
+Fortnite pair is two contract rows and two queues.
+
+**Depth 4 against a RateMatch standing queue of about 1 BDP** (≈3 packets at
+6 Mbit/s over a 4-hop RTT): tight but fits; AIMD will halve often at ×1.5. Tune
+`CUST_QUEUE_CAP` after measuring, not before.
+
+**Greeting port 100** (as A1 already did) costs 24 B per 10 ms per app link. Harmless.
+
+**The default FIFO runs until about 2 ms.** Queue configuration goes out on the first
+timer and lands one config-pipe delay later.
+
+**Section 4's premises are partly stale.** It justifies hop count with "every link has
+the same 100 µs latency and 1 Gbps capacity"; A2 links are 0.5 ms and differ in
+capacity. Routing is deliberately unchanged (D13), but the justification no longer
+holds and Part 2 is exactly where it fails. The constant block there still shows
+`DEAD_AFTER_TICKS = 3`; section 9 D5 supersedes it.
+
+**D5 was not needed on these worlds.** The worst single greeting gap in any of the
+ten runs is 19.5 ms (`a2p2-dumb-003` ×1.5, link 5→1), under the old 30 ms deadline
+too. The margin is the reason for 10, not an observed failure at 3.
+
+**Part 2.** BFS ignores capacity. TE needs a load picture (`examples/load_report`)
+and a per-customer path choice. Deferred.
+
+---
+
+## 12. First measurements
+
+Every practice world at ×1 and ×1.5, as of this change. F1 is the worst
+customer-window as a share of its fair share; F2 the worst window's total.
+
+| world | load | F1 (≥40%) | F2 (≥55%) | F3 | overall | worst F1 customer | drops (all "queue full") |
+|---|---|---|---|---|---|---|---|
+| a2p1-dumb-004 | ×1 | 88% | 96% | 0 | PASS | app 104 steam | 750 |
+| a2p1-dumb-004 | ×1.5 | 89% | 92% | 0 | PASS | app 103 amazon | 753 |
+| a2p1-grid-009 | ×1 | 90% | 98% | 0 | PASS | app 104 steam | 354 |
+| a2p1-grid-009 | ×1.5 | 71% | 95% | 0 | PASS | app 107 fortnite | 321 |
+| a2p1-ring-020 | ×1 | 63% | 80% | 0 | PASS | app 101 netflix | 861 |
+| a2p1-ring-020 | ×1.5 | 66% | 82% | 0 | PASS | app 101 netflix | 1069 |
+| a2p2-dumb-003 | ×1 | **22%** | **45%** | 0 | FAIL | app 105 steam | 2132 |
+| a2p2-dumb-003 | ×1.5 | **18%** | **42%** | 0 | FAIL | app 105 steam | 4816 |
+| a2p2-grid-006 | ×1 | **29%** | 58% | 0 | FAIL | app 103 steam | 1450 |
+| a2p2-grid-006 | ×1.5 | **33%** | 78% | 0 | FAIL | app 103 steam | 2475 |
+
+**Part 1 passes everywhere, with room.** The lowest F1 is 63% (ring ×1).
+
+**Part 2 fails F1 on both worlds, and F2 on `dumb-003`,** as expected with shortest-path
+routing: the fair share is computed over detours we never use (requirement 10).
+
+**F3 holds everywhere.** Every declaration in every run is `link_up`, one per link
+direction at about 4 ms; zero `link_down`. Control and ack drops are zero in every
+run, and every switch-facing and app port reports the DRR layout (`queue_layouts` in
+the `--json` card: discipline 2, `[4,1,0]` per queue).
