@@ -464,6 +464,9 @@ simulator.
 | C7 | The ack catch-all is a T_CUST entry with key 0, prefix_len 0, installed **after** every customer entry, entry id 1 (`ENTRY_ACK_CATCHALL`) | **[claude]** | The simulator's LPM returns the first matching entry in install order, not the longest prefix (`src/tinyvm.rs:198-224`); placed first it would swallow every customer. No real prefix address is 1. |
 | C8 | Ack queue cap 4 full-size packets (100 acks), weight 1 | **[claude]** | Same as every other queue; acks are 40 B, so 4 kB is far more than one reverse flow keeps waiting. |
 | C9 | Customers in T_CUST capped at `CUST_TABLE_MAX - 1` = 63, queues `min(2+i, 15)`; C1 and C4 are updated accordingly | **[claude]** | The catch-all needs the 64th slot. |
+| D16 | Remove the ack queue (D14) again: acks back in q0 with control, customers back at q1+ | **[user]** | Section 13 showed it changed nothing measurable. Code restored to the pre-D14 layout; C7–C9 no longer apply. |
+| D17 | Control queue (q0) gets an extremely large DRR weight, so it empties fully on every visit however congested it gets | **[user]** | Guarantees control and acks never wait a second round, by construction rather than by their being small. |
+| C10 | The weight is `u32::MAX` (`CTRL_QUEUE_WEIGHT`), the largest the wire format carries | **[claude]** | The simulator's quantum is `weight x 1000` with `saturating_mul` (`src/egress.rs:156`), so the maximum cannot overflow; anything above the 4-packet cap already drains q0, so the exact value only has to be "enough". Not strict priority: q0 still waits one rotation. |
 
 ---
 
@@ -655,3 +658,34 @@ declarations, so F3 doesn't see it, but it would have rerouted around healthy li
 **Where it bends:** `grid-009` F1 falls with load (95 → 36%) and fails at ×2.5, always on
 Fortnite (app 107), a 200 B rate-matching sender. Every other Part 1 world is flat across
 loads. Part 2 fails at every load in every build; that is routing (D13), not queueing.
+
+---
+
+## 14. Ack queue removed; control queue at maximum weight
+
+D16 and D17, measured exactly as section 13: every practice world, loads 0.5–2.5.
+
+| | no ack queue (`1f6b887`) | ack queue (`95454eb`) | control weight max (this) |
+|---|---|---|---|
+| runs passed, of 25 | 14 | 14 | 14 |
+| graded runs (×1, ×1.5), of 10 | 6 | 6 | 6 |
+| ack / control drops, all runs | 0 / 0 | 0 / 0 | 0 / 0 |
+| `link_down` declarations | 0 | 0 | 0 |
+| worst greeting gap | 14.7–20.4 ms | 14.7–20.4 ms | 14.7–20.4 ms |
+| worst JS/Fortnite p99 | 12.5 ms | 12.5 ms | 12.5 ms |
+| customer drops, all runs | 44,688 | 44,630 | 44,688 |
+| summed goodput, all runs | 237.48 Mbit/s | 237.48 Mbit/s | 237.48 Mbit/s |
+
+**Identical to the build without the ack queue, in every one of the 25 runs** —
+every F1, F2, drop count, greeting gap and delay matches `1f6b887` exactly, so the
+per-world table in section 13's "no ack queue" column stands for this build too.
+
+That is what the mechanism predicts. At weight 1, q0 already earned 1000 B per visit
+against 24–60 B control packets and 40 B acks, and never had that much waiting, so it
+already emptied every visit; the large weight only changes behaviour when more than
+1000 B of control and acks are waiting at once, which none of these worlds produce.
+It is kept because it makes the guarantee hold by construction, at no measured cost.
+
+What would move the worst greeting gap further is strict priority for q0, which the
+simulator does not offer alongside DRR (D6): the gap is the wait for q0's *turn*, one
+rotation through the customer queues, not the wait inside q0.

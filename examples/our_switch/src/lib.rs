@@ -48,29 +48,21 @@ const T_CUST: u32 = 3;
 /// the same at every switch and is not expected to come near this.
 const CUST_TABLE_MAX: usize = 64;
 
-/// The queue layout on every port. Queue 0 is ours: greetings and LSAs,
-/// because an injected packet without `in_queue` goes to queue 0. Queue 1 is
-/// the ack queue: anything whose source is not in the contract, which in
-/// practice is the receivers' acks (40 B each). A catch-all T_CUST entry puts
-/// them there, so they no longer wait in -- or crowd -- the control queue.
-/// Customer `i`, in contract order, gets queue `Q_FIRST_CUSTOMER + i`, so no
-/// two customers -- and in particular no AIMD sender and no rate-matching
-/// sender -- ever share one.
+/// The queue layout on every port. Queue 0 is ours: greetings, LSAs, and
+/// anything whose source is not in the contract (acks included), because a
+/// T_CUST miss leaves the queue choice alone and an injected packet without
+/// `in_queue` goes to queue 0. Customer `i`, in contract order, gets queue
+/// `Q_FIRST_CUSTOMER + i`, so no two customers -- and in particular no AIMD
+/// sender and no rate-matching sender -- ever share one.
 const Q_CONTROL: u16 = 0;
-const Q_ACK: u16 = 1;
-const Q_FIRST_CUSTOMER: u16 = 2;
-// Queue 0 is where an unqueued inject lands, so the control queue has to be
-// queue 0, and `queue_specs` builds the list on the assumption that the ack
-// queue and then the customers follow it in order.
-const _: () = assert!(Q_CONTROL == 0 && Q_ACK == 1 && Q_FIRST_CUSTOMER == Q_ACK + 1);
-
-/// Entry id of the catch-all T_CUST entry (key 0, prefix_len 0 -> ack
-/// queue). Customer entries use their prefix address as the id, and no real
-/// prefix address is 1.
-const ENTRY_ACK_CATCHALL: u64 = 1;
+const Q_FIRST_CUSTOMER: u16 = 1;
+// Queue 0 is where an unqueued inject and a T_CUST miss both land, so the
+// control queue has to be queue 0, and `queue_specs` builds the list on the
+// assumption that customers start right after it.
+const _: () = assert!(Q_CONTROL == 0 && Q_FIRST_CUSTOMER == Q_CONTROL + 1);
 
 /// The simulator honours this many queues per port and silently ignores the
-/// rest (`MAX_QUEUES_PER_PORT`, src/switch.rs:13). Customers past the 14th
+/// rest (`MAX_QUEUES_PER_PORT`, src/switch.rs:13). Customers past the 15th
 /// share the last queue rather than fall into the control queue.
 const MAX_QUEUES: usize = 16;
 
@@ -80,8 +72,6 @@ const MAX_QUEUES: usize = 16;
 /// inside the 40-packet switch pool, and caps the wait behind any one
 /// customer at 4 kB.
 const CTRL_QUEUE_CAP: u32 = 4;
-/// The ack queue, in full-size packets: 4 x 1000 B = 100 acks of 40 B.
-const ACK_QUEUE_CAP: u32 = 4;
 const CUST_QUEUE_CAP: u32 = 4;
 
 /// DRR weight per customer queue. Every customer the same: round robin.
@@ -90,6 +80,18 @@ const CUST_QUEUE_CAP: u32 = 4;
 /// 200-byte sender moves five packets in the turn a 1000-byte sender moves
 /// one. Equal bits, which is what the floors measure.
 const CUST_QUEUE_WEIGHT: u32 = 1;
+
+/// DRR weight of the control queue (q0: greetings, LSAs, acks): as large as
+/// the wire format allows, so that q0 empties completely on every DRR visit
+/// however much is waiting in it. The simulator tops a visited queue up by
+/// `weight x 1000` bytes once per round and keeps serving it while the
+/// credit covers the head (src/egress.rs:149-169, `saturating_mul`, so this
+/// cannot overflow); an emptied queue forfeits what is left. With this
+/// weight the credit never runs out mid-visit, so a burst of control
+/// packets or acks never waits a second round behind the customers. It is
+/// not strict priority: q0 still waits its turn in the rotation, at most one
+/// visit to every other queue (one round, about 20 ms on a 2 Mbit/s link).
+const CTRL_QUEUE_WEIGHT: u32 = u32::MAX;
 
 /// The declared size of the route table, and the ceiling the simulator
 /// enforces per table. `compute_desired` trims to this, because a full table
@@ -264,7 +266,7 @@ impl SwitchProgram for OurSwitch {
         me.port_capacity = port_capacity;
         me.customers = input.customers;
 
-        for (i, c) in me.customers.iter().take(CUST_TABLE_MAX - 1).enumerate() {
+        for (i, c) in me.customers.iter().take(CUST_TABLE_MAX).enumerate() {
             setup.add_entry(
                 T_CUST,
                 TableEntry {
@@ -282,23 +284,6 @@ impl SwitchProgram for OurSwitch {
                 },
             );
         }
-        // Everything else -- acks, in practice -- goes to the ack queue.
-        // Installed LAST, and that matters: the simulator's LPM returns the
-        // first entry that matches in install order, not the longest prefix
-        // (src/tinyvm.rs:198-224), so a zero-length entry placed first would
-        // swallow every customer.
-        setup.add_entry(
-            T_CUST,
-            TableEntry {
-                id: wire::EntryIdW(ENTRY_ACK_CATCHALL),
-                key: 0,
-                prefix_len: 0,
-                priority: 0,
-                action: TableAction::SetQueue {
-                    queue: wire::QueueIdW(Q_ACK),
-                },
-            },
-        );
         (me, setup)
     }
 
@@ -515,13 +500,10 @@ impl OurSwitch {
         changed
     }
 
-    /// The queue list every port gets: control, then acks, then one per customer
+    /// The queue list every port gets: control first, then one per customer
     /// in contract order, cut at what the simulator honours.
     fn queue_specs(&self) -> Vec<QueueSpec> {
-        let mut specs = vec![
-            QueueSpec::new(CTRL_QUEUE_CAP),
-            QueueSpec::new(ACK_QUEUE_CAP).weight(CUST_QUEUE_WEIGHT),
-        ];
+        let mut specs = vec![QueueSpec::new(CTRL_QUEUE_CAP).weight(CTRL_QUEUE_WEIGHT)];
         let n = self.customers.len().min(MAX_QUEUES - Q_FIRST_CUSTOMER as usize);
         for _ in 0..n {
             specs.push(QueueSpec::new(CUST_QUEUE_CAP).weight(CUST_QUEUE_WEIGHT));
@@ -1281,8 +1263,7 @@ mod tests {
     }
 
     /// The contract becomes T_CUST: one LPM entry per customer, keyed on
-    /// its source prefix, sending it to queue 2 + its index, then one
-    /// catch-all, last, sending everything else to the ack queue.
+    /// its source prefix, sending it to queue 1 + its index.
     #[test]
     fn init_with_puts_each_customer_in_its_own_queue() {
         let customers = vec![
@@ -1306,33 +1287,30 @@ mod tests {
             .find(|t| t.id.0 == T_CUST)
             .expect("T_CUST declared");
         assert!(matches!(t.kind, MatchKind::Lpm));
-        assert_eq!(t.initial_entries.len(), customers.len() + 1);
-        let last = t.initial_entries.last().unwrap();
-        assert_eq!((last.id.0, last.key, last.prefix_len), (ENTRY_ACK_CATCHALL, 0, 0));
-        assert!(matches!(last.action, TableAction::SetQueue { queue } if queue.0 == Q_ACK));
+        assert_eq!(t.initial_entries.len(), customers.len());
         for (i, (e, c)) in t.initial_entries.iter().zip(&customers).enumerate() {
             assert_eq!(e.id.0, c.prefix_addr as u64);
             assert_eq!(e.key, c.prefix_addr as u64);
             assert_eq!(e.prefix_len, c.prefix_len);
             match e.action {
-                TableAction::SetQueue { queue } => assert_eq!(queue.0, 2 + i as u16),
+                TableAction::SetQueue { queue } => assert_eq!(queue.0, 1 + i as u16),
                 ref other => panic!("expected SetQueue, got {other:?}"),
             }
         }
     }
 
-    /// Past the fourteenth customer, everyone shares the last queue rather
+    /// Past the fifteenth customer, everyone shares the last queue rather
     /// than falling into the control queue.
     #[test]
     fn customers_past_the_queue_limit_share_the_last_queue() {
-        assert_eq!(customer_queue(0), 2);
-        assert_eq!(customer_queue(13), 15);
+        assert_eq!(customer_queue(0), 1);
+        assert_eq!(customer_queue(14), 15);
         assert_eq!(customer_queue(15), 15);
         assert_eq!(customer_queue(40), 15);
     }
 
     /// The first timer configures every local port, the app port included,
-    /// with control, acks, and one queue per customer. The second configures
+    /// with control plus one queue per customer. The second configures
     /// nothing.
     #[test]
     fn the_first_timer_sets_queues_once_on_every_port() {
@@ -1360,10 +1338,9 @@ mod tests {
         assert_eq!(first.iter().map(|c| c.0).collect::<Vec<_>>(), vec![0, 1, 100]);
         for (_, d, q) in &first {
             assert_eq!(*d, Discipline::Drr as u8);
-            assert_eq!(q.len(), 4);
-            assert_eq!(q[0].max_packets, CTRL_QUEUE_CAP);
-            assert_eq!((q[1].max_packets, q[1].weight), (ACK_QUEUE_CAP, 1));
-            assert!(q[2..].iter().all(|s| s.max_packets == CUST_QUEUE_CAP && s.weight == 1));
+            assert_eq!(q.len(), 3);
+            assert_eq!((q[0].max_packets, q[0].weight), (CTRL_QUEUE_CAP, u32::MAX));
+            assert!(q[1..].iter().all(|s| s.max_packets == CUST_QUEUE_CAP && s.weight == 1));
         }
 
         assert!(configs(&me.on_timer(timer(TICK_NS))).is_empty());
