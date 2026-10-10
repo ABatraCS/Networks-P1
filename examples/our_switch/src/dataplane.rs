@@ -206,41 +206,83 @@ impl Load {
 /// (docs/LIMITS.md:90). Budgets count every instruction in the stage, both
 /// branches together (src/tinyvm.rs:416-419).
 fn pipeline_text() -> String {
+    // TinyVM notation, for readers who know assembly but not this VM:
+    //   r0..     scratch registers, u64, zeroed at the start of every stage.
+    //   m0..     per-packet metadata, also u64, starting at 0 and kept across
+    //            stages. `loadm`/`storem` move it to and from registers.
+    //   load/store  read or write a packet header field by name (ttl, ip_src,
+    //            ip_dst, ip_proto, size, ...). Stores truncate to the field.
+    //   tN       match-action table N (our T_PROTO, T_ROUTE, T_CUST).
+    //            `table tN, rKey -> mX` looks the key up, runs the matching
+    //            entry's action (set egress, set queue, punt, ...) and writes
+    //            the entry id into mX. On a miss mX is left alone.
+    //   aN       register array N, a u64 array in switch memory that outlives
+    //            the packet. `rread aN[rIdx] -> rDst` and `rwrite aN[rIdx], rSrc`
+    //            index it; out of range reads 0 and writes nothing.
+    //   bif r -> K  branch to instruction K of this stage if r != 0. Forward
+    //            only, so there are no loops.
+    //   punt N   stop and hand the packet to the controller with reason N.
+    //   stage alu=A mem=M  caps on ALU ops and memory accesses (table,
+    //            rread, rwrite) in that stage; the loader rejects a program
+    //            that exceeds them.
+    //
+    // Force every customer packet's TTL to 64 on the way in. There is no
+    // less-or-equal op, so `ttl <= 64` is built from `lt` and `eq`, and the
+    // branch skips the store when the TTL is already in range. The trailing
+    // noop only exists to be a legal branch target.
     let clamp = "
         stage alu=4 mem=0
             load    r0, ttl
             const   r1, 64
             const   r4, 0
-            lt      r2, r1, r0      # 64 < ttl
-            eq      r3, r2, r4      # ttl <= 64
-            bif     r3 -> 7         # already in range, leave it alone
+            lt      r2, r1, r0
+            eq      r3, r2, r4
+            bif     r3 -> 7
             store   ttl, r1
             noop
         ";
+    // Three lookups, one per stage, each leaving its entry id in metadata
+    // for stage 4 to branch on (a miss leaves the key at 0):
+    //   T_PROTO on the protocol: punts LSAs outright, marks greetings in m0.
+    //   T_ROUTE on the destination: sets the egress port.
+    //   T_CUST on the source: sets the queue, and m2 becomes the customer's
+    //   A_BYTES slot.
+    // Stage 4 is the byte accounting. A customer packet (no T_PROTO hit)
+    // adds its size to its slot, with misses pooled in slot 0. A greeting
+    // reads the slot named by its ip_dst, carries the total up in ip_src,
+    // and is punted here rather than from the table so this stage gets to
+    // run first. Its sender is still known from the payload.
+    //
+    // A greeting's ip_dst is not an address: `greet` (control.rs) injects
+    // the packet with the slot number, 0..=customers, in that field, since
+    // the header fields are the only place an injected packet can carry a
+    // value the data plane can read. The packet is punted before routing,
+    // so the fake destination is never looked up for real. Likewise the
+    // reply overwrites ip_src with the 64-bit total, truncated to 32 bits.
     let lookups = "
         stage alu=4 mem=1
-            load    r0, ip_proto
-            table   t1, r0 -> m0
+            load    r0, ip_proto    # r0 = protocol number (0 customer, 89, 90)
+            table   t1, r0 -> m0    # m0 = 1 greeting, 0 otherwise (LSA punted)
         stage alu=4 mem=1
-            load    r1, ip_dst
-            table   t2, r1 -> m1
+            load    r1, ip_dst      # r1 = destination address, or slot if greeting
+            table   t2, r1 -> m1    # m1 = route entry id, unused
         stage alu=4 mem=1
-            load    r2, ip_src
-            table   t3, r2 -> m2
+            load    r2, ip_src      # r2 = source address
+            table   t3, r2 -> m2    # m2 = customer slot 1..=64, 0 if not a customer
         stage alu=4 mem=3
-            loadm   r0, m0          # T_PROTO hit id; 0 = customer packet
-            const   r1, 0
-            eq      r2, r0, r1
-            bif     r2 -> 8         # customer: count
-            load    r3, ip_dst      # greeting: the slot the sender asked about
-            rread   a0[r3] -> r4
-            store   ip_src, r4      # truncated to u32
+            loadm   r0, m0          # r0 = 1 greeting, 0 otherwise
+            const   r1, 0           # r1 = 0
+            eq      r2, r0, r1      # r2 = 1 if not a greeting
+            bif     r2 -> 8         # customer: skip the greeting block
+            load    r3, ip_dst      # r3 = slot the sender asked for
+            rread   a0[r3] -> r4    # r4 = byte total of that slot
+            store   ip_src, r4      # ip_src = r4 as u32
             punt    89              # PROTO_GREETING
-            loadm   r5, m2          # T_CUST hit id = slot; 0 = miss bucket
-            load    r6, size
-            rread   a0[r5] -> r7
-            add     r7, r7, r6
-            rwrite  a0[r5], r7
+            loadm   r5, m2          # r5 = this packet's slot, 0 if not a customer
+            load    r6, size        # r6 = this packet's size in bytes
+            rread   a0[r5] -> r7    # r7 = byte total of that slot so far
+            add     r7, r7, r6      # r7 = total + this packet
+            rwrite  a0[r5], r7      # a0[slot] = r7
         ";
     if CLAMP_TTL_IN_DATAPLANE { format!("{clamp}{lookups}") } else { lookups.to_string() }
 }
