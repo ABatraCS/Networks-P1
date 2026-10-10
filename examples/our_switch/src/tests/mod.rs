@@ -6,6 +6,7 @@
 //! greetings, data punts, timers -- rather than setting its fields.
 
 mod bytes;
+mod classes;
 mod links;
 mod queues;
 mod routing;
@@ -52,6 +53,11 @@ fn data(port: u16, src: u32) -> PuntEvent {
         ip_ttl: 63,
         payload: Vec::new(),
     }
+}
+
+/// One contract row, on a /24.
+fn customer(prefix_addr: u32, cca: Cca, ask_bps: Option<u64>) -> Customer {
+    Customer { prefix_addr, prefix_len: 24, cca, ask_bps }
 }
 
 /// A switch with no contract.

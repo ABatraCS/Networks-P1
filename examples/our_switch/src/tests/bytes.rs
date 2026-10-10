@@ -109,7 +109,7 @@ fn our_own_report_come_around_a_ring_is_dropped() {
 /// T_PROTO hit for a greeting and would overwrite its fields.
 #[test]
 fn a_report_is_punted_by_the_protocol_table() {
-    let setup = setup(&[]).into_wire();
+    let setup = setup(&[], 0).into_wire();
     let t = setup.tables.iter().find(|t| t.id.0 == T_PROTO).unwrap();
     let e = t.initial_entries.iter().find(|e| e.key == PROTO_BYTES as u64).unwrap();
     assert!(matches!(e.action, TableAction::Punt { reason: PuntReason::Custom(91) }));

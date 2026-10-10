@@ -1,14 +1,16 @@
-//! # our_switch — link-state routing plus per-customer round robin
+//! # our_switch — link-state routing plus class queues
 //!
 //! Every switch floods a description of *its own links* — who its live
 //! neighbours are and which customer prefixes hang off it. Every switch ends
 //! up holding the same graph, runs a shortest-path search over it rooted at
 //! itself, and installs only which of its own cables to use. On top of that
-//! (Assignment 2) every port runs one DRR queue per customer, all weight 1,
-//! with our own control traffic in queue 0.
+//! (Assignment 2) every port runs the same five DRR queues whatever the
+//! contract: our own control traffic in queue 0, then a small and a big
+//! class per sender law.
 //!
 //! The code is split by who acts:
 //!
+//! - [`classes`] — the queue layout, and which class each customer joins.
 //! - [`dataplane`] — what is loaded into the switch: tables, the TinyVM
 //!   program, the queue layout, and the drop counts the switch reports back.
 //! - [`control`] — greetings, liveness, link declarations, customer
@@ -20,6 +22,7 @@
 //! *what happens in which order*; each step lives in one of the modules.
 //! DESIGN.md next to this file has the reasoning behind all of it.
 
+mod classes;
 mod control;
 mod dataplane;
 mod lsa;
@@ -66,7 +69,7 @@ pub struct OurSwitch {
     tick: u32,
 
     /// The customer contract, as told at init, in the order given. A
-    /// customer's index here fixes its queue on every port.
+    /// customer's index here fixes its byte-count slot.
     customers: Vec<Customer>,
 
     /// Whether the first timer has sent the queue layout yet. `init` returns
@@ -105,7 +108,8 @@ impl SwitchProgram for OurSwitch {
     /// The data plane is built from the contract; the switch starts knowing
     /// nothing else.
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
-        let setup = dataplane::setup(&input.customers);
+        let small_level = classes::small_level(&input.customers, &input.port_capacity_bps);
+        let setup = dataplane::setup(&input.customers, small_level);
         (Self::new(input), setup)
     }
 

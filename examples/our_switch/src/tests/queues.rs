@@ -2,19 +2,27 @@
 
 use switch_program_sdk::*;
 
-use super::{TICK_NS, greeting, timer};
+use super::{TICK_NS, customer, greeting, timer};
 use crate::OurSwitch;
-use crate::dataplane::{CTRL_QUEUE_CAP, CUST_QUEUE_CAP, T_CUST, customer_queue};
+use crate::classes::{Q_BIG_AIMD, Q_BIG_RM, Q_SMALL_RM, big_queue_cap};
+use crate::dataplane::T_CUST;
 
-fn customer(prefix_addr: u32, cca: Cca, ask_bps: Option<u64>) -> Customer {
-    Customer { prefix_addr, prefix_len: 24, cca, ask_bps }
+/// The SetQueueConfig actions in `out`, as (port, discipline, queues).
+fn configs(out: &[Action]) -> Vec<(u16, u8, Vec<QueueSpec>)> {
+    out.iter()
+        .filter_map(|a| match a {
+            Action::SetQueueConfig { port, discipline, queues } => Some((port.0, *discipline, queues.clone())),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The contract becomes T_CUST: one LPM entry per customer, keyed on its
-/// source prefix, sending it to queue 1 + its index. The entry id is its
-/// byte-count slot, also 1 + its index.
+/// source prefix, sending it to its class queue. Over the 2 Mbit/s port the
+/// level is (2 - 0.2) / 2 = 0.9 Mbit/s, so only the 0.2 Mbit/s ask is
+/// small. The entry id is the byte-count slot, 1 + the customer's index.
 #[test]
-fn init_with_puts_each_customer_in_its_own_queue() {
+fn init_with_puts_each_customer_in_its_class_queue() {
     let customers = vec![
         customer(0x0a00_0500, Cca::Aimd, Some(4_000_000)),
         customer(0x0a00_0900, Cca::RateMatch, None),
@@ -33,27 +41,34 @@ fn init_with_puts_each_customer_in_its_own_queue() {
     let t = wire.tables.iter().find(|t| t.id.0 == T_CUST).expect("T_CUST declared");
     assert!(matches!(t.kind, MatchKind::Lpm));
     assert_eq!(t.initial_entries.len(), customers.len());
-    for (i, (e, c)) in t.initial_entries.iter().zip(&customers).enumerate() {
+    let expected = [Q_BIG_AIMD, Q_BIG_RM, Q_SMALL_RM];
+    for (i, ((e, c), q)) in t.initial_entries.iter().zip(&customers).zip(expected).enumerate() {
         assert_eq!((e.id.0, e.key, e.prefix_len), (i as u64 + 1, c.prefix_addr as u64, c.prefix_len));
         match e.action {
-            TableAction::SetQueue { queue } => assert_eq!(queue.0, 1 + i as u16),
+            TableAction::SetQueue { queue } => assert_eq!(queue.0, q),
             ref other => panic!("expected SetQueue, got {other:?}"),
         }
     }
 }
 
-/// Past the fifteenth customer, everyone shares the last queue rather than
-/// falling into the control queue.
+/// Sixty-four customers, the most T_CUST holds, still get the same five
+/// queues on every port.
 #[test]
-fn customers_past_the_queue_limit_share_the_last_queue() {
-    assert_eq!(customer_queue(0), 1);
-    assert_eq!(customer_queue(14), 15);
-    assert_eq!(customer_queue(15), 15);
-    assert_eq!(customer_queue(40), 15);
+fn a_full_contract_still_gets_five_queues_per_port() {
+    let (mut me, _) = OurSwitch::init_with(InitInput {
+        switch_id: 1,
+        local_ports: vec![0, 1, 100],
+        port_capacity_bps: vec![10_000_000; 3],
+        customers: (0..64).map(|i| customer(0x0a00_0000 | i << 8, Cca::RateMatch, None)).collect(),
+    });
+    let first = configs(&me.on_timer(timer(0)));
+    assert_eq!(first.len(), 3);
+    assert!(first.iter().all(|(_, _, q)| q.len() == 5));
 }
 
 /// The first timer configures every local port, the app port included, with
-/// control plus one queue per customer. The second configures nothing.
+/// control, the two small classes, and the two big ones. The second
+/// configures nothing.
 #[test]
 fn the_first_timer_sets_queues_once_on_every_port() {
     let (mut me, _) = OurSwitch::init_with(InitInput {
@@ -62,22 +77,13 @@ fn the_first_timer_sets_queues_once_on_every_port() {
         port_capacity_bps: vec![2_000_000, 2_000_000, 1_000_000_000],
         customers: vec![customer(0x0a00_0100, Cca::Aimd, None), customer(0x0a00_0200, Cca::RateMatch, None)],
     });
-    let configs = |out: &[Action]| -> Vec<(u16, u8, Vec<QueueSpec>)> {
-        out.iter()
-            .filter_map(|a| match a {
-                Action::SetQueueConfig { port, discipline, queues } => Some((port.0, *discipline, queues.clone())),
-                _ => None,
-            })
-            .collect()
-    };
-
     let first = configs(&me.on_timer(timer(0)));
     assert_eq!(first.iter().map(|c| c.0).collect::<Vec<_>>(), vec![0, 1, 100]);
     for (_, d, q) in &first {
         assert_eq!(*d, Discipline::Drr as u8);
-        assert_eq!(q.len(), 3);
-        assert_eq!((q[0].max_packets, q[0].weight), (CTRL_QUEUE_CAP, u32::MAX));
-        assert!(q[1..].iter().all(|s| s.max_packets == CUST_QUEUE_CAP && s.weight == 1));
+        assert_eq!(q.len(), 5);
+        assert!(q[..3].iter().all(|s| s.weight == u32::MAX));
+        assert!(q[3..].iter().all(|s| (s.max_packets, s.weight) == (big_queue_cap(3), 1)));
     }
 
     assert!(configs(&me.on_timer(timer(TICK_NS))).is_empty());

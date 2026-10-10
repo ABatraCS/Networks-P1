@@ -7,8 +7,9 @@
 //! 1. `T_PROTO` (exact, on `ip_proto`) punts advertisements and byte
 //!    reports, and marks greetings, which carry on to step 4.
 //! 2. `T_ROUTE` (LPM, on `ip_dst`) picks the egress port.
-//! 3. `T_CUST` (LPM, on `ip_src`) picks the egress queue. A miss leaves
-//!    queue 0, which is where acks and anything not in the contract go.
+//! 3. `T_CUST` (LPM, on `ip_src`) picks the egress queue: the customer's
+//!    class (`classes.rs`). A miss leaves queue 0, which is where acks and
+//!    anything not in the contract go.
 //! 4. A customer packet adds its size to its customer's slot in `A_BYTES`.
 //!    A greeting instead reads the slot its sender asked for (`ip_dst`) into
 //!    `ip_src` and is punted, which is how the count reaches the controller.
@@ -17,6 +18,7 @@ use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
 use crate::OurSwitch;
+use crate::classes::{class_queue, queue_specs};
 
 /// Table ids. Ours to choose; they only have to match between
 /// `declare_table`, the pipeline text, and the installs.
@@ -55,43 +57,10 @@ const ENTRY_BYTES: u64 = 3;
 /// would never fire. Flip it to true to get the stage back.
 const CLAMP_TTL_IN_DATAPLANE: bool = false;
 
-/// The queue layout on every port. Queue 0 is ours: greetings, LSAs, and
-/// anything whose source is not in the contract (acks included), because a
-/// T_CUST miss leaves the queue choice alone and an injected packet goes to
-/// queue 0. Customer `i`, in contract order, gets queue
-/// `Q_FIRST_CUSTOMER + i`, so no two customers -- and in particular no AIMD
-/// sender and no rate-matching sender -- ever share one.
-const Q_CONTROL: u16 = 0;
-const Q_FIRST_CUSTOMER: u16 = 1;
-const _: () = assert!(Q_CONTROL == 0 && Q_FIRST_CUSTOMER == Q_CONTROL + 1);
-
-/// The simulator honours this many queues per port and ignores the rest
-/// (`MAX_QUEUES_PER_PORT`, src/switch.rs:13). Customers past the 15th share
-/// the last queue rather than fall into the control queue.
-const MAX_QUEUES: usize = 16;
-
-/// Queue depths, in full-size packets (1000 B). Drop-tail only. Four per
-/// queue keeps one congested port at 4 + 4 x customers -- 24 packets for
-/// five customers -- inside the 40-packet switch pool.
-pub(crate) const CTRL_QUEUE_CAP: u32 = 4;
-pub(crate) const CUST_QUEUE_CAP: u32 = 4;
-
-/// DRR weight per customer queue: all equal, which is round robin. The
-/// simulator's DRR is byte-fair -- a weight buys `weight x 1000` bytes of
-/// credit per visit (src/egress.rs:156) -- so a 200-byte sender moves five
-/// packets in the turn a 1000-byte sender moves one. Equal bits, which is
-/// what the floors measure.
-const CUST_QUEUE_WEIGHT: u32 = 1;
-
-/// DRR weight of the control queue: as large as the wire format allows, so
-/// q0 empties completely on every visit however much is waiting. The
-/// quantum is computed with `saturating_mul` (src/egress.rs:156), so this
-/// cannot overflow. It is not strict priority: q0 still waits one rotation.
-const CTRL_QUEUE_WEIGHT: u32 = u32::MAX;
-
 /// Everything the switch is loaded with at the start. T_CUST is filled from
-/// the contract here and never touched again.
-pub(crate) fn setup(customers: &[Customer]) -> ProgramSetup {
+/// the contract here and never touched again; `small_level_bps` decides
+/// each customer's class (`classes::small_level`).
+pub(crate) fn setup(customers: &[Customer], small_level_bps: u64) -> ProgramSetup {
     let mut setup = ProgramSetup::new();
     setup.declare_table(T_PROTO, MatchKind::Exact, 8);
     setup.declare_table(T_ROUTE, MatchKind::Lpm, ROUTE_TABLE_MAX as u32);
@@ -113,7 +82,7 @@ pub(crate) fn setup(customers: &[Customer]) -> ProgramSetup {
     for (i, c) in customers.iter().take(CUST_TABLE_MAX).enumerate() {
         // The id is the customer's slot in `A_BYTES`: nonzero, so a miss
         // (slot 0) stays distinct. Ids are per table (src/tinyvm.rs:192).
-        let queue = wire::QueueIdW(customer_queue(i));
+        let queue = wire::QueueIdW(class_queue(c, small_level_bps));
         setup.add_entry(
             T_CUST,
             entry(i as u64 + 1, c.prefix_addr as u64, c.prefix_len, TableAction::SetQueue { queue }),
@@ -126,31 +95,17 @@ fn entry(id: u64, key: u64, prefix_len: u8, action: TableAction) -> TableEntry {
     TableEntry { id: wire::EntryIdW(id), key, prefix_len, priority: 0, action }
 }
 
-/// The queue customer `i` (contract order) joins. Past the last queue the
-/// simulator honours, customers share that last queue -- never queue 0.
-pub(crate) fn customer_queue(i: usize) -> u16 {
-    (Q_FIRST_CUSTOMER as usize + i).min(MAX_QUEUES - 1) as u16
-}
-
-/// The queue list every port gets: control first, then one per customer in
-/// contract order, cut at what the simulator honours.
-fn queue_specs(customers: usize) -> Vec<QueueSpec> {
-    let n = customers.min(MAX_QUEUES - Q_FIRST_CUSTOMER as usize);
-    let mut specs = vec![QueueSpec::new(CTRL_QUEUE_CAP).weight(CTRL_QUEUE_WEIGHT)];
-    specs.extend((0..n).map(|_| QueueSpec::new(CUST_QUEUE_CAP).weight(CUST_QUEUE_WEIGHT)));
-    specs
-}
-
 impl OurSwitch {
     /// On the first timer only: give every local port its queues. Until this
     /// lands (2 ms later) each port runs the default single FIFO. The app
-    /// port is in `local_ports` too, and gets the same layout.
+    /// port is in `local_ports` too, and gets the same layout. Never sent
+    /// again, so no queue is ever rebuilt under a backlog.
     pub(crate) fn configure_queues_once(&mut self, out: &mut Vec<Action>) {
         if self.queues_configured {
             return;
         }
         for &port in &self.local_ports {
-            out.push(actions::set_queues(port, Discipline::Drr, queue_specs(self.customers.len())));
+            out.push(actions::set_queues(port, Discipline::Drr, queue_specs(self.local_ports.len())));
         }
         self.queues_configured = true;
     }
