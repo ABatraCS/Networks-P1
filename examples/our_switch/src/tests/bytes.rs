@@ -5,7 +5,7 @@ use switch_program_sdk::*;
 use super::{greeting, timer};
 use crate::OurSwitch;
 use crate::control::TICK_NS;
-use crate::dataplane::PROTO_BYTES;
+use crate::dataplane::{PROTO_BYTES, T_PROTO, setup};
 
 fn customer(prefix_addr: u32) -> Customer {
     Customer { prefix_addr, prefix_len: 24, cca: Cca::Aimd, ask_bps: None }
@@ -103,4 +103,14 @@ fn our_own_report_come_around_a_ring_is_dropped() {
     me.on_bytes_report(&report(0, 1, 0x0a00_0200, 4242, 50), &mut out);
     assert!(reports(&out).is_empty());
     assert!(me.load.reports.is_empty());
+}
+
+/// A report must leave the pipeline at T_PROTO: stage 4 takes any other
+/// T_PROTO hit for a greeting and would overwrite its fields.
+#[test]
+fn a_report_is_punted_by_the_protocol_table() {
+    let setup = setup(&[]).into_wire();
+    let t = setup.tables.iter().find(|t| t.id.0 == T_PROTO).unwrap();
+    let e = t.initial_entries.iter().find(|e| e.key == PROTO_BYTES as u64).unwrap();
+    assert!(matches!(e.action, TableAction::Punt { reason: PuntReason::Custom(91) }));
 }

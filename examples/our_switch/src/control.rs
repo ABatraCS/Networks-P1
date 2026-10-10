@@ -37,7 +37,8 @@ const LSA_DST_IP: u32 = 0x0000_0000;
 const CUSTOMER_PREFIX_LEN: u8 = 24;
 
 /// How often every switch floods its per-customer byte totals: every 30
-/// ticks is 300 ms. Phase-offset per switch like the LSA refresh.
+/// ticks, nominally 300 ms and about 360 ms in practice (see `TICK_NS`).
+/// Phase-offset per switch like the LSA refresh.
 const BYTES_REPORT_TICKS: u32 = 30;
 
 /// A byte report carries everything in its header, so the simlog's ingress
