@@ -4,10 +4,14 @@
 //!
 //! Pipeline, per packet:
 //!
-//! 1. `T_PROTO` (exact, on `ip_proto`) punts our own control traffic.
+//! 1. `T_PROTO` (exact, on `ip_proto`) punts advertisements and marks
+//!    greetings, which carry on to step 4.
 //! 2. `T_ROUTE` (LPM, on `ip_dst`) picks the egress port.
 //! 3. `T_CUST` (LPM, on `ip_src`) picks the egress queue. A miss leaves
 //!    queue 0, which is where acks and anything not in the contract go.
+//! 4. A customer packet adds its size to its customer's slot in `A_BYTES`.
+//!    A greeting instead reads the slot its sender asked for (`ip_dst`) into
+//!    `ip_src` and is punted, which is how the count reaches the controller.
 
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
@@ -19,6 +23,10 @@ use crate::OurSwitch;
 pub(crate) const T_PROTO: u32 = 1;
 pub(crate) const T_ROUTE: u32 = 2;
 pub(crate) const T_CUST: u32 = 3;
+
+/// Register array of running byte totals. Slot `i + 1` is customer `i` in
+/// contract order (its T_CUST entry id); slot 0 collects every T_CUST miss.
+pub(crate) const A_BYTES: u32 = 0;
 
 /// The declared size of the route table, and the ceiling the simulator
 /// enforces per table. `compute_desired` trims to this, because a full table
@@ -84,22 +92,23 @@ pub(crate) fn setup(customers: &[Customer]) -> ProgramSetup {
     setup.declare_table(T_PROTO, MatchKind::Exact, 8);
     setup.declare_table(T_ROUTE, MatchKind::Lpm, ROUTE_TABLE_MAX as u32);
     setup.declare_table(T_CUST, MatchKind::Lpm, CUST_TABLE_MAX as u32);
+    setup.declare_register_array(A_BYTES, CUST_TABLE_MAX as u32 + 1);
     setup.set_program(text::parse_tiny_program(&pipeline_text()).unwrap());
 
-    for (id, proto) in [(ENTRY_GREETING, PROTO_GREETING), (ENTRY_LSA, PROTO_LSA)] {
-        setup.add_entry(
-            T_PROTO,
-            entry(id, proto as u64, 8, TableAction::Punt { reason: PuntReason::Custom(proto as u32) }),
-        );
-    }
+    // A greeting must not end the pipeline here, so it gets a no-op
+    // `SetMeta` (the entry id lands in m0 anyway) and stage 4 punts it.
+    let greeting = TableAction::SetMeta { key: wire::MetaKeyW(0), value: ENTRY_GREETING };
+    setup.add_entry(T_PROTO, entry(ENTRY_GREETING, PROTO_GREETING as u64, 8, greeting));
+    let lsa = TableAction::Punt { reason: PuntReason::Custom(PROTO_LSA as u32) };
+    setup.add_entry(T_PROTO, entry(ENTRY_LSA, PROTO_LSA as u64, 8, lsa));
 
     for (i, c) in customers.iter().take(CUST_TABLE_MAX).enumerate() {
-        // The prefix address is the id, as in T_ROUTE: unique and nonzero
-        // for any real prefix. Ids are per table (src/tinyvm.rs:192).
+        // The id is the customer's slot in `A_BYTES`: nonzero, so a miss
+        // (slot 0) stays distinct. Ids are per table (src/tinyvm.rs:192).
         let queue = wire::QueueIdW(customer_queue(i));
         setup.add_entry(
             T_CUST,
-            entry(c.prefix_addr as u64, c.prefix_addr as u64, c.prefix_len, TableAction::SetQueue { queue }),
+            entry(i as u64 + 1, c.prefix_addr as u64, c.prefix_len, TableAction::SetQueue { queue }),
         );
     }
     setup
@@ -139,9 +148,10 @@ impl OurSwitch {
     }
 }
 
-/// What the switch tells us about load: each link's capacity, once, and
-/// per-port, per-queue drops on every timer. Recorded for traffic
-/// engineering; nothing reads it yet.
+/// What the switch tells us about load: each link's capacity, once,
+/// per-port, per-queue drops on every timer, and neighbours' per-customer
+/// byte counts on their greetings. Recorded for traffic engineering;
+/// nothing reads it yet.
 #[derive(Default)]
 pub(crate) struct Load {
     /// port -> capacity of its link, bits per second.
@@ -149,6 +159,9 @@ pub(crate) struct Load {
     pub(crate) port_capacity: BTreeMap<u16, u64>,
     /// port -> (total drops, drops per queue), since the start.
     pub(crate) drops: BTreeMap<u16, (u64, Vec<u64>)>,
+    /// `A_BYTES` slot -> (now_ns of the reading, running total truncated to
+    /// u32), latest reading only. Deltas between readings use `wrapping_sub`.
+    pub(crate) bytes: BTreeMap<u32, (u64, u32)>,
 }
 
 impl Load {
@@ -156,7 +169,13 @@ impl Load {
         Self {
             port_capacity: ports.iter().copied().zip(capacity_bps.iter().copied()).collect(),
             drops: BTreeMap::new(),
+            bytes: BTreeMap::new(),
         }
+    }
+
+    /// Keep one greeting's byte count: the latest reading of `slot` wins.
+    pub(crate) fn record_bytes(&mut self, slot: u32, now_ns: u64, total: u32) {
+        self.bytes.insert(slot, (now_ns, total));
     }
 
     /// Fold one timer's drop report into the running totals.
@@ -181,6 +200,11 @@ impl Load {
 ///
 /// The optional clamp stage runs first. Its branch lands on a trailing
 /// `noop` because the validator rejects a target past the last instruction.
+///
+/// The counting stage is the fourth, which costs customer packets nothing:
+/// a program of four stages or fewer pays four stages' delay
+/// (docs/LIMITS.md:90). Budgets count every instruction in the stage, both
+/// branches together (src/tinyvm.rs:416-419).
 fn pipeline_text() -> String {
     let clamp = "
         stage alu=4 mem=0
@@ -203,6 +227,20 @@ fn pipeline_text() -> String {
         stage alu=4 mem=1
             load    r2, ip_src
             table   t3, r2 -> m2
+        stage alu=4 mem=3
+            loadm   r0, m0          # T_PROTO hit id; 0 = customer packet
+            const   r1, 0
+            eq      r2, r0, r1
+            bif     r2 -> 8         # customer: count
+            load    r3, ip_dst      # greeting: the slot the sender asked about
+            rread   a0[r3] -> r4
+            store   ip_src, r4      # truncated to u32
+            punt    89              # PROTO_GREETING
+            loadm   r5, m2          # T_CUST hit id = slot; 0 = miss bucket
+            load    r6, size
+            rread   a0[r5] -> r7
+            add     r7, r7, r6
+            rwrite  a0[r5], r7
         ";
     if CLAMP_TTL_IN_DATAPLANE { format!("{clamp}{lookups}") } else { lookups.to_string() }
 }

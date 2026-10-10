@@ -434,7 +434,7 @@ From `CS356-A2-Handout-2026-10-05.pdf`:
 
 **[user]** = the user decided; **[claude]** = Claude decided. D-rows are from the
 approved plan; C-rows were decided during implementation, where the plan was silent
-or inconsistent. Bare file names (`control.rs`, `dataplane.rs`, ...) are under
+or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller). Bare file names (`control.rs`, `dataplane.rs`, ...) are under
 `examples/our_switch/src/` (section 15); `src/...` is the simulator.
 
 | # | Decision | By | Why |
@@ -479,6 +479,18 @@ or inconsistent. Bare file names (`control.rs`, `dataplane.rs`, ...) are under
 | C19 | A greeting shorter than 4 bytes is ignored entirely | **[claude]** | It names no neighbour. Before, it refreshed liveness for a neighbour it could not name. Ours are always 4 bytes. |
 | C20 | Link capacities and drop counts grouped as `Load`, still unread (D11) | **[claude]**, advisor | The main struct shows only the state that drives behaviour. |
 | D19 | Record the class-based queueing idea from industry (archetypes with their own queues) as the **Discrete Classification Algorithm** in a new `IDEAS.md`. An idea, not adopted | **[user]** | Keep options and their reasoning apart from decisions. `IDEAS.md` also records the measured drop signatures of AIMD and rate-matching that an A3 classifier could use. |
+| D20 | Get bytes per customer prefix to the controller, by punt or by timer, whichever is more convenient; least code; use the environment's primitives; customer-packet latency comes first, greetings and LSAs may do whatever it takes | **[user]** | The controller has no load signal but per-queue drop deltas; A3 needs per-customer demand. B1–B7 are how. |
+| B1 | The readout rides on greetings (punt path) | **[claude]** | `TimerEventW` carries only `port_drops`, and no action reads a register back, so a value `store`d into a punted packet's header is the only path out. Not: a timer path, which does not exist. |
+| B2 | Count in a 4th TinyVM stage after `T_CUST`, register array `a0` (`A_BYTES`, `dataplane.rs`), indexed by the `T_CUST` entry id (m2) | **[claude]** | Four stages cost the same latency as three (`docs/LIMITS.md:90`), so customer packets pay nothing. Not: a stage before `T_PROTO`, which makes five and costs every packet. |
+| B3 | `T_CUST` entry id becomes `i + 1`; slot 0 collects every `T_CUST` miss (acks, unknown sources). Supersedes D8's `id = prefix_addr` | **[claude]** | The id is the register index, and a 65-slot array cannot be indexed by a /24 address. Not: keep the prefix as id. |
+| B4 | The greeting entry in `T_PROTO` is `SetMeta` instead of `Punt`, so greetings reach stage 4, which ends them with `punt 89`; the LSA entry stays `Punt` | **[claude]** | Same `Custom(89)` reason, so `on_punt` dispatch and the tests are unchanged; LSAs carry nothing. Not: branch on LSAs in stage 4 too, which is more instructions for nothing. |
+| B5 | No cursor in the data plane: `greet` puts the slot to read in `ip_dst` (was `CTRL_IP`, which nothing read), rotating `0..=customers.len()` one per tick; the receiver's stage 4 stores `a0[ip_dst]` into `ip_src` | **[claude]** | One memory access instead of a cursor's four plus a wrap mask. Not: a cursor slot kept in registers. |
+| B6 | The value is the running total truncated to u32 (`src/packet.rs:208`); `Load::bytes` keeps the latest (now_ns, total) per slot, deltas by `wrapping_sub` | **[claude]** | Wraps after 4 GB, longer than any run. Not: split over `ip_src` + `ip_dst` for 64 bits, which costs the slot field. |
+| B7 | The sender's rotation range is its own contract length | **[claude]** | The contract is simulator-wide (`src/sim.rs:54`), so it equals the receiver's slot count. Not: rotate over `CUST_TABLE_MAX`, only needed if contracts ever differ per switch. |
+
+**Open questions (B).** A switch whose neighbours are all dead or CPU-failed gets no
+readout, since only an incoming greeting triggers one. The totals are per switch, not
+per egress port: a customer's bytes on two paths add up in one slot.
 
 ---
 

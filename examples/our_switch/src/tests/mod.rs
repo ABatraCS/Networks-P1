@@ -13,7 +13,7 @@ mod wire;
 use switch_program_sdk::*;
 
 use crate::OurSwitch;
-use crate::control::{CTRL_IP, TICK_NS};
+use crate::control::TICK_NS;
 use crate::dataplane::PROTO_GREETING;
 use crate::lsa::Lsa;
 
@@ -30,7 +30,7 @@ fn greeting(port: u16, from: u32, now_ns: u64) -> PuntEvent {
         reason: PuntReason::Custom(PROTO_GREETING as u32),
         packet_size: 24,
         ip_src: 0xa9fe_0000 | from,
-        ip_dst: CTRL_IP,
+        ip_dst: u32::MAX, // no byte-count slot, so nothing is recorded
         ip_proto: PROTO_GREETING,
         ip_ttl: 0,
         payload: from.to_le_bytes().to_vec(),

@@ -2,7 +2,7 @@
 
 use switch_program_sdk::*;
 
-use super::{TICK_NS, timer};
+use super::{TICK_NS, greeting, timer};
 use crate::OurSwitch;
 use crate::dataplane::{CTRL_QUEUE_CAP, CUST_QUEUE_CAP, T_CUST, customer_queue};
 
@@ -11,7 +11,8 @@ fn customer(prefix_addr: u32, cca: Cca, ask_bps: Option<u64>) -> Customer {
 }
 
 /// The contract becomes T_CUST: one LPM entry per customer, keyed on its
-/// source prefix, sending it to queue 1 + its index.
+/// source prefix, sending it to queue 1 + its index. The entry id is its
+/// byte-count slot, also 1 + its index.
 #[test]
 fn init_with_puts_each_customer_in_its_own_queue() {
     let customers = vec![
@@ -33,7 +34,7 @@ fn init_with_puts_each_customer_in_its_own_queue() {
     assert!(matches!(t.kind, MatchKind::Lpm));
     assert_eq!(t.initial_entries.len(), customers.len());
     for (i, (e, c)) in t.initial_entries.iter().zip(&customers).enumerate() {
-        assert_eq!((e.id.0, e.key, e.prefix_len), (c.prefix_addr as u64, c.prefix_addr as u64, c.prefix_len));
+        assert_eq!((e.id.0, e.key, e.prefix_len), (i as u64 + 1, c.prefix_addr as u64, c.prefix_len));
         match e.action {
             TableAction::SetQueue { queue } => assert_eq!(queue.0, 1 + i as u16),
             ref other => panic!("expected SetQueue, got {other:?}"),
@@ -80,4 +81,22 @@ fn the_first_timer_sets_queues_once_on_every_port() {
     }
 
     assert!(configs(&me.on_timer(timer(TICK_NS))).is_empty());
+}
+
+/// A greeting carries the slot it asked for in `ip_dst` and the neighbour's
+/// count in `ip_src`; the controller keeps the latest reading per slot. A
+/// slot past the contract records nothing.
+#[test]
+fn a_greeting_carries_a_byte_count_into_load() {
+    let (mut me, _) = OurSwitch::init_with(InitInput {
+        switch_id: 1,
+        local_ports: vec![0, 100],
+        port_capacity_bps: vec![2_000_000, 1_000_000_000],
+        customers: vec![customer(0x0a00_0100, Cca::Aimd, None), customer(0x0a00_0200, Cca::RateMatch, None)],
+    });
+    me.on_punt(PuntEvent { ip_dst: 2, ip_src: 5000, ..greeting(0, 7, 42) });
+    assert_eq!(me.load.bytes[&2], (42, 5000));
+
+    me.on_punt(PuntEvent { ip_dst: 3, ip_src: 9, ..greeting(0, 7, 43) });
+    assert!(!me.load.bytes.contains_key(&3));
 }

@@ -28,9 +28,8 @@ const LSA_REFRESH_TICKS: u32 = 100;
 /// exceed the diameter.
 const LSA_TTL: u8 = 255;
 
-/// Where control packets are addressed. Nothing routes either; the protocol
-/// table punts them before the route lookup.
-pub(crate) const CTRL_IP: u32 = 0xe000_0005; // 224.0.0.5
+/// Where advertisements are addressed. Nothing routes it; the protocol
+/// table punts it before the route lookup.
 const LSA_DST_IP: u32 = 0x0000_0000;
 
 /// A source address gives an address, not a mask. Every world hands each
@@ -135,11 +134,14 @@ impl OurSwitch {
     }
 
     /// Say hello on every cable, forever, dead ones included: a greeting
-    /// arriving is the only way we find out a link is back.
+    /// arriving is the only way we find out a link is back. Its `ip_dst`
+    /// names the `A_BYTES` slot the neighbour's data plane should send back,
+    /// one slot per tick in rotation; slot 0 is the T_CUST miss bucket.
     pub(crate) fn greet(&self, out: &mut Vec<Action>) {
         let payload = self.switch_id.to_le_bytes().to_vec();
+        let slot = self.tick % (self.customers.len() as u32 + 1);
         for &port in &self.local_ports {
-            out.push(actions::inject_packet(port, self.control_src_ip(), CTRL_IP, PROTO_GREETING, 1, payload.clone()));
+            out.push(actions::inject_packet(port, self.control_src_ip(), slot, PROTO_GREETING, 1, payload.clone()));
         }
     }
 
@@ -172,6 +174,11 @@ impl OurSwitch {
     }
 
     pub(crate) fn on_greeting(&mut self, ev: &PuntEvent, out: &mut Vec<Action>) {
+        // Our data plane stored slot `ip_dst` of `A_BYTES` in `ip_src`. Out
+        // of range means the sender asked for nothing we count.
+        if (ev.ip_dst as usize) <= self.customers.len() {
+            self.load.record_bytes(ev.ip_dst, ev.now_ns, ev.ip_src);
+        }
         let Some(b) = ev.payload.get(..4) else { return };
         let neighbour = u32::from_le_bytes(b.try_into().unwrap());
         let port = ev.ingress_port;
