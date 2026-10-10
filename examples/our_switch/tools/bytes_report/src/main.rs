@@ -7,8 +7,14 @@
 //! `PacketIngress` frames.
 //!
 //! ```text
-//! bytes_report <log.simlog> [--series]
+//! bytes_report <log.simlog> [--series | --drops]
 //! ```
+//!
+//! With `--drops`, prints every packet a switch dropped instead: time, the
+//! switch, the /24 of the packet's source, and the reason. These come from
+//! the log's own `PacketDropped` frames, not from our reports, so they are
+//! exact and per switch. The source is looked up from the packet's ingress
+//! frame at that switch.
 //!
 //! By default, prints one row per (origin switch, prefix): the final total and
 //! when that total was first seen (`since_ms`; an unchanged total is never
@@ -29,7 +35,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use competitive_net_sim::sim_log::writer::for_each_frame;
-use competitive_net_sim::sim_log::{LogEvent, LogFrame};
+use competitive_net_sim::sim_log::{LogEvent, LogFrame, NodeRefW};
 
 /// The protocol number our switch sends byte reports under.
 const PROTO_BYTES: u8 = 91;
@@ -49,11 +55,16 @@ fn ms(ns: u64) -> f64 {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let series = args.iter().any(|a| a == "--series");
+    let drops = args.iter().any(|a| a == "--drops");
     let paths: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
-    let ([path], true) = (paths.as_slice(), args.len() == paths.len() + series as usize) else {
-        eprintln!("usage: bytes_report <log.simlog> [--series]");
+    let flags = series as usize + drops as usize;
+    let ([path], true) = (paths.as_slice(), args.len() == paths.len() + flags && flags <= 1) else {
+        eprintln!("usage: bytes_report <log.simlog> [--series | --drops]");
         return ExitCode::from(2);
     };
+    if drops {
+        return print_drops(Path::new(path));
+    }
 
     // Per (origin, prefix): the largest total, and when it was first seen.
     let mut latest: BTreeMap<Key, (u32, u64)> = BTreeMap::new();
@@ -103,6 +114,42 @@ fn main() -> ExitCode {
             })
         })
     };
+    match written.and_then(|()| out.flush()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("bytes_report: writing output: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Every drop at a switch: `time_ms switch prefix reason`, in time order.
+fn print_drops(path: &Path) -> ExitCode {
+    // packet id -> source address, from the packet's latest ingress frame.
+    // Ids are unique per packet, so one map serves every switch.
+    let mut src_of: BTreeMap<u64, u32> = BTreeMap::new();
+    let mut rows: Vec<(u64, u32, u32, String)> = Vec::new();
+    let read = for_each_frame(path, |frame: LogFrame| match frame.event {
+        LogEvent::PacketIngress { packet, .. } => {
+            src_of.insert(packet.id, packet.ip_src);
+        }
+        LogEvent::PacketDropped { at: NodeRefW::Switch(switch), reason, packet_id } => {
+            let prefix = src_of.get(&packet_id).copied().unwrap_or(0) & !0xff;
+            rows.push((frame.at_ns, switch, prefix, format!("{reason:?}")));
+        }
+        _ => {}
+    });
+    if let Err(e) = read {
+        eprintln!("bytes_report: reading {}: {e:?}", path.display());
+        return ExitCode::FAILURE;
+    }
+    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+    let written = writeln!(out, "{:>10}  {:>6}  {:<18}  {}", "time_ms", "switch", "prefix", "reason").and_then(|()| {
+        rows.iter().try_for_each(|(at, switch, prefix, reason)| {
+            writeln!(out, "{:>10.1}  {switch:>6}  {:<18}  {reason}", ms(*at), format!("{}/24", dotted(*prefix)))
+        })
+    });
     match written.and_then(|()| out.flush()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
