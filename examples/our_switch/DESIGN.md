@@ -889,8 +889,12 @@ sender that was ever ranked behind a saturating flow.
 | dumb-004 ×1.5 | every customer | 83% worst | 83% worst | **95% worst** |
 
 0.10 Mbit/s is not a coincidence: it is 12.5 packets of 1000 bytes a second,
-and 0.03 is 12.5 packets of 200 bytes. Both are the rate-matching sender's
-floor times its gain.
+the rate-matching sender's floor times its gain. The Fortnites' 0.03 is about
+17 packets of 200 bytes a second, between the first two fixed points described
+below. In the `prio` column the same two Fortnites look healthy at 0.62 and
+0.72 Mbit/s because they fell in late: their windows read 67% and 90% of share
+for 35 seconds, then 2% for the last three, and the run ended. The caps changed
+*when* they were trapped, not whether.
 
 **Why: the rate-matching sender has a fixed point at its floor, and a starved
 flow falls into it for the rest of the run.** From `src/flow.rs`: the sender's
@@ -909,8 +913,20 @@ rate stays at 1.25 × floor forever. Nothing in the law climbs out: there is no
 slow start, no loss to recover from, the round-trip probe only lowers the
 in-flight limit, and the initial rate is restored only when demand restarts,
 which is Amazon alone. A rate-matching flow that was once starved is dead for
-the run, and it is dead at the head of the queue too, because by then it is the
-lightest flow on the switch and sits in queue 1 being served instantly.
+the run, and it stays dead however it is ranked afterwards: on `ring-020`'s
+switch 7 the trapped Steam sat in queue 3, behind two customers whose bytes
+never cross that switch (rate 0 there, so ranked first, with queues that are
+always empty), with nothing in front of it and no queueing or drops anywhere
+on its path. Which is also a quirk worth recording: the ranking is per switch,
+from that switch's own counts, so a customer's rank on a transit switch says
+nothing about its rank elsewhere.
+
+The fixed point is not only at the floor. Pacing the law in isolation (100 ms
+window, 5 ms round trip, gain 1.25): one, two and three acks inside the window
+all reproduce themselves, so 1.25, 2.5 and 3.75 packets per window are each
+stable, and four acks is the first count that climbs away. At a 20 ms round
+trip only the floor is stable. Steam's 12.5 packets a second is the first of
+these; the Fortnites' 17 is between the first two.
 
 DRR never does this to it because DRR never starves anyone for longer than one
 rotation, about 20 ms, well inside a window. The AIMD senders survive strict
@@ -944,12 +960,16 @@ of fair share. The control-plane gains (greeting gap, zero control drops) are
 real and the `dumb-004` gain is real, but 7 of 25 runs pass against DRR's 14,
 3 of 10 graded against 6.
 
-What the experiment establishes for whatever comes next: **no scheduler may
-starve a rate-matching flow for longer than its 100 ms window, ever.** That rules
-out strict priority over customer queues in any form where the back of the
-order can wait on the front for a window, and it rules in anything that bounds
-the wait: DRR as before, DRR with rate-derived weights, or strict priority whose
-ranks rotate inside a window (every tick, 12 ms, not every five). It also says
+What the experiment establishes for whatever comes next: **a rate-matching
+flow must land at least four acks inside every 100 ms window, always.** That is
+40 packets a second: 320 kbit/s for a 1000-byte sender, 64 kbit/s for a
+200-byte one, a small fraction of any link here, so the failure is avoidable
+by construction. It rules out strict priority over customer queues in any form
+where the back of the order can wait on the front for most of a window, and it
+rules in anything that bounds the wait or guarantees the trickle: DRR as before,
+DRR with rate-derived weights, strict priority whose ranks rotate inside a
+window (every tick, 12 ms, not every five), or strict priority with a small
+reserved share for the last queue. It also says
 small-flow delay wants hysteresis on near-equal ranks, or no re-ranking of flows
 that are below their share. Those are the next options; none of them is decided
 here.
