@@ -13,9 +13,11 @@ pub(crate) const TICK_NS: u64 = 10_000_000;
 
 /// How many greeting periods a neighbour may miss before we call its port
 /// dead -- and declare it dead with `link_down`, which on a world where no
-/// link fails is a floor failure by itself. A greeting now waits behind up
-/// to one DRR round (about 20 ms on a 2 Mbit/s link), so the A1 value of 3
-/// is too tight; 10 leaves room for several rounds and a lost greeting.
+/// link fails is a floor failure by itself. A greeting can wait behind
+/// customer packets (up to one DRR round, about 20 ms on a 2 Mbit/s link,
+/// before the ports switch to strict priority; one packet on the wire
+/// after), so the A1 value of 3 is too tight; 10 leaves room for that and
+/// a lost greeting.
 pub(crate) const DEAD_AFTER_TICKS: u64 = 10;
 
 /// Periodic re-origination. Not ageing and not liveness: it only covers an
@@ -162,12 +164,15 @@ impl OurSwitch {
     /// At most one origination per tick: when something changed, or when the
     /// refresh is due. At t=0 every first greeting lands within microseconds
     /// of the others, and originating on each would flood once per cable.
-    pub(crate) fn advertise_if_due(&mut self, out: &mut Vec<Action>) {
+    /// Returns whether it originated.
+    pub(crate) fn advertise_if_due(&mut self, out: &mut Vec<Action>) -> bool {
         self.tick = self.tick.wrapping_add(1);
         let refresh_due = self.tick.wrapping_add(self.switch_id) % LSA_REFRESH_TICKS == 0;
-        if self.lsa_dirty || refresh_due {
+        let due = self.lsa_dirty || refresh_due;
+        if due {
             self.originate(out);
         }
+        due
     }
 
     /// Every `BYTES_REPORT_TICKS`, flood what the data plane has counted
@@ -175,19 +180,20 @@ impl OurSwitch {
     /// The totals come from `Load::bytes`, so each is as old as the last
     /// greeting that read its slot (up to one rotation). Slot 0, the
     /// T_CUST miss bucket, has no prefix and is not reported. At most
-    /// 64 x 20 bytes per port, which q0 (4 x 1000 bytes) absorbs.
-    pub(crate) fn broadcast_bytes_if_due(&mut self, now_ns: u64, out: &mut Vec<Action>) {
+    /// 64 x 20 bytes per port, which q0 (4 x 1000 bytes) absorbs. Returns
+    /// whether the tick was due, reports or not.
+    pub(crate) fn broadcast_bytes_if_due(&mut self, now_ns: u64, out: &mut Vec<Action>) -> bool {
         if self.tick.wrapping_add(self.switch_id) % BYTES_REPORT_TICKS != 0 {
-            return;
+            return false;
         }
         let me = self.switch_id;
         let reports: Vec<(u32, u32)> = self
             .load
             .bytes
-            .iter()
-            .filter_map(|(&slot, &(_, total))| {
+            .keys()
+            .filter_map(|&slot| {
                 let c = self.customers.get(slot.checked_sub(1)? as usize)?;
-                Some((c.prefix_addr & !ORIGIN_MASK, total))
+                Some((c.prefix_addr & !ORIGIN_MASK, self.load.latest_bytes(slot)?))
             })
             .collect();
         for (prefix, total) in reports {
@@ -198,6 +204,7 @@ impl OurSwitch {
                 }
             }
         }
+        true
     }
 
     /// Someone's byte report about one customer. Kept if it says more than

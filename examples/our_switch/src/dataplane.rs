@@ -1,6 +1,7 @@
 //! What is loaded into the switch itself: three tables, the TinyVM program
-//! that reads them, the queue layout on every port, and the drop counts the
-//! switch reports back on every timer.
+//! that reads them, the queue layout on every port, the ranking that moves
+//! customers between queues by measured rate, and what the switch reports
+//! back (drop counts on every timer, byte counts on greetings).
 //!
 //! Pipeline, per packet:
 //!
@@ -9,14 +10,28 @@
 //! 2. `T_ROUTE` (LPM, on `ip_dst`) picks the egress port.
 //! 3. `T_CUST` (LPM, on `ip_src`) picks the egress queue. A miss leaves
 //!    queue 0, which is where acks and anything not in the contract go.
+//!    Which queue a customer's entry names changes over the run: see
+//!    "Queues" below.
 //! 4. A customer packet adds its size to its customer's slot in `A_BYTES`.
 //!    A greeting instead reads the slot its sender asked for (`ip_dst`) into
 //!    `ip_src` and is punted, which is how the count reaches the controller.
+//!
+//! Queues, per port: queue 0 is control (greetings, LSAs, byte reports) and
+//! every T_CUST miss (acks). The first timer gives every port a DRR layout
+//! with customer `i` in queue `1 + i` (contract order), which is also what
+//! `setup` loads into T_CUST. Once every customer's byte rate has been
+//! measured, the switch flips to strict priority (the lowest non-empty
+//! queue is served first) and ranks customers by rate: the lightest gets
+//! queue 1, the heaviest the last queue, and each customer queue's cap is
+//! its share of `CUST_PORT_BUDGET` by rate. The ranking is redone every
+//! `RERANK_TICKS`; a customer whose queue changes has its T_CUST entry
+//! deleted and reinstalled with the new queue (`rerank_if_due`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use switch_program_sdk::*;
 
 use crate::OurSwitch;
+use crate::routes::{OUT_BUDGET, OUT_RESERVE, action_len};
 
 /// Table ids. Ours to choose; they only have to match between
 /// `declare_table`, the pipeline text, and the installs.
@@ -58,9 +73,11 @@ const CLAMP_TTL_IN_DATAPLANE: bool = false;
 /// The queue layout on every port. Queue 0 is ours: greetings, LSAs, and
 /// anything whose source is not in the contract (acks included), because a
 /// T_CUST miss leaves the queue choice alone and an injected packet goes to
-/// queue 0. Customer `i`, in contract order, gets queue
-/// `Q_FIRST_CUSTOMER + i`, so no two customers -- and in particular no AIMD
-/// sender and no rate-matching sender -- ever share one.
+/// queue 0. Under strict priority it is served before every customer.
+/// Customers occupy `Q_FIRST_CUSTOMER..`, one queue each, so no two
+/// customers -- and in particular no AIMD sender and no rate-matching
+/// sender -- ever share one: at first in contract order, then in rank order
+/// (lightest first, `rank`).
 const Q_CONTROL: u16 = 0;
 const Q_FIRST_CUSTOMER: u16 = 1;
 const _: () = assert!(Q_CONTROL == 0 && Q_FIRST_CUSTOMER == Q_CONTROL + 1);
@@ -72,9 +89,32 @@ const MAX_QUEUES: usize = 16;
 
 /// Queue depths, in full-size packets (1000 B). Drop-tail only. Four per
 /// queue keeps one congested port at 4 + 4 x customers -- 24 packets for
-/// five customers -- inside the 40-packet switch pool.
+/// five customers -- inside the 40-packet switch pool. `CUST_QUEUE_CAP` is
+/// the initial DRR layout's; the ranked layout splits `CUST_PORT_BUDGET`.
 pub(crate) const CTRL_QUEUE_CAP: u32 = 4;
 pub(crate) const CUST_QUEUE_CAP: u32 = 4;
+
+/// Full-size packets per port shared by all customer queues once ranked:
+/// each queue gets `round(20 x its rate / total rate)`, at least 1 (D22).
+/// With the control cap that is 24 per congested port, as before.
+pub(crate) const CUST_PORT_BUDGET: u32 = 20;
+
+/// The comparison build's knob. `None`: customer queue caps follow the
+/// measured rates (D22). `Some(c)`: every customer queue is capped at `c`
+/// packets whatever the rates, while the ranking (which queue, hence which
+/// priority, each customer gets) still applies. `Some(4)` isolates the
+/// effect of strict priority from that of rate-proportional caps.
+pub(crate) const FIXED_CUST_CAP: Option<u32> = None;
+
+/// How often, in ticks, the ranking is recomputed (D23). About 60 ms of
+/// wall time (see `TICK_NS`), close to one full greeting rotation for five
+/// customers, so each slot has usually been read once more in between.
+pub(crate) const RERANK_TICKS: u32 = 5;
+
+/// How far back the rate a customer is ranked by looks (C21): the bytes
+/// between the oldest and newest readings of its slot, the oldest being the
+/// last one at least this old when the history is that long.
+pub(crate) const RATE_WINDOW_NS: u64 = 1_000_000_000;
 
 /// DRR weight per customer queue: all equal, which is round robin. The
 /// simulator's DRR is byte-fair -- a weight buys `weight x 1000` bytes of
@@ -111,56 +151,221 @@ pub(crate) fn setup(customers: &[Customer]) -> ProgramSetup {
     setup.add_entry(T_PROTO, entry(ENTRY_BYTES, PROTO_BYTES as u64, 8, bytes));
 
     for (i, c) in customers.iter().take(CUST_TABLE_MAX).enumerate() {
-        // The id is the customer's slot in `A_BYTES`: nonzero, so a miss
-        // (slot 0) stays distinct. Ids are per table (src/tinyvm.rs:192).
-        let queue = wire::QueueIdW(customer_queue(i));
-        setup.add_entry(
-            T_CUST,
-            entry(i as u64 + 1, c.prefix_addr as u64, c.prefix_len, TableAction::SetQueue { queue }),
-        );
+        setup.add_entry(T_CUST, cust_entry(i, c, customer_queue(i)));
     }
     setup
+}
+
+/// Customer `i`'s T_CUST entry, sending it to `queue`. The id is the
+/// customer's slot in `A_BYTES`: nonzero, so a miss (slot 0) stays
+/// distinct. Ids are per table (src/tinyvm.rs:192).
+///
+/// The re-rank moves a customer by deleting this entry and installing it
+/// again, which puts it after every other entry of the same prefix length:
+/// the simulator's LPM takes the first match after a stable sort on prefix
+/// length (src/tinyvm.rs:176-224). That is harmless only because every
+/// customer prefix is a disjoint /24, so no entry can shadow another.
+pub(crate) fn cust_entry(i: usize, c: &Customer, queue: u16) -> TableEntry {
+    let action = TableAction::SetQueue { queue: wire::QueueIdW(queue) };
+    entry(i as u64 + 1, c.prefix_addr as u64, c.prefix_len, action)
+}
+
+/// How many customers get a T_CUST entry, hence a byte-count slot.
+pub(crate) fn counted_customers(customers: &[Customer]) -> usize {
+    customers.len().min(CUST_TABLE_MAX)
 }
 
 fn entry(id: u64, key: u64, prefix_len: u8, action: TableAction) -> TableEntry {
     TableEntry { id: wire::EntryIdW(id), key, prefix_len, priority: 0, action }
 }
 
-/// The queue customer `i` (contract order) joins. Past the last queue the
+/// The queue the customer at position `i` joins: its contract index in the
+/// initial layout, its rank in the ranked one. Past the last queue the
 /// simulator honours, customers share that last queue -- never queue 0.
 pub(crate) fn customer_queue(i: usize) -> u16 {
     (Q_FIRST_CUSTOMER as usize + i).min(MAX_QUEUES - 1) as u16
 }
 
-/// The queue list every port gets: control first, then one per customer in
-/// contract order, cut at what the simulator honours.
-fn queue_specs(customers: usize) -> Vec<QueueSpec> {
-    let n = customers.min(MAX_QUEUES - Q_FIRST_CUSTOMER as usize);
+/// How many customer queues `n` customers occupy.
+fn customer_queues(n: usize) -> usize {
+    n.min(MAX_QUEUES - Q_FIRST_CUSTOMER as usize)
+}
+
+/// The queue list for one port: control first, then the customer queues
+/// with the caps given (index 0 of `cust_caps` is queue 1), cut at what the
+/// simulator honours. `weight` only matters under DRR.
+fn queue_specs(cust_caps: &[u32]) -> Vec<QueueSpec> {
     let mut specs = vec![QueueSpec::new(CTRL_QUEUE_CAP).weight(CTRL_QUEUE_WEIGHT)];
-    specs.extend((0..n).map(|_| QueueSpec::new(CUST_QUEUE_CAP).weight(CUST_QUEUE_WEIGHT)));
+    let n = customer_queues(cust_caps.len());
+    specs.extend(cust_caps[..n].iter().map(|&cap| QueueSpec::new(cap).weight(CUST_QUEUE_WEIGHT)));
     specs
+}
+
+/// Which queue each customer is in and how deep each queue is, as decided
+/// by `rank`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Ranking {
+    /// By contract index: customer `i`'s queue, 1..=15.
+    pub(crate) queue_of: Vec<u16>,
+    /// By queue index: `caps[0]` is the control queue (`CTRL_QUEUE_CAP`),
+    /// `caps[q]` customer queue `q`. Length 1 + the number of customer
+    /// queues, so it is exactly the port's queue list. When more than 15
+    /// customers share queue 15, its cap is computed from their summed rate.
+    pub(crate) caps: Vec<u32>,
+}
+
+impl Ranking {
+    /// The `set_queues` list for this ranking.
+    pub(crate) fn specs(&self) -> Vec<QueueSpec> {
+        queue_specs(&self.caps[1..])
+    }
+}
+
+/// Rank customers by rate, bits per second, by contract index (D21, D22).
+/// Lightest first, ties to the lower index; the k-th lightest gets queue
+/// `customer_queue(k)`. Customer queue caps split `CUST_PORT_BUDGET` in
+/// proportion to rate, each at least 1, and never more than the budget in
+/// total; an all-zero picture splits it evenly. `FIXED_CUST_CAP` overrides
+/// the caps, not the order.
+pub(crate) fn rank(rates: &[u64]) -> Ranking {
+    let n = rates.len();
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by_key(|&i| (rates[i], i));
+    let mut queue_of = vec![0u16; n];
+    for (pos, &i) in order.iter().enumerate() {
+        queue_of[i] = customer_queue(pos);
+    }
+
+    let m = customer_queues(n);
+    let mut queue_rate = vec![0u128; m];
+    for (i, &q) in queue_of.iter().enumerate() {
+        queue_rate[(q - Q_FIRST_CUSTOMER) as usize] += rates[i] as u128;
+    }
+    let cust_caps = match FIXED_CUST_CAP {
+        Some(cap) => vec![cap; m],
+        None => split_budget(&queue_rate),
+    };
+    let mut caps = vec![CTRL_QUEUE_CAP];
+    caps.extend(cust_caps);
+    Ranking { queue_of, caps }
+}
+
+/// `CUST_PORT_BUDGET` split over queues in proportion to `rates`:
+/// `clamp(round(B x r / sum), 1, B - (m - 1))`, then the largest trimmed
+/// until the total fits. At most 15 queues, so the floor of 1 each always
+/// leaves room to trim.
+fn split_budget(rates: &[u128]) -> Vec<u32> {
+    let m = rates.len();
+    if m == 0 {
+        return Vec::new();
+    }
+    let budget = CUST_PORT_BUDGET as u128;
+    let sum: u128 = rates.iter().sum();
+    let mut caps: Vec<u32> = if sum == 0 {
+        vec![(CUST_PORT_BUDGET / m as u32).max(1); m]
+    } else {
+        let hi = (budget - (m as u128 - 1)).max(1);
+        rates.iter().map(|&r| ((budget * r * 2 + sum) / (sum * 2)).clamp(1, hi) as u32).collect()
+    };
+    while caps.iter().sum::<u32>() > CUST_PORT_BUDGET {
+        // The first of the largest, which is above 1 while the sum is over.
+        let (k, _) = caps.iter().enumerate().max_by_key(|&(k, &c)| (c, std::cmp::Reverse(k))).unwrap();
+        if caps[k] <= 1 {
+            break;
+        }
+        caps[k] -= 1;
+    }
+    caps
 }
 
 impl OurSwitch {
     /// On the first timer only: give every local port its queues. Until this
     /// lands (2 ms later) each port runs the default single FIFO. The app
-    /// port is in `local_ports` too, and gets the same layout.
+    /// port is in `local_ports` too, and gets the same layout. This is the
+    /// cold-start layout (C22): DRR, one equal queue per customer in
+    /// contract order, until `rerank_if_due` has rates for everyone.
     pub(crate) fn configure_queues_once(&mut self, out: &mut Vec<Action>) {
         if self.queues_configured {
             return;
         }
+        let caps = vec![CUST_QUEUE_CAP; self.customers.len()];
         for &port in &self.local_ports {
-            out.push(actions::set_queues(port, Discipline::Drr, queue_specs(self.customers.len())));
+            out.push(actions::set_queues(port, Discipline::Drr, queue_specs(&caps)));
         }
         self.queues_configured = true;
     }
+
+    /// Every `RERANK_TICKS`, rank customers by measured rate and move the
+    /// ones whose queue changed. Call after this tick's floods: `flooded`
+    /// says whether an advertisement or a byte report went out, and then
+    /// this waits for the next due tick rather than compete for the output
+    /// budget. Nothing happens until every customer's slot has two
+    /// readings, so the first ranking is a real one; it also flips every
+    /// port from DRR to strict priority.
+    ///
+    /// All or nothing: the actions are built aside and appended only if
+    /// they fit. The budget arithmetic, in encoded bytes:
+    ///
+    ///   used so far + this re-rank + OUT_RESERVE + ROUTE_ROOM <= OUT_BUDGET
+    ///
+    /// `OUT_RESERVE` (64) is what `reconcile` already holds back, which
+    /// covers the `schedule_timer` pushed after it (5 bytes) and the
+    /// vector's length prefix. `ROUTE_ROOM` (1024) is left for `reconcile`
+    /// itself, about 60 delete+install route pairs. `reconcile` guards
+    /// itself against whatever is in `out`, so this only decides how much
+    /// it gets, never whether the call overruns. A re-rank is at most
+    /// 64 x (delete + install, ~20 B) plus 5 ports x (16 queue specs, ~60 B),
+    /// about 1.6 kB, so on a tick without a flood it always fits.
+    pub(crate) fn rerank_if_due(&mut self, flooded: bool, out: &mut Vec<Action>) {
+        if flooded || !self.tick.is_multiple_of(RERANK_TICKS) {
+            return;
+        }
+        let n = counted_customers(&self.customers);
+        if n == 0 {
+            return;
+        }
+        let Some(rates) = (1..=n as u32).map(|slot| self.load.rate_bps(slot)).collect::<Option<Vec<u64>>>() else {
+            return;
+        };
+        let new = rank(&rates);
+        if self.ranking.as_ref() == Some(&new) {
+            return;
+        }
+
+        let mut acts = Vec::new();
+        for (i, c) in self.customers.iter().take(n).enumerate() {
+            // Before the first ranking, T_CUST holds the contract order.
+            let old = self.ranking.as_ref().map_or(customer_queue(i), |r| r.queue_of[i]);
+            if old != new.queue_of[i] {
+                // Never split the pair: an install without the delete
+                // would be a second entry with the same id.
+                acts.push(actions::delete_entry(T_CUST, i as u64 + 1));
+                acts.push(actions::install_entry(T_CUST, cust_entry(i, c, new.queue_of[i])));
+            }
+        }
+        if self.ranking.as_ref().is_none_or(|r| r.caps != new.caps) {
+            for &port in &self.local_ports {
+                acts.push(actions::set_queues(port, Discipline::StrictPriority, new.specs()));
+            }
+        }
+
+        let used: usize = out.iter().chain(&acts).map(action_len).sum();
+        if used + OUT_RESERVE + ROUTE_ROOM > OUT_BUDGET {
+            return; // try again on the next due tick
+        }
+        out.extend(acts);
+        self.ranking = Some(new);
+    }
 }
+
+/// Output bytes a re-rank leaves for `reconcile` (see `rerank_if_due`).
+const ROUTE_ROOM: usize = 1024;
 
 /// What we know about load: each link's capacity, once; per-port,
 /// per-queue drops on every timer; our own per-customer byte counts, read
 /// back on neighbours' greetings; and every other switch's counts, from
-/// the byte reports they flood. Recorded for traffic engineering; nothing
-/// reads it yet.
+/// the byte reports they flood. Our own counts drive the ranking
+/// (`rate_bps`); the rest is recorded for traffic engineering.
 #[derive(Default)]
 pub(crate) struct Load {
     /// port -> capacity of its link, bits per second.
@@ -168,9 +373,10 @@ pub(crate) struct Load {
     pub(crate) port_capacity: BTreeMap<u16, u64>,
     /// port -> (total drops, drops per queue), since the start.
     pub(crate) drops: BTreeMap<u16, (u64, Vec<u64>)>,
-    /// `A_BYTES` slot -> (now_ns of the reading, running total truncated to
-    /// u32), latest reading only. Deltas between readings use `wrapping_sub`.
-    pub(crate) bytes: BTreeMap<u32, (u64, u32)>,
+    /// `A_BYTES` slot -> its readings, (now_ns, running total truncated to
+    /// u32), oldest first, spanning about `RATE_WINDOW_NS`. Deltas between
+    /// readings use `wrapping_sub`.
+    pub(crate) bytes: BTreeMap<u32, VecDeque<(u64, u32)>>,
     /// (origin switch, customer prefix) -> (now_ns of the report, running
     /// total truncated to u32), latest report only. Ours included.
     pub(crate) reports: BTreeMap<(u32, u32), (u64, u32)>,
@@ -186,9 +392,34 @@ impl Load {
         }
     }
 
-    /// Keep one greeting's byte count: the latest reading of `slot` wins.
+    /// Keep one greeting's byte count, and forget readings the window no
+    /// longer needs: the oldest is dropped while the next one is itself at
+    /// least `RATE_WINDOW_NS` older than the newest. The reading that
+    /// straddles the window's start stays, so once there is a window's
+    /// worth of history the span is at least `RATE_WINDOW_NS`.
     pub(crate) fn record_bytes(&mut self, slot: u32, now_ns: u64, total: u32) {
-        self.bytes.insert(slot, (now_ns, total));
+        let q = self.bytes.entry(slot).or_default();
+        q.push_back((now_ns, total));
+        while q.len() > 2 && now_ns.saturating_sub(q[1].0) >= RATE_WINDOW_NS {
+            q.pop_front();
+        }
+    }
+
+    /// The latest running total of `slot`, if it has ever been read.
+    pub(crate) fn latest_bytes(&self, slot: u32) -> Option<u32> {
+        self.bytes.get(&slot)?.back().map(|&(_, total)| total)
+    }
+
+    /// `slot`'s rate in bits per second over its window, or `None` with
+    /// fewer than two readings or none apart in time (two neighbours can
+    /// read the same slot at the same instant). In u128: a u32 delta times
+    /// 8e9 does not fit in u64.
+    pub(crate) fn rate_bps(&self, slot: u32) -> Option<u64> {
+        let q = self.bytes.get(&slot)?;
+        let (&(t0, b0), &(t1, b1)) = (q.front()?, q.back()?);
+        let dt = t1.checked_sub(t0).filter(|&dt| dt > 0)?;
+        let bits = b1.wrapping_sub(b0) as u128 * 8 * 1_000_000_000;
+        Some((bits / dt as u128).min(u64::MAX as u128) as u64)
     }
 
     /// Keep one switch's report about one customer if it says more than

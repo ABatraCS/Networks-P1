@@ -490,6 +490,12 @@ or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller)
 | B8 | Broadcast per-customer byte totals from the timer every 30 ticks (nominally 300 ms, about 360 ms in practice), header-encoded under a dedicated protocol (91), so the simlog's ingress frames show them; a CLI tool (`tools/bytes_report`) reads them out | **[user]** | The simlog omits payloads by design (`src/sim_log/schema.rs:72`) and nothing can print from inside wasm (empty wasmtime `Linker`, `src/wasm.rs:327`). Not: a map in a payload, invisible to the log; not: a simulator change to print a string at the end of the run. |
 | B9 | Origin switch id in the host byte of `ip_src`, total in `ip_dst`, TTL 1 with each hop's controller re-flooding (as `load_report` does) | **[claude]** | Every prefix is a /24 and the largest practice switch id is 109, so the host byte is free and wide enough. Not: origin in the TTL, which the simulator pre-decrements at ingress (`src/sim.rs:715`) and drops at 0. |
 | B10 | No sequence number: the total itself is the flood's dedup key (`Load::record_report` keeps strictly larger totals only) | **[claude]** | Totals only grow, so a repeat by a second path and an unchanged refresh both stop. Not: a seq in a payload, which the header has no room for. |
+| D21 | Discipline `StrictPriority`; q0 control + acks; customers ranked **ascending by measured byte rate**, lightest in q1, heaviest in the last queue (section 16) | **[user]** | The small flows are below their max-min share and get everything they ask for by being served first; the saturating flows split the leftovers. Measured rate, not the contract: the contract is gone in A3. |
+| D22 | Queue cap rate-proportional: `cap_i = clamp(round(20 x r_i / sum r), 1, 20 - (n-1))`, control cap 4, per-port customer budget 20 full-size packets as D4 (`CUST_PORT_BUDGET`, `dataplane.rs`) | **[user]** | A light flow drains at once under strict priority and needs no depth; the saturating flow at the back gets the depth that lets an AIMD sender survive being starved for a tick. |
+| D23 | Ranks and caps recomputed every 5 ticks, about 60 ms (`RERANK_TICKS`) | **[user]** | About one full refresh of every slot's reading (one slot per tick, customers + 1 slots). Fast enough to rotate the saturating flows inside a 1 s window, slow enough that AIMD halves a few times a second, not every tick. |
+| C21 | The rate that ranks is bytes over the last 1 s of readings (`RATE_WINDOW_NS`), not the delta between two consecutive readings | **[claude]** | A 60 ms re-rank on a 72 ms-fresh delta flip-flops: the front flow saturates, reads heaviest, goes to the back, starves, reads lightest, returns. Over 1 s the rank is least-attained-service, which converges to equal bytes per second among backlogged flows, the thing F1 measures. Alternative: 200 ms, one constant. |
+| C22 | Cold start in DRR: the first timer sends the D1-D4 layout; ranking goes live, and the discipline flips, once every customer slot has two readings. Ties break on contract index; only customers whose queue changed are reinstalled | **[claude]** | The user ruled out contract order as a signal, and no slot has a reading before about 72 ms. The DRR layout is the known-good fallback for that window. |
+| C23 | Per-queue `port_drops` are not a signal | **[claude]** | `set_queues` resets per-queue drop counters and `take_drop_deltas` then under-reports until the new count passes the old (`src/switch.rs:228-233`, `src/egress.rs:300`). Port-level `dropped` survives. |
 
 **Open questions (B).** A switch whose neighbours are all dead or CPU-failed gets no
 readout, since only an incoming greeting triggers one. The totals are per switch, not
@@ -728,14 +734,14 @@ where they name a function, it now lives in one of these files.
 
 | file | lines | what is in it |
 |---|---|---|
-| `lib.rs` | 158 | `OurSwitch` state, `init_with`/`init`, `on_punt`/`on_timer` as ordered lists of steps |
-| `dataplane.rs` | 208 | tables, TinyVM program, queue layout and `configure_queues_once`, `Load` (capacities, drops) |
-| `control.rs` | 258 | `Port`/`Link`, liveness and link declarations, greetings, customer discovery, `originate`, the flood |
+| `lib.rs` | 176 | `OurSwitch` state, `init_with`/`init`, `on_punt`/`on_timer` as ordered lists of steps |
+| `dataplane.rs` | 544 | tables, TinyVM program, queue layout, `rank`/`rerank_if_due` (section 16), `Load` (capacities, drops, byte-rate window) |
+| `control.rs` | 338 | `Port`/`Link`, liveness and link declarations, greetings, customer discovery, `originate`, the flood |
 | `lsa.rs` | 76 | the advertisement wire format |
 | `routes.rs` | 170 | `shortest_paths`, `compute_desired`, `reconcile` and its output budget |
-| `tests/` | 347 | `wire.rs`, `routing.rs`, `queues.rs`, `links.rs`, shared helpers in `mod.rs` |
+| `tests/` | 666 | `wire.rs`, `routing.rs`, `queues.rs`, `links.rs`, shared helpers in `mod.rs` |
 
-1,217 lines in all, against 1,387 in the single file.
+1,217 lines in all at the split, against 1,387 in the single file; 1,970 after section 16's ranking and its tests.
 
 Section 5's `on_timer` list predates A2. Two steps now run before its step 1:
 folding the drop report into `Load` (D11), and, on the first tick only, sending the
@@ -752,3 +758,200 @@ prefix) and the wasm builds without warnings.
 `reconcile`, strictly-newer-only acceptance in `on_lsa`, the flood outside the
 output budget, the bidirectional check, and our own adjacency derived live rather
 than stored. Each prevents a failure described in sections 3–5.
+
+---
+
+## 16. Experiment: strict priority ranked by measured rate
+
+This section is an experiment record. The choices below were fixed before the
+code was written, the measurement was fixed before the results were seen, and
+the verdict at the end is whatever the numbers said. It is part of the PR that
+carries the code (branch `prio`, off `p2-main` at ab5719b).
+
+**Hypothesis.** Serving the lightest measured flow first and the saturating flows
+last approximates max-min fairness: every flow below its share is never queued
+behind a bigger one, and the flows at the back share the leftovers because the
+rank is recomputed from what each actually got. If that holds, F1 and F2 on the
+Part 1 worlds stay at least where DRR had them (section 13), small-customer delay
+falls, and control stays protected: zero `link_down`, zero control drops. Part 2
+is not expected to move: it fails on routing (D13), and this changes only the
+scheduler.
+
+**What is under test.** D21 (strict priority, rank ascending by measured rate),
+D22 (rate-proportional caps), D23 (re-rank every 5 ticks), all **[user]**; C21
+(1 s rate window), C22 (cold start in DRR), C23 (per-queue drops unused), all
+**[claude]**, each with its alternative named in the decision log. Everything
+else is held: `TICK_NS`, `DEAD_AFTER_TICKS`, the control cap, the 20-packet
+per-port customer budget, the greeting rotation, the LSA and byte-report
+cadences, and routing. The comparison is meant to isolate the scheduler.
+
+**Mechanism.** Strict priority in the simulator is the queue index: the lowest
+non-empty queue is served, non-preemptively, and `weight` is ignored
+(`src/egress.rs:102-106`). A packet's queue comes only from the constant
+`SetQueue` in the `T_CUST` entry that matched it; nothing can set a queue from a
+register and the controller cannot write registers. So moving a customer is
+`delete_entry(T_CUST, id)` followed by `install_entry` with the new queue, both
+in one returned vector. The config pipe is serial and in order, so the miss
+window between them is one message's serialization, under a microsecond. The
+entry id stays `i + 1` because it is the `A_BYTES` slot (B3). LPM `priority` is
+not used to dodge the delete: `install` appends and never replaces, and a full
+table refuses silently.
+
+Caps change by re-issuing `set_queues`, which keeps queued packets at their
+*index*: the customer newly assigned to queue k inherits the previous occupant's
+waiting packets for a few milliseconds. Nothing is evicted.
+
+The rate that ranks is per switch, all ports together: `A_BYTES` is indexed by
+customer, and the readout is one slot per tick on each neighbour's greeting (B5).
+A customer that does not cross a port still has a rank on that port; it costs
+nothing, since its queue there stays empty.
+
+**Output budget.** A re-rank tick can carry n delete+install pairs and one
+`set_queues` per port on top of greetings, and possibly an LSA refresh flood and a
+bytes-report flood. For 5 customers on 5 ports that sums past the 4096-byte
+ceiling, and overrunning it kills the switch for the run. So a re-rank is skipped
+on any tick that floods (it happens on the next due tick), and the re-rank's
+encoded size is checked with the same `action_len` that guards `reconcile`.
+
+**How it is measured.** Three builds, every practice world, loads 0.5 / 1 / 1.5 /
+2 / 2.5 (D15), 75 runs:
+
+- **drr**: `p2-main` at ab5719b, the section 14 build.
+- **prio-cap4**: this change with `FIXED_CUST_CAP = Some(4)`: strict priority
+  and dynamic ranking, caps held at D4's 4. Separates what the discipline
+  bought from what the caps bought.
+- **prio**: this change as decided, D22 caps.
+
+Per run: worst F1 and F2, pass/fail, F3 and control drops, worst greeting gap,
+customer drops, goodput, worst p99 of the 200-byte senders. `measure/sweep.sh`
+and `measure/compare.py` reproduce the tables.
+
+**Results.** Three builds, every practice world, five loads. `measure/compare.py
+drr prio-cap4 prio` prints all three tables; the first two are here. The `drr`
+column is the same code as section 14, re-run on today's simulator binary; it
+differs from section 13 by up to 6 points on three cells because of the
+byte-report flood added since, and is bit-for-bit repeatable.
+
+Worst F1 / worst F2 (floors 40 / 55):
+
+| world | load | drr | prio-cap4 | prio |
+|---|---|---|---|---|
+| a2p1-dumb-004 | 0.5 | 77/92 ok | 77/92 ok | 77/96 ok |
+| a2p1-dumb-004 | 1 | 88/96 ok | 88/96 ok | **95/98** ok |
+| a2p1-dumb-004 | 1.5 | 83/89 ok | 83/89 ok | **95/96** ok |
+| a2p1-dumb-004 | 2 | 88/92 ok | 88/92 ok | 88/93 ok |
+| a2p1-dumb-004 | 2.5 | 88/94 ok | 88/94 ok | 91/95 ok |
+| a2p1-grid-009 | 0.5 | 95/98 ok | 95/98 ok | 95/98 ok |
+| a2p1-grid-009 | 1 | 90/98 ok | 90/98 ok | 90/98 ok |
+| a2p1-grid-009 | 1.5 | 70/95 ok | 74/96 ok | **9/87 FAIL** |
+| a2p1-grid-009 | 2 | 46/92 ok | **2/88 FAIL** | **2/88 FAIL** |
+| a2p1-grid-009 | 2.5 | 37/91 FAIL | 20/96 FAIL | 33/89 FAIL |
+| a2p1-ring-020 | 0.5 | 73/77 ok | **3/45 FAIL** | **3/45 FAIL** |
+| a2p1-ring-020 | 1 | 61/80 ok | **3/44 FAIL** | **3/29 FAIL** |
+| a2p1-ring-020 | 1.5 | 61/81 ok | **3/57 FAIL** | **3/87 FAIL** |
+| a2p1-ring-020 | 2 | 68/84 ok | **3/83 FAIL** | **3/88 FAIL** |
+| a2p1-ring-020 | 2.5 | 66/84 ok | **3/84 FAIL** | **3/92 FAIL** |
+| a2p2-dumb-003 | 0.5 | 26/48 FAIL | 26/49 FAIL | 25/48 FAIL |
+| a2p2-dumb-003 | 1 | 22/45 FAIL | 2/20 FAIL | 2/20 FAIL |
+| a2p2-dumb-003 | 1.5 | 18/42 FAIL | 2/18 FAIL | 2/18 FAIL |
+| a2p2-dumb-003 | 2 | 15/41 FAIL | 2/14 FAIL | 2/15 FAIL |
+| a2p2-dumb-003 | 2.5 | 15/39 FAIL | 2/13 FAIL | 2/14 FAIL |
+| a2p2-grid-006 | 0.5 | 22/38 FAIL | 22/38 FAIL | 23/39 FAIL |
+| a2p2-grid-006 | 1 | 28/58 FAIL | 28/58 FAIL | 30/59 FAIL |
+| a2p2-grid-006 | 1.5 | 33/78 FAIL | 33/70 FAIL | 2/20 FAIL |
+| a2p2-grid-006 | 2 | 32/98 FAIL | 2/20 FAIL | 2/20 FAIL |
+| a2p2-grid-006 | 2.5 | 29/104 FAIL | 2/19 FAIL | 2/20 FAIL |
+
+| | drr | prio-cap4 | prio |
+|---|---|---|---|
+| runs passed, of 25 | 14 | 8 | 7 |
+| graded runs (×1, ×1.5), of 10 | 6 | 4 | 3 |
+| ack / control drops, all runs | 0 / 0 | 1 / 0 | 0 / 0 |
+| `link_down` declarations | 0 | 0 | 0 |
+| worst greeting gap | 14.7–19.7 ms | 13.3–16.0 ms | 13.3–16.0 ms |
+| worst JS/Fortnite p99 | 11.8 ms | 260.1 ms | 148.0 ms |
+| customer drops, all runs | 44,821 | 27,518 | 66,457 |
+| summed goodput, all runs | 237.11 Mbit/s | 210.32 Mbit/s | 212.39 Mbit/s |
+
+What the control side promised, it delivered: zero `link_down`, zero control
+drops, and the worst greeting gap *fell* from 19.7 to 16.0 ms, because a greeting
+now waits for at most one packet on the wire instead of one DRR rotation.
+
+What the customer side promised, it did not. The per-customer rows say where the
+3% and 2% come from, and it is the same customer every time: the rate-matching
+sender that was ever ranked behind a saturating flow.
+
+| run | customer | drr | prio-cap4 | prio |
+|---|---|---|---|---|
+| ring-020 ×1 | 107 steam, rate-match | 2.69 Mbit/s, 88% | **0.10, 3%** | **0.10, 3%** |
+| grid-009 ×2 | 100 and 107 fortnite, rate-match, 200 B | 0.78 / 0.89, 67% / 46% | **0.03 / 0.03, 2%** | 0.62 / 0.72, 2% |
+| dumb-003 ×1.5 | 108 netflix, rate-match | 4.03, 54% | **0.10, 2%** | **0.10, 2%** |
+| dumb-004 ×1.5 | every customer | 83% worst | 83% worst | **95% worst** |
+
+0.10 Mbit/s is not a coincidence: it is 12.5 packets of 1000 bytes a second,
+and 0.03 is 12.5 packets of 200 bytes. Both are the rate-matching sender's
+floor times its gain.
+
+**Why: the rate-matching sender has a fixed point at its floor, and a starved
+flow falls into it for the rest of the run.** From `src/flow.rs`: the sender's
+rate is the bytes acknowledged in the last window, times 1.25, with a floor of
+one packet per window; the window is `max(2 × min_rtt, 100 ms)`, which is
+100 ms on every practice path. Starve the flow for longer than a window (the
+heaviest queue under strict priority is starved for as long as anyone above it
+has a packet, which at ×1 on `ring-020` is hundreds of milliseconds at a time)
+and its acked bytes go to zero, so its rate goes to the floor: one packet per
+100 ms, paced at 1.25 × that, one packet every 80 ms. From then on the trap is
+arithmetic. Each pacing tick sends a packet and looks back 100 ms. The packet
+sent 80 ms ago has been acked (a few milliseconds' round trip); the one sent
+160 ms ago has left the window; the one being sent now has no ack yet. Exactly
+one ack is ever in the window, the measured rate is exactly the floor, and the
+rate stays at 1.25 × floor forever. Nothing in the law climbs out: there is no
+slow start, no loss to recover from, the round-trip probe only lowers the
+in-flight limit, and the initial rate is restored only when demand restarts,
+which is Amazon alone. A rate-matching flow that was once starved is dead for
+the run, and it is dead at the head of the queue too, because by then it is the
+lightest flow on the switch and sits in queue 1 being served instantly.
+
+DRR never does this to it because DRR never starves anyone for longer than one
+rotation, about 20 ms, well inside a window. The AIMD senders survive strict
+priority for the opposite reason: a starved AIMD flow halves and times out but
+adds a tenth of its rate back every 100 ms, so it climbs out of whatever hole it
+fell into (netflix on `ring-020`: 2.06 → 3.10 Mbit/s).
+
+The fixed caps (`prio-cap4`) show the discipline alone does this; the
+rate-proportional caps (`prio`) are not the cause. Where no rate-matching flow
+was ever ranked behind a saturating one, strict priority with D22 caps is a real
+improvement: `dumb-004` at ×1 and ×1.5 goes from 88/96 and 83/89 to 95/98 and
+95/96, its worst customer moving from 83% to 95% of fair share, and the two
+Jane Streets keep their 98–99%.
+
+Two further costs, both measurable in the per-run table:
+
+- **Small-flow delay is not protected after all.** The worst 200-byte p99 went
+  from 11.8 ms to 148 ms (`prio`) and 260 ms (`prio-cap4`), on `grid-009` ×2.
+  Those are the two Fortnites, whose near-equal rates swap ranks every few
+  re-ranks (42 and 23 swaps in 15 s on `ring-020`'s switches 6 and 9); every
+  swap is a delete+install pair, and the customer newly assigned to a queue
+  inherits its previous occupant's packets.
+- **Part 2 is worse, not unchanged.** `dumb-003` and `grid-006` lose their
+  rate-matching netflix the same way. The hypothesis said Part 2 would not
+  move; it moved down.
+
+**Verdict.** Rejected as built. Strict priority ranked by measured rate kills
+every rate-matching customer it ever starves, which on these worlds is every
+rate-matching customer that is also a heavy one, and the floors see it as 2–3%
+of fair share. The control-plane gains (greeting gap, zero control drops) are
+real and the `dumb-004` gain is real, but 7 of 25 runs pass against DRR's 14,
+3 of 10 graded against 6.
+
+What the experiment establishes for whatever comes next: **no scheduler may
+starve a rate-matching flow for longer than its 100 ms window, ever.** That rules
+out strict priority over customer queues in any form where the back of the
+order can wait on the front for a window, and it rules in anything that bounds
+the wait: DRR as before, DRR with rate-derived weights, or strict priority whose
+ranks rotate inside a window (every tick, 12 ms, not every five). It also says
+small-flow delay wants hysteresis on near-equal ranks, or no re-ranking of flows
+that are below their share. Those are the next options; none of them is decided
+here.
+
+The code stays on this branch as the record. `p2-main` keeps DRR.

@@ -1,16 +1,21 @@
-//! # our_switch — link-state routing plus per-customer round robin
+//! # our_switch — link-state routing plus customers ranked by rate
 //!
 //! Every switch floods a description of *its own links* — who its live
 //! neighbours are and which customer prefixes hang off it. Every switch ends
 //! up holding the same graph, runs a shortest-path search over it rooted at
 //! itself, and installs only which of its own cables to use. On top of that
-//! (Assignment 2) every port runs one DRR queue per customer, all weight 1,
-//! with our own control traffic in queue 0.
+//! (Assignment 2) every port gives each customer a queue of its own, with
+//! our own control traffic in queue 0, served by strict priority: customers
+//! are ranked by their measured byte rate, the lightest in queue 1 (served
+//! first after control) and the heaviest last, with queue depths in
+//! proportion to rate. Until every customer's rate is known the ports run
+//! one equal DRR queue per customer instead.
 //!
 //! The code is split by who acts:
 //!
 //! - [`dataplane`] — what is loaded into the switch: tables, the TinyVM
-//!   program, the queue layout, and the drop counts the switch reports back.
+//!   program, the queue layout and the ranking that rewrites it, and the
+//!   drop and byte counts the switch reports back.
 //! - [`control`] — greetings, liveness, link declarations, customer
 //!   discovery, the advertisement flood, and the byte-report flood.
 //! - [`lsa`] — the advertisement wire format.
@@ -31,7 +36,7 @@ use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
 use control::{MyPrefix, Port};
-use dataplane::{Load, PROTO_BYTES, PROTO_GREETING, PROTO_LSA};
+use dataplane::{Load, PROTO_BYTES, PROTO_GREETING, PROTO_LSA, Ranking};
 use lsa::Lsa;
 
 pub struct OurSwitch {
@@ -66,15 +71,21 @@ pub struct OurSwitch {
     tick: u32,
 
     /// The customer contract, as told at init, in the order given. A
-    /// customer's index here fixes its queue on every port.
+    /// customer's index here is its T_CUST entry id and byte slot, minus 1.
     customers: Vec<Customer>,
 
     /// Whether the first timer has sent the queue layout yet. `init` returns
     /// a `ProgramSetup`, which has no room for actions.
     queues_configured: bool,
 
-    /// Link capacities and drop counts, kept for traffic engineering.
-    /// Nothing reads them yet (DESIGN.md D11).
+    /// The customer ranking the data plane currently holds: each customer's
+    /// queue and each queue's cap. `None` until the first ranking, while the
+    /// ports still run the initial DRR layout. Written only by
+    /// `rerank_if_due`, and only when its actions were emitted.
+    ranking: Option<Ranking>,
+
+    /// Link capacities, drop counts and byte counts. The byte counts drive
+    /// the ranking; the rest is kept for traffic engineering (DESIGN.md D11).
     load: Load,
 }
 
@@ -97,6 +108,7 @@ impl OurSwitch {
             tick: 0,
             customers: input.customers,
             queues_configured: false,
+            ranking: None,
         }
     }
 }
@@ -139,7 +151,7 @@ impl SwitchProgram for OurSwitch {
     }
 
     /// The order is load-bearing: DESIGN.md section 5, plus D9 and D11 for
-    /// the two steps A2 added in front.
+    /// the two steps A2 added in front, and the re-rank after the floods.
     fn on_timer(&mut self, ev: TimerEvent) -> Vec<Action> {
         let mut out = Vec::new();
         self.load.record(&ev.port_drops);
@@ -149,8 +161,11 @@ impl SwitchProgram for OurSwitch {
         // across it.
         self.reap_dead_ports(ev.now_ns, &mut out);
         self.greet(&mut out);
-        self.advertise_if_due(&mut out);
-        self.broadcast_bytes_if_due(ev.now_ns, &mut out);
+        let advertised = self.advertise_if_due(&mut out);
+        let reported = self.broadcast_bytes_if_due(ev.now_ns, &mut out);
+        // After the floods, and not on a tick that had one: a re-rank can
+        // wait one period, and the floods have the output budget first.
+        self.rerank_if_due(advertised || reported, &mut out);
         self.reconcile(&mut out);
         // Forget this and we get exactly one wake-up for the whole run.
         out.push(actions::schedule_timer(control::TICK_NS));

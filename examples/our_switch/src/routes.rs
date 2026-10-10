@@ -12,14 +12,14 @@ use crate::dataplane::{ROUTE_TABLE_MAX, T_ROUTE};
 /// Overrunning it is not retried: the call is rejected and the program is
 /// dead for the rest of the run, so the diff is sized against the real
 /// encoder before it is emitted.
-const OUT_BUDGET: usize = 4096;
-const OUT_RESERVE: usize = 64;
+pub(crate) const OUT_BUDGET: usize = 4096;
+pub(crate) const OUT_RESERVE: usize = 64;
 
 /// prefix address -> (prefix length, egress port).
 pub(crate) type RouteTable = BTreeMap<u32, (u8, u16)>;
 
 /// The encoded size of one action, from the encoder the host reads with.
-fn action_len(a: &Action) -> usize {
+pub(crate) fn action_len(a: &Action) -> usize {
     __export::postcard::to_allocvec(a).map(|v| v.len()).unwrap_or(64)
 }
 
