@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
 use crate::OurSwitch;
-use crate::dataplane::{ROUTE_TABLE_MAX, T_ROUTE};
+use crate::dataplane::{ROUTE_TABLE_MAX, T_ROUTE, route_entry_id};
 
 /// The per-call ceiling on returned actions, and what we hold back from it.
 /// Overrunning it is not retried: the call is rejected and the program is
@@ -137,9 +137,10 @@ impl OurSwitch {
 
         // Withdrawals first: each turns a route into a dead cable into an
         // honest `NoRoute` punt.
-        let gone: Vec<u32> = self.installed.keys().filter(|a| !desired.contains_key(a)).copied().collect();
-        for addr in gone {
-            let del = [actions::delete_entry(T_ROUTE, addr as u64)];
+        let gone: Vec<(u32, u16)> =
+            self.installed.iter().filter(|(a, _)| !desired.contains_key(a)).map(|(&a, &(_, port))| (a, port)).collect();
+        for (addr, port) in gone {
+            let del = [actions::delete_entry(T_ROUTE, route_entry_id(addr, port))];
             if !fits(&del) {
                 return; // still dirty
             }
@@ -152,13 +153,14 @@ impl OurSwitch {
                 continue;
             }
             // The table does not check entry ids on install, so a re-install
-            // would duplicate. Delete first, in the same call, and never split
-            // the pair: half of it is a black hole until the next reconcile.
+            // would duplicate. Delete first, under the id the old route was
+            // installed with, in the same call, and never split the pair:
+            // half of it is a black hole until the next reconcile.
             let mut pair = Vec::new();
-            if self.installed.contains_key(&addr) {
-                pair.push(actions::delete_entry(T_ROUTE, addr as u64));
+            if let Some(&(_, old_port)) = self.installed.get(&addr) {
+                pair.push(actions::delete_entry(T_ROUTE, route_entry_id(addr, old_port)));
             }
-            pair.push(actions::install_route(T_ROUTE, addr as u64, addr as u64, len, port));
+            pair.push(actions::install_route(T_ROUTE, route_entry_id(addr, port), addr as u64, len, port));
             if !fits(&pair) {
                 return; // still dirty
             }

@@ -35,6 +35,22 @@ pub(crate) const A_BYTES: u32 = 0;
 /// refuses installs silently (`let _ = t.install(entry)` in src/switch.rs).
 pub(crate) const ROUTE_TABLE_MAX: usize = 1024;
 
+/// A route's entry id: the prefix address, with its egress port's key in
+/// the low byte. `table` hands the pipeline nothing but the id, so this is
+/// how a later stage learns the port the route chose. The address alone
+/// already makes the id unique.
+pub(crate) fn route_entry_id(addr: u32, port: u16) -> u64 {
+    (addr as u64) << 8 | port_key(port)
+}
+
+/// A port as the data plane names it: port + 1, so that a route miss (id 0)
+/// names no port. Ports count up from 0, plus the app port, 100
+/// (src/world.rs:41). One past 254 does not fit the byte and gets 0, the
+/// same as no port.
+pub(crate) fn port_key(port: u16) -> u64 {
+    u8::try_from(port as u32 + 1).map_or(0, u64::from)
+}
+
 /// The declared size of T_CUST: one entry per contract row.
 const CUST_TABLE_MAX: usize = 64;
 
@@ -245,7 +261,7 @@ fn pipeline_text() -> String {
             table   t1, r0 -> m0    # m0 = 1 greeting, 0 otherwise (LSA, report punted)
         stage alu=4 mem=1
             load    r1, ip_dst      # r1 = destination address, or slot if greeting
-            table   t2, r1 -> m1    # m1 = route entry id, unused
+            table   t2, r1 -> m1    # m1 = route entry id: prefix << 8 | port + 1
         stage alu=4 mem=1
             load    r2, ip_src      # r2 = source address
             table   t3, r2 -> m2    # m2 = customer slot 1..=64, 0 if not a customer

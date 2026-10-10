@@ -1,6 +1,9 @@
 //! The shortest-path search and the route-table diff.
 
+use switch_program_sdk::*;
+
 use super::{data, put, reap_all, switch_with};
+use crate::dataplane::route_entry_id;
 
 /// The square 0-1-2-3-0. From 0, the prefix on 2 is two hops either way;
 /// the tie breaks on the lower neighbour id, so it leaves by the cable to 1.
@@ -74,4 +77,38 @@ fn an_agreeing_table_costs_no_actions() {
     let mut again = Vec::new();
     s.reconcile(&mut again);
     assert!(again.is_empty());
+}
+
+/// The route entry id is the prefix with the egress port in the low byte,
+/// stored as port + 1 so that a route miss (id 0) names no port. A route
+/// that changes port is deleted under the id it was installed with.
+#[test]
+fn a_route_that_moves_port_is_deleted_under_its_old_id() {
+    let addr = 0x0a00_0200;
+    let mut s = switch_with(0, &[(1, 1), (2, 3)]);
+    put(&mut s, 1, &[0], &[(addr, 24)]);
+    put(&mut s, 3, &[0], &[]);
+    s.spf_dirty = true;
+    let mut out = Vec::new();
+    s.reconcile(&mut out);
+    assert_eq!(route_entry_id(addr, 1), (addr as u64) << 8 | 2);
+    assert_eq!(table_ops(&out), vec![(false, route_entry_id(addr, 1))]);
+
+    put(&mut s, 1, &[0], &[]);
+    put(&mut s, 3, &[0], &[(addr, 24)]);
+    s.spf_dirty = true;
+    let mut moved = Vec::new();
+    s.reconcile(&mut moved);
+    assert_eq!(table_ops(&moved), vec![(true, route_entry_id(addr, 1)), (false, route_entry_id(addr, 2))]);
+}
+
+/// Each route-table action in `out` as (is a delete, entry id).
+fn table_ops(out: &[Action]) -> Vec<(bool, u64)> {
+    out.iter()
+        .filter_map(|a| match a {
+            Action::DeleteTableEntry { entry_id, .. } => Some((true, entry_id.0)),
+            Action::InstallTableEntry { entry, .. } => Some((false, entry.id.0)),
+            _ => None,
+        })
+        .collect()
 }
