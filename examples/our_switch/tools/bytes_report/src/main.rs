@@ -24,6 +24,7 @@
 //!   counted by each, and appears under each origin.
 
 use std::collections::BTreeMap;
+use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -84,18 +85,30 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    if series {
+    // Written through one buffered handle so a closed pipe (`| head`) ends
+    // the program quietly instead of panicking in `println!`.
+    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+    let written = if series {
         let mut rows: Vec<_> = seen.into_iter().collect();
         rows.sort_by_key(|&((origin, prefix, total), at)| (at, origin, prefix, total));
-        println!("{:>10}  {:>6}  {:<18}  {:>14}", "time_ms", "origin", "prefix", "total_bytes");
-        for ((origin, prefix, total), at) in rows {
-            println!("{:>10.1}  {origin:>6}  {:<18}  {total:>14}", ms(at), format!("{}/24", dotted(prefix)));
-        }
+        writeln!(out, "{:>10}  {:>6}  {:<18}  {:>14}", "time_ms", "origin", "prefix", "total_bytes").and_then(|()| {
+            rows.into_iter().try_for_each(|((origin, prefix, total), at)| {
+                writeln!(out, "{:>10.1}  {origin:>6}  {:<18}  {total:>14}", ms(at), format!("{}/24", dotted(prefix)))
+            })
+        })
     } else {
-        println!("{:>6}  {:<18}  {:>14}  {:>10}", "origin", "prefix", "total_bytes", "since_ms");
-        for ((origin, prefix), (total, at)) in latest {
-            println!("{origin:>6}  {:<18}  {total:>14}  {:>10.1}", format!("{}/24", dotted(prefix)), ms(at));
+        writeln!(out, "{:>6}  {:<18}  {:>14}  {:>10}", "origin", "prefix", "total_bytes", "since_ms").and_then(|()| {
+            latest.into_iter().try_for_each(|((origin, prefix), (total, at))| {
+                writeln!(out, "{origin:>6}  {:<18}  {total:>14}  {:>10.1}", format!("{}/24", dotted(prefix)), ms(at))
+            })
+        })
+    };
+    match written.and_then(|()| out.flush()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("bytes_report: writing output: {e}");
+            ExitCode::FAILURE
         }
     }
-    ExitCode::SUCCESS
 }
