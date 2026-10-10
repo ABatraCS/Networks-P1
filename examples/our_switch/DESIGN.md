@@ -487,10 +487,15 @@ or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller)
 | B5 | No cursor in the data plane: `greet` puts the slot to read in `ip_dst` (was `CTRL_IP`, which nothing read), rotating `0..=customers.len()` one per tick; the receiver's stage 4 stores `a0[ip_dst]` into `ip_src` | **[claude]** | One memory access instead of a cursor's four plus a wrap mask. Not: a cursor slot kept in registers. |
 | B6 | The value is the running total truncated to u32 (`src/packet.rs:208`); `Load::bytes` keeps the latest (now_ns, total) per slot, deltas by `wrapping_sub` | **[claude]** | Wraps after 4 GB, longer than any run. Not: split over `ip_src` + `ip_dst` for 64 bits, which costs the slot field. |
 | B7 | The sender's rotation range is its own contract length | **[claude]** | The contract is simulator-wide (`src/sim.rs:54`), so it equals the receiver's slot count. Not: rotate over `CUST_TABLE_MAX`, only needed if contracts ever differ per switch. |
+| B8 | Broadcast per-customer byte totals from the timer every 300 ms, header-encoded under a dedicated protocol (91), so the simlog's ingress frames show them; a CLI tool (`tools/bytes_report`) reads them out | **[user]** | The simlog omits payloads by design (`src/sim_log/schema.rs:72`) and nothing can print from inside wasm (empty wasmtime `Linker`, `src/wasm.rs:327`). Not: a map in a payload, invisible to the log; not: a simulator change to print a string at the end of the run. |
+| B9 | Origin switch id in the host byte of `ip_src`, total in `ip_dst`, TTL 1 with each hop's controller re-flooding (as `load_report` does) | **[claude]** | Every prefix is a /24 and the largest practice switch id is 109, so the host byte is free and wide enough. Not: origin in the TTL, which the simulator pre-decrements at ingress (`src/sim.rs:715`) and drops at 0. |
+| B10 | No sequence number: the total itself is the flood's dedup key (`Load::record_report` keeps strictly larger totals only) | **[claude]** | Totals only grow, so a repeat by a second path and an unchanged refresh both stop. Not: a seq in a payload, which the header has no room for. |
 
 **Open questions (B).** A switch whose neighbours are all dead or CPU-failed gets no
 readout, since only an incoming greeting triggers one. The totals are per switch, not
 per egress port: a customer's bytes on two paths add up in one slot.
+A byte report reaches the log only via a neighbour's ingress, so an isolated switch's
+totals are never seen.
 
 ---
 

@@ -1,0 +1,101 @@
+//! Reads our switch's per-customer byte reports out of a simulator event log.
+//!
+//! Every 300 ms each switch floods one header-only packet per customer under
+//! protocol 91: `ip_src` is the customer's /24 prefix with the origin
+//! switch id in the low byte, `ip_dst` is the running byte total. The log
+//! omits payloads but keeps headers, so the totals can be read back from the
+//! `PacketIngress` frames.
+//!
+//! ```text
+//! bytes_report <log.simlog> [--series]
+//! ```
+//!
+//! By default, prints one row per (origin switch, prefix): the final total and
+//! when that total was first seen (`since_ms`; an unchanged total is never
+//! re-flooded, so a customer that stops sending keeps its old time). With
+//! `--series`, prints every distinct total with
+//! the time it was first seen, in time order, for plotting.
+//!
+//! Caveats:
+//! - A report is logged only when it enters a *neighbour's* ingress port. A
+//!   switch with no live neighbours sends nothing anyone logs, so it never
+//!   appears.
+//! - Totals are per switch. A customer whose bytes cross two switches is
+//!   counted by each, and appears under each origin.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::process::ExitCode;
+
+use competitive_net_sim::sim_log::writer::for_each_frame;
+use competitive_net_sim::sim_log::{LogEvent, LogFrame};
+
+/// The protocol number our switch sends byte reports under.
+const PROTO_BYTES: u8 = 91;
+
+/// One report: origin switch, customer prefix, total bytes.
+type Key = (u32, u32);
+
+fn dotted(addr: u32) -> String {
+    let [a, b, c, d] = addr.to_be_bytes();
+    format!("{a}.{b}.{c}.{d}")
+}
+
+fn ms(ns: u64) -> f64 {
+    ns as f64 / 1e6
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let series = args.iter().any(|a| a == "--series");
+    let paths: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
+    let ([path], true) = (paths.as_slice(), args.len() == paths.len() + series as usize) else {
+        eprintln!("usage: bytes_report <log.simlog> [--series]");
+        return ExitCode::from(2);
+    };
+
+    // Per (origin, prefix): the largest total, and when it was first seen.
+    let mut latest: BTreeMap<Key, (u32, u64)> = BTreeMap::new();
+    // Every distinct (origin, prefix, total), with when it was first seen.
+    let mut seen: BTreeMap<(u32, u32, u32), u64> = BTreeMap::new();
+
+    let read = for_each_frame(Path::new(path), |frame: LogFrame| {
+        let LogEvent::PacketIngress { packet, .. } = frame.event else { return };
+        if packet.ip_proto != PROTO_BYTES {
+            return;
+        }
+        let (origin, prefix, total) = (packet.ip_src & 0xff, packet.ip_src & !0xff, packet.ip_dst);
+        let at = frame.at_ns;
+        let first = seen.entry((origin, prefix, total)).or_insert(at);
+        *first = (*first).min(at);
+        let first = *first;
+        let e = latest.entry((origin, prefix)).or_insert((total, first));
+        if total > e.0 || (total == e.0 && first < e.1) {
+            *e = (total, first);
+        }
+    });
+    if let Err(e) = read {
+        eprintln!("bytes_report: reading {path}: {e:?}");
+        return ExitCode::FAILURE;
+    }
+
+    if latest.is_empty() {
+        eprintln!("bytes_report: no byte reports (protocol {PROTO_BYTES}) in {path}");
+        return ExitCode::FAILURE;
+    }
+
+    if series {
+        let mut rows: Vec<_> = seen.into_iter().collect();
+        rows.sort_by_key(|&((origin, prefix, total), at)| (at, origin, prefix, total));
+        println!("{:>10}  {:>6}  {:<18}  {:>14}", "time_ms", "origin", "prefix", "total_bytes");
+        for ((origin, prefix, total), at) in rows {
+            println!("{:>10.1}  {origin:>6}  {:<18}  {total:>14}", ms(at), format!("{}/24", dotted(prefix)));
+        }
+    } else {
+        println!("{:>6}  {:<18}  {:>14}  {:>10}", "origin", "prefix", "total_bytes", "since_ms");
+        for ((origin, prefix), (total, at)) in latest {
+            println!("{origin:>6}  {:<18}  {total:>14}  {:>10.1}", format!("{}/24", dotted(prefix)), ms(at));
+        }
+    }
+    ExitCode::SUCCESS
+}

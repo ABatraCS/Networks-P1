@@ -4,7 +4,7 @@
 use switch_program_sdk::*;
 
 use crate::OurSwitch;
-use crate::dataplane::{PROTO_GREETING, PROTO_LSA};
+use crate::dataplane::{PROTO_BYTES, PROTO_GREETING, PROTO_LSA};
 use crate::lsa::{self, Lsa};
 
 /// The clock, which is also the greeting cadence. The real period is about
@@ -35,6 +35,19 @@ const LSA_DST_IP: u32 = 0x0000_0000;
 /// A source address gives an address, not a mask. Every world hands each
 /// customer a /24.
 const CUSTOMER_PREFIX_LEN: u8 = 24;
+
+/// How often every switch floods its per-customer byte totals: every 30
+/// ticks is 300 ms. Phase-offset per switch like the LSA refresh.
+const BYTES_REPORT_TICKS: u32 = 30;
+
+/// A byte report carries everything in its header, so the simlog's ingress
+/// frames (which omit payloads) show it: `ip_src` is the customer prefix
+/// with the origin switch id in the host byte, `ip_dst` is the running
+/// total, TTL is 1 and each hop's controller re-floods it. The host byte
+/// is free because every prefix is a /24 and switch ids stay below 256
+/// (109 is the largest in any practice world).
+const ORIGIN_MASK: u32 = 0xff;
+const _: () = assert!(CUSTOMER_PREFIX_LEN == 24);
 
 /// What is on the far side of a port, as far as we can tell. A port we
 /// have heard nothing on yet is simply absent from `ports`.
@@ -156,6 +169,52 @@ impl OurSwitch {
         }
     }
 
+    /// Every `BYTES_REPORT_TICKS`, flood what the data plane has counted
+    /// for each customer: one header-only packet per customer per port.
+    /// The totals come from `Load::bytes`, so each is as old as the last
+    /// greeting that read its slot (up to one rotation). Slot 0, the
+    /// T_CUST miss bucket, has no prefix and is not reported. At most
+    /// 64 x 20 bytes per port, which q0 (4 x 1000 bytes) absorbs.
+    pub(crate) fn broadcast_bytes_if_due(&mut self, now_ns: u64, out: &mut Vec<Action>) {
+        if self.tick.wrapping_add(self.switch_id) % BYTES_REPORT_TICKS != 0 {
+            return;
+        }
+        let me = self.switch_id;
+        let reports: Vec<(u32, u32)> = self
+            .load
+            .bytes
+            .iter()
+            .filter_map(|(&slot, &(_, total))| {
+                let c = self.customers.get(slot.checked_sub(1)? as usize)?;
+                Some((c.prefix_addr & !ORIGIN_MASK, total))
+            })
+            .collect();
+        for (prefix, total) in reports {
+            self.load.record_report(me, prefix, now_ns, total);
+            for &port in &self.local_ports {
+                if self.floods_to(port) {
+                    out.push(bytes_report(port, me, prefix, total));
+                }
+            }
+        }
+    }
+
+    /// Someone's byte report about one customer. Kept if it says more than
+    /// we have from that switch, and then re-flooded everywhere but back
+    /// where it came from; a repeat, or our own come around a ring, stops.
+    pub(crate) fn on_bytes_report(&mut self, ev: &PuntEvent, out: &mut Vec<Action>) {
+        let origin = ev.ip_src & ORIGIN_MASK;
+        let prefix = ev.ip_src & !ORIGIN_MASK;
+        if origin == self.switch_id || !self.load.record_report(origin, prefix, ev.now_ns, ev.ip_dst) {
+            return;
+        }
+        for &port in &self.local_ports {
+            if port != ev.ingress_port && self.floods_to(port) {
+                out.push(bytes_report(port, origin, prefix, ev.ip_dst));
+            }
+        }
+    }
+
     /// Send our own advertisement. The only place the sequence number moves.
     fn originate(&mut self, out: &mut Vec<Action>) {
         self.my_seq = self.my_seq.wrapping_add(1);
@@ -262,4 +321,10 @@ impl OurSwitch {
         self.lsa_dirty = true;
         self.spf_dirty = true;
     }
+}
+
+/// One byte report on the wire. TTL 1: the next hop's controller carries
+/// it on, as with `load_report`'s flood.
+fn bytes_report(port: u16, origin: u32, prefix: u32, total: u32) -> Action {
+    actions::inject_packet(port, prefix | (origin & ORIGIN_MASK), total, PROTO_BYTES, 1, Vec::new())
 }

@@ -12,7 +12,7 @@
 //! - [`dataplane`] — what is loaded into the switch: tables, the TinyVM
 //!   program, the queue layout, and the drop counts the switch reports back.
 //! - [`control`] — greetings, liveness, link declarations, customer
-//!   discovery, and the advertisement flood.
+//!   discovery, the advertisement flood, and the byte-report flood.
 //! - [`lsa`] — the advertisement wire format.
 //! - [`routes`] — the shortest-path search and the route-table diff.
 //!
@@ -31,7 +31,7 @@ use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
 use control::{MyPrefix, Port};
-use dataplane::{Load, PROTO_GREETING, PROTO_LSA};
+use dataplane::{Load, PROTO_BYTES, PROTO_GREETING, PROTO_LSA};
 use lsa::Lsa;
 
 pub struct OurSwitch {
@@ -121,13 +121,14 @@ impl SwitchProgram for OurSwitch {
         })
     }
 
-    /// Three kinds of packet arrive here: a greeting, an advertisement, and a
-    /// customer packet the route table had no answer for.
+    /// Four kinds of packet arrive here: a greeting, an advertisement, a
+    /// byte report, and a customer packet the route table had no answer for.
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
         let mut out = Vec::new();
         match ev.ip_proto {
             PROTO_GREETING => self.on_greeting(&ev, &mut out),
             PROTO_LSA => self.on_lsa(&ev, &mut out),
+            PROTO_BYTES => self.on_bytes_report(&ev, &mut out),
             _ => self.on_data(&ev),
         }
         // Here as well as on the tick: the advertisement that changes the
@@ -149,6 +150,7 @@ impl SwitchProgram for OurSwitch {
         self.reap_dead_ports(ev.now_ns, &mut out);
         self.greet(&mut out);
         self.advertise_if_due(&mut out);
+        self.broadcast_bytes_if_due(ev.now_ns, &mut out);
         self.reconcile(&mut out);
         // Forget this and we get exactly one wake-up for the whole run.
         out.push(actions::schedule_timer(control::TICK_NS));

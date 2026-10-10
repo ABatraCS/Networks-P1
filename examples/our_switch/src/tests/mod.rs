@@ -5,6 +5,7 @@
 //! Where they can, tests drive the switch through its own handlers --
 //! greetings, data punts, timers -- rather than setting its fields.
 
+mod bytes;
 mod links;
 mod queues;
 mod routing;

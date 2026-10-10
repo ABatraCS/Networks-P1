@@ -13,6 +13,7 @@
 #   make run          one world, scored, logged to $(LOG)
 #   make sweep        every practice world, at each load in $(SWEEP_LOADS)
 #   make curve        one world at rising load, one JSON card per load
+#   make bytes        our switch's per-customer byte totals, read out of $(LOG)
 #   make test         the workspace unit tests
 #   make serve        build the viewer if needed, then serve it at http://localhost:8080
 #
@@ -60,7 +61,7 @@ LOGDIR      := logs
 CURVE_LOADS := 0.5 0.75 1 1.25 1.5 2
 CURVE_DIR   := logs/curve
 
-.PHONY: all sim program viewer card setup test clean run sweep curve serve
+.PHONY: all sim program viewer card setup test clean run sweep curve serve bytes
 
 all: sim program viewer
 
@@ -133,6 +134,11 @@ curve: sim program
 			| grep -E '^ (F1|F2|F3|OVERALL)' || true; \
 	done; \
 	echo; echo "Cards in $(CURVE_DIR)/"
+
+# Reads the byte reports our switch floods (protocol 91) out of a log made by
+# `make run`. Does not rerun anything.
+bytes:
+	cargo run --manifest-path examples/our_switch/tools/bytes_report/Cargo.toml --release -- $(LOG)
 
 test:
 	cargo test --release

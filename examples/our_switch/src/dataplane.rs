@@ -4,8 +4,8 @@
 //!
 //! Pipeline, per packet:
 //!
-//! 1. `T_PROTO` (exact, on `ip_proto`) punts advertisements and marks
-//!    greetings, which carry on to step 4.
+//! 1. `T_PROTO` (exact, on `ip_proto`) punts advertisements and byte
+//!    reports, and marks greetings, which carry on to step 4.
 //! 2. `T_ROUTE` (LPM, on `ip_dst`) picks the egress port.
 //! 3. `T_CUST` (LPM, on `ip_src`) picks the egress queue. A miss leaves
 //!    queue 0, which is where acks and anything not in the contract go.
@@ -40,11 +40,15 @@ const CUST_TABLE_MAX: usize = 64;
 /// uses proto 0, so anything else is ours.
 pub(crate) const PROTO_GREETING: u8 = 89;
 pub(crate) const PROTO_LSA: u8 = 90;
+/// A per-customer byte report, flooded from the timer (`broadcast_bytes`,
+/// control.rs). Header-only, so the simlog's ingress frames show it.
+pub(crate) const PROTO_BYTES: u8 = 91;
 
 /// Entry ids in T_PROTO. A table miss leaves the result metadata untouched,
 /// so 0 is indistinguishable from a miss and is never used.
 const ENTRY_GREETING: u64 = 1;
 const ENTRY_LSA: u64 = 2;
+const ENTRY_BYTES: u64 = 3;
 
 /// Clamp customer traffic to TTL 64 in the data plane. Off, because the
 /// simulator already starts app traffic at 64 (`Packet::new`), so the stage
@@ -99,8 +103,12 @@ pub(crate) fn setup(customers: &[Customer]) -> ProgramSetup {
     // `SetMeta` (the entry id lands in m0 anyway) and stage 4 punts it.
     let greeting = TableAction::SetMeta { key: wire::MetaKeyW(0), value: ENTRY_GREETING };
     setup.add_entry(T_PROTO, entry(ENTRY_GREETING, PROTO_GREETING as u64, 8, greeting));
+    // Everything else of ours is punted right here. It must not reach
+    // stage 4, which takes any T_PROTO hit for a greeting.
     let lsa = TableAction::Punt { reason: PuntReason::Custom(PROTO_LSA as u32) };
     setup.add_entry(T_PROTO, entry(ENTRY_LSA, PROTO_LSA as u64, 8, lsa));
+    let bytes = TableAction::Punt { reason: PuntReason::Custom(PROTO_BYTES as u32) };
+    setup.add_entry(T_PROTO, entry(ENTRY_BYTES, PROTO_BYTES as u64, 8, bytes));
 
     for (i, c) in customers.iter().take(CUST_TABLE_MAX).enumerate() {
         // The id is the customer's slot in `A_BYTES`: nonzero, so a miss
@@ -148,10 +156,11 @@ impl OurSwitch {
     }
 }
 
-/// What the switch tells us about load: each link's capacity, once,
-/// per-port, per-queue drops on every timer, and neighbours' per-customer
-/// byte counts on their greetings. Recorded for traffic engineering;
-/// nothing reads it yet.
+/// What we know about load: each link's capacity, once; per-port,
+/// per-queue drops on every timer; our own per-customer byte counts, read
+/// back on neighbours' greetings; and every other switch's counts, from
+/// the byte reports they flood. Recorded for traffic engineering; nothing
+/// reads it yet.
 #[derive(Default)]
 pub(crate) struct Load {
     /// port -> capacity of its link, bits per second.
@@ -162,6 +171,9 @@ pub(crate) struct Load {
     /// `A_BYTES` slot -> (now_ns of the reading, running total truncated to
     /// u32), latest reading only. Deltas between readings use `wrapping_sub`.
     pub(crate) bytes: BTreeMap<u32, (u64, u32)>,
+    /// (origin switch, customer prefix) -> (now_ns of the report, running
+    /// total truncated to u32), latest report only. Ours included.
+    pub(crate) reports: BTreeMap<(u32, u32), (u64, u32)>,
 }
 
 impl Load {
@@ -170,12 +182,25 @@ impl Load {
             port_capacity: ports.iter().copied().zip(capacity_bps.iter().copied()).collect(),
             drops: BTreeMap::new(),
             bytes: BTreeMap::new(),
+            reports: BTreeMap::new(),
         }
     }
 
     /// Keep one greeting's byte count: the latest reading of `slot` wins.
     pub(crate) fn record_bytes(&mut self, slot: u32, now_ns: u64, total: u32) {
         self.bytes.insert(slot, (now_ns, total));
+    }
+
+    /// Keep one switch's report about one customer if it says more than
+    /// what we have. Totals only grow, so "more" is also "newer", and the
+    /// same report arriving by a second path is refused. Returns whether
+    /// it was kept.
+    pub(crate) fn record_report(&mut self, origin: u32, prefix: u32, now_ns: u64, total: u32) -> bool {
+        let fresh = self.reports.get(&(origin, prefix)).is_none_or(|&(_, old)| total > old);
+        if fresh {
+            self.reports.insert((origin, prefix), (now_ns, total));
+        }
+        fresh
     }
 
     /// Fold one timer's drop report into the running totals.
@@ -262,7 +287,7 @@ fn pipeline_text() -> String {
     let lookups = "
         stage alu=4 mem=1
             load    r0, ip_proto    # r0 = protocol number (0 customer, 89, 90)
-            table   t1, r0 -> m0    # m0 = 1 greeting, 0 otherwise (LSA punted)
+            table   t1, r0 -> m0    # m0 = 1 greeting, 0 otherwise (LSA, report punted)
         stage alu=4 mem=1
             load    r1, ip_dst      # r1 = destination address, or slot if greeting
             table   t2, r1 -> m1    # m1 = route entry id, unused
