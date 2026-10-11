@@ -6,11 +6,16 @@
 //! itself, and installs only which of its own cables to use. On top of that
 //! (Assignment 2) every port runs the same five DRR queues whatever the
 //! contract: our own control traffic in queue 0, then a small and a big
-//! class per sender law.
+//! class per sender law. Customers sharing a big queue are held to a fair
+//! rate per port by a policer in the data plane, steered by the drop
+//! reports, and what each sends under 3/4 of the port's floor is marked
+//! green and skips the shared queue.
 //!
 //! The code is split by who acts:
 //!
 //! - [`classes`] — the queue layout, and which class each customer joins.
+//! - [`fairrate`] — each port's fair rate, and the line the policer holds
+//!   customers to.
 //! - [`dataplane`] — what is loaded into the switch: tables, the TinyVM
 //!   program, the queue layout, and the drop counts the switch reports back.
 //! - [`control`] — greetings, liveness, link declarations, customer
@@ -25,6 +30,7 @@
 mod classes;
 mod control;
 mod dataplane;
+mod fairrate;
 mod lsa;
 mod routes;
 #[cfg(test)]
@@ -35,6 +41,7 @@ use switch_program_sdk::*;
 
 use control::{MyPrefix, Port};
 use dataplane::{Load, PROTO_BYTES, PROTO_GREETING, PROTO_LSA};
+use fairrate::FairRate;
 use lsa::Lsa;
 
 pub struct OurSwitch {
@@ -79,13 +86,18 @@ pub struct OurSwitch {
     /// Link capacities and drop counts, kept for traffic engineering.
     /// Nothing reads them yet (DESIGN.md D11).
     load: Load,
+
+    /// Each local port's fair rate, moved on every timer's drop report.
+    fair_rate: FairRate,
 }
 
 impl OurSwitch {
     fn new(input: InitInput) -> Self {
+        let asks: Vec<Option<u64>> = input.customers.iter().map(|c| c.ask_bps).collect();
         Self {
             switch_id: input.switch_id,
             load: Load::new(&input.local_ports, &input.port_capacity_bps),
+            fair_rate: FairRate::new(&input.local_ports, &input.port_capacity_bps, &asks),
             local_ports: input.local_ports,
             ports: BTreeMap::new(),
             lsdb: BTreeMap::new(),
@@ -109,7 +121,10 @@ impl SwitchProgram for OurSwitch {
     /// nothing else.
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
         let small_level = classes::small_level(&input.customers, &input.port_capacity_bps);
-        let setup = dataplane::setup(&input.customers, small_level);
+        let asks: Vec<Option<u64>> = input.customers.iter().map(|c| c.ask_bps).collect();
+        let burst = fairrate::burst_bytes(&input.port_capacity_bps);
+        let green_burst = fairrate::green_burst_bytes(&input.port_capacity_bps, &asks);
+        let setup = dataplane::setup(&input.customers, small_level, burst, green_burst);
         (Self::new(input), setup)
     }
 
@@ -142,11 +157,14 @@ impl SwitchProgram for OurSwitch {
         out
     }
 
-    /// The order is load-bearing: DESIGN.md section 5, plus D9 and D11 for
-    /// the two steps A2 added in front.
+    /// The order is load-bearing: DESIGN.md section 5, plus D9 and D11.
+    /// The fair-rate steps A2 added in front are in `fairrate.rs`.
     fn on_timer(&mut self, ev: TimerEvent) -> Vec<Action> {
         let mut out = Vec::new();
         self.load.record(&ev.port_drops);
+        self.fair_rate.tick(ev.now_ns, &ev.port_drops);
+        out.extend(self.fair_rate.line_actions());
+        out.extend(self.fair_rate.readout_actions(&self.live_links().collect()));
         self.configure_queues_once(&mut out);
         // Before anything is flooded, so the advertisement about to go out
         // already omits a dead neighbour and this same call stops routing

@@ -7,7 +7,9 @@
 
 mod bytes;
 mod classes;
+mod fairrate;
 mod links;
+mod policer;
 mod queues;
 mod routing;
 mod wire;
@@ -32,9 +34,9 @@ fn greeting(port: u16, from: u32, now_ns: u64) -> PuntEvent {
         reason: PuntReason::Custom(PROTO_GREETING as u32),
         packet_size: 24,
         ip_src: 0xa9fe_0000 | from,
-        ip_dst: u32::MAX, // no byte-count slot, so nothing is recorded
+        ip_dst: 0, // no count of the link's traffic
         ip_proto: PROTO_GREETING,
-        ip_ttl: 0,
+        ip_ttl: u8::MAX, // no byte-count slot, so nothing is recorded
         payload: from.to_le_bytes().to_vec(),
     }
 }

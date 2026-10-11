@@ -10,7 +10,8 @@
 //! worst case: every customer in the contract crossing this switch's
 //! thinnest port. Small customers drain on every visit; their asks fit
 //! under the link by construction, so that never takes a big customer's
-//! share. Everyone else -- Steam always -- is big.
+//! share. Everyone else -- Steam always -- is big. A big customer's green
+//! traffic (`fairrate.rs`) joins the small queue of its law as well.
 
 use switch_program_sdk::*;
 

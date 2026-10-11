@@ -84,10 +84,15 @@ pub(crate) fn mask_addr(ip: u32, len: u8) -> u32 {
     }
 }
 
+/// The source address switch `switch_id` sends its control traffic from:
+/// one nobody routes, distinct per switch.
+pub(crate) fn control_address(switch_id: u32) -> u32 {
+    0xa9fe_0000 | (switch_id & 0xffff)
+}
+
 impl OurSwitch {
-    /// A source address nobody routes, distinct per switch.
     fn control_src_ip(&self) -> u32 {
-        0xa9fe_0000 | (self.switch_id & 0xffff)
+        control_address(self.switch_id)
     }
 
     /// A port an advertisement leaves by: anything but a customer's port or
@@ -102,7 +107,7 @@ impl OurSwitch {
     }
 
     /// Live switch-facing ports and the neighbour on each, in port order.
-    fn live_links(&self) -> impl Iterator<Item = (u16, u32)> + '_ {
+    pub(crate) fn live_links(&self) -> impl Iterator<Item = (u16, u32)> + '_ {
         self.ports.iter().filter_map(|(&port, p)| match p {
             Port::Switch(link) if !link.down => Some((port, link.neighbour)),
             _ => None,
@@ -234,11 +239,14 @@ impl OurSwitch {
     }
 
     pub(crate) fn on_greeting(&mut self, ev: &PuntEvent, out: &mut Vec<Action>) {
-        // Our data plane stored slot `ip_dst` of `A_BYTES` in `ip_src`. Out
-        // of range means the sender asked for nothing we count.
-        if (ev.ip_dst as usize) <= self.customers.len() {
-            self.load.record_bytes(ev.ip_dst, ev.now_ns, ev.ip_src);
+        // Our data plane stored slot `ip_dst` of `A_BYTES` in `ip_src` and
+        // echoed the slot in `ip_ttl`. Out of range means the sender asked
+        // for nothing we count. `ip_dst` now holds what the policer has let
+        // out of this port (dataplane.rs stage 6).
+        if (ev.ip_ttl as usize) <= self.customers.len() {
+            self.load.record_bytes(ev.ip_ttl as u32, ev.now_ns, ev.ip_src);
         }
+        self.fair_rate.record_sent(ev.ingress_port, ev.now_ns, ev.ip_dst);
         let Some(b) = ev.payload.get(..4) else { return };
         let neighbour = u32::from_le_bytes(b.try_into().unwrap());
         let port = ev.ingress_port;

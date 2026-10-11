@@ -58,8 +58,8 @@ fn the_due_tick_floods_one_report_per_counted_customer_on_every_port() {
     let mut me = switch(7);
     // Slot 1 (customer 0) has been read back; slot 2 never has, slot 0 is
     // the miss bucket and has no prefix.
-    me.on_punt(PuntEvent { ip_dst: 1, ip_src: 5000, ..greeting(0, 3, 1) });
-    me.on_punt(PuntEvent { ip_dst: 0, ip_src: 77, ..greeting(0, 3, 2) });
+    me.on_punt(PuntEvent { ip_ttl: 1, ip_src: 5000, ..greeting(0, 3, 1) });
+    me.on_punt(PuntEvent { ip_ttl: 0, ip_src: 77, ..greeting(0, 3, 2) });
 
     // Ticks 1..=22 are not due for switch 7 (tick + 7 = 30 at tick 23).
     // Neighbour 3 greets each tick so port 0 is not reaped as dead.
@@ -105,11 +105,11 @@ fn our_own_report_come_around_a_ring_is_dropped() {
     assert!(me.load.reports.is_empty());
 }
 
-/// A report must leave the pipeline at T_PROTO: stage 4 takes any other
-/// T_PROTO hit for a greeting and would overwrite its fields.
+/// A report must leave the pipeline at T_PROTO: the later stages take any
+/// other T_PROTO hit for a greeting and would overwrite its fields.
 #[test]
 fn a_report_is_punted_by_the_protocol_table() {
-    let setup = setup(&[], 0).into_wire();
+    let setup = setup(&[], 0, 0, 0).into_wire();
     let t = setup.tables.iter().find(|t| t.id.0 == T_PROTO).unwrap();
     let e = t.initial_entries.iter().find(|e| e.key == PROTO_BYTES as u64).unwrap();
     assert!(matches!(e.action, TableAction::Punt { reason: PuntReason::Custom(91) }));
