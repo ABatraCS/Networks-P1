@@ -1,37 +1,36 @@
 //! From the link-state database to the route table: a shortest-path search
-//! rooted at this switch, the prefix table that follows from it, and the
+//! rooted at this switch, the prefix table that follows from it, the
+//! per-path entries for traffic that has been placed through us, and the
 //! diff that makes the data plane agree.
 
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
 use crate::OurSwitch;
-use crate::dataplane::{ROUTE_TABLE_MAX, T_ROUTE};
+use crate::dataplane::{ROUTE_TABLE_MAX, T_ROUTE, tag_id};
 
 /// The per-call ceiling on returned actions, and what we hold back from it.
 /// Overrunning it is not retried: the call is rejected and the program is
 /// dead for the rest of the run, so the diff is sized against the real
 /// encoder before it is emitted.
-const OUT_BUDGET: usize = 4096;
-const OUT_RESERVE: usize = 64;
+pub(crate) const OUT_BUDGET: usize = 4096;
+pub(crate) const OUT_RESERVE: usize = 64;
 
-/// prefix address -> (prefix length, egress port).
+/// prefix address -> (prefix length, egress port). A path entry is a /32
+/// keyed `dest/24 | tag`; its host byte is never 0, so it cannot collide
+/// with a /24's key. Every entry's id is its key (PLAN_TE.md C24).
 pub(crate) type RouteTable = BTreeMap<u32, (u8, u16)>;
 
 /// The encoded size of one action, from the encoder the host reads with.
-fn action_len(a: &Action) -> usize {
+pub(crate) fn action_len(a: &Action) -> usize {
     __export::postcard::to_allocvec(a).map(|v| v.len()).unwrap_or(64)
 }
 
 impl OurSwitch {
     /// Who each switch is a neighbour of, by its own account. Ours is derived
     /// live; everyone else's comes from their last advertisement.
-    fn adjacency<'a>(&'a self, id: u32, mine: &'a [u32]) -> &'a [u32] {
-        if id == self.switch_id {
-            mine
-        } else {
-            self.lsdb.get(&id).map_or(&[], |l| l.neighbours.as_slice())
-        }
+    fn adjacency(&self, id: u32, mine: &[u32]) -> Vec<u32> {
+        if id == self.switch_id { mine.to_vec() } else { self.lsdb.get(&id).map_or(Vec::new(), |l| l.neighbour_ids()) }
     }
 
     /// Hop-count shortest paths from here: every reachable switch, with its
@@ -56,7 +55,7 @@ impl OurSwitch {
             level += 1;
             let mut next: BTreeMap<u32, (u32, u16)> = BTreeMap::new();
             for &u in &frontier {
-                for &v in self.adjacency(u, &mine) {
+                for v in self.adjacency(u, &mine) {
                     if v == self.switch_id || reached.contains_key(&v) {
                         continue;
                     }
@@ -109,11 +108,43 @@ impl OurSwitch {
             }
         }
 
+        self.add_path_entries(&mut desired);
+
         // A full table refuses installs silently; trim rather than black-hole.
         while desired.len() > ROUTE_TABLE_MAX {
             desired.pop_last();
         }
         desired
+    }
+
+    /// For every advertised path through us that does not end here: a /32
+    /// for its advertised generation's tag, toward the next switch on the
+    /// path. Make-before-break (PLAN_TE.md C21): the generation the owner
+    /// still tags with, and the one before it, keep whatever entry they
+    /// have, since packets carrying those tags may still be on the way.
+    /// The last switch needs nothing: the /24 matches any tag.
+    fn add_path_entries(&self, desired: &mut RouteTable) {
+        let me = self.switch_id;
+        for (_, row) in self.all_rows() {
+            if row.dest == 0 {
+                continue;
+            }
+            let key = |g: u8| row.dest | tag_id(row.slot, g) as u32;
+            let next = row.path.iter().position(|&s| s == me).and_then(|i| row.path.get(i + 1));
+            if let (true, Some(&next)) = (row.gen_advertised > 0, next) {
+                if let Some(port) = self.neighbour_port(next) {
+                    desired.insert(key(row.gen_advertised), (32, port));
+                }
+            }
+            for g in [row.gen_tagged, row.gen_tagged.wrapping_sub(1)] {
+                if g == 0 || g == row.gen_advertised {
+                    continue;
+                }
+                if let Some(&old) = self.installed.get(&key(g)) {
+                    desired.entry(key(g)).or_insert(old);
+                }
+            }
+        }
     }
 
     /// Make the data plane agree with the database in as few actions as it

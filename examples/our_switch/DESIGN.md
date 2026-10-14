@@ -226,9 +226,15 @@ schedule_timer         =    5
 which leaves 758 bytes against a largest-possible route diff of 576. It fits, but
 not by much, so the diff is measured with the host's own postcard encoder before it
 is emitted, and anything that does not fit stays pending for the next call. The
-flood itself is deliberately outside that guard: a route action that does not fit
+flood itself was deliberately outside that guard: a route action that does not fit
 costs one tick, but a flood copy that does not fit means a neighbour never hears the
 advertisement at all.
+
+**Superseded by C25 (section 16).** With capacities in the advertisement the hub's
+own LSA is 171 bytes and the same tick is 4442 bytes, over the budget; the hub died
+at t = 10 ms. `originate` now sends the copies that fit and owes the rest to the
+next tick. A copy that goes out a tick late is still delivered; a call that overruns
+kills the program.
 
 ---
 
@@ -434,7 +440,7 @@ From `CS356-A2-Handout-2026-10-05.pdf`:
 
 **[user]** = the user decided; **[claude]** = Claude decided. D-rows are from the
 approved plan; C-rows were decided during implementation, where the plan was silent
-or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller). Bare file names (`control.rs`, `dataplane.rs`, ...) are under
+or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller); T-rows are from `PLAN_TE.md` (Part 2 traffic engineering, section 16). Bare file names (`control.rs`, `dataplane.rs`, ...) are under
 `examples/our_switch/src/` (section 15); `src/...` is the simulator.
 
 | # | Decision | By | Why |
@@ -461,7 +467,7 @@ or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller)
 | C6 | `queue_specs` stops at 16 queues total even though `T_CUST` can name more customers | **[claude]** | Matches D12 and the simulator's own cut; no queue list longer than what is honoured. |
 | D14 | A separate ack queue: q1 = every source not in the contract (acks, in practice), customers move to q2+. Supersedes the "acks in q0" half of D3 | **[user]** | Keep acks out of the control queue and away from customer queues; section 13 measures it. |
 | D15 | Measure every build at loads 0.5, 1, 1.5, 2, 2.5, not just the graded 1 and 1.5 | **[user]** | See where the design bends, per the handout's load dial. |
-| C7 | The ack catch-all is a T_CUST entry with key 0, prefix_len 0, installed **after** every customer entry, entry id 1 (`ENTRY_ACK_CATCHALL`) | **[claude]** | The simulator's LPM returns the first matching entry in install order, not the longest prefix (`src/tinyvm.rs:198-224`); placed first it would swallow every customer. No real prefix address is 1. |
+| C7 | The ack catch-all is a T_CUST entry with key 0, prefix_len 0, installed **after** every customer entry, entry id 1 (`ENTRY_ACK_CATCHALL`) | **[claude]** | ~~The simulator's LPM returns the first matching entry in install order~~ **Corrected (section 16):** `install` sorts longer prefixes first (`src/tinyvm.rs:182-187`), so order never mattered; a /0 loses to every /24 wherever it is installed. Pinned by `longer_prefix_wins_regardless_of_install_order` in `src/tinyvm.rs`. No real prefix address is 1. |
 | C8 | Ack queue cap 4 full-size packets (100 acks), weight 1 | **[claude]** | Same as every other queue; acks are 40 B, so 4 kB is far more than one reverse flow keeps waiting. |
 | C9 | Customers in T_CUST capped at `CUST_TABLE_MAX - 1` = 63, queues `min(2+i, 15)`; C1 and C4 are updated accordingly | **[claude]** | The catch-all needs the 64th slot. |
 | D16 | Remove the ack queue (D14) again: acks back in q0 with control, customers back at q1+ | **[user]** | Section 13 showed it changed nothing measurable. Code restored to the pre-D14 layout; C7–C9 no longer apply. |
@@ -490,6 +496,28 @@ or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller)
 | B8 | Broadcast per-customer byte totals from the timer every 30 ticks (nominally 300 ms, about 360 ms in practice), header-encoded under a dedicated protocol (91), so the simlog's ingress frames show them; a CLI tool (`tools/bytes_report`) reads them out | **[user]** | The simlog omits payloads by design (`src/sim_log/schema.rs:72`) and nothing can print from inside wasm (empty wasmtime `Linker`, `src/wasm.rs:327`). Not: a map in a payload, invisible to the log; not: a simulator change to print a string at the end of the run. |
 | B9 | Origin switch id in the host byte of `ip_src`, total in `ip_dst`, TTL 1 with each hop's controller re-flooding (as `load_report` does) | **[claude]** | Every prefix is a /24 and the largest practice switch id is 109, so the host byte is free and wide enough. Not: origin in the TTL, which the simulator pre-decrements at ingress (`src/sim.rs:715`) and drops at 0. |
 | B10 | No sequence number: the total itself is the flood's dedup key (`Load::record_report` keeps strictly larger totals only) | **[claude]** | Totals only grow, so a repeat by a second path and an unchanged refresh both stop. Not: a seq in a payload, which the header has no room for. |
+
+| T1 | **Part 2.** Traffic engineering by replicated computation: every switch holds the same inputs and runs the same algorithm; the owner of a customer decides that customer's path and installs nothing anywhere but its own hop. Not: a local loop-free alternate at the owner triggered by drops (first draft); not: a central controller running an LP | **[user]** | A central switch adds an election and a directive flood and is a single point A3 will fail; the local alternate reaches only one-hop detours and reacts after the damage. The grader's placement is an integral greedy, not an LP. |
+| T2 | The algorithm is the grader's own: `path_menu` + `assign_paths` copied from `src/floors.rs` into `te.rs`, slack 2 hops; `tests/te.rs` pins its output to `src/bin/te_oracle.rs`, which runs the simulator's copy on a world | **[claude]** | F1 is measured against exactly that placement. Greedy widest-bottleneck path assignment, fewest-choices-first, is a standard TE heuristic. |
+| T3 | Static placement at the contract ask, Amazon counted as on; recomputed only when the inputs change (topology, capacity, a learned destination), never on load | **[user]** | Reacting to Amazon's bursts is what oscillates; placing at full load is conservative when it is off. Every input has arrived before grading starts at 3 s (section 16). |
+| T4 | Loop-free by construction, with no shared clock: a placed customer's packets carry a path tag in the IPv4 ToS byte, written once by the owner; every switch on the path forwards tagged packets by a /32 route keyed `dest/24 \| tag`; a tag's entries are only ever created; the owner starts tagging only after every switch on the path has acknowledged in its LSA. Untagged packets follow shortest path as before | **[user]** rejected a staircase of installs keyed to simulation time, because people read this code and a design that leans on synchronized clocks is unrealistic | Make-before-break as RSVP-TE does it: the head end computes, signals, waits for the path to be set up, then switches traffic onto it. The tag stands in for an MPLS label, which the VM cannot push per customer (`PushLabel` takes an immediate). One revisited switch fails the run (`src/floors.rs:1533`), so install order must not be able to matter. |
+| T4a | Tag = the owner's T_CUST entry id for that customer, re-installed as `slot + 64·g` for generation `g` in 1..3 (`tag_id`, `dataplane.rs`); the untagged id stays `slot`. The data plane stores `m2` into the ToS byte when `m2 >= 64`, before the route lookup; the byte-count index is `m2 & 63`. Transit switches keep the plain id and never re-tag | **[claude]** | The entry id in `m2` is the only per-customer value a table can hand the program without a second memory resource in the stage. Nothing in the simulator or grader reads the ToS byte. `ip_dst` is never rewritten: `score.rs:326` attributes packets by exact address and would drop a rewritten one from loop tracking. |
+| T4b | The route stage keys T_ROUTE on `(ip_dst & 0xFFFF_FF00) \| tos`; path entries are /32 on that key with `SetEgress`, id = key; `install` sorts longer prefixes first, so a /32 beats the /24 and an untagged packet (tos 0) still matches the /24 | **[claude]** | One table, one stage, no new resource. Tags are 65..255 and every host is `.1`, so a tag never names a real host. |
+| T4c | The owner is the authority for its customers' paths: its LSA carries `(slot, dest, gen_tagged, gen_advertised, path)` per own customer; every switch on an advertised path installs that path's /32 and advertises `(owner, slot, gen)` as placed once the install has landed; the owner tags when the whole path has. Not: a generation number every switch derives from its own database | **[claude]**, after **[user]** asked whether the tag is the LSA sequence | The LSA sequence is per switch and bumps on every re-origination. A generation must mean one exact path at every switch, and only the owner can say which; then nobody else's inputs need to agree, and the replicated greedy is only how the owner chooses. |
+| T5 | LSA v4 (`lsa.rs`): neighbours as (id, capacity Mbit/s), prefixes, the owner's path rows, the placed triples. v3 is refused | **[claude]** | Capacities are static per link, so the LSA stays as quiet as before; a 2 Mbit/s detour must be told from a 10 Mbit/s one. |
+| T6 | Destination learned in the data plane: the counting stage also writes each customer packet's `ip_dst` into `a0[slot + 65]`; the greeting rotation covers `0..=n` then `65..=65+n` and `on_greeting` keeps `Load::dest` | **[claude]** | The contract has no peer field. Same path out as the byte counts (B1–B7). Not: a temporary punt entry per customer, which costs a punted packet and a second install. |
+| T7 | Learned destinations ride in the owner's LSA rows, so every owner can run the greedy over every customer | **[claude]** | Placements interact: the greedy's choice for one customer depends on where the others sit. |
+| T8 | A customer whose destination is not yet learned stays on shortest path and is left out of the greedy. Shared destinations need no special case: the slot in the tag gives each customer its own /32 | **[claude]** | The /24 route drags everyone bound there; the tagged /32 does not. |
+| T9 | Only switches on an advertised path install its /32s; everyone else keeps shortest path for that destination | **[claude]** | A switch off the path never sees the customer's packets unless something is wrong, and shortest path there cannot loop with a path that is itself loop-free. |
+| T10 | Drop counts stay recorded and unread; nothing moves a customer because of drops | **[user]** | The first draft was reactive; its trigger went with it. |
+| T11 | Tiny customers stay on shortest path and are left out of the greedy; tiny = ask under 1 Mbit/s (`MIN_ASK_BPS`, `te.rs`), the ask standing in for the measured rate | **[user]** (tiny ones stay home; measured, not contract), **[claude]** (ask as the proxy) | The reference assignment counts flows per link, not bytes, so it would send Jane Street on +2 detours in four of five worlds for no capacity gain. A measured rate would read Amazon as tiny before its first burst; the ask equals what a customer sends while it sends and is known at t = 0. |
+| C21 | Make-before-break on generations: the owner advances `gen_advertised` only when `gen_tagged` has caught up (one generation in flight); transit keeps the entries of the tagged generation and the one before it, and in this build never deletes a /32 | **[claude]**, advisor | Deleting an old generation while a packet still carries its tag would send that packet to the /24 fallback, which on a detour often runs back along the detour into a switch holding the /32: the revisit the floor fails. Deleting nothing is the MVP's drain timer. Open: entries outlive a dead link. |
+| C22 | The tag field is the IPv4 ToS byte: the SDK calls it `ip_dscp`, the simulator stores 8 bits | **[claude]**, advisor | DSCP proper is 6 bits; tags are 65..255. |
+| C23 | Amazon's destination is unknown until its first burst (0.2–1.0 s in every practice world); when learned, the greedy re-runs and only rows whose path changed bump their generation | **[claude]**, advisor | T3 holds: the inputs arrive once, before grading starts. Section 16 has the timeline. |
+| C24 | The tag is written in the route stage, before T_ROUTE, not in the counting stage; the pipeline order is now T_PROTO, T_CUST, tag + T_ROUTE, counting | **[claude]**, implementation | In the counting stage the owner's own route lookup would still see an untagged packet, so its first hop would follow the /24. ring-020's netflix path starts on the opposite port from the shortest route. No stage or memory resource was added. |
+| C25 | LSA flood pacing: `originate` sends as many copies as the call's output budget allows and owes the rest to the next tick (`flush_owed_lsa`, `lsa_owed`) | **[claude]** | The 23-port hub's LSA grew by 2 bytes per neighbour (T5) and the worst tick of section 4 went from 81% to about 108% of the 4096-byte budget: the hub program died at t = 10 ms on `hard-hub_spoke`. A late copy is covered by the strictly-newer rule and the refresh; a rejected call kills the program. Same thing as OSPF's flood pacing. |
+| C26 | A placement is acknowledged by age, at least 2 ms after the call that emitted the install, not on the next tick; `te_dirty` triggers re-placement rather than `spf_dirty` | **[claude]**, implementation | A reconcile during a punt can be followed by a timer less than 2 ms later; `on_punt`'s reconcile clears `spf_dirty` before the timer sees it. |
+| C27 | Every placed customer is tagged, including one whose chosen path is its shortest path; slots above 63 are never tagged | **[claude]**, implementation | Tagging pins the greedy's choice between equal-length paths too. `m2 & 63` folds slot 64 into the miss bucket. |
 
 **Open questions (B).** A switch whose neighbours are all dead or CPU-failed gets no
 readout, since only an incoming greeting triggers one. The totals are per switch, not
@@ -728,12 +756,15 @@ where they name a function, it now lives in one of these files.
 
 | file | lines | what is in it |
 |---|---|---|
-| `lib.rs` | 158 | `OurSwitch` state, `init_with`/`init`, `on_punt`/`on_timer` as ordered lists of steps |
-| `dataplane.rs` | 208 | tables, TinyVM program, queue layout and `configure_queues_once`, `Load` (capacities, drops) |
-| `control.rs` | 258 | `Port`/`Link`, liveness and link declarations, greetings, customer discovery, `originate`, the flood |
-| `lsa.rs` | 76 | the advertisement wire format |
-| `routes.rs` | 170 | `shortest_paths`, `compute_desired`, `reconcile` and its output budget |
-| `tests/` | 347 | `wire.rs`, `routing.rs`, `queues.rs`, `links.rs`, shared helpers in `mod.rs` |
+| `lib.rs` | 199 | `OurSwitch` state, `init_with`/`init`, `on_punt`/`on_timer` as ordered lists of steps |
+| `dataplane.rs` | 384 | tables, TinyVM program (four stages), queue layout and `configure_queues_once`, `Load` (capacities, drops, bytes, destinations), `tag_id` |
+| `control.rs` | 608 | `Port`/`Link`, liveness and link declarations, greetings, customer discovery, `originate` and flood pacing, the byte-report flood, and the TE block: `place`, `confirm_tags`, `note_placements`, `promote_placed` |
+| `lsa.rs` | 157 | the advertisement wire format, v4 |
+| `routes.rs` | 201 | `shortest_paths`, `compute_desired` with `add_path_entries`, `reconcile` and its output budget |
+| `te.rs` | 212 | `path_menu` and `assign_paths` as in `src/floors.rs`, `placement` |
+| `tests/` | 819 | `wire.rs`, `routing.rs`, `queues.rs`, `links.rs`, `bytes.rs`, `te.rs`, `paths.rs`, shared helpers in `mod.rs` |
+
+2,580 lines in all (section 16 build); the figures below are from the D18 split.
 
 1,217 lines in all, against 1,387 in the single file.
 
@@ -752,3 +783,107 @@ prefix) and the wasm builds without warnings.
 `reconcile`, strictly-newer-only acceptance in `on_lsa`, the flood outside the
 output budget, the bidirectional check, and our own adjacency derived live rather
 than stored. Each prevents a failure described in sections 3–5.
+
+---
+
+## 16. Part 2: traffic engineering
+
+T1–T11 and C21–C27. The plan, with the alternatives weighed, is `PLAN_TE.md`.
+
+**What happens, in order.** Each switch learns its own customers' destinations from
+the data plane (T6) and every link's capacity from the advertisements (T5). An owner
+runs the grader's greedy over every customer (T2, T11), and when a customer of its
+own should sit on a path, it advertises that path and a generation number (T4c).
+Every switch on the path installs a /32 route keyed on the destination /24 plus the
+tag, and once the install has landed says so in its own advertisement (C26). When
+every switch on the path has said so, the owner re-installs the customer's T_CUST
+entry with the tagged id, and from then on the data plane writes that id into the
+ToS byte of the customer's packets, which the route stage keys on (T4a, T4b, C24).
+Nothing changes an existing /32, so a packet follows one path, old or new, whatever
+order the installs landed in (T4, C21).
+
+**Timeline on `a2p2-dumb-003`, ×1** (from the simlog; the owner's re-tag is the
+`T_CUST` install with id ≥ 65):
+
+| ms | what |
+|---|---|
+| 122–127 | /32s for steam's path 5-0-8-7 land at switches 5, 0, 8 |
+| 146–155 | /32s for netflix, generation 1, path 8-0-5-4-9 (Amazon's destination is not known yet) |
+| 158 | switch 5 re-tags steam (id 67) |
+| 194 | switch 8 re-tags netflix (id 69) |
+| 800 | Amazon's first burst; its destination is learned on the next greeting rotation |
+| 830–837 | /32s for Amazon's path 2-0-5-4 |
+| 842–850 | /32s for netflix, generation 2, path 8-7-1-6-9 |
+| 866 | switch 2 re-tags Amazon (id 66) |
+| 890 | switch 8 re-tags netflix with generation 2 (id 133) |
+
+Everything has settled 2.1 s before grading starts. The paths equal the oracle's
+(`te_oracle worlds/practice/a2p2-dumb-003.toml 1 --min-ask-mbps 1`).
+
+**Every practice world at five loads** (D15). Worst F1 / worst F2 in %, floors 40 /
+55; the "before" column is section 13's build (control queue at maximum weight,
+shortest-path routing), which section 14 showed to be unchanged through D17.
+
+| world | load | before | this build | loops | worst F1 customer |
+|---|---|---|---|---|---|
+| a2p1-dumb-004 | 0.5 | 77/92 ok | 77/90 ok | 0 | jane_street |
+| a2p1-dumb-004 | 1 | 88/96 ok | 87/91 ok | 0 | steam |
+| a2p1-dumb-004 | 1.5 | 89/92 ok | 83/89 ok | 0 | amazon |
+| a2p1-dumb-004 | 2 | 88/93 ok | 87/91 ok | 0 | steam |
+| a2p1-dumb-004 | 2.5 | 88/94 ok | 87/92 ok | 0 | steam |
+| a2p1-grid-009 | 0.5 | 95/98 ok | 95/96 ok | 0 | steam |
+| a2p1-grid-009 | 1 | 90/98 ok | 95/97 ok | 0 | steam |
+| a2p1-grid-009 | 1.5 | 71/95 ok | 95/97 ok | 0 | steam |
+| a2p1-grid-009 | 2 | 46/92 ok | 92/96 ok | 0 | steam |
+| a2p1-grid-009 | 2.5 | 36/91 **FAIL** | 71/85 ok | 0 | netflix |
+| a2p1-ring-020 | 0.5 | 72/78 ok | 94/96 ok | 0 | steam |
+| a2p1-ring-020 | 1 | 63/80 ok | 93/96 ok | 0 | steam |
+| a2p1-ring-020 | 1.5 | 66/82 ok | 92/96 ok | 0 | steam |
+| a2p1-ring-020 | 2 | 67/84 ok | 45/68 ok | 0 | netflix |
+| a2p1-ring-020 | 2.5 | 63/84 ok | 44/67 ok | 0 | netflix |
+| a2p2-dumb-003 | 0.5 | 26/49 **FAIL** | 68/78 ok | 0 | steam |
+| a2p2-dumb-003 | 1 | 22/45 **FAIL** | 68/80 ok | 0 | amazon |
+| a2p2-dumb-003 | 1.5 | 18/42 **FAIL** | 67/81 ok | 0 | steam |
+| a2p2-dumb-003 | 2 | 15/41 **FAIL** | 59/82 ok | 0 | amazon |
+| a2p2-dumb-003 | 2.5 | 15/38 **FAIL** | 67/83 ok | 0 | steam |
+| a2p2-grid-006 | 0.5 | 22/38 **FAIL** | 69/75 ok | 0 | steam |
+| a2p2-grid-006 | 1 | 29/58 **FAIL** | 70/82 ok | 0 | steam |
+| a2p2-grid-006 | 1.5 | 33/78 **FAIL** | 76/96 ok | 0 | steam |
+| a2p2-grid-006 | 2 | 32/98 **FAIL** | 77/95 ok | 0 | steam |
+| a2p2-grid-006 | 2.5 | 30/104 **FAIL** | 78/97 ok | 0 | steam |
+
+**25 of 25 runs pass, against 14 before; all 10 graded runs pass.** F3 is 0 and no
+packet revisits a switch in any run. Both Part 2 worlds clear F1 by 19 points or
+more at every load.
+
+**Where it bends: `ring-020` at ×2 and ×2.5.** Netflix's worst window drops from
+67% to 45% and 44%, still passing. The cause is T11's threshold, checked with the
+oracle at ×2: the Fortnites ask 1.2 Mbit/s there, are no longer tiny, and enter the
+greedy first (two choices each), which shifts steam from 7-5-9-6-2 to 7-4-0-2 and
+Amazon from 8-1-7-4-0 to 8-9-3-4-0. Amazon then shares netflix's detour 1-8-9-3-4 on
+three 10 Mbit/s links, asking 14 Mbit/s against netflix's 9. The grader's own
+placement at that load is the same, so the fair share is computed on the same
+footing; it is simply a worse placement than ×1's, and not a graded load. First
+thing to look at when iterating: a byte-weighted room formula in `assign_paths`, or
+a threshold relative to the link capacity rather than absolute.
+
+**A1 worlds are unchanged.** `hard-grid`, `hard-dumbbell`, `hard-ring_chords`,
+`hard-core_edge`: 100% delivery, 0 loops, PASS, as before. `chords-10` and
+`hard-hub_spoke` fail exactly as the pre-TE build does (C2 2429/2450 pairs, and C1
+46.01%), rebuilt from `HEAD` and run side by side: within one packet. The hub only
+survives because of C25.
+
+**Cost in the data plane.** Four stages as before. The route stage is 11
+instructions (5 ALU, one table), the counting stage 19 (7 ALU, four accesses to
+`a0`); the budgets in `pipeline_text` are the exact static counts. A customer packet
+pays no extra stage delay.
+
+**Known soft spots, for the next iteration.** A transit switch acknowledges a path
+even if the port toward the next switch is down, and a dead link's /32s are kept
+(no /32 is ever deleted in this build); both matter once links fail (A3). With one
+generation in flight (C21), an owner whose path switch never acknowledges can never
+re-place that customer: harmless here, a deadlock once a switch on the path dies.
+The generation counter wraps at 255. `all_rows()` clones every row per call. The
+placement uses only links both ends advertise, the same bidirectional rule as
+routing, so a half-edge is never a detour.
+

@@ -14,7 +14,9 @@
 //! - [`control`] — greetings, liveness, link declarations, customer
 //!   discovery, the advertisement flood, and the byte-report flood.
 //! - [`lsa`] — the advertisement wire format.
-//! - [`routes`] — the shortest-path search and the route-table diff.
+//! - [`routes`] — the shortest-path search and the route-table diff,
+//!   including the per-path /32 entries.
+//! - [`te`] — the grader's path placement, which every switch runs.
 //!
 //! This file holds the state and the three entry points, which only say
 //! *what happens in which order*; each step lives in one of the modules.
@@ -24,13 +26,14 @@ mod control;
 mod dataplane;
 mod lsa;
 mod routes;
+mod te;
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use switch_program_sdk::*;
 
-use control::{MyPrefix, Port};
+use control::{MyPrefix, OwnPath, Port};
 use dataplane::{Load, PROTO_BYTES, PROTO_GREETING, PROTO_LSA};
 use lsa::Lsa;
 
@@ -59,11 +62,32 @@ pub struct OurSwitch {
     /// that changes our adjacency or our prefixes; cleared by `originate`.
     lsa_dirty: bool,
 
+    /// Ports still owed a copy of our current advertisement: `originate`
+    /// stops when the call's output budget is spent and the rest go out on
+    /// the next tick (C25). Flood pacing, as OSPF does it.
+    lsa_owed: BTreeSet<u16>,
+
     /// The route table no longer follows from the database. Set by anything
     /// that changes the graph; cleared by a `reconcile` that ran to the end.
     spf_dirty: bool,
 
     tick: u32,
+
+    /// Our own customers' paths, by slot: what we advertise, and which
+    /// generation our data plane tags with (PLAN_TE.md T4c).
+    own_paths: BTreeMap<u8, OwnPath>,
+
+    /// (owner, slot, generation) of paths through us whose entries have
+    /// landed; advertised, and what each owner waits for before tagging.
+    placed: BTreeSet<(u32, u8, u8)>,
+
+    /// The same, for entries emitted but perhaps not landed yet, with the
+    /// time they went out. Promoted to `placed` on a later tick.
+    pending: BTreeMap<(u32, u8, u8), u64>,
+
+    /// The placement's inputs changed: the database, our adjacency or
+    /// prefixes, or a learned destination. Cleared by `place`.
+    te_dirty: bool,
 
     /// The customer contract, as told at init, in the order given. A
     /// customer's index here fixes its queue on every port.
@@ -93,8 +117,13 @@ impl OurSwitch {
             // and no prefixes teaches nobody anything. Real news -- a first
             // greeting, a first customer packet -- sets these before tick 1.
             lsa_dirty: false,
+            lsa_owed: BTreeSet::new(),
             spf_dirty: false,
             tick: 0,
+            own_paths: BTreeMap::new(),
+            placed: BTreeSet::new(),
+            pending: BTreeMap::new(),
+            te_dirty: false,
             customers: input.customers,
             queues_configured: false,
         }
@@ -135,6 +164,7 @@ impl SwitchProgram for OurSwitch {
         // answer arrives on a punt, and waiting for the tick adds up to a
         // tick of delay for nothing.
         self.reconcile(&mut out);
+        self.note_placements(ev.now_ns);
         out
     }
 
@@ -149,9 +179,17 @@ impl SwitchProgram for OurSwitch {
         // across it.
         self.reap_dead_ports(ev.now_ns, &mut out);
         self.greet(&mut out);
+        // Tag what has been acknowledged, then re-place, before the
+        // advertisement that carries both.
+        self.confirm_tags(&mut out);
+        self.place();
         self.advertise_if_due(&mut out);
         self.broadcast_bytes_if_due(ev.now_ns, &mut out);
         self.reconcile(&mut out);
+        // Acknowledge only what went out on an earlier call: what this one
+        // emitted lands 2 ms from now.
+        self.note_placements(ev.now_ns);
+        self.promote_placed(ev.now_ns);
         // Forget this and we get exactly one wake-up for the whole run.
         out.push(actions::schedule_timer(control::TICK_NS));
         out

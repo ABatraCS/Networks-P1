@@ -1,11 +1,19 @@
 //! The control plane's view of its own ports: greetings, liveness, link
-//! declarations, customer discovery, and the advertisement flood.
+//! declarations, customer discovery, and the advertisement flood; and the
+//! traffic-engineering handshake that rides on it (PLAN_TE.md T4c): where
+//! our own customers' paths go, when to start tagging them, and which
+//! paths through us have landed.
 
+use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
 use crate::OurSwitch;
-use crate::dataplane::{PROTO_BYTES, PROTO_GREETING, PROTO_LSA};
-use crate::lsa::{self, Lsa};
+use crate::dataplane::{
+    DEST_SLOT_OFFSET, PROTO_BYTES, PROTO_GREETING, PROTO_LSA, T_CUST, TAGGABLE_SLOTS, cust_entry, tag_id,
+};
+use crate::lsa::{self, Lsa, Row};
+use crate::routes;
+use crate::te;
 
 /// The clock, which is also the greeting cadence. The real period is about
 /// 12 ms: re-arming the timer is itself an action and lands 2 ms late.
@@ -35,6 +43,11 @@ const LSA_DST_IP: u32 = 0x0000_0000;
 /// A source address gives an address, not a mask. Every world hands each
 /// customer a /24.
 const CUSTOMER_PREFIX_LEN: u8 = 24;
+
+/// How long an action takes to land in the data plane after the call that
+/// returned it (docs/a2-floors.md:186). A path is acknowledged only once
+/// its entries are older than this.
+const ACTION_LATENCY_NS: u64 = 2_000_000;
 
 /// How often every switch floods its per-customer byte totals: every 30
 /// ticks, nominally 300 ms and about 360 ms in practice (see `TICK_NS`).
@@ -67,6 +80,21 @@ pub(crate) struct Link {
     /// The neighbour has missed `DEAD_AFTER_TICKS` greetings and we have
     /// declared the link down. Cleared, and declared up, by the next greeting.
     pub(crate) down: bool,
+}
+
+/// The path of one of our own customers, as we advertise it. Generations
+/// are serial: a new one is advertised only once the data plane tags with
+/// the last (PLAN_TE.md C21, without its drain timer).
+#[derive(Default)]
+pub(crate) struct OwnPath {
+    pub(crate) gen_tagged: u8,
+    pub(crate) gen_advertised: u8,
+    pub(crate) path: Vec<u32>,
+}
+
+/// The generation after `g`, skipping 0, which means "none".
+fn next_gen(g: u8) -> u8 {
+    g.checked_add(1).unwrap_or(1)
 }
 
 /// A prefix we originate, and the cable its customer hangs off.
@@ -143,6 +171,7 @@ impl OurSwitch {
         if changed {
             self.lsa_dirty = true;
             self.spf_dirty = true;
+            self.te_dirty = true;
         }
         changed
     }
@@ -150,10 +179,14 @@ impl OurSwitch {
     /// Say hello on every cable, forever, dead ones included: a greeting
     /// arriving is the only way we find out a link is back. Its `ip_dst`
     /// names the `A_BYTES` slot the neighbour's data plane should send back,
-    /// one slot per tick in rotation; slot 0 is the T_CUST miss bucket.
+    /// one slot per tick in rotation: the byte counts 0..=customers (0 is
+    /// the T_CUST miss bucket), then the destinations at
+    /// `DEST_SLOT_OFFSET`.., so each is read every `2 (customers + 1)` ticks.
     pub(crate) fn greet(&self, out: &mut Vec<Action>) {
         let payload = self.switch_id.to_le_bytes().to_vec();
-        let slot = self.tick % (self.customers.len() as u32 + 1);
+        let n = self.customers.len() as u32 + 1;
+        let i = self.tick % (2 * n);
+        let slot = if i < n { i } else { DEST_SLOT_OFFSET + i - n };
         for &port in &self.local_ports {
             out.push(actions::inject_packet(port, self.control_src_ip(), slot, PROTO_GREETING, 1, payload.clone()));
         }
@@ -167,6 +200,8 @@ impl OurSwitch {
         let refresh_due = self.tick.wrapping_add(self.switch_id) % LSA_REFRESH_TICKS == 0;
         if self.lsa_dirty || refresh_due {
             self.originate(out);
+        } else {
+            self.flush_owed_lsa(out);
         }
     }
 
@@ -219,25 +254,52 @@ impl OurSwitch {
     /// Send our own advertisement. The only place the sequence number moves.
     fn originate(&mut self, out: &mut Vec<Action>) {
         self.my_seq = self.my_seq.wrapping_add(1);
+        self.lsa_dirty = false;
+        // A fresh origination supersedes whatever copies were still owed.
+        self.lsa_owed = self.local_ports.iter().copied().filter(|&p| self.floods_to(p)).collect();
+        self.flush_owed_lsa(out);
+    }
+
+    /// Send our current advertisement on every port still owed one, as far
+    /// as this call's output budget allows; the rest wait for the next tick.
+    /// A 23-port hub's advertisement with capacities no longer fits in one
+    /// call (C25). A late copy is covered by the strictly-newer rule and the
+    /// refresh, unlike a copy the host would reject the whole call over.
+    pub(crate) fn flush_owed_lsa(&mut self, out: &mut Vec<Action>) {
+        if self.lsa_owed.is_empty() {
+            return;
+        }
         let me = Lsa {
             seq: self.my_seq,
-            neighbours: self.live_neighbours(),
+            neighbours: self.live_capacities().into_iter().collect(),
             prefixes: self.my_prefixes.iter().map(|p| (p.addr, p.len)).collect(),
+            rows: self.own_rows(),
+            placed: self.placed.iter().copied().collect(),
         };
         let payload = lsa::encode(self.switch_id, &me);
-        for &port in &self.local_ports {
-            if self.floods_to(port) {
-                out.push(actions::inject_packet(port, self.control_src_ip(), LSA_DST_IP, PROTO_LSA, LSA_TTL, payload.clone()));
+        let mut used: usize = out.iter().map(routes::action_len).sum::<usize>() + routes::OUT_RESERVE;
+        let owed: Vec<u16> = self.lsa_owed.iter().copied().collect();
+        for port in owed {
+            let copy = actions::inject_packet(port, self.control_src_ip(), LSA_DST_IP, PROTO_LSA, LSA_TTL, payload.clone());
+            let n = routes::action_len(&copy);
+            if used + n > routes::OUT_BUDGET {
+                return;
             }
+            used += n;
+            out.push(copy);
+            self.lsa_owed.remove(&port);
         }
-        self.lsa_dirty = false;
     }
 
     pub(crate) fn on_greeting(&mut self, ev: &PuntEvent, out: &mut Vec<Action>) {
-        // Our data plane stored slot `ip_dst` of `A_BYTES` in `ip_src`. Out
-        // of range means the sender asked for nothing we count.
-        if (ev.ip_dst as usize) <= self.customers.len() {
+        // Our data plane stored slot `ip_dst` of `A_BYTES` in `ip_src`: a
+        // byte count, or a customer's last destination. Out of range means
+        // the sender asked for nothing we keep.
+        let customers = self.customers.len() as u32;
+        if ev.ip_dst <= customers {
             self.load.record_bytes(ev.ip_dst, ev.now_ns, ev.ip_src);
+        } else if let Some(slot @ 1..) = ev.ip_dst.checked_sub(DEST_SLOT_OFFSET).filter(|&s| s <= customers) {
+            self.record_dest(slot, mask_addr(ev.ip_src, CUSTOMER_PREFIX_LEN));
         }
         let Some(b) = ev.payload.get(..4) else { return };
         let neighbour = u32::from_le_bytes(b.try_into().unwrap());
@@ -264,6 +326,7 @@ impl OurSwitch {
         if was_down || old.map(|l| l.neighbour) != Some(neighbour) {
             self.lsa_dirty = true;
             self.spf_dirty = true;
+            self.te_dirty = true;
         }
         if was_down {
             // The cable is back. Originate now rather than on the tick: this
@@ -287,6 +350,7 @@ impl OurSwitch {
         }
         self.lsdb.insert(origin, lsa);
         self.spf_dirty = true;
+        self.te_dirty = true;
 
         // Forward the bytes unchanged, everywhere but back where they came
         // from. Deliberately outside the route diff's budget guard: a route
@@ -321,6 +385,7 @@ impl OurSwitch {
         self.my_prefixes.push(MyPrefix { addr, len: CUSTOMER_PREFIX_LEN, port });
         self.lsa_dirty = true;
         self.spf_dirty = true;
+        self.te_dirty = true;
     }
 }
 
@@ -328,4 +393,216 @@ impl OurSwitch {
 /// it on, as with `load_report`'s flood.
 fn bytes_report(port: u16, origin: u32, prefix: u32, total: u32) -> Action {
     actions::inject_packet(port, prefix | (origin & ORIGIN_MASK), total, PROTO_BYTES, 1, Vec::new())
+}
+
+/// Traffic engineering: the owner's half (place, advertise, confirm, tag)
+/// and every switch's half (acknowledge what has landed). PLAN_TE.md T4c.
+impl OurSwitch {
+    /// Our live neighbours and each link's capacity in whole Mbit/s, as
+    /// advertised. Both ends of a link have the same capacity
+    /// (src/floors.rs:901-905), and the placement reads ours at the same
+    /// rounding as everyone else's, so every switch sees the same graph.
+    pub(crate) fn live_capacities(&self) -> BTreeMap<u32, u16> {
+        let mut m = BTreeMap::new();
+        for (port, nbr) in self.live_links() {
+            let bps = self.load.port_capacity.get(&port).copied().unwrap_or(0);
+            m.entry(nbr).or_insert((bps / 1_000_000).min(u16::MAX as u64) as u16);
+        }
+        m
+    }
+
+    /// Customer `slot` (contract index + 1) is ours: its prefix is one we
+    /// originate.
+    fn owns(&self, slot: u32) -> bool {
+        let Some(c) = slot.checked_sub(1).and_then(|i| self.customers.get(i as usize)) else { return false };
+        let addr = mask_addr(c.prefix_addr, c.prefix_len);
+        self.my_prefixes.iter().any(|p| p.addr == addr)
+    }
+
+    /// Keep a destination the data plane learned. A new one for our own
+    /// customer is news for every switch's placement.
+    fn record_dest(&mut self, slot: u32, dest: u32) {
+        if dest == 0 || self.load.dest.insert(slot, dest) == Some(dest) {
+            return;
+        }
+        if self.owns(slot) {
+            self.lsa_dirty = true;
+            self.te_dirty = true;
+        }
+    }
+
+    /// The rows we advertise: one per customer of ours that can be tagged,
+    /// with what we know of its destination and path.
+    pub(crate) fn own_rows(&self) -> Vec<Row> {
+        (1..=self.customers.len().min(TAGGABLE_SLOTS as usize) as u8)
+            .filter(|&slot| self.owns(slot as u32))
+            .map(|slot| {
+                let p = self.own_paths.get(&slot);
+                Row {
+                    slot,
+                    dest: self.load.dest.get(&(slot as u32)).copied().unwrap_or(0),
+                    gen_tagged: p.map_or(0, |p| p.gen_tagged),
+                    gen_advertised: p.map_or(0, |p| p.gen_advertised),
+                    path: p.map_or(Vec::new(), |p| p.path.clone()),
+                }
+            })
+            .collect()
+    }
+
+    /// Every row anyone advertises, ours included, with its owner.
+    pub(crate) fn all_rows(&self) -> Vec<(u32, Row)> {
+        let mut rows: Vec<(u32, Row)> = self.own_rows().into_iter().map(|r| (self.switch_id, r)).collect();
+        for (&origin, l) in &self.lsdb {
+            rows.extend(l.rows.iter().map(|r| (origin, r.clone())));
+        }
+        rows
+    }
+
+    /// The switch a prefix hangs off: us, or the lowest origin advertising it.
+    fn origin_of(&self, prefix: u32) -> Option<u32> {
+        if self.my_prefixes.iter().any(|p| p.addr == prefix) {
+            return Some(self.switch_id);
+        }
+        self.lsdb.iter().find(|(_, l)| l.prefixes.iter().any(|&(a, _)| a == prefix)).map(|(&o, _)| o)
+    }
+
+    /// Run the grader's placement over what the database says, and move any
+    /// of our own customers whose path changed onto a new generation. Only
+    /// when something it reads changed; a customer whose last generation is
+    /// still unconfirmed waits, and the placement is retried next tick.
+    pub(crate) fn place(&mut self) {
+        if !self.te_dirty {
+            return;
+        }
+        self.te_dirty = false;
+        let me = self.switch_id;
+
+        // Each switch's own account of its neighbours; an edge counts only
+        // if both ends name each other, as in the route search.
+        let mut named: BTreeMap<u32, BTreeMap<u32, u16>> =
+            self.lsdb.iter().map(|(&o, l)| (o, l.neighbours.iter().copied().collect())).collect();
+        named.insert(me, self.live_capacities());
+        let mut adj: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+        let mut cap_bps: BTreeMap<(u32, u32), u64> = BTreeMap::new();
+        for (&u, nbrs) in &named {
+            for (&v, &mbps) in nbrs {
+                if named.get(&v).is_some_and(|back| back.contains_key(&u)) {
+                    adj.entry(u).or_default().push(v);
+                    cap_bps.insert((u, v), mbps as u64 * 1_000_000);
+                }
+            }
+        }
+
+        // Per contract row: the owner, the destination's switch, the ask.
+        let customers: Vec<Option<(u32, u32, Option<u64>)>> = self
+            .customers
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                let slot = i as u32 + 1;
+                let owner = self.origin_of(mask_addr(c.prefix_addr, c.prefix_len))?;
+                let dest = if owner == me {
+                    self.load.dest.get(&slot).copied()?
+                } else {
+                    self.lsdb.get(&owner)?.rows.iter().find(|r| r.slot as u32 == slot)?.dest
+                };
+                Some((owner, self.origin_of(dest)?, c.ask_bps))
+            })
+            .collect();
+
+        let placed = te::placement(&te::TeInput { adj: &adj, cap_bps: &cap_bps, customers: &customers });
+        for (i, path) in placed {
+            let slot = i as u32 + 1;
+            if slot > TAGGABLE_SLOTS as u32 || !self.owns(slot) || path.len() < 2 || path[0] != me {
+                continue;
+            }
+            let own = self.own_paths.entry(slot as u8).or_default();
+            if own.path == path {
+                continue;
+            }
+            if own.gen_tagged != own.gen_advertised {
+                self.te_dirty = true; // in flight; try again next tick
+                continue;
+            }
+            own.gen_advertised = next_gen(own.gen_advertised);
+            own.path = path;
+            self.lsa_dirty = true;
+            self.spf_dirty = true;
+        }
+    }
+
+    /// Start tagging a customer with its advertised generation once every
+    /// switch on the path, us included, says that generation's entries have
+    /// landed. Re-installs its T_CUST entry under the tagged id; delete and
+    /// install go out in the same call, so the classifier never misses.
+    pub(crate) fn confirm_tags(&mut self, out: &mut Vec<Action>) {
+        let me = self.switch_id;
+        let mut confirmed = Vec::new();
+        for (&slot, own) in &self.own_paths {
+            if own.gen_tagged == own.gen_advertised {
+                continue;
+            }
+            let ack = (me, slot, own.gen_advertised);
+            let landed = |s: &u32| {
+                if *s == me { self.placed.contains(&ack) } else { self.lsdb.get(s).is_some_and(|l| l.placed.contains(&ack)) }
+            };
+            if own.path.iter().all(landed) {
+                confirmed.push(slot);
+            }
+        }
+        for slot in confirmed {
+            let own = self.own_paths.get_mut(&slot).expect("listed above");
+            let i = slot as usize - 1;
+            out.push(actions::delete_entry(T_CUST, tag_id(slot, own.gen_tagged)));
+            out.push(actions::install_entry(T_CUST, cust_entry(i, &self.customers[i], tag_id(slot, own.gen_advertised))));
+            own.gen_tagged = own.gen_advertised;
+            self.lsa_dirty = true;
+            // The previous generation becomes the one we drain.
+            self.spf_dirty = true;
+        }
+    }
+
+    /// Every (owner, slot, generation) whose advertised path runs through
+    /// us. Our entries for it are in place whenever the route diff is
+    /// clean.
+    fn paths_through_me(&self) -> Vec<(u32, u8, u8)> {
+        self.all_rows()
+            .into_iter()
+            .filter(|(_, r)| r.gen_advertised > 0 && r.dest != 0 && r.path.contains(&self.switch_id))
+            .map(|(owner, r)| (owner, r.slot, r.gen_advertised))
+            .collect()
+    }
+
+    /// After a route diff that ran to the end: note each path through us
+    /// not yet acknowledged, with the time its actions went out, and forget
+    /// acknowledgements for generations nobody advertises any more.
+    pub(crate) fn note_placements(&mut self, now_ns: u64) {
+        if self.spf_dirty {
+            return;
+        }
+        let current = self.paths_through_me();
+        let before = self.placed.len();
+        self.placed.retain(|t| current.contains(t));
+        self.pending.retain(|t, _| current.contains(t));
+        if self.placed.len() != before {
+            self.lsa_dirty = true;
+        }
+        for t in current {
+            if !self.placed.contains(&t) {
+                self.pending.entry(t).or_insert(now_ns);
+            }
+        }
+    }
+
+    /// Acknowledge, in our next advertisement, every path whose entries
+    /// have had time to land.
+    pub(crate) fn promote_placed(&mut self, now_ns: u64) {
+        let landed: Vec<(u32, u8, u8)> =
+            self.pending.iter().filter(|&(_, &t)| now_ns >= t + ACTION_LATENCY_NS).map(|(&k, _)| k).collect();
+        for t in landed {
+            self.pending.remove(&t);
+            self.placed.insert(t);
+            self.lsa_dirty = true;
+        }
+    }
 }

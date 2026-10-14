@@ -54,3 +54,43 @@ fn a_late_greeting_takes_back_a_wrongly_claimed_prefix() {
     assert!(me.my_prefixes.is_empty());
     assert_eq!(me.live_neighbours(), vec![7]);
 }
+
+/// A 23-port hub's advertisement no longer fits one call next to its 24
+/// greetings (C25). `originate` sends what fits and owes the rest, which
+/// go out on the next tick; no call exceeds the host's 4096-byte budget
+/// and every port gets exactly one copy.
+#[test]
+fn a_hub_paces_its_advertisement_over_two_ticks() {
+    use super::switch_with;
+    use crate::dataplane::PROTO_LSA;
+    use switch_program_sdk::__export::postcard::to_allocvec;
+    use switch_program_sdk::*;
+
+    let links: Vec<(u16, u32)> = (1..=23).map(|p| (p as u16, 100 + p as u32)).collect();
+    let mut hub = switch_with(0, &links);
+    // A customer port too, as the real hub has.
+    hub.on_data(&data(99, 0x0a00_0901));
+    hub.lsa_dirty = true;
+
+    let size = |out: &[Action]| out.iter().map(|a| to_allocvec(a).unwrap().len()).sum::<usize>();
+    let lsa_ports = |out: &[Action]| -> Vec<u16> {
+        out.iter()
+            .filter_map(|a| match a {
+                Action::InjectPacket { port, ip_proto, .. } if *ip_proto == PROTO_LSA => Some(port.0),
+                _ => None,
+            })
+            .collect()
+    };
+
+    let first = hub.on_timer(super::timer(TICK_NS));
+    assert!(size(&first) <= 4096, "{} bytes", size(&first));
+    let mut sent = lsa_ports(&first);
+    assert!(!sent.is_empty() && sent.len() < 23, "{} copies in the first call", sent.len());
+
+    let second = hub.on_timer(super::timer(2 * TICK_NS));
+    assert!(size(&second) <= 4096, "{} bytes", size(&second));
+    sent.extend(lsa_ports(&second));
+    sent.sort_unstable();
+    assert_eq!(sent, (1..=23).collect::<Vec<u16>>());
+    assert!(hub.lsa_owed.is_empty());
+}

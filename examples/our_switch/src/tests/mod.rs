@@ -7,8 +7,10 @@
 
 mod bytes;
 mod links;
+mod paths;
 mod queues;
 mod routing;
+mod te;
 mod wire;
 
 use switch_program_sdk::*;
@@ -76,7 +78,8 @@ fn reap_all(s: &mut OurSwitch) {
 
 /// Put an advertisement from `origin` straight into the database.
 fn put(s: &mut OurSwitch, origin: u32, neighbours: &[u32], prefixes: &[(u32, u8)]) {
-    s.lsdb.insert(origin, Lsa { seq: 1, neighbours: neighbours.to_vec(), prefixes: prefixes.to_vec() });
+    let neighbours = neighbours.iter().map(|&n| (n, 1000)).collect();
+    s.lsdb.insert(origin, Lsa { seq: 1, neighbours, prefixes: prefixes.to_vec(), ..Lsa::default() });
 }
 
 /// The (port, up) of every link declaration in `out`, in order.
