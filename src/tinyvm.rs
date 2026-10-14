@@ -765,6 +765,29 @@ mod tests {
         assert_eq!(r.egress_port, Some(PortId::new(3)));
     }
 
+    /// A /32 installed after a /24 wins the lookup, whatever the install
+    /// order: `install` sorts longer prefixes first. A program that keys a
+    /// route table on `dest/24 | tag` to steer tagged packets rests on this.
+    #[test]
+    fn longer_prefix_wins_regardless_of_install_order() {
+        let mut t = MatchActionTable::new(TableId::new(1), MatchKind::Lpm, 16);
+        let route = |id: u64, key: u64, len: u8, port: u16| TableEntry {
+            id: EntryId::new(id),
+            key,
+            prefix_len: len,
+            priority: 0,
+            action: TableAction::SetEgress { port: PortId::new(port) },
+        };
+        t.install(route(1, 0x0a00_3400, 24, 2)).unwrap();
+        t.install(route(0x0a00_3441, 0x0a00_3441, 32, 7)).unwrap();
+        // Tagged key: the /32.
+        let tagged = t.lookup(0x0a00_3441).unwrap();
+        assert_eq!(tagged.id, EntryId::new(0x0a00_3441));
+        // Untagged (host .1) and any other tag: the /24.
+        assert_eq!(t.lookup(0x0a00_3401).unwrap().id, EntryId::new(1));
+        assert_eq!(t.lookup(0x0a00_3442).unwrap().id, EntryId::new(1));
+    }
+
     #[test]
     fn set_queue_action() {
         let mut p = pkt();
