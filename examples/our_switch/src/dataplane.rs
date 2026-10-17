@@ -98,6 +98,12 @@ const MAX_QUEUES: usize = 16;
 /// five customers -- inside the 40-packet switch pool.
 pub(crate) const CTRL_QUEUE_CAP: u32 = 4;
 pub(crate) const CUST_QUEUE_CAP: u32 = 4;
+/// A customer with no rate limit (steam) is an AIMD download: it only slows
+/// down on a drop, and the first graded second after an Amazon burst ends
+/// is where a halved download meets a fair share that just doubled (DESIGN
+/// section 17, attempt 2). Twice the depth halves it less often. A download
+/// does not mind the extra 16 ms of queueing; nobody else's queue changes.
+pub(crate) const UNLIMITED_QUEUE_CAP: u32 = 8;
 
 /// DRR weight per customer queue: all equal, which is round robin. The
 /// simulator's DRR is byte-fair -- a weight buys `weight x 1000` bytes of
@@ -160,10 +166,13 @@ pub(crate) fn customer_queue(i: usize) -> u16 {
 
 /// The queue list every port gets: control first, then one per customer in
 /// contract order, cut at what the simulator honours.
-fn queue_specs(customers: usize) -> Vec<QueueSpec> {
-    let n = customers.min(MAX_QUEUES - Q_FIRST_CUSTOMER as usize);
+fn queue_specs(customers: &[Customer]) -> Vec<QueueSpec> {
+    let n = customers.len().min(MAX_QUEUES - Q_FIRST_CUSTOMER as usize);
     let mut specs = vec![QueueSpec::new(CTRL_QUEUE_CAP).weight(CTRL_QUEUE_WEIGHT)];
-    specs.extend((0..n).map(|_| QueueSpec::new(CUST_QUEUE_CAP).weight(CUST_QUEUE_WEIGHT)));
+    specs.extend(customers[..n].iter().map(|c| {
+        let cap = if c.ask_bps.is_none() { UNLIMITED_QUEUE_CAP } else { CUST_QUEUE_CAP };
+        QueueSpec::new(cap).weight(CUST_QUEUE_WEIGHT)
+    }));
     specs
 }
 
@@ -176,7 +185,7 @@ impl OurSwitch {
             return;
         }
         for &port in &self.local_ports {
-            out.push(actions::set_queues(port, Discipline::Drr, queue_specs(self.customers.len())));
+            out.push(actions::set_queues(port, Discipline::Drr, queue_specs(&self.customers)));
         }
         self.queues_configured = true;
     }

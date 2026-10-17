@@ -523,6 +523,7 @@ or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller)
 | C28 | Deleted with T12: generation numbers, `gen_tagged`/`gen_advertised`, make-before-break, re-placement, the destination field's "unknown" state, the unlimited-first ordering. One fixed tag per customer, `slot + 64`. Net −185 lines in the switch | **[claude]** | Each existed only so a customer could move; under T12 none can. |
 | C29 | The destination is frozen at placement. A later, different destination moves nothing: its packets keep the tag, find no /32, and take shortest path everywhere | **[claude]** | Cannot loop (shortest path alone never does); the practice customers have one peer each. |
 | C30 | A customer is placed the moment its destination is learned, on whatever the LSDB holds then, and never revisited | **[claude]** | Simplest; the LSDB is complete within tens of ms and the earliest destination is learned at about 150 ms in every practice world. Open: a world where a customer sends before the flood converges. |
+| D21 | Unlimited customers (no ask: steam) get an 8-packet queue (`UNLIMITED_QUEUE_CAP`); everyone else keeps 4 | **[user]** ("longer queue is prob fine"), after attempt 2 | An AIMD download halves on every drop; the first graded second after an Amazon burst ends pairs a halved download with a fair share that just doubled (section 17). Twice the depth halves it less often; a download does not mind 16 ms more queueing; no other queue changes; one congested port is 4 + 8 + 4×4 = 28 of the 40-packet pool. Measured: section 17. |
 
 **Open questions (B).** A switch whose neighbours are all dead or CPU-failed gets no
 readout, since only an incoming greeting triggers one. The totals are per switch, not
@@ -975,4 +976,20 @@ after it *ends* is not. Both builds are exposed to this; whether the greedy buil
 places anyone differently on that world is unknown without its simlog. Possible
 fixes, untried: a deeper queue for unlimited AIMD customers so the burst halves them
 less, or nothing, since the best attempt counts.
+
+**D21, the 8-packet download queue, every practice world at five loads** (worst F1 /
+worst F2, this build's simple column beside it):
+
+| world | 0.5 | 1 | 1.5 | 2 | 2.5 |
+|---|---|---|---|---|---|
+| a2p1-dumb-004 | 77/90 → 77/90 | 87/91 → 87/91 | 71/85 → 71/85 | 87/91 → 87/91 | 87/92 → 87/92 |
+| a2p1-grid-009 | 95/96 → 95/96 | 95/97 → 95/97 | 95/97 → 95/97 | 92/96 → 93/96 | 70/84 → 71/85 |
+| a2p1-ring-020 | 94/95 → 94/95 | 93/96 → 93/96 | 56/79 → **66/85** | 44/72 → 48/74 | 43/70 → 44/71 |
+| a2p2-dumb-003 | 68/78 → **76/84** | 68/80 → 68/82 | 67/81 → 67/82 | 59/81 → 59/81 | 56/75 → **64/75** |
+| a2p2-grid-006 | 73/79 → 68/75 | 77/87 → 79/89 | 77/97 → 78/98 | 78/95 → 84/95 | 78/96 → 80/97 |
+
+25 of 25 pass, zero looping packets, F3 zero. Equal or better in 23 runs, down five
+points in `grid-006` ×0.5 and never below 44%. Queue-full drops across the 25 runs
+fall from 71,705 to 60,170. The thin graded margin, `ring-020` ×1.5, widens from 56
+to 66%. Submitted as graded attempt 3.
 

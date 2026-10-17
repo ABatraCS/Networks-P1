@@ -38,12 +38,13 @@ The simulator's round robin is byte-fair, not packet-fair, so a 200-byte sender 
 in the turn a 1000-byte sender moves one; equal bits, which is what the floors measure. It also
 honours 16 queues per port, so customers past the 15th share the last one.
 
-\section*{Buffer --- four packets per queue, drop-tail}
+\section*{Buffer --- four packets per queue, eight for a download}
 Four deep keeps one congested port at $4 + 4\times5 = 24$ of the 40-packet switch pool, and drops
-early, which is the only signal an AIMD sender listens to. No early-drop line, no marking:
-measured, and nothing to gain on these worlds. \cost{} A rate-matching sender keeps about one
-bandwidth-delay product queued; four packets is just enough at 2\,Mbit/s, so a deeper queue is the
-first thing to revisit if a thinner link ever appears.
+early, which is the only signal an AIMD sender listens to. A customer with no rate limit (steam) gets
+eight: a halved download meeting a fair share that just doubled, the second after an Amazon burst
+ends, was our one lost graded window, and twice the depth halves it less often. No early-drop line, no
+marking: measured, nothing to gain. \cost{} 16\,ms more queueing for the download, and 28 of the 40
+pool on one congested port; measured, equal or better on 23 of 25 practice runs.
 
 \section*{Control queue --- ours, with a huge share}
 Hellos, map updates and acks go in queue 0 with the largest weight the wire format carries, so it
