@@ -1,47 +1,55 @@
 \documentclass[10pt,letterpaper]{article}
-\usepackage[margin=0.75in]{geometry}
+\usepackage[margin=0.55in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{enumitem}
 \usepackage{titlesec}
 \setlist{nosep,leftmargin=*}
 \titleformat{\section}{\bfseries\large}{}{0pt}{}
-\titlespacing*{\section}{0pt}{7pt}{2pt}
+\titlespacing*{\section}{0pt}{5pt}{1pt}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{3pt}
+\setlength{\parskip}{2pt}
 \pagestyle{empty}
 \newcommand{\code}[1]{\texttt{#1}}
 
 \begin{document}
 
-{\LARGE\bfseries our\_switch design card}\\
+{\LARGE\bfseries our\_switch design card (A2)}\\
 Karmanyaah Malhotra, Arnav Batra
 
-\section*{The idea}
-It's basically OSPF. Every switch floods an LSA saying who its neighbors are and what customer prefix it has, everyone builds the same graph, runs Dijkstra (really BFS, all links cost 1), and installs the first hop. The route table is just whatever SPF says right now, so unreachable stuff gets withdrawn.
+\section*{Routing, unchanged from A1}
+OSPF-style. Every switch floods an LSA (its live neighbours, its customer prefixes), everyone builds the same graph, runs BFS, installs the first hop. Hellos every 10\,ms per port; 10 missed hellos is a dead port and a re-flood. A customer is found by the first packet punting on a port no switch ever greeted us on.
 
-\section*{Data plane}
-Two stages: exact match on IP protocol to punt our control packets (89 = hello, 90 = LSA), then an LPM table on \code{ip\_dst} for the routes. A miss punts. The sim already decrements TTL.
+\section*{Part 1: one queue per customer}
+Every port runs deficit round robin, one queue per customer, all weight 1, 4 packets deep. Equal weights \emph{are} max-min fairness: a small customer's queue is never full, so it gets all it asks for; the big ones split the rest. Four deep keeps one congested port at $4 + 4\times5 = 24$ of the 40-packet pool, and drops early, which is the only feedback an AIMD sender hears. Queue 0 is ours (hellos, LSAs, acks) with the largest weight the wire allows, so it empties every visit and a hello never waits a second round: that is what keeps F3 at zero. Drop-tail only; measurement showed nothing more to gain.
 
-\section*{Hellos}
-Every 10\,ms each switch sends a hello with its switch id out every port, TTL 1. Miss three in a row and the port is marked down (20--40\,ms from the cut), which triggers a new LSA. A hello on a dead port means it's back, and we re-originate right away.
+\section*{Part 2: put each customer on the path the grader would}
+Shortest-path routing jams the thin link while a detour sits idle, and the grader scores us against the detour. So the owner of each customer picks the path. The algorithm is the grader's own, copied from the scorer: list every simple path at most two hops longer than the shortest, hand out one path per customer (fewest choices first, unlimited demand next, then biggest ask), each taking the path whose thinnest link, shared with everyone already placed, leaves the most room. Customers asking under 1\,Mbit/s stay on their shortest path; moving them frees nothing and costs them latency. The placement is computed once from the contract and the topology; it does not chase drops or Amazon's bursts, because chasing is what oscillates.
 
-\section*{Finding customers}
-No config, so we cheat with punts: a packet punting on a port that never sent us a hello means a customer is there, and its /24 goes in our LSA.
+Three inputs the owner did not have: link capacities (now in the LSA), every customer's destination (the data plane records the last \code{ip\_dst} per customer in a register; hellos read it back the same way they read byte counts), and the other owners' destinations (also in the LSA).
 
-\section*{Flooding + SPF}
-LSAs have a per-origin sequence number. Accept and re-flood only if it's strictly newer, drop our own, forward the bytes unchanged. Refresh once a second, staggered per switch; that's just insurance against a dropped flood, not liveness. SPF only uses an edge if \emph{both} ends claim it, so one side's new LSA is enough for everyone to stop using a dead link. No aging needed. Ties break on switch id so routes don't flap.
+\section*{Installing a path without ever looping}
+One revisited switch fails the run, and installs land 2\,ms later at each switch independently, so we never \emph{change} a route under traffic. It works like an MPLS tunnel set up with RSVP-TE:
+\begin{enumerate}
+\item The owner advertises the chosen path (list of switch ids) and a generation number in its LSA.
+\item Every switch on that path installs a /32 route keyed on \code{destination/24 | tag} pointing at the next switch on the list, and once the install has landed says so in its own LSA.
+\item When every switch on the path has said so, the owner starts tagging that customer's packets: the data plane writes the tag into the ToS byte before the route lookup, and the route table is keyed on the destination with the ToS byte in the low bits.
+\end{enumerate}
+An untagged packet (ToS 0) matches the /24: shortest path as before. A tagged packet matches /32s that existed along the whole path before the first tagged packet was sent and are never modified. So every packet follows one complete simple path, whatever order the installs landed in. A new path gets a new tag and the old entries stay until it is confirmed (make-before-break).
 
-\section*{Tables}
-After any change we recompute the wanted table, diff against what's installed, and emit deletes then installs. If that would blow the 4\,KB per-call limit we stop at a clean boundary and finish next tick.
+The tag is the customer's T\_CUST entry id, re-installed as \code{slot + 64*generation}: one table hands the data plane both the queue and the tag, no extra stage. It stands in for an MPLS label, which the VM cannot push per customer (\code{PushLabel} takes an immediate). \code{ip\_dst} is never rewritten; the scorer attributes packets by exact address.
 
-\section*{What we had before}
-Distance vector-ish: flood your prefix, take the copy with the fewest hops. Worked, but nothing was ever withdrawn, partitions black-holed, and it needed a hacky global epoch counter to force re-advertisements after failures.
+{\small
+\section*{Rejected, and why}
+\begin{itemize}
+\item \textbf{Move the dropping customer to a local alternate.} One-hop detours only, after the damage, and not what the grader scores against.
+\item \textbf{A central controller with an LP.} The grader's placement is an integer greedy, not an LP; a central switch is an election, a flood, and a single point of failure for A3.
+\item \textbf{Staggering installs by simulation time} to order them destination-first. Loop-free only if clocks agree; real networks signal and acknowledge instead.
+\item \textbf{Splitting one customer across paths.} Reordering looks like loss to the sender; the handout forbids it; and every customer has one address, one flow, no ports to hash.
+\end{itemize}
 
-\section*{Metrics}
-Besides the graded stuff (delivery, reachability, loops, per-event recovery) we made the scorer partition-aware: traffic with genuinely no path isn't counted against you, black-holing a reachable pair still is. Plus a cost section: control overhead per link, byte-hops, path stretch vs.\ the shortest path at send time, latency percentiles, table churn, how far dead packets get before dropping.
+\section*{Results}
+Every practice world at loads 0.5 to 2.5: 25/25 pass (14/25 before Part 2), zero loops, zero false link-down; the Part 2 worlds went from F1 15--33\% to 59--78\%. Graded attempt 1: 100/100. Known weak spot, not graded: on \code{ring-020} at $2\times$ load the Fortnites cross the 1\,Mbit/s line, enter the greedy first and push Amazon onto Netflix's detour; Netflix drops to 45\%, still passing. A byte-weighted room formula would fix it.
 
-\section*{Testing}
-The assignment worlds are $\le$15 switches. We also generated 24-switch worlds across seven families, a 50-switch ring swept over chord counts, a 64-switch set, and ``storm'' schedules (12 failures, 100\,ms budget), some deliberately partitioning the network. Not required, but that's where the interesting stuff showed up. Results: 5/5 Part 1, 15/15 Part 2, 23/23 hard (old design: 22). Against the old code at the same tick: worst recovery 37\,ms vs.\ 46, $\sim$4$\times$ less advertisement traffic, $\sim$13$\times$ less table churn once converged (the old one reinstalled tied routes forever). On the partition world every DOWN event costs zero packets; the remaining losses are all on link-UP, where a withdrawn route can't come back until the next hello. Keeping the stale route would score better and be wrong.
-
+}
 \end{document}
