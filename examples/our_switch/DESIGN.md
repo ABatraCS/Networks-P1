@@ -963,3 +963,16 @@ flood, the greedy. `te.rs` is now the path enumerator plus a twenty-line rule.
 **Soft spots carried forward**, in addition to section 16's: a path chosen on an
 incomplete LSDB is never revisited (C30); a changed destination is ignored (C29).
 
+**Graded attempt 2 (this build): 92.5/100, 7 of 8 hidden runs.** The hidden worlds
+differ per attempt, so this is not a comparison with attempt 1's 100. The failure is
+`a2p1-grid-028` ×1.5, a Part 1 world: steam's worst window is 40% against a floor of
+40%, in second 26 (3.69 of 9.25 Mbit/s); the same world at ×1 passes with 44% in the
+same second. Second 26 is the first graded window after Amazon's burst ends: Amazon
+leaves the shared 10 Mbit/s links 4-11-0, steam's fair share nearly doubles at once,
+and steam, an AIMD sender that was being halved by drops during the burst, has not
+climbed back yet. The two seconds after a burst *begins* are ungraded; the second
+after it *ends* is not. Both builds are exposed to this; whether the greedy build
+places anyone differently on that world is unknown without its simlog. Possible
+fixes, untried: a deeper queue for unlimited AIMD customers so the burst halves them
+less, or nothing, since the best attempt counts.
+
