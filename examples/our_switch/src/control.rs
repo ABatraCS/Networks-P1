@@ -82,19 +82,15 @@ pub(crate) struct Link {
     pub(crate) down: bool,
 }
 
-/// The path of one of our own customers, as we advertise it. Generations
-/// are serial: a new one is advertised only once the data plane tags with
-/// the last (PLAN_TE.md C21, without its drain timer).
-#[derive(Default)]
+/// The path of one of our own customers, as we advertise it. Set once,
+/// never changed.
 pub(crate) struct OwnPath {
-    pub(crate) gen_tagged: u8,
-    pub(crate) gen_advertised: u8,
+    /// The /24 it was placed for. A later destination does not move it.
+    pub(crate) dest: u32,
     pub(crate) path: Vec<u32>,
-}
-
-/// The generation after `g`, skipping 0, which means "none".
-fn next_gen(g: u8) -> u8 {
-    g.checked_add(1).unwrap_or(1)
+    /// Our data plane writes the customer's tag: every switch on the path
+    /// has acknowledged. Ours alone; nobody else needs to know.
+    pub(crate) tagged: bool,
 }
 
 /// A prefix we originate, and the cable its customer hangs off.
@@ -395,8 +391,9 @@ fn bytes_report(port: u16, origin: u32, prefix: u32, total: u32) -> Action {
     actions::inject_packet(port, prefix | (origin & ORIGIN_MASK), total, PROTO_BYTES, 1, Vec::new())
 }
 
-/// Traffic engineering: the owner's half (place, advertise, confirm, tag)
-/// and every switch's half (acknowledge what has landed). PLAN_TE.md T4c.
+/// Traffic engineering (`te.rs` has the rule): the owner's half (place
+/// once, advertise, tag when acknowledged) and every switch's half
+/// (install, acknowledge what has landed). PLAN_TE.md T4c.
 impl OurSwitch {
     /// Our live neighbours and each link's capacity in whole Mbit/s, as
     /// advertised. Both ends of a link have the same capacity
@@ -419,34 +416,20 @@ impl OurSwitch {
         self.my_prefixes.iter().any(|p| p.addr == addr)
     }
 
-    /// Keep a destination the data plane learned. A new one for our own
-    /// customer is news for every switch's placement.
+    /// Keep a destination the data plane learned. The first one for a
+    /// customer of ours lets us place it.
     fn record_dest(&mut self, slot: u32, dest: u32) {
         if dest == 0 || self.load.dest.insert(slot, dest) == Some(dest) {
             return;
         }
         if self.owns(slot) {
-            self.lsa_dirty = true;
             self.te_dirty = true;
         }
     }
 
-    /// The rows we advertise: one per customer of ours that can be tagged,
-    /// with what we know of its destination and path.
+    /// The rows we advertise: one per customer of ours that has a path.
     pub(crate) fn own_rows(&self) -> Vec<Row> {
-        (1..=self.customers.len().min(TAGGABLE_SLOTS as usize) as u8)
-            .filter(|&slot| self.owns(slot as u32))
-            .map(|slot| {
-                let p = self.own_paths.get(&slot);
-                Row {
-                    slot,
-                    dest: self.load.dest.get(&(slot as u32)).copied().unwrap_or(0),
-                    gen_tagged: p.map_or(0, |p| p.gen_tagged),
-                    gen_advertised: p.map_or(0, |p| p.gen_advertised),
-                    path: p.map_or(Vec::new(), |p| p.path.clone()),
-                }
-            })
-            .collect()
+        self.own_paths.iter().map(|(&slot, p)| Row { slot, dest: p.dest, path: p.path.clone() }).collect()
     }
 
     /// Every row anyone advertises, ours included, with its owner.
@@ -466,16 +449,35 @@ impl OurSwitch {
         self.lsdb.iter().find(|(_, l)| l.prefixes.iter().any(|&(a, _)| a == prefix)).map(|(&o, _)| o)
     }
 
-    /// Run the grader's placement over what the database says, and move any
-    /// of our own customers whose path changed onto a new generation. Only
-    /// when something it reads changed; a customer whose last generation is
-    /// still unconfirmed waits, and the placement is retried next tick.
+    /// Place each of our own customers that has no path yet and whose
+    /// destination is known, by the widest-path rule over what the
+    /// database says. Runs only when something it reads changed. A path,
+    /// once chosen, is never recomputed.
     pub(crate) fn place(&mut self) {
         if !self.te_dirty {
             return;
         }
         self.te_dirty = false;
         let me = self.switch_id;
+
+        // Per contract row: the owner (us), the destination's switch, the
+        // ask; None for anyone else's customer or one already placed.
+        let customers: Vec<Option<(u32, u32, Option<u64>)>> = self
+            .customers
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                let slot = i as u32 + 1;
+                if slot > TAGGABLE_SLOTS as u32 || !self.owns(slot) || self.own_paths.contains_key(&(slot as u8)) {
+                    return None;
+                }
+                let dest = self.load.dest.get(&slot).copied()?;
+                Some((me, self.origin_of(dest)?, c.ask_bps))
+            })
+            .collect();
+        if customers.iter().all(Option::is_none) {
+            return;
+        }
 
         // Each switch's own account of its neighbours; an edge counts only
         // if both ends name each other, as in the route search.
@@ -493,56 +495,32 @@ impl OurSwitch {
             }
         }
 
-        // Per contract row: the owner, the destination's switch, the ask.
-        let customers: Vec<Option<(u32, u32, Option<u64>)>> = self
-            .customers
-            .iter()
-            .enumerate()
-            .map(|(i, c)| {
-                let slot = i as u32 + 1;
-                let owner = self.origin_of(mask_addr(c.prefix_addr, c.prefix_len))?;
-                let dest = if owner == me {
-                    self.load.dest.get(&slot).copied()?
-                } else {
-                    self.lsdb.get(&owner)?.rows.iter().find(|r| r.slot as u32 == slot)?.dest
-                };
-                Some((owner, self.origin_of(dest)?, c.ask_bps))
-            })
-            .collect();
-
         let placed = te::placement(&te::TeInput { adj: &adj, cap_bps: &cap_bps, customers: &customers });
         for (i, path) in placed {
+            // A customer whose destination hangs off its own switch has no path.
+            if path.len() < 2 {
+                continue;
+            }
             let slot = i as u32 + 1;
-            if slot > TAGGABLE_SLOTS as u32 || !self.owns(slot) || path.len() < 2 || path[0] != me {
-                continue;
-            }
-            let own = self.own_paths.entry(slot as u8).or_default();
-            if own.path == path {
-                continue;
-            }
-            if own.gen_tagged != own.gen_advertised {
-                self.te_dirty = true; // in flight; try again next tick
-                continue;
-            }
-            own.gen_advertised = next_gen(own.gen_advertised);
-            own.path = path;
+            let dest = self.load.dest[&slot];
+            self.own_paths.insert(slot as u8, OwnPath { dest, path, tagged: false });
             self.lsa_dirty = true;
             self.spf_dirty = true;
         }
     }
 
-    /// Start tagging a customer with its advertised generation once every
-    /// switch on the path, us included, says that generation's entries have
-    /// landed. Re-installs its T_CUST entry under the tagged id; delete and
-    /// install go out in the same call, so the classifier never misses.
+    /// Start tagging a customer once every switch on its path, us
+    /// included, says its entry has landed. Re-installs its T_CUST entry
+    /// under the tagged id; delete and install go out in the same call, so
+    /// the classifier never misses.
     pub(crate) fn confirm_tags(&mut self, out: &mut Vec<Action>) {
         let me = self.switch_id;
         let mut confirmed = Vec::new();
         for (&slot, own) in &self.own_paths {
-            if own.gen_tagged == own.gen_advertised {
+            if own.tagged {
                 continue;
             }
-            let ack = (me, slot, own.gen_advertised);
+            let ack = (me, slot);
             let landed = |s: &u32| {
                 if *s == me { self.placed.contains(&ack) } else { self.lsdb.get(s).is_some_and(|l| l.placed.contains(&ack)) }
             };
@@ -553,41 +531,29 @@ impl OurSwitch {
         for slot in confirmed {
             let own = self.own_paths.get_mut(&slot).expect("listed above");
             let i = slot as usize - 1;
-            out.push(actions::delete_entry(T_CUST, tag_id(slot, own.gen_tagged)));
-            out.push(actions::install_entry(T_CUST, cust_entry(i, &self.customers[i], tag_id(slot, own.gen_advertised))));
-            own.gen_tagged = own.gen_advertised;
-            self.lsa_dirty = true;
-            // The previous generation becomes the one we drain.
-            self.spf_dirty = true;
+            out.push(actions::delete_entry(T_CUST, slot as u64));
+            out.push(actions::install_entry(T_CUST, cust_entry(i, &self.customers[i], tag_id(slot))));
+            own.tagged = true;
         }
     }
 
-    /// Every (owner, slot, generation) whose advertised path runs through
-    /// us. Our entries for it are in place whenever the route diff is
-    /// clean.
-    fn paths_through_me(&self) -> Vec<(u32, u8, u8)> {
+    /// Every (owner, slot) whose advertised path runs through us. Our
+    /// entry for it is in place whenever the route diff is clean.
+    fn paths_through_me(&self) -> Vec<(u32, u8)> {
         self.all_rows()
             .into_iter()
-            .filter(|(_, r)| r.gen_advertised > 0 && r.dest != 0 && r.path.contains(&self.switch_id))
-            .map(|(owner, r)| (owner, r.slot, r.gen_advertised))
+            .filter(|(_, r)| r.path.contains(&self.switch_id))
+            .map(|(owner, r)| (owner, r.slot))
             .collect()
     }
 
     /// After a route diff that ran to the end: note each path through us
-    /// not yet acknowledged, with the time its actions went out, and forget
-    /// acknowledgements for generations nobody advertises any more.
+    /// not yet acknowledged, with the time its actions went out.
     pub(crate) fn note_placements(&mut self, now_ns: u64) {
         if self.spf_dirty {
             return;
         }
-        let current = self.paths_through_me();
-        let before = self.placed.len();
-        self.placed.retain(|t| current.contains(t));
-        self.pending.retain(|t, _| current.contains(t));
-        if self.placed.len() != before {
-            self.lsa_dirty = true;
-        }
-        for t in current {
+        for t in self.paths_through_me() {
             if !self.placed.contains(&t) {
                 self.pending.entry(t).or_insert(now_ns);
             }
@@ -597,7 +563,7 @@ impl OurSwitch {
     /// Acknowledge, in our next advertisement, every path whose entries
     /// have had time to land.
     pub(crate) fn promote_placed(&mut self, now_ns: u64) {
-        let landed: Vec<(u32, u8, u8)> =
+        let landed: Vec<(u32, u8)> =
             self.pending.iter().filter(|&(_, &t)| now_ns >= t + ACTION_LATENCY_NS).map(|(&k, _)| k).collect();
         for t in landed {
             self.pending.remove(&t);

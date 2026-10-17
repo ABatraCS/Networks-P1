@@ -16,7 +16,7 @@
 //! - [`lsa`] — the advertisement wire format.
 //! - [`routes`] — the shortest-path search and the route-table diff,
 //!   including the per-path /32 entries.
-//! - [`te`] — the grader's path placement, which every switch runs.
+//! - [`te`] — the widest-path rule that places each customer once.
 //!
 //! This file holds the state and the three entry points, which only say
 //! *what happens in which order*; each step lives in one of the modules.
@@ -73,20 +73,21 @@ pub struct OurSwitch {
 
     tick: u32,
 
-    /// Our own customers' paths, by slot: what we advertise, and which
-    /// generation our data plane tags with (PLAN_TE.md T4c).
+    /// Our own customers' paths, by slot: what we advertise, and whether
+    /// our data plane tags with it yet (PLAN_TE.md T4c). Set once each.
     own_paths: BTreeMap<u8, OwnPath>,
 
-    /// (owner, slot, generation) of paths through us whose entries have
-    /// landed; advertised, and what each owner waits for before tagging.
-    placed: BTreeSet<(u32, u8, u8)>,
+    /// (owner, slot) of paths through us whose entry has landed;
+    /// advertised, and what each owner waits for before tagging.
+    placed: BTreeSet<(u32, u8)>,
 
     /// The same, for entries emitted but perhaps not landed yet, with the
     /// time they went out. Promoted to `placed` on a later tick.
-    pending: BTreeMap<(u32, u8, u8), u64>,
+    pending: BTreeMap<(u32, u8), u64>,
 
-    /// The placement's inputs changed: the database, our adjacency or
-    /// prefixes, or a learned destination. Cleared by `place`.
+    /// An unplaced customer of ours may now be placeable: the database,
+    /// our adjacency or prefixes, or a learned destination changed.
+    /// Cleared by `place`.
     te_dirty: bool,
 
     /// The customer contract, as told at init, in the order given. A
@@ -179,8 +180,8 @@ impl SwitchProgram for OurSwitch {
         // across it.
         self.reap_dead_ports(ev.now_ns, &mut out);
         self.greet(&mut out);
-        // Tag what has been acknowledged, then re-place, before the
-        // advertisement that carries both.
+        // Tag what has been acknowledged, then place what newly can be,
+        // before the advertisement that carries the new paths.
         self.confirm_tags(&mut out);
         self.place();
         self.advertise_if_due(&mut out);

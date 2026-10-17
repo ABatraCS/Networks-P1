@@ -1,7 +1,7 @@
-//! The switch's copy of the grader's placement (`crate::te`) against the
-//! simulator's own, as printed by
-//! `cargo run --bin te_oracle -- <world> 1 --min-ask-mbps 1` (PLAN_TE.md
-//! step 0, C24). The topologies are typed in from the world files.
+//! The widest-path rule (`crate::te`) against the oracle's copy of it, as
+//! printed by `cargo run --bin te_oracle -- <world> 1 --min-ask-mbps 1
+//! --widest`, and its tie-breaks on small graphs. The topologies are typed
+//! in from the world files.
 
 use std::collections::BTreeMap;
 
@@ -27,7 +27,7 @@ fn place(links: &[(u32, u32, u64)], customers: &[Option<(u32, u32, Option<u64>)>
     placement(&TeInput { adj: &adj, cap_bps: &cap_bps, customers })
 }
 
-/// worlds/practice/a2p2-dumb-003.toml at load 1. Oracle:
+/// worlds/practice/a2p2-dumb-003.toml at load 1 (the same at 1.5). Oracle:
 ///
 /// ```text
 ///   100   0->6   fortnite         0.40     4  (shortest, tiny)  [3]
@@ -67,7 +67,7 @@ fn placement_matches_oracle_on_dumb_003() {
     assert_eq!(place(&links, &customers), want);
 }
 
-/// worlds/practice/a2p2-grid-006.toml at load 1. Oracle:
+/// worlds/practice/a2p2-grid-006.toml at load 1 (the same at 1.5). Oracle:
 ///
 /// ```text
 ///   100   0->6   netflix          4.00     7  0-8-2-6 (10)  [3]
@@ -109,19 +109,38 @@ fn placement_matches_oracle_on_grid_006() {
     assert_eq!(place(&links, &customers), want);
 }
 
-/// A square 0-1-3 / 0-2-3: every 0->3 customer has the same two choices.
-/// The unlimited customer is placed first although it comes second, so it
-/// takes the tie (the first path); the finite one gets the other. A tiny
-/// customer and one with no known destination are left out.
+/// The rule on a square 0-1-3 / 0-2-3 with a chord 0-3. The widest
+/// bottleneck wins even when longer; among equally wide paths the shorter
+/// wins, then the lower switch ids. Each customer is placed alone: two
+/// customers on the same pair get the same path.
 #[test]
-fn unlimited_goes_first_and_tiny_and_unknown_are_left_out() {
+fn widest_then_fewest_hops_then_lowest_ids() {
+    let square = [(0, 1, 10), (1, 3, 10), (0, 2, 10), (2, 3, 10)];
+    let both = [Some((0, 3, Some(5 * M))), Some((0, 3, None))];
+    let want = BTreeMap::from([(0, vec![0, 1, 3]), (1, vec![0, 1, 3])]);
+    assert_eq!(place(&square, &both), want, "same width, same length: lower ids");
+
+    let mut wide_chord = square.to_vec();
+    wide_chord.push((0, 3, 10));
+    assert_eq!(place(&wide_chord, &both[..1]), BTreeMap::from([(0, vec![0, 3])]), "same width: fewer hops");
+
+    let mut thin_chord = square.to_vec();
+    thin_chord.push((0, 3, 2));
+    assert_eq!(place(&thin_chord, &both[..1]), BTreeMap::from([(0, vec![0, 1, 3])]), "wider beats shorter");
+
+    let mut thin_left = square.to_vec();
+    thin_left[1] = (1, 3, 6);
+    assert_eq!(place(&thin_left, &both[..1]), BTreeMap::from([(0, vec![0, 2, 3])]), "wider beats lower ids");
+}
+
+/// A tiny customer and one with no known destination are left out.
+#[test]
+fn tiny_and_unknown_are_left_out() {
     let links = [(0, 1, 10), (1, 3, 10), (0, 2, 10), (2, 3, 10)];
     let customers = [
-        Some((0, 3, Some(5 * M))),   // finite
-        Some((0, 3, None)),          // unlimited
+        Some((0, 3, Some(5 * M))),   // placed
         Some((0, 3, Some(999_999))), // tiny
         None,                        // destination unknown
     ];
-    let want = BTreeMap::from([(0, vec![0, 2, 3]), (1, vec![0, 1, 3])]);
-    assert_eq!(place(&links, &customers), want);
+    assert_eq!(place(&links, &customers), BTreeMap::from([(0, vec![0, 1, 3])]));
 }

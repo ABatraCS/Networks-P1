@@ -519,6 +519,11 @@ or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller)
 | C26 | A placement is acknowledged by age, at least 2 ms after the call that emitted the install, not on the next tick; `te_dirty` triggers re-placement rather than `spf_dirty` | **[claude]**, implementation | A reconcile during a punt can be followed by a timer less than 2 ms later; `on_punt`'s reconcile clears `spf_dirty` before the timer sees it. |
 | C27 | Every placed customer is tagged, including one whose chosen path is its shortest path; slots above 63 are never tagged | **[claude]**, implementation | Tagging pins the greedy's choice between equal-length paths too. `m2 & 63` folds slot 64 into the miss bucket. |
 
+| T12 | **Simplify for the exam.** Replace the grader's greedy with a rule that depends on the topology alone: each customer takes the widest path within two hops of its shortest (largest thinnest link; ties to fewer hops, then lowest switch ids). A customer is placed once, when its destination is learned, and never moves | **[user]**: performance is secondary to a design that can be explained and defended by hand, as long as it still passes | Maximum-bottleneck routing, the bandwidth constraint of CSPF in MPLS-TE. Because no customer's path depends on any other's, generations, make-before-break, re-placement and flooding other owners' destinations all go (C28). Measured cost: one placement differs on the practice worlds, section 17. |
+| C28 | Deleted with T12: generation numbers, `gen_tagged`/`gen_advertised`, make-before-break, re-placement, the destination field's "unknown" state, the unlimited-first ordering. One fixed tag per customer, `slot + 64`. Net −185 lines in the switch | **[claude]** | Each existed only so a customer could move; under T12 none can. |
+| C29 | The destination is frozen at placement. A later, different destination moves nothing: its packets keep the tag, find no /32, and take shortest path everywhere | **[claude]** | Cannot loop (shortest path alone never does); the practice customers have one peer each. |
+| C30 | A customer is placed the moment its destination is learned, on whatever the LSDB holds then, and never revisited | **[claude]** | Simplest; the LSDB is complete within tens of ms and the earliest destination is learned at about 150 ms in every practice world. Open: a world where a customer sends before the flood converges. |
+
 **Open questions (B).** A switch whose neighbours are all dead or CPU-failed gets no
 readout, since only an incoming greeting triggers one. The totals are per switch, not
 per egress port: a customer's bytes on two paths add up in one slot.
@@ -886,4 +891,75 @@ re-place that customer: harmless here, a deadlock once a switch on the path dies
 The generation counter wraps at 255. `all_rows()` clones every row per call. The
 placement uses only links both ends advertise, the same bidirectional rule as
 routing, so a half-edge is never a detour.
+
+---
+
+## 17. Simplified: widest path, placed once
+
+T12 and C28–C30, branch `te-simple`. Graded attempt 1 (section 16's build) scored
+100/100 on 8/8 hidden runs. The user then asked for the simplest design that still
+passes, to explain by hand on the exam; attempts are scored by the best one, so the
+second attempt is free to try it.
+
+**The whole design, as it is now said.** Routing is OSPF. Each port runs one DRR
+queue per customer, equal weights, with control traffic in its own heavy queue. Each
+customer with a destination and an ask of at least 1 Mbit/s takes the widest path
+within two hops of its shortest. The path is set up like an MPLS tunnel: the owner
+advertises it, every switch on it installs a /32 keyed on the destination plus the
+customer's tag and acknowledges in its LSA, and once all have acknowledged the owner
+starts stamping the tag into the ToS byte. Nothing ever changes a route under
+traffic, so nothing can loop.
+
+**What the rule changes against the greedy** (`te_oracle --min-ask-mbps 1
+--widest` against the same without `--widest`): one placement in five worlds.
+Amazon in `ring-020` moves from 8-1-7-4-0 (thinnest link 6 Mbit/s) to 8-9-3-4-0
+(10 Mbit/s), which shares three links with netflix's detour 1-8-9-3-4. The greedy
+saw netflix there and took the narrower, empty path; the widest-path rule does not
+look at other customers.
+
+**Every practice world at five loads**, worst F1 / worst F2 in %, section 16's
+build beside this one:
+
+| world | load | greedy (§16) | widest (this) | loops |
+|---|---|---|---|---|
+| a2p1-dumb-004 | 0.5 | 77/90 | 77/90 | 0 |
+| a2p1-dumb-004 | 1 | 87/91 | 87/91 | 0 |
+| a2p1-dumb-004 | 1.5 | 83/89 | 71/85 | 0 |
+| a2p1-dumb-004 | 2 | 87/91 | 87/91 | 0 |
+| a2p1-dumb-004 | 2.5 | 87/92 | 87/92 | 0 |
+| a2p1-grid-009 | 0.5 | 95/96 | 95/96 | 0 |
+| a2p1-grid-009 | 1 | 95/97 | 95/97 | 0 |
+| a2p1-grid-009 | 1.5 | 95/97 | 95/97 | 0 |
+| a2p1-grid-009 | 2 | 92/96 | 92/96 | 0 |
+| a2p1-grid-009 | 2.5 | 71/85 | 70/84 | 0 |
+| a2p1-ring-020 | 0.5 | 94/96 | 94/95 | 0 |
+| a2p1-ring-020 | 1 | 93/96 | 93/96 | 0 |
+| a2p1-ring-020 | 1.5 | 92/96 | **56/79** | 0 |
+| a2p1-ring-020 | 2 | 45/68 | 44/72 | 0 |
+| a2p1-ring-020 | 2.5 | 44/67 | 43/70 | 0 |
+| a2p2-dumb-003 | 0.5 | 68/78 | 68/78 | 0 |
+| a2p2-dumb-003 | 1 | 68/80 | 68/80 | 0 |
+| a2p2-dumb-003 | 1.5 | 67/81 | 67/81 | 0 |
+| a2p2-dumb-003 | 2 | 59/82 | 59/81 | 0 |
+| a2p2-dumb-003 | 2.5 | 67/83 | 56/75 | 0 |
+| a2p2-grid-006 | 0.5 | 69/75 | 73/79 | 0 |
+| a2p2-grid-006 | 1 | 70/82 | 77/87 | 0 |
+| a2p2-grid-006 | 1.5 | 76/96 | 77/97 | 0 |
+| a2p2-grid-006 | 2 | 77/95 | 78/95 | 0 |
+| a2p2-grid-006 | 2.5 | 78/97 | 78/96 | 0 |
+
+**25 of 25 pass, zero looping packets, F3 zero everywhere.** The one graded run
+that moved is `ring-020` ×1.5: 92% to 56%, the Amazon placement above, with 10.5 +
+6.75 Mbit/s asked of 10 Mbit/s links. Still 16 points above the floor. `dumb-004`
+×1.5 fell 83 to 71 with identical routes and tags, from control-packet timing
+shifting with the smaller advertisements; `grid-006` gained a few points at every
+load. A1 worlds: `hard-grid` 100% and 0 loops, `hard-hub_spoke` 46.01% as before, no
+program stopped.
+
+**What was deleted.** 13 files, +435/−345 with the new tests; the switch itself is
+−185 lines: generations, make-before-break, re-placement, the owner-destination
+flood, the greedy. `te.rs` is now the path enumerator plus a twenty-line rule.
+
+**Soft spots carried forward**, in addition to section 16's: a path chosen on an
+incomplete LSDB is never revisited (C30); a changed destination is ignored (C29).
 

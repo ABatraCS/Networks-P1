@@ -118,31 +118,21 @@ impl OurSwitch {
     }
 
     /// For every advertised path through us that does not end here: a /32
-    /// for its advertised generation's tag, toward the next switch on the
-    /// path. Make-before-break (PLAN_TE.md C21): the generation the owner
-    /// still tags with, and the one before it, keep whatever entry they
-    /// have, since packets carrying those tags may still be on the way.
-    /// The last switch needs nothing: the /24 matches any tag.
+    /// for the customer's tag, toward the next switch on the path. The last
+    /// switch needs nothing: the /24 matches any tag. A path never changes,
+    /// so an entry is never changed once installed: if the next switch's
+    /// port moves, the installed one is kept (PLAN_TE.md T4).
     fn add_path_entries(&self, desired: &mut RouteTable) {
         let me = self.switch_id;
         for (_, row) in self.all_rows() {
-            if row.dest == 0 {
+            let key = row.dest | tag_id(row.slot) as u32;
+            if let Some(&old) = self.installed.get(&key) {
+                desired.insert(key, old);
                 continue;
             }
-            let key = |g: u8| row.dest | tag_id(row.slot, g) as u32;
             let next = row.path.iter().position(|&s| s == me).and_then(|i| row.path.get(i + 1));
-            if let (true, Some(&next)) = (row.gen_advertised > 0, next) {
-                if let Some(port) = self.neighbour_port(next) {
-                    desired.insert(key(row.gen_advertised), (32, port));
-                }
-            }
-            for g in [row.gen_tagged, row.gen_tagged.wrapping_sub(1)] {
-                if g == 0 || g == row.gen_advertised {
-                    continue;
-                }
-                if let Some(&old) = self.installed.get(&key(g)) {
-                    desired.entry(key(g)).or_insert(old);
-                }
+            if let Some(port) = next.and_then(|&n| self.neighbour_port(n)) {
+                desired.insert(key, (32, port));
             }
         }
     }

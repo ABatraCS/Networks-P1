@@ -51,17 +51,12 @@ pub(crate) const ROUTE_TABLE_MAX: usize = 1024;
 const CUST_TABLE_MAX: usize = 64;
 pub(crate) const TAGGABLE_SLOTS: u8 = 63;
 
-/// The T_CUST entry id for customer `slot` tagged with path generation
-/// `generation`: `slot` while untagged (generation 0), else
-/// `slot + 64 * g` with `g` in 1..=3 (PLAN_TE.md T4a). It is also the tag
-/// itself, and the low byte of the path's /32 route key. Generation 0 is
-/// never a tag, so `g` skips it: generations 3, 6, ... must not read as
-/// untagged.
-pub(crate) fn tag_id(slot: u8, generation: u8) -> u64 {
-    match generation {
-        0 => slot as u64,
-        g => slot as u64 + 64 * ((g as u64 - 1) % 3 + 1),
-    }
+/// The T_CUST entry id for customer `slot` once its path is confirmed:
+/// `slot + 64`, one fixed tag per customer, since a path never changes
+/// (PLAN_TE.md T4a). It is also the tag itself, and the low byte of the
+/// path's /32 route key. Untagged, the id is plain `slot` (< 64).
+pub(crate) fn tag_id(slot: u8) -> u64 {
+    slot as u64 + 64
 }
 
 /// The IP protocol numbers our control traffic rides on. Customer traffic
@@ -303,7 +298,7 @@ fn pipeline_text() -> String {
     // for stage 4 to branch on (a miss leaves the key at 0):
     //   T_PROTO on the protocol: punts LSAs outright, marks greetings in m0.
     //   T_CUST on the source: sets the queue, and m2 becomes the customer's
-    //   entry id -- its A_BYTES slot, plus 64 x g once tagged.
+    //   entry id -- its A_BYTES slot, plus 64 once tagged.
     //   T_ROUTE on the destination and the tag: sets the egress port.
     //
     // T_CUST runs before T_ROUTE so the customer's own switch tags the
@@ -345,7 +340,7 @@ fn pipeline_text() -> String {
             table   t1, r0 -> m0    # m0 = 1 greeting, 0 otherwise (LSA, report punted)
         stage alu=0 mem=1
             load    r0, ip_src      # r0 = source address
-            table   t3, r0 -> m2    # m2 = customer slot 1..=64 (+ 64 g if tagged), 0 if not a customer
+            table   t3, r0 -> m2    # m2 = customer slot 1..=64 (+ 64 if tagged), 0 if not a customer
         stage alu=5 mem=1
             loadm   r0, m2          # r0 = T_CUST entry id
             const   r1, 64          # r1 = the first tagged id

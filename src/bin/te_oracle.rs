@@ -3,11 +3,16 @@
 //! the algorithm (examples/our_switch, PLAN_TE.md step 3) must reproduce
 //! this output.
 //!
-//!     cargo run --bin te_oracle -- worlds/practice/a2p2-dumb-003.toml [load_scale] [--min-ask-mbps X]
+//!     cargo run --bin te_oracle -- worlds/practice/a2p2-dumb-003.toml [load_scale] [--min-ask-mbps X] [--widest]
 //!
 //! `--min-ask-mbps X` (default 0) leaves customers asking less than X
 //! Mbit/s (at this load) out of the greedy, as the switch does (PLAN_TE.md
 //! T11); they print as "(shortest, tiny)". Steam is never tiny.
+//!
+//! `--widest` prints the switch's own rule instead of the grader's greedy:
+//! each customer, on its own, takes the path in its menu whose thinnest
+//! link is widest; ties to fewer hops, then to the first in menu order
+//! (switch-id sequence). Other customers play no part in it.
 
 use competitive_net_sim::floors::{assign_paths, path_menu};
 use competitive_net_sim::world::{Preset, World};
@@ -15,8 +20,10 @@ use std::collections::BTreeMap;
 use std::env;
 
 fn main() {
-    let usage = "usage: te_oracle <world.toml> [load_scale] [--min-ask-mbps X]";
+    let usage = "usage: te_oracle <world.toml> [load_scale] [--min-ask-mbps X] [--widest]";
     let mut args: Vec<String> = env::args().skip(1).collect();
+    let widest = args.iter().any(|a| a == "--widest");
+    args.retain(|a| a != "--widest");
     let mut min_ask_mbps = 0.0f64;
     if let Some(k) = args.iter().position(|a| a == "--min-ask-mbps") {
         min_ask_mbps = args.get(k + 1).and_then(|s| s.parse().ok()).expect(usage);
@@ -79,13 +86,38 @@ fn main() {
     let kept: Vec<usize> = (0..customers.len()).filter(|&i| !tiny[i]).collect();
     let kept_demands: Vec<Option<f64>> = kept.iter().map(|&i| demands[i]).collect();
     let kept_menus: Vec<Vec<Vec<usize>>> = kept.iter().map(|&i| menus[i].clone()).collect();
-    let kept_chosen = assign_paths(&kept_demands, &kept_menus, &caps);
+    let kept_chosen = if widest {
+        // The menu is shortest first, then by node order, so the first path
+        // with the widest bottleneck is also the tie-break's choice.
+        let thinnest = |p: &Vec<usize>| p.iter().map(|&l| caps[l]).fold(f64::INFINITY, f64::min);
+        kept_menus
+            .iter()
+            .map(|menu| {
+                let mut best: Option<&Vec<usize>> = None;
+                for p in menu {
+                    if best.is_none_or(|b| thinnest(p) > thinnest(b)) {
+                        best = Some(p);
+                    }
+                }
+                best.cloned().unwrap_or_default()
+            })
+            .collect()
+    } else {
+        assign_paths(&kept_demands, &kept_menus, &caps)
+    };
     let mut chosen: Vec<Vec<usize>> = vec![Vec::new(); customers.len()];
     for (k, &i) in kept.iter().enumerate() {
         chosen[i] = kept_chosen[k].clone();
     }
 
-    println!("# {} load x{} slack {} min_ask {} Mbit/s", world.world.name, load, slack, min_ask_mbps);
+    println!(
+        "# {} load x{} slack {} min_ask {} Mbit/s rule {}",
+        world.world.name,
+        load,
+        slack,
+        min_ask_mbps,
+        if widest { "widest" } else { "greedy" }
+    );
     println!("# app  sw->sw  preset       ask_mbps  menu  chosen path (thinnest link Mbit/s)   [shortest hops]");
     for (i, c) in customers.iter().enumerate() {
         let dst = c.peer.and_then(|p| switch_of.get(&p).copied());
