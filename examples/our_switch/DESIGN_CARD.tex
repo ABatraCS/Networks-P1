@@ -1,5 +1,5 @@
 \documentclass[10pt,letterpaper]{article}
-\usepackage[margin=0.55in]{geometry}
+\usepackage[margin=0.5in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{enumitem}
@@ -17,40 +17,39 @@
 {\LARGE\bfseries our\_switch design card (A2)}\\
 Karmanyaah Malhotra, Arnav Batra
 
-\section*{Routing, unchanged from A1}
-OSPF-style: every switch floods an LSA (live neighbours, customer prefixes), everyone builds the same graph, runs BFS, installs the first hop. Hellos every 10\,ms per port; 10 missed is a dead port and a re-flood. A customer is found by the first packet punting on a port no switch ever greeted us on.
+\section*{What every switch knows}
+Each switch tells everyone, whenever something changes: here are my neighbours, how fast each cable is, which customers plug into me. That message is a link-state advertisement (LSA, as in OSPF). Everyone holds the same map, runs breadth-first search, installs the first hop. Hellos every 10\,ms per port; ten missed means the cable is dead and we re-send the map. A customer is found by the first packet arriving on a port no switch ever said hello on.
 
 \section*{Part 1: one queue per customer}
-Every port runs deficit round robin, one queue per customer, all weight 1, 4 packets deep. Equal weights \emph{are} max-min fairness: a small customer's queue is never full, so it gets all it asks for; the big ones split the rest. Four deep keeps one congested port at $4 + 4\times5 = 24$ of the 40-packet pool, and drops early, which is the only feedback an AIMD sender hears. Queue 0 is ours (hellos, LSAs, acks) with the largest weight the wire allows, so it empties every visit and a hello never waits a second round: that is what keeps F3 at zero. Drop-tail only; measurement showed nothing more to gain.
+Every port has one queue per customer, served round robin with equal turns (deficit round robin, weights 1), four packets deep. Equal turns \emph{is} the handout's fair share: a small customer's queue never fills, so it gets all it asks for; the big ones split the rest. Four deep keeps one congested port at $4 + 4\times5 = 24$ of the 40-packet pool, and drops early, which is the only signal an AIMD sender listens to. Our own control messages (hellos, map updates, acks) get a separate queue with a huge share, so a hello is never stuck behind customer traffic, which is what stops us falsely declaring a link dead. Plain drop-tail; measurement showed nothing more to gain.
 
-\section*{Part 2: put each customer on the path the grader would}
-Shortest-path routing jams the thin link while a detour sits idle, and the grader scores us against the detour. So each customer's own switch picks its path: \textbf{the widest path within two hops of the shortest}, meaning the one whose thinnest link has the most capacity, ties to fewer hops, then lowest switch ids. That is maximum-bottleneck routing, the bandwidth rule of CSPF in MPLS-TE. It depends on the topology and the link capacities only, never on other customers, so a customer is placed exactly once, when its destination becomes known, and never moves. Customers asking under 1\,Mbit/s stay on their shortest path; moving them frees nothing and costs them latency. Nothing chases drops or Amazon's bursts, because chasing is what oscillates.
+\section*{Part 2: picking a path}
+Shortest-path sends everyone across the thin 2\,Mbit/s cable while a route a hop or two longer, over 10\,Mbit/s cables, sits empty; the grader computes fair share as if we had used it. So when a customer's own switch learns where that customer sends to, it looks at every route up to two hops longer than the shortest and takes the one whose \textbf{slowest cable is the fastest}. Widest pipe wins; ties go to the shorter route, then the lower switch ids. (This is maximum-bottleneck routing, the bandwidth rule of CSPF in MPLS-TE.) It depends on the map alone, never on other customers, so the choice is made once and never changed. Customers sending under 1\,Mbit/s take the shortest route; moving them frees nothing and costs them delay. Nothing reacts to drops or to Amazon's bursts: reacting is what oscillates.
 
-Two inputs the switch lacked: link capacities (now in the LSA) and its customers' destinations (the data plane records the last \code{ip\_dst} per customer in a register; hellos read it back like the byte counts).
+The destination is learned in the data plane, which writes each customer packet's \code{ip\_dst} into a register slot; hellos read it back like the byte counts.
 
-\section*{Installing a path without ever looping}
-One revisited switch fails the run, and installs land 2\,ms later at each switch on its own, so we never \emph{change} a route under traffic. It works like an MPLS tunnel set up with RSVP-TE:
+\section*{Part 2: switching to the path without a loop}
+One packet visiting a switch twice fails the whole run, and every switch applies a route change 2\,ms after it is sent, on its own schedule: if A uses a new route before B has it, B can send the packet straight back to A. So we never edit a route traffic is using. Three steps instead:
 \begin{enumerate}
-\item The owner advertises the chosen path (a list of switch ids) in its LSA.
-\item Every switch on that path installs a /32 route keyed on \code{destination/24 | tag} pointing at the next switch on the list, and once the install has landed says so in its own LSA.
-\item When every switch on the path has said so, the owner starts tagging that customer's packets: the data plane writes the tag into the ToS byte before the route lookup, and the route table is keyed on the destination with the ToS byte in the low bits.
+\item The customer's switch announces the chosen path, as a list of switch ids, in its map update.
+\item Every switch on the list installs an extra route entry: ``packets for this destination \emph{carrying this customer's tag} go to the next switch on the list.'' Once the entry has landed, it says ``installed'' in its next map update.
+\item When the customer's switch sees every switch on the list say installed, it starts stamping the tag onto that customer's packets.
 \end{enumerate}
-An untagged packet (ToS 0) matches the /24: shortest path as before. A tagged packet matches /32s that existed along the whole path before the first tagged packet was sent and are never modified. So every packet follows one complete simple path, whatever order the installs landed in, and since a path is never changed there is nothing to tear down.
+Untagged packets keep the old shortest-path routes. Tagged packets use the new entries, all in place before the first tagged packet left and never touched again. A packet follows the old complete route or the new one, never half of each, so it cannot loop however fast or slow each switch is. (This is how MPLS tunnels are set up with RSVP-TE: build the path, collect confirmations, then send traffic into it.)
 
-The tag is the customer's T\_CUST entry id, re-installed as \code{slot + 64}: one table hands the data plane both the queue and the tag, no extra stage. It stands in for an MPLS label, which the VM cannot push per customer (\code{PushLabel} takes an immediate). \code{ip\_dst} is never rewritten; the scorer attributes packets by exact address.
+\textbf{The tag} is a spare header byte nothing else uses (ToS): the customer's number plus 64, which is also its entry id in the queue-classifier table, so one lookup gives both queue and tag. The route table is keyed on destination plus that byte. \code{ip\_dst} is untouched: the scorer identifies packets by it.
 
 {\small
-\section*{Rejected, and why}
+\section*{What we said no to, and why}
 \begin{itemize}
-\item \textbf{Move the dropping customer to a local alternate.} One-hop detours only, after the damage, and not what the grader scores against.
-\item \textbf{The grader's own greedy} (fewest choices first, then biggest ask, each taking the path with most room left). Our first build used it and scored 100/100, but each path then depends on every other customer, which needs generation numbers and make-before-break to move a customer safely. Dropping it changes one placement on the practice worlds (\code{ring-020} at $1.5\times$: 92\% to 56\%, still passing).
-\item \textbf{A central controller with an LP.} The grader's placement is an integer greedy, not an LP; a central switch is an election, a flood, and a single point of failure for A3.
-\item \textbf{Staggering installs by simulation time}, destination first. Loop-free only if clocks agree; real networks signal and acknowledge.
-\item \textbf{Splitting one customer across paths.} Reordering looks like loss to the sender, the handout forbids it, and there is nothing to hash: one address, one flow, no ports.
+\item \textbf{Move a customer when its queue drops.} Reaches one hop from where you stand, acts after the damage, flaps.
+\item \textbf{One boss switch computes everything.} Needs an election, a way to push orders to everyone, and if it dies nothing routes.
+\item \textbf{Time the route changes with a shared clock}, far end first. Loop-free only if every clock agrees. Real routers confirm instead of assuming.
+\item \textbf{The grader's own algorithm} (fewest choices first, biggest ask next, each taking the path with most room left). Our first build used it and scored 100/100. But it sets each path from where everyone else sits, so a late-learned destination moves other customers, and moving safely needs generation numbers and old and new entries side by side. Dropping that changes one placement on the practice worlds (\code{ring-020} at $1.5\times$: 92\% to 56\%, still passing).
+\item \textbf{Split one customer over two paths.} Reordering looks like loss to the sender, and the handout forbids it.
 \end{itemize}
 
 \section*{Results}
-Every practice world at loads 0.5 to 2.5: 25/25 pass (14/25 before Part 2), zero loops, zero false link-down; the Part 2 worlds went from F1 15--33\% to 56--78\%. The greedy build scored 100/100 on graded attempt 1. Known weak spot: the rule ignores other customers, so on \code{ring-020} Amazon's widest path shares three links with Netflix's; Netflix's worst window is 56\% at $1.5\times$ and 43\% at $2.5\times$, still passing. Counting the customers already on each link would fix it, at the price of the ordering we removed.
-
+Every practice world at loads 0.5 to 2.5: 25/25 pass (14/25 before Part 2), zero loops, zero false link-down; the Part 2 worlds went from F1 15--33\% to 56--78\%. Weak spot: the rule ignores other customers, so on \code{ring-020} Amazon's widest route shares three cables with Netflix's, whose worst window is 56\% at $1.5\times$, still passing. Counting who is already on each cable would fix it.
 }
 \end{document}
