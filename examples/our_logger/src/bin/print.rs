@@ -10,7 +10,7 @@
 //! named there; the tool says so loudly when one is not. `--detail` adds
 //! every port's p1/p50/p99 and keepalive count for every window.
 
-use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, Cell, PortLatency, Record};
+use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, Cell, PortLatency, Record, UNNUMBERED_BIT};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn ip(a: u32) -> String {
@@ -112,9 +112,17 @@ fn main() {
     let mut per_class: BTreeMap<u8, [(u64, u64); CLASSES as usize]> = BTreeMap::new();
     let mut sends_at: BTreeMap<u8, BTreeSet<u8>> = BTreeMap::new();
     let mut acked_at: BTreeMap<u8, BTreeSet<u8>> = BTreeMap::new();
+    // (sec, cust) -> (pkts, bytes) with no sequence number.
+    let mut unnumbered: BTreeMap<(u16, u8), (u64, u64)> = BTreeMap::new();
     for r in &records {
         if let Record::Traffic { switch, sec, cells } = r {
             for &Cell { cust, class, pkts, bytes } in cells {
+                if class & UNNUMBERED_BIT != 0 {
+                    let u = unnumbered.entry((*sec, cust)).or_default();
+                    u.0 += pkts as u64;
+                    u.1 += bytes as u64;
+                }
+                let class = class & !UNNUMBERED_BIT;
                 let p = pkts_sec.entry((*sec, cust)).or_default();
                 if class == CLASS_ACK {
                     p.1 += pkts as u64;
@@ -160,6 +168,25 @@ fn main() {
             match pkts_sec.get(&(*s, *c)) {
                 Some((d, 0)) => print!(" {:>13}", format!("{d} / -")),
                 Some((d, a)) => print!(" {:>13}", format!("{d} / {a}")),
+                None => print!(" {:>13}", "."),
+            }
+        }
+        println!();
+    }
+    println!("\n== packets with no sequence number, per second: pkts (B/pkt) ==");
+    println!("   customers number every packet from 0, so a flow's first packet shows here too");
+    let useconds: BTreeSet<u16> = unnumbered.keys().map(|(s, _)| *s).collect();
+    let ucusts: BTreeSet<u8> = unnumbered.keys().map(|(_, c)| *c).collect();
+    print!("{:>5}", "sec");
+    for c in &ucusts {
+        print!(" {:>13.13}", label(*c));
+    }
+    println!();
+    for s in &useconds {
+        print!("{s:>5}");
+        for c in &ucusts {
+            match unnumbered.get(&(*s, *c)) {
+                Some((p, b)) => print!(" {:>13}", format!("{p} ({})", b / p.max(&1))),
                 None => print!(" {:>13}", "."),
             }
         }

@@ -33,6 +33,16 @@ while building; change freely).
   up by source made every ack "unknown". Each customer now shows data sent
   next to acks back, per second, and where its acks come back from (its
   receiver's switch). UDP customers get none.
+- **[user]** Packets whose `seq` reads 0 are counted per customer per class
+  per second, apart from the rest (a second copy of the slots, 128 in
+  all; the cell's class carries 0x80). **This does not find planted
+  traffic.** The simulator gives the program's copy of a planted packet a
+  sequence number of its own, 0, 1, 2 ... like any stream, and strips
+  `app_id` and `flow_id` (`src/sim.rs`, "nothing that marks a planted
+  packet: it classifies by traffic alone"). Customers number from 0 too.
+  So what lands here is the first packet of every flow, plants included:
+  the scanner shows as 1 packet of 60 B at 12 s, not 50. Distinct
+  destinations (a new-pair register) are the signal for a scan.
 - **[claude]** At most 15 customers, the 16th block being "unknown". Any
   more count as unknown, and the CUSTOMERS record lists only the first 15.
 - **[user]** Latency is summarised per 1 s window (was 5 s; `WINDOW_NS`).
@@ -65,7 +75,7 @@ while building; change freely).
 
 ## Measured on the practice truth runs (loads 1.0 / 1.25 / 1.5)
 
-- Log: **15,244 B** in every run (421 records: 184 traffic, 234 latency,
+- Log: **15,324 B** in every run (421 records: 184 traffic, 234 latency,
   2 link, 1 customers), on 6 switches and 6 senders; latency is ~9.4 KB of
   it. At the hidden network's likely ceiling (15 switches, ~15 senders,
   ~40 directed ports) it scales to about 13 KB of traffic plus 29 KB of

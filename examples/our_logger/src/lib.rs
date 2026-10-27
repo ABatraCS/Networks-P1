@@ -5,17 +5,19 @@
 //! as a report. What it notices is wider, because a truth run is for
 //! looking around before we know what the eggs are.
 //!
-//! **Traffic, per customer, TCP / UDP / other / ack, per second.** The data plane counts
-//! every customer packet once, at the switch where it enters the network: a
-//! packet on a host port (`ingress_port >= 100`) is looked up by `ip_src` in
-//! a table built from the customer list, which hands back a base of
-//! `(k + 1) * 4` for customer `k`. Base plus the packet's class (0 other,
-//! 1 TCP, 2 UDP, 3 ack) is the slot in two counter arrays, packets and
-//! bytes. An ack is looked up by `ip_dst` instead, so it is credited to the
-//! customer it acknowledges, at the switch its receiver sits on. A source
-//! in no customer's range lands in slots 0..4. The controller diffs the counters every second and reports
-//! the slots that moved. Every timer carries the counters, and a timer's
-//! input must fit in 4096 bytes, so the arrays stay small: 64 slots each.
+//! **Traffic, per customer, TCP / UDP / other / ack, per second.** The data
+//! plane counts every customer packet once, at the switch where it enters
+//! the network: a packet on a host port (`ingress_port >= 100`) is looked
+//! up by `ip_src` in a table built from the customer list, which hands back
+//! a base of `(k + 1) * 4` for customer `k`. Base plus the packet's class
+//! (0 other, 1 TCP, 2 UDP, 3 ack) is the slot in two counter arrays,
+//! packets and bytes. An ack is looked up by `ip_dst` instead, so it is
+//! credited to the customer it acknowledges, at the switch its receiver
+//! sits on. A source in no customer's range lands in slots 0..4. A packet
+//! with no sequence number is counted apart, in a second copy of the
+//! slots. The controller diffs the counters every second and reports the
+//! slots that moved. Every timer carries the counters, and a timer's input
+//! must fit in 4096 bytes, so the arrays stay small: 128 slots each.
 //!
 //! **Latency, per port, per second.** Every keepalive punted to the controller
 //! gives `arrived_ns - sent_ns`, the link's one-way delay toward us. Each
@@ -33,6 +35,7 @@
 //! 1 SILENT / 2 HEARD  [tag][switch u8][neighbour u8][port u16][at_ms u32]
 //! 3 CUSTOMERS         [tag][n u8] n x [prefix u32][len u8]
 //! 4 TRAFFIC           [tag][switch u8][sec u16][n u8] n x [cust u8][class u8][pkts u16][bytes u32]
+//!                     (class | 0x80: packets with no sequence number)
 //! 5 LATENCY           [tag][switch u8][end_s u16][n u8] n x [port u16][neighbour u8][count u16][p1 u32][p50 u32][p99 u32]
 //! ```
 //!
@@ -63,7 +66,13 @@ pub const CLASSES: u32 = 4;
 pub const CLASS_NAMES: [&str; CLASSES as usize] = ["other", "tcp", "udp", "ack"];
 pub const CLASS_ACK: u8 = 3;
 const KIND_ACK: u64 = 4;
-const SLOTS: u32 = (MAX_CUSTOMERS as u32 + 1) * CLASSES;
+/// A packet with no sequence number (`seq` reads 0) is counted in a second
+/// copy of the slots, this far up, and its cells carry this bit in `class`.
+/// Customers number every packet, TCP and UDP, from 0, so a flow's first
+/// packet lands here too; planted traffic is never numbered.
+const UNNUMBERED_OFFSET: u32 = (MAX_CUSTOMERS as u32 + 1) * CLASSES;
+pub const UNNUMBERED_BIT: u8 = 0x80;
+const SLOTS: u32 = 2 * UNNUMBERED_OFFSET;
 const T_CUST: u32 = 1;
 const C_PKTS: u32 = 1;
 const C_BYTES: u32 = 2;
@@ -319,11 +328,11 @@ impl OurLogger {
                     load    r5, ip_dst
                     table   t{t_cust}, r5 -> m{hit}
                     noop
-                stage alu=12 mem=1
+                stage alu=16 mem=1
                     loadm   r0, m{edge}
                     const   r1, 1
                     xor     r2, r0, r1
-                    bif     r2 -> 20
+                    bif     r2 -> 27
                     loadm   r3, m{base}
                     loadm   r8, m{is_ack}
                     bif     r8 -> 16
@@ -338,6 +347,13 @@ impl OurLogger {
                     bif     r1 -> 18
                     const   r9, {class_ack}
                     add     r3, r3, r9
+                    load    r10, seq
+                    const   r11, 0
+                    eq      r12, r10, r11
+                    xor     r13, r12, r1
+                    bif     r13 -> 25
+                    const   r14, {unnumbered}
+                    add     r3, r3, r14
                     storem  m{idx}, r3
                     counter c{c_pkts}[r3], r1
                     noop
@@ -371,6 +387,7 @@ impl OurLogger {
                 is_ack = M_ACK,
                 ack = KIND_ACK,
                 class_ack = CLASS_ACK,
+                unnumbered = UNNUMBERED_OFFSET,
                 base = M_BASE,
                 idx = M_IDX,
                 t_cust = T_CUST,
@@ -480,7 +497,8 @@ impl OurLogger {
                 continue;
             }
             let db = bytes.values[i] - self.last_bytes[i];
-            cells.push(Cell { cust: (i as u32 / CLASSES) as u8, class: (i as u32 % CLASSES) as u8, pkts: dp.min(u16::MAX as u64) as u16, bytes: db.min(u32::MAX as u64) as u32 });
+            let (j, flag) = if i as u32 >= UNNUMBERED_OFFSET { (i as u32 - UNNUMBERED_OFFSET, UNNUMBERED_BIT) } else { (i as u32, 0) };
+            cells.push(Cell { cust: (j / CLASSES) as u8, class: (j % CLASSES) as u8 | flag, pkts: dp.min(u16::MAX as u64) as u16, bytes: db.min(u32::MAX as u64) as u32 });
             self.last_pkts[i] = pkts.values[i];
             self.last_bytes[i] = bytes.values[i];
         }
@@ -594,7 +612,7 @@ mod tests {
             Record::Traffic {
                 switch: 3,
                 sec: 12,
-                cells: vec![Cell { cust: 1, class: 1, pkts: 250, bytes: 250_000 }, Cell { cust: 0, class: 2, pkts: 3, bytes: 120 }],
+                cells: vec![Cell { cust: 1, class: 1, pkts: 250, bytes: 250_000 }, Cell { cust: 0, class: 2 | UNNUMBERED_BIT, pkts: 3, bytes: 120 }],
             },
             Record::Latency { switch: 4, end_s: 35, ports: vec![PortLatency { port: 2, neighbour: 1, count: 48, p1: 510, p50: 900, p99: 4_200 }] },
             Record::Link { silent: false, switch: 1, neighbour: 2, port: 3, at_ms: 20_000 },
@@ -628,7 +646,8 @@ mod tests {
         assert_eq!(setup.program.stages.len(), 4);
         // A timer carries every counter; at its fullest it must fit in 4096 bytes.
         let full = vec![CounterSnapshot { id: wire::CounterArrayIdW(C_PKTS), values: vec![u64::MAX; SLOTS as usize] }; 2];
-        assert!(switch_program_sdk::__export::postcard::to_allocvec(&full).unwrap().len() < 2048);
+        // u64::MAX in every slot is past any real count; leave a quarter for the rest of the event.
+        assert!(switch_program_sdk::__export::postcard::to_allocvec(&full).unwrap().len() < 3072);
     }
 
     #[test]
