@@ -338,6 +338,39 @@ fn main() {
         );
     }
 
+    // ---- capacity ----
+    // (switch, port) -> the neighbour LATENCY saw on it.
+    let mut faces: BTreeMap<(u8, u16), u8> = BTreeMap::new();
+    for r in &records {
+        if let Record::Latency { switch, ports, .. } = r {
+            for p in ports {
+                faces.insert((*switch, p.port), p.neighbour);
+            }
+        }
+    }
+    println!("\n== link capacity, Mbit/s (as the host told each switch at start) ==");
+    let mut any_capacity = false;
+    for r in &records {
+        if let Record::Capacity { switch, ports } = r {
+            any_capacity = true;
+            let row: Vec<String> = ports
+                .iter()
+                .map(|(port, kbps)| {
+                    let to = match faces.get(&(*switch, *port)) {
+                        Some(n) => format!("S{n}"),
+                        None if *port >= 100 => "host".into(),
+                        None => "?".into(),
+                    };
+                    format!("p{port}->{to} {}", *kbps as f64 / 1_000.0)
+                })
+                .collect();
+            println!("  S{:<2} {}", switch, row.join(", "));
+        }
+    }
+    if !any_capacity {
+        println!("!! the log has no CAPACITY record: the host gave no capacities, or the reports were lost");
+    }
+
     // ---- links ----
     println!("\n== link silence ==");
     for r in &records {
@@ -355,6 +388,7 @@ fn main() {
             Record::Traffic { .. } => "traffic",
             Record::Latency { .. } => "latency",
             Record::Pairs { .. } => "pairs",
+            Record::Capacity { .. } => "capacity",
         })
         .or_default() += 1;
     }

@@ -37,6 +37,11 @@
 //! **Silence.** As in `broken_link`: a port quiet for `QUIET` keepalive
 //! periods makes a `SILENT` record, and one that speaks again a `HEARD`.
 //!
+//! **Capacity.** Each switch reports the link speed of every port it was
+//! told about at start, once, on its third timer: by then the logging
+//! switch holds the log and has written CUSTOMERS. Join it to LATENCY on
+//! (switch, port) to learn which neighbour a port faces.
+//!
 //! **The log** is a sequence of records, each led by its tag, little-endian:
 //!
 //! ```text
@@ -47,6 +52,7 @@
 //!                      class 4: new connections, pkts the count, bytes 0)
 //! 6 PAIRS             [tag][switch u8][sec u16][n u8] n x [src u32][dst u32]
 //! 5 LATENCY           [tag][switch u8][end_s u16][n u8] n x [port u16][neighbour u8][count u16][p1 u32][p50 u32][p99 u32]
+//! 7 CAPACITY          [tag][switch u8][n u8] n x [port u16][kbps u32]
 //! ```
 //!
 //! `cust` is 0 for a source in no range and `k + 1` for row `k` of
@@ -118,6 +124,9 @@ pub const TAG_CUSTOMERS: u8 = 3;
 pub const TAG_TRAFFIC: u8 = 4;
 pub const TAG_LATENCY: u8 = 5;
 pub const TAG_PAIRS: u8 = 6;
+pub const TAG_CAPACITY: u8 = 7;
+/// The timer CAPACITY goes out on: after the logger's CUSTOMERS (timer 1).
+const CAPACITY_TICK: u64 = 2;
 /// The class of a traffic cell that counts new connections.
 pub const CLASS_NEW: u8 = 4;
 /// Pairs per PAIRS record, so a report stays well inside a packet.
@@ -156,6 +165,8 @@ pub enum Record {
     Latency { switch: u8, end_s: u16, ports: Vec<PortLatency> },
     /// New connections (source, destination) punted at `switch` during `sec`.
     Pairs { switch: u8, sec: u16, pairs: Vec<(u32, u32)> },
+    /// Each port of `switch` and its link's speed, in kbit/s.
+    Capacity { switch: u8, ports: Vec<(u16, u32)> },
 }
 
 impl Record {
@@ -204,6 +215,13 @@ impl Record {
                 for (src, dst) in pairs {
                     b.extend_from_slice(&src.to_le_bytes());
                     b.extend_from_slice(&dst.to_le_bytes());
+                }
+            }
+            Record::Capacity { switch, ports } => {
+                b.extend_from_slice(&[TAG_CAPACITY, *switch, ports.len() as u8]);
+                for (port, kbps) in ports {
+                    b.extend_from_slice(&port.to_le_bytes());
+                    b.extend_from_slice(&kbps.to_le_bytes());
                 }
             }
         }
@@ -286,6 +304,11 @@ impl Reader<'_> {
                 let pairs = (0..n).map(|_| Some((self.u32()?, self.u32()?))).collect::<Option<_>>()?;
                 Record::Pairs { switch, sec, pairs }
             }
+            TAG_CAPACITY => {
+                let (switch, n) = (self.u8()?, self.u8()?);
+                let ports = (0..n).map(|_| Some((self.u16()?, self.u32()?))).collect::<Option<_>>()?;
+                Record::Capacity { switch, ports }
+            }
             _ => return None,
         })
     }
@@ -303,6 +326,9 @@ fn percentile(sorted: &[u32], q: u64) -> u32 {
 pub struct OurLogger {
     me: u32,
     local_ports: Vec<u16>,
+    /// Each port's link speed from the host, in kbit/s, parallel to
+    /// `local_ports`; empty if the host gave none.
+    capacity_kbps: Vec<u32>,
     period_ns: u64,
     customers: Vec<(u32, u8)>,
     /// port -> (the switch on the other end, when we last heard it).
@@ -484,6 +510,7 @@ impl OurLogger {
         let me = Self {
             me: switch_id,
             local_ports,
+            capacity_kbps: Vec::new(),
             period_ns: TICK_NS,
             customers,
             heard: HashMap::new(),
@@ -649,6 +676,7 @@ impl OurLogger {
 impl SwitchProgram for OurLogger {
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
         let (mut me, setup) = Self::new(input.switch_id, input.local_ports, &input.customers);
+        me.capacity_kbps = input.port_capacity_bps.iter().map(|b| (b / 1_000).min(u32::MAX as u64) as u32).collect();
         if let Some(h) = input.harness {
             me.period_ns = h.keepalive_period_ns;
         }
@@ -686,6 +714,10 @@ impl SwitchProgram for OurLogger {
                 _ => {}
             }
         }
+        if self.ticks == CAPACITY_TICK && !self.capacity_kbps.is_empty() {
+            let ports = self.local_ports.iter().copied().zip(self.capacity_kbps.iter().copied()).collect();
+            self.originate(Record::Capacity { switch: self.me as u8, ports }, &mut out);
+        }
         self.ticks += 1;
         self.watch_links(ev.now_ns, &mut out);
         self.count_traffic(ev.now_ns, &ev.counters, &mut out);
@@ -715,6 +747,7 @@ mod tests {
             },
             Record::Latency { switch: 4, end_s: 35, ports: vec![PortLatency { port: 2, neighbour: 1, count: 48, p1: 510, p50: 900, p99: 4_200 }] },
             Record::Pairs { switch: 4, sec: 12, pairs: vec![(0x0a2c_4901, 0x0a2f_2701), (0x0a2c_4901, 0x0a2f_2702)] },
+            Record::Capacity { switch: 2, ports: vec![(0, 10_000), (1, 2_000), (100, 1_000_000)] },
             Record::Link { silent: false, switch: 1, neighbour: 2, port: 3, at_ms: 20_000 },
         ]
     }
