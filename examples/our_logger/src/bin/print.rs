@@ -1,15 +1,16 @@
 //! Print an `our_logger` team log as tables.
 //!
 //! ```sh
-//! cargo run --release --bin print -- run.team [--names customers.txt]
+//! cargo run --release --bin print -- run.team [--names customers.txt] [--detail]
 //! ```
 //!
 //! `--names` takes any file whose lines hold an address range and a name:
 //! the server's `customers.txt`, or on the practice network the customer
 //! lines of `simlog_dump run.simlog`. Every range the log lists must be
-//! named there; the tool says so loudly when one is not.
+//! named there; the tool says so loudly when one is not. `--detail` adds
+//! every port's p1/p50/p99 and keepalive count for every window.
 
-use our_logger::{CLASSES, CLASS_NAMES, Cell, PortLatency, Record};
+use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, Cell, PortLatency, Record};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn ip(a: u32) -> String {
@@ -53,15 +54,17 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut log_path = None;
     let mut names_path = None;
+    let mut detail = false;
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--names" => names_path = it.next().cloned(),
+            "--detail" => detail = true,
             _ => log_path = Some(a.clone()),
         }
     }
     let Some(log_path) = log_path else {
-        eprintln!("usage: print <run.team> [--names customers.txt]");
+        eprintln!("usage: print <run.team> [--names customers.txt] [--detail]");
         std::process::exit(2);
     };
     let log = std::fs::read(&log_path).unwrap_or_else(|e| panic!("{log_path}: {e}"));
@@ -102,24 +105,34 @@ fn main() {
     }
 
     // ---- traffic ----
-    // (sec, cust) -> bytes; cust -> class -> (pkts, bytes); cust -> switches.
+    // (sec, cust) -> data bytes, and (data pkts, ack pkts); cust -> class
+    // -> (pkts, bytes); cust -> switches its data enters at, and its acks.
     let mut per_sec: BTreeMap<(u16, u8), u64> = BTreeMap::new();
+    let mut pkts_sec: BTreeMap<(u16, u8), (u64, u64)> = BTreeMap::new();
     let mut per_class: BTreeMap<u8, [(u64, u64); CLASSES as usize]> = BTreeMap::new();
-    let mut seen_at: BTreeMap<u8, BTreeSet<u8>> = BTreeMap::new();
+    let mut sends_at: BTreeMap<u8, BTreeSet<u8>> = BTreeMap::new();
+    let mut acked_at: BTreeMap<u8, BTreeSet<u8>> = BTreeMap::new();
     for r in &records {
         if let Record::Traffic { switch, sec, cells } = r {
             for &Cell { cust, class, pkts, bytes } in cells {
-                *per_sec.entry((*sec, cust)).or_default() += bytes as u64;
+                let p = pkts_sec.entry((*sec, cust)).or_default();
+                if class == CLASS_ACK {
+                    p.1 += pkts as u64;
+                    acked_at.entry(cust).or_default().insert(*switch);
+                } else {
+                    p.0 += pkts as u64;
+                    *per_sec.entry((*sec, cust)).or_default() += bytes as u64;
+                    sends_at.entry(cust).or_default().insert(*switch);
+                }
                 let c = &mut per_class.entry(cust).or_default()[(class as usize).min(CLASSES as usize - 1)];
                 c.0 += pkts as u64;
                 c.1 += bytes as u64;
-                seen_at.entry(cust).or_default().insert(*switch);
             }
         }
     }
     let custs: Vec<u8> = per_class.keys().copied().collect();
     let secs: BTreeSet<u16> = per_sec.keys().map(|(s, _)| *s).collect();
-    println!("\n== traffic entering the network, kbit/s ==");
+    println!("\n== data entering the network, kbit/s (acks left out) ==");
     print!("{:>5}", "sec");
     for c in &custs {
         print!(" {:>10.10}", label(*c));
@@ -135,10 +148,29 @@ fn main() {
         }
         println!();
     }
-    println!("\n== per customer: where it enters, and by class ==");
+    println!("\n== packets per second: sent / acks back ==");
+    print!("{:>5}", "sec");
     for c in &custs {
-        let at: Vec<String> = seen_at[c].iter().map(|s| format!("S{s}")).collect();
-        print!("  {:<22} at {:<10}", label(*c), at.join(","));
+        print!(" {:>13.13}", label(*c));
+    }
+    println!();
+    for s in &secs {
+        print!("{s:>5}");
+        for c in &custs {
+            match pkts_sec.get(&(*s, *c)) {
+                Some((d, 0)) => print!(" {:>13}", format!("{d} / -")),
+                Some((d, a)) => print!(" {:>13}", format!("{d} / {a}")),
+                None => print!(" {:>13}", "."),
+            }
+        }
+        println!();
+    }
+    let at = |m: &BTreeMap<u8, BTreeSet<u8>>, c: &u8| -> String {
+        m.get(c).map_or("-".into(), |s| s.iter().map(|s| format!("S{s}")).collect::<Vec<_>>().join(","))
+    };
+    println!("\n== per customer: where it sends from, where its acks come back, and by class ==");
+    for c in &custs {
+        print!("  {:<22} sends at {:<8} acked at {:<8}", label(*c), at(&sends_at, c), at(&acked_at, c));
         for (k, (p, b)) in per_class[c].iter().enumerate() {
             if *p > 0 {
                 print!("  {}: {} pkts, {} KB, {} B/pkt", CLASS_NAMES[k], p, b / 1000, b / p);
@@ -148,17 +180,64 @@ fn main() {
     }
 
     // ---- latency ----
-    println!("\n== keepalive one-way delay, us (n: keepalives heard in the window) ==");
-    println!("  {:<12} {:>5} {:>5} {:>7} {:>7} {:>7}", "link", "end_s", "n", "p1", "p50", "p99");
-    let mut lat: Vec<(u8, u16, u16, PortLatency)> = Vec::new();
+    // (measuring switch, neighbour) -> every window's row, in time order.
+    let mut lat: BTreeMap<(u8, u8), Vec<(u16, PortLatency)>> = BTreeMap::new();
     for r in &records {
         if let Record::Latency { switch, end_s, ports } = r {
-            lat.extend(ports.iter().map(|p| (*switch, p.port, *end_s, *p)));
+            for p in ports {
+                lat.entry((*switch, p.neighbour)).or_default().push((*end_s, *p));
+            }
         }
     }
-    lat.sort_by_key(|(s, port, end, _)| (*s, *port, *end));
-    for (s, _, end, p) in lat {
-        println!("  S{:<2} p{:<2} <-S{:<2} {:>5} {:>5} {:>7} {:>7} {:>7}", s, p.port, p.neighbour, end, p.count, p.p1, p.p50, p.p99);
+    let ms = |us: u32| format!("{:.2}", us as f64 / 1000.0);
+    let switches: BTreeSet<u8> = lat.keys().flat_map(|(a, b)| [*a, *b]).collect();
+    println!("\n== worst p99 keepalive delay over the run, ms ==");
+    println!("   row: the switch that measured; column: the neighbour that sent. * = silent for a window or more");
+    print!("{:>6}", "");
+    for c in &switches {
+        print!(" {:>8}", format!("from S{c}"));
+    }
+    println!();
+    for r in &switches {
+        print!("{:>6}", format!("S{r}"));
+        for c in &switches {
+            match lat.get(&(*r, *c)) {
+                Some(rows) => {
+                    let worst = rows.iter().filter(|(_, p)| p.count > 0).map(|(_, p)| p.p99).max();
+                    let silent = if rows.iter().any(|(_, p)| p.count == 0) { "*" } else { "" };
+                    print!(" {:>8}", format!("{}{silent}", worst.map_or("-".into(), ms)));
+                }
+                None => print!(" {:>8}", "."),
+            }
+        }
+        println!();
+    }
+    println!("\n== p99 keepalive delay per window, ms (S3>S4: sent by S3, measured at S4; -- = none heard) ==");
+    print!("{:>5}", "end_s");
+    for (r, c) in lat.keys() {
+        print!(" {:>7}", format!("S{c}>S{r}"));
+    }
+    println!();
+    let ends: BTreeSet<u16> = lat.values().flatten().map(|(e, _)| *e).collect();
+    for e in &ends {
+        print!("{e:>5}");
+        for rows in lat.values() {
+            match rows.iter().find(|(end, _)| end == e) {
+                Some((_, p)) if p.count > 0 => print!(" {:>7}", ms(p.p99)),
+                Some(_) => print!(" {:>7}", "--"),
+                None => print!(" {:>7}", "."),
+            }
+        }
+        println!();
+    }
+    if detail {
+        println!("\n== keepalive one-way delay, every port and window, us ==");
+        println!("  {:<12} {:>5} {:>5} {:>7} {:>7} {:>7}", "link", "end_s", "n", "p1", "p50", "p99");
+        for ((s, _), rows) in &lat {
+            for (end, p) in rows {
+                println!("  S{:<2} p{:<2} <-S{:<2} {:>5} {:>5} {:>7} {:>7} {:>7}", s, p.port, p.neighbour, end, p.count, p.p1, p.p50, p.p99);
+            }
+        }
     }
 
     // ---- links ----

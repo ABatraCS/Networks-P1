@@ -5,18 +5,19 @@
 //! as a report. What it notices is wider, because a truth run is for
 //! looking around before we know what the eggs are.
 //!
-//! **Traffic, per customer, TCP / UDP / other, per second.** The data plane counts
+//! **Traffic, per customer, TCP / UDP / other / ack, per second.** The data plane counts
 //! every customer packet once, at the switch where it enters the network: a
 //! packet on a host port (`ingress_port >= 100`) is looked up by `ip_src` in
 //! a table built from the customer list, which hands back a base of
-//! `(k + 1) * 3` for customer `k`. Base plus the packet's class (0 other,
-//! 1 TCP, 2 UDP) is the slot in two counter arrays, packets and bytes. A
-//! source in no customer's range (receivers' acks, anything else) lands in
-//! slots 0..3. The controller diffs the counters every second and reports
+//! `(k + 1) * 4` for customer `k`. Base plus the packet's class (0 other,
+//! 1 TCP, 2 UDP, 3 ack) is the slot in two counter arrays, packets and
+//! bytes. An ack is looked up by `ip_dst` instead, so it is credited to the
+//! customer it acknowledges, at the switch its receiver sits on. A source
+//! in no customer's range lands in slots 0..4. The controller diffs the counters every second and reports
 //! the slots that moved. Every timer carries the counters, and a timer's
-//! input must fit in 4096 bytes, so the arrays stay small: 48 slots each.
+//! input must fit in 4096 bytes, so the arrays stay small: 64 slots each.
 //!
-//! **Latency, per port, per 5 s.** Every keepalive punted to the controller
+//! **Latency, per port, per second.** Every keepalive punted to the controller
 //! gives `arrived_ns - sent_ns`, the link's one-way delay toward us. Each
 //! window the switch reports how many it heard on each port, and the 1st,
 //! 50th and 99th percentile of their delay. A saturated link loses
@@ -56,9 +57,12 @@ const APP_PORT: u16 = 100;
 /// Customers the counters have room for; block 0 is kept for sources in
 /// no range.
 pub const MAX_CUSTOMERS: usize = 15;
-/// What a packet is counted as: anything else, TCP or UDP.
-pub const CLASSES: u32 = 3;
-pub const CLASS_NAMES: [&str; CLASSES as usize] = ["other", "tcp", "udp"];
+/// What a packet is counted as: anything else, TCP, UDP, or an ack (kind
+/// 4, credited to the customer it acknowledges).
+pub const CLASSES: u32 = 4;
+pub const CLASS_NAMES: [&str; CLASSES as usize] = ["other", "tcp", "udp", "ack"];
+pub const CLASS_ACK: u8 = 3;
+const KIND_ACK: u64 = 4;
 const SLOTS: u32 = (MAX_CUSTOMERS as u32 + 1) * CLASSES;
 const T_CUST: u32 = 1;
 const C_PKTS: u32 = 1;
@@ -68,9 +72,10 @@ const M_BASE: u32 = 10;
 const M_EDGE: u32 = 11;
 const M_IDX: u32 = 12;
 const M_HIT: u32 = 13;
+const M_ACK: u32 = 14;
 
 const SECOND_NS: u64 = 1_000_000_000;
-const WINDOW_NS: u64 = 5 * SECOND_NS;
+const WINDOW_NS: u64 = SECOND_NS;
 /// The handout's run length. No timer fires at its end, so the last
 /// latency window closes a second early, with time to reach the log.
 const RUN_NS: u64 = 40 * SECOND_NS;
@@ -287,38 +292,52 @@ impl OurLogger {
         }
         setup.declare_counter_array(C_PKTS, SLOTS);
         setup.declare_counter_array(C_BYTES, SLOTS);
-        // Stage 1 marks a packet from a host and looks its source up (a
-        // miss leaves the base at 0); stage 2 counts it at base + class,
-        // the class being tcp + 2 * udp; stage 3 adds its size there. Stage 4 punts keepalives (reason 1)
-        // and reports (reason 2); the harness forwards everything.
+        // Stage 1 marks a packet from a host and looks up its source, or
+        // an ack's destination (a miss leaves the base at 0); stage 2
+        // counts it at base + class, the class being 3 for an ack and
+        // tcp + 2 * udp otherwise; stage 3 adds its size there. Stage 4
+        // punts keepalives (reason 1) and reports (reason 2); the harness
+        // forwards everything.
         setup.set_program(
             text::parse_tiny_program(&format!(
                 "
-                stage alu=6 mem=1
+                stage alu=9 mem=1
                     load    r0, ingress_port
                     const   r1, {last_switch_port}
                     lt      r2, r1, r0
                     const   r3, 1
                     xor     r4, r2, r3
-                    bif     r4 -> 9
+                    bif     r4 -> 16
                     storem  m{edge}, r3
+                    load    r6, kind
+                    const   r7, {ack}
+                    eq      r8, r6, r7
+                    storem  m{is_ack}, r8
+                    xor     r9, r8, r3
                     load    r5, ip_src
+                    bif     r9 -> 15
+                    load    r5, ip_dst
                     table   t{t_cust}, r5 -> m{hit}
                     noop
-                stage alu=10 mem=1
+                stage alu=12 mem=1
                     loadm   r0, m{edge}
                     const   r1, 1
                     xor     r2, r0, r1
-                    bif     r2 -> 15
+                    bif     r2 -> 20
+                    loadm   r3, m{base}
+                    loadm   r8, m{is_ack}
+                    bif     r8 -> 16
                     load    r4, ip_proto
                     const   r5, 6
                     eq      r6, r4, r5
                     const   r5, 17
                     eq      r7, r4, r5
-                    loadm   r3, m{base}
                     add     r3, r3, r6
                     add     r3, r3, r7
                     add     r3, r3, r7
+                    bif     r1 -> 18
+                    const   r9, {class_ack}
+                    add     r3, r3, r9
                     storem  m{idx}, r3
                     counter c{c_pkts}[r3], r1
                     noop
@@ -349,6 +368,9 @@ impl OurLogger {
                 last_switch_port = APP_PORT - 1,
                 edge = M_EDGE,
                 hit = M_HIT,
+                is_ack = M_ACK,
+                ack = KIND_ACK,
+                class_ack = CLASS_ACK,
                 base = M_BASE,
                 idx = M_IDX,
                 t_cust = T_CUST,
@@ -476,7 +498,7 @@ impl OurLogger {
         if now_ns < end {
             return;
         }
-        // 5, 10, ... 35 s, then 39 s, then never.
+        // Every WINDOW_NS up to 39 s, which closes the last one; then never.
         self.window_end_ns = if end + WINDOW_NS < RUN_NS {
             end + WINDOW_NS
         } else if end < LAST_WINDOW_NS {

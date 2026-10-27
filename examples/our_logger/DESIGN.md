@@ -10,8 +10,8 @@ while building; change freely).
 
 | What | Where | How | Real-network analogue |
 |---|---|---|---|
-| Packets and bytes per customer per class (TCP / UDP / other) per second | data plane at the source switch | LPM on `ip_src` + counters | sFlow/IPFIX edge counters |
-| One-way delay per port, p1/p50/p99 per 5 s | controller | punted harness keepalives, `arrived_ns - sent_ns` | BFD/TWAMP probes |
+| Packets and bytes per customer per class (TCP / UDP / other / ack) per second | data plane at the switch a packet enters | LPM on `ip_src` (an ack: `ip_dst`) + counters | sFlow/IPFIX edge counters |
+| One-way delay per port, p1/p50/p99 per second | controller | punted harness keepalives, `arrived_ns - sent_ns` | BFD/TWAMP probes |
 | Link silence and recovery | controller | no keepalive for 10 periods | BFD down/up |
 
 - **[claude]** Count a packet only where it enters the network: a host port
@@ -26,11 +26,19 @@ while building; change freely).
   must fit in **4096 bytes** (not listed in `docs/LIMITS.md`). Two
   4096-slot arrays are at least 8 KB, and every switch died at t = 0. The
   class is worked out without a table: `tcp + 2 * udp`. That makes
-  16 x 3 = 48 slots per array, under 1 KB even with every slot full.
+  16 x 4 = 64 slots per array, about 1.3 KB even with every slot full.
+- **[user]** Acks (packet kind 4) are a class of their own, credited to
+  the customer they acknowledge: an ack is looked up by `ip_dst`, the
+  sender's address. Receivers are not in the customer list, so looking it
+  up by source made every ack "unknown". Each customer now shows data sent
+  next to acks back, per second, and where its acks come back from (its
+  receiver's switch). UDP customers get none.
 - **[claude]** At most 15 customers, the 16th block being "unknown". Any
   more count as unknown, and the CUSTOMERS record lists only the first 15.
-- **[user]** Latency is summarised per 5 s window. Windows end at 5, 10 ...
-  35 s and then at **39 s**, not 40: no timer fires at the run's end, and
+- **[user]** Latency is summarised per 1 s window (was 5 s; `WINDOW_NS`).
+  A port hears about 10 keepalives a second, so p1 and p99 are close to
+  that second's minimum and maximum. Windows end at 1, 2 ... **39 s**,
+  not 40: no timer fires at the run's end, and
   reports need time to reach the log. `RUN_NS = 40 s` comes from the
   handout. Each row carries `n`, the keepalives heard. A full link loses
   keepalives, so its percentiles describe only the ones that got through,
@@ -57,12 +65,13 @@ while building; change freely).
 
 ## Measured on the practice truth runs (loads 1.0 / 1.25 / 1.5)
 
-- Log: **5,858 B** in every run (235 records: 184 traffic, 48 latency, 2
-  link, 1 customers), on 6 switches and 6 senders. At the hidden network's
-  likely ceiling (15 switches, ~15 senders, ~40 directed ports) it scales
-  to about 13 KB of traffic plus 5 KB of latency, ~18 KB. That fits a truth
-  run's cap but **not a 16 KB claim**: a claim build must cut it down to
-  what its detector reads.
+- Log: **15,244 B** in every run (421 records: 184 traffic, 234 latency,
+  2 link, 1 customers), on 6 switches and 6 senders; latency is ~9.4 KB of
+  it. At the hidden network's likely ceiling (15 switches, ~15 senders,
+  ~40 directed ports) it scales to about 13 KB of traffic plus 29 KB of
+  latency, ~42 KB. That fits the practice truth cap (64 KB; the hidden
+  truth cap is not published yet) but is far over a **16 KB claim**: a
+  claim build must cut it down to what its detector reads.
 - Counts match the simulator exactly for the 39 seconds logged. Steam sent
   50,001 packets, and 39/40 of that is the 48,751 logged; Fortnite at S2
   sent 9,251, giving 9,020.
@@ -73,8 +82,22 @@ while building; change freely).
 - Already visible: Spotify's 12 s pause (egg 22), Amazon's 8 s on/off,
   link 1-2 going SILENT at 17.1 s (egg 21), and delay on S3->S4 (Steam's
   path) climbing from 0.55 ms to 20 ms as its queue fills.
-- Every customer shows one "other" packet of 0 bytes, once. Not yet
-  explained.
+- Every customer, and every receiver ("unknown"), shows one "other"
+  packet of 0 bytes, once, at the start. Not yet explained.
+- Acks track data one-for-one: Steam 48,751 sent and 48,723 acked; Spotify
+  5,638 and 5,637.
+- The scanner (egg 23) shows up as Amazon sending 50 unacked 60 B TCP
+  packets from 12.4 s to 16.4 s. The log does not say where they went, so
+  it cannot yet tell a scan from the near miss of many packets to a few
+  addresses.
+
+## Reading it
+
+`print` shows the customers, data kbit/s and packets sent / acks back per
+second, then latency as a matrix (row: the switch that measured; column:
+the neighbour that sent; worst p99 of any window, `*` if silent for a
+window) and as p99 per second for every directed link. `--detail` adds
+every port's count, p1, p50 and p99.
 
 ## Using it on a truth run
 
