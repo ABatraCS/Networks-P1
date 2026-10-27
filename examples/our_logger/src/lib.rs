@@ -19,6 +19,14 @@
 //! slots that moved. Every timer carries the counters, and a timer's input
 //! must fit in 4096 bytes, so the arrays stay small: 128 slots each.
 //!
+//! **New connections, per customer, per second.** A data packet from a host
+//! whose (source, destination) pair this switch has never seen is a new
+//! connection. A register of 4096 slots, indexed by a mix of the two
+//! addresses, remembers the pairs seen; a new one bumps a counter for its
+//! customer and is punted, so the controller learns both addresses. It
+//! costs one punt per connection, never one per packet. A scanner opens
+//! one per address it reaches; a stream to its peer, one in all.
+//!
 //! **Latency, per port, per second.** Every keepalive punted to the controller
 //! gives `arrived_ns - sent_ns`, the link's one-way delay toward us. Each
 //! window the switch reports how many it heard on each port, and the 1st,
@@ -35,7 +43,9 @@
 //! 1 SILENT / 2 HEARD  [tag][switch u8][neighbour u8][port u16][at_ms u32]
 //! 3 CUSTOMERS         [tag][n u8] n x [prefix u32][len u8]
 //! 4 TRAFFIC           [tag][switch u8][sec u16][n u8] n x [cust u8][class u8][pkts u16][bytes u32]
-//!                     (class | 0x80: packets with no sequence number)
+//!                     (class | 0x80: packets with no sequence number;
+//!                      class 4: new connections, pkts the count, bytes 0)
+//! 6 PAIRS             [tag][switch u8][sec u16][n u8] n x [src u32][dst u32]
 //! 5 LATENCY           [tag][switch u8][end_s u16][n u8] n x [port u16][neighbour u8][count u16][p1 u32][p50 u32][p99 u32]
 //! ```
 //!
@@ -76,12 +86,22 @@ const SLOTS: u32 = 2 * UNNUMBERED_OFFSET;
 const T_CUST: u32 = 1;
 const C_PKTS: u32 = 1;
 const C_BYTES: u32 = 2;
+/// New connections per customer, indexed by the customer's base.
+const C_NEW: u32 = 3;
+/// Every (source, destination) pair seen, one slot each (or shared, by
+/// chance). Never cleared: a pair is new once per run.
+const R_SEEN: u32 = 1;
+const SEEN_MASK: u32 = 0xFFF;
+/// Mixed into the destination before the add, so A->B and B->A differ.
+const PAIR_MIX: u32 = 0xA5A;
+const PUNT_NEW_PAIR: u32 = 3;
 /// Packet metadata shared between stages.
 const M_BASE: u32 = 10;
 const M_EDGE: u32 = 11;
 const M_IDX: u32 = 12;
 const M_HIT: u32 = 13;
 const M_ACK: u32 = 14;
+const M_NEW: u32 = 15;
 
 const SECOND_NS: u64 = 1_000_000_000;
 const WINDOW_NS: u64 = SECOND_NS;
@@ -97,6 +117,11 @@ pub const TAG_HEARD: u8 = 2;
 pub const TAG_CUSTOMERS: u8 = 3;
 pub const TAG_TRAFFIC: u8 = 4;
 pub const TAG_LATENCY: u8 = 5;
+pub const TAG_PAIRS: u8 = 6;
+/// The class of a traffic cell that counts new connections.
+pub const CLASS_NEW: u8 = 4;
+/// Pairs per PAIRS record, so a report stays well inside a packet.
+const MAX_PAIRS: usize = 100;
 
 /// One customer's packets of one class, in one second, at one switch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,6 +154,8 @@ pub enum Record {
     Traffic { switch: u8, sec: u16, cells: Vec<Cell> },
     /// Keepalive delay on each port of `switch`, in the window ending at `end_s`.
     Latency { switch: u8, end_s: u16, ports: Vec<PortLatency> },
+    /// New connections (source, destination) punted at `switch` during `sec`.
+    Pairs { switch: u8, sec: u16, pairs: Vec<(u32, u32)> },
 }
 
 impl Record {
@@ -168,6 +195,15 @@ impl Record {
                     for v in [p.p1, p.p50, p.p99] {
                         b.extend_from_slice(&v.to_le_bytes());
                     }
+                }
+            }
+            Record::Pairs { switch, sec, pairs } => {
+                b.extend_from_slice(&[TAG_PAIRS, *switch]);
+                b.extend_from_slice(&sec.to_le_bytes());
+                b.push(pairs.len() as u8);
+                for (src, dst) in pairs {
+                    b.extend_from_slice(&src.to_le_bytes());
+                    b.extend_from_slice(&dst.to_le_bytes());
                 }
             }
         }
@@ -245,6 +281,11 @@ impl Reader<'_> {
                     .collect::<Option<_>>()?;
                 Record::Latency { switch, end_s, ports }
             }
+            TAG_PAIRS => {
+                let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
+                let pairs = (0..n).map(|_| Some((self.u32()?, self.u32()?))).collect::<Option<_>>()?;
+                Record::Pairs { switch, sec, pairs }
+            }
             _ => return None,
         })
     }
@@ -278,6 +319,10 @@ pub struct OurLogger {
     last_sec: u64,
     /// port -> keepalive delays (us) this window, and when it closes.
     delays: HashMap<u16, Vec<u32>>,
+    /// New connections at the last second boundary, per counter slot, and
+    /// the pairs punted since.
+    last_new: Vec<u64>,
+    new_pairs: Vec<(u32, u32)>,
     window_end_ns: u64,
 }
 
@@ -301,10 +346,14 @@ impl OurLogger {
         }
         setup.declare_counter_array(C_PKTS, SLOTS);
         setup.declare_counter_array(C_BYTES, SLOTS);
+        setup.declare_counter_array(C_NEW, UNNUMBERED_OFFSET);
+        setup.declare_register_array(R_SEEN, SEEN_MASK + 1);
         // Stage 1 marks a packet from a host and looks up its source, or
         // an ack's destination (a miss leaves the base at 0); stage 2
         // counts it at base + class, the class being 3 for an ack and
         // tcp + 2 * udp otherwise; stage 3 adds its size there. Stage 4
+        // marks a data packet whose address pair is new, and stage 5
+        // counts it for its customer and punts it (reason 3). Stage 6
         // punts keepalives (reason 1) and reports (reason 2); the harness
         // forwards everything.
         setup.set_program(
@@ -366,6 +415,34 @@ impl OurLogger {
                     load    r4, size
                     counter c{c_bytes}[r3], r4
                     noop
+                stage alu=9 mem=2
+                    loadm   r0, m{edge}
+                    const   r1, 1
+                    xor     r2, r0, r1
+                    bif     r2 -> 17
+                    loadm   r3, m{is_ack}
+                    bif     r3 -> 17
+                    load    r4, ip_src
+                    load    r5, ip_dst
+                    const   r6, {mix}
+                    xor     r5, r5, r6
+                    add     r7, r4, r5
+                    const   r6, {mask}
+                    and     r8, r7, r6
+                    rread   a{seen}[r8] -> r9
+                    bif     r9 -> 17
+                    rwrite  a{seen}[r8], r1
+                    storem  m{new}, r1
+                    noop
+                stage alu=3 mem=1
+                    loadm   r0, m{new}
+                    const   r1, 1
+                    xor     r2, r0, r1
+                    bif     r2 -> 7
+                    loadm   r3, m{base}
+                    counter c{c_new}[r3], r1
+                    punt    {punt_new}
+                    noop
                 stage alu=12 mem=1
                     load    r0, kind
                     const   r1, {keepalive}
@@ -393,6 +470,12 @@ impl OurLogger {
                 t_cust = T_CUST,
                 c_pkts = C_PKTS,
                 c_bytes = C_BYTES,
+                c_new = C_NEW,
+                seen = R_SEEN,
+                mask = SEEN_MASK,
+                mix = PAIR_MIX,
+                new = M_NEW,
+                punt_new = PUNT_NEW_PAIR,
                 keepalive = KIND_KEEPALIVE,
                 report = PROTO_REPORT,
             ))
@@ -412,6 +495,8 @@ impl OurLogger {
             last_bytes: vec![0; SLOTS as usize],
             last_sec: 0,
             delays: HashMap::new(),
+            last_new: vec![0; UNNUMBERED_OFFSET as usize],
+            new_pairs: Vec::new(),
             window_end_ns: WINDOW_NS,
         };
         (me, setup)
@@ -484,9 +569,10 @@ impl OurLogger {
         if sec == self.last_sec {
             return;
         }
-        let (Some(pkts), Some(bytes)) = (
+        let (Some(pkts), Some(bytes), Some(new)) = (
             counters.iter().find(|c| c.id.0 == C_PKTS),
             counters.iter().find(|c| c.id.0 == C_BYTES),
+            counters.iter().find(|c| c.id.0 == C_NEW),
         ) else {
             return;
         };
@@ -502,11 +588,22 @@ impl OurLogger {
             self.last_pkts[i] = pkts.values[i];
             self.last_bytes[i] = bytes.values[i];
         }
+        for i in 0..self.last_new.len().min(new.values.len()) {
+            let dn = new.values[i] - self.last_new[i];
+            if dn > 0 {
+                cells.push(Cell { cust: (i as u32 / CLASSES) as u8, class: CLASS_NEW, pkts: dn.min(u16::MAX as u64) as u16, bytes: 0 });
+                self.last_new[i] = new.values[i];
+            }
+        }
         // Labelled with the second that just ended.
         let ended = self.last_sec as u16;
         self.last_sec = sec;
         for chunk in cells.chunks(MAX_CELLS) {
             self.originate(Record::Traffic { switch: self.me as u8, sec: ended, cells: chunk.to_vec() }, out);
+        }
+        let pairs = std::mem::take(&mut self.new_pairs);
+        for chunk in pairs.chunks(MAX_PAIRS) {
+            self.originate(Record::Pairs { switch: self.me as u8, sec: ended, pairs: chunk.to_vec() }, out);
         }
     }
 
@@ -564,7 +661,9 @@ impl SwitchProgram for OurLogger {
 
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
         let mut out = Vec::new();
-        if ev.ip_proto == PROTO_REPORT {
+        if ev.reason == PuntReason::Custom(PUNT_NEW_PAIR) {
+            self.new_pairs.push((ev.ip_src, ev.ip_dst));
+        } else if ev.ip_proto == PROTO_REPORT {
             self.on_report(&ev.payload, ev.ingress_port, &mut out);
         } else if let Some(k) = keepalive(&ev.payload) {
             // `arrived_ns` is when the packet reached the switch; `now_ns`
@@ -615,6 +714,7 @@ mod tests {
                 cells: vec![Cell { cust: 1, class: 1, pkts: 250, bytes: 250_000 }, Cell { cust: 0, class: 2 | UNNUMBERED_BIT, pkts: 3, bytes: 120 }],
             },
             Record::Latency { switch: 4, end_s: 35, ports: vec![PortLatency { port: 2, neighbour: 1, count: 48, p1: 510, p50: 900, p99: 4_200 }] },
+            Record::Pairs { switch: 4, sec: 12, pairs: vec![(0x0a2c_4901, 0x0a2f_2701), (0x0a2c_4901, 0x0a2f_2702)] },
             Record::Link { silent: false, switch: 1, neighbour: 2, port: 3, at_ms: 20_000 },
         ]
     }
@@ -643,10 +743,14 @@ mod tests {
         let (me, setup) = OurLogger::new(1, vec![0, 1, 100], &customers);
         assert_eq!(me.customers.len(), MAX_CUSTOMERS);
         let setup = setup.into_wire();
-        assert_eq!(setup.program.stages.len(), 4);
+        assert_eq!(setup.program.stages.len(), 6);
         // A timer carries every counter; at its fullest it must fit in 4096 bytes.
-        let full = vec![CounterSnapshot { id: wire::CounterArrayIdW(C_PKTS), values: vec![u64::MAX; SLOTS as usize] }; 2];
-        // u64::MAX in every slot is past any real count; leave a quarter for the rest of the event.
+        // No counter passes 4 GB in a 40 s run (a 10 Gbit/s port would take 3 s;
+        // ours are 10 Mbit/s), so u32::MAX in every slot is past the worst case.
+        let big = u32::MAX as u64;
+        let mut full = vec![CounterSnapshot { id: wire::CounterArrayIdW(C_PKTS), values: vec![big; SLOTS as usize] }; 2];
+        full.push(CounterSnapshot { id: wire::CounterArrayIdW(C_NEW), values: vec![big; UNNUMBERED_OFFSET as usize] });
+        // Leave a quarter of the 4096 for the rest of the event.
         assert!(switch_program_sdk::__export::postcard::to_allocvec(&full).unwrap().len() < 3072);
     }
 

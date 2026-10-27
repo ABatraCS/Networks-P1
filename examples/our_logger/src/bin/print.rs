@@ -10,7 +10,7 @@
 //! named there; the tool says so loudly when one is not. `--detail` adds
 //! every port's p1/p50/p99 and keepalive count for every window.
 
-use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, Cell, PortLatency, Record, UNNUMBERED_BIT};
+use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, CLASS_NEW, Cell, PortLatency, Record, UNNUMBERED_BIT};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn ip(a: u32) -> String {
@@ -114,9 +114,15 @@ fn main() {
     let mut acked_at: BTreeMap<u8, BTreeSet<u8>> = BTreeMap::new();
     // (sec, cust) -> (pkts, bytes) with no sequence number.
     let mut unnumbered: BTreeMap<(u16, u8), (u64, u64)> = BTreeMap::new();
+    // (sec, cust) -> new connections.
+    let mut new_conn: BTreeMap<(u16, u8), u64> = BTreeMap::new();
     for r in &records {
         if let Record::Traffic { switch, sec, cells } = r {
             for &Cell { cust, class, pkts, bytes } in cells {
+                if class == CLASS_NEW {
+                    *new_conn.entry((*sec, cust)).or_default() += pkts as u64;
+                    continue;
+                }
                 if class & UNNUMBERED_BIT != 0 {
                     let u = unnumbered.entry((*sec, cust)).or_default();
                     u.0 += pkts as u64;
@@ -188,6 +194,24 @@ fn main() {
             match unnumbered.get(&(*s, *c)) {
                 Some((p, b)) => print!(" {:>13}", format!("{p} ({})", b / p.max(&1))),
                 None => print!(" {:>13}", "."),
+            }
+        }
+        println!();
+    }
+    println!("\n== new connections (first packet of a source -> destination pair), per second ==");
+    let nseconds: BTreeSet<u16> = new_conn.keys().map(|(s, _)| *s).collect();
+    let ncusts: BTreeSet<u8> = new_conn.keys().map(|(_, c)| *c).collect();
+    print!("{:>5}", "sec");
+    for c in &ncusts {
+        print!(" {:>10.10}", label(*c));
+    }
+    println!();
+    for s in &nseconds {
+        print!("{s:>5}");
+        for c in &ncusts {
+            match new_conn.get(&(*s, *c)) {
+                Some(n) => print!(" {:>10}", n),
+                None => print!(" {:>10}", "."),
             }
         }
         println!();
@@ -267,6 +291,53 @@ fn main() {
         }
     }
 
+    // ---- new pairs, by source host ----
+    // Whose range an address is in: a named range (receivers too), else a
+    // logged customer range, else its /24.
+    let owner = |a: u32| -> String {
+        let inside = |(p, l): &(u32, u8)| *l == 0 || (a ^ p) >> (32 - (*l as u32).min(32)) == 0;
+        if let Some((_, n)) = names.as_ref().and_then(|n| n.iter().find(|(r, _)| inside(r))) {
+            return n.clone();
+        }
+        if let Some(k) = customers.iter().position(inside) {
+            return label(k as u8 + 1);
+        }
+        format!("{}/24", ip(a & 0xFFFF_FF00))
+    };
+    let mut by_src: BTreeMap<u32, Vec<(u16, u32, u8)>> = BTreeMap::new();
+    for r in &records {
+        if let Record::Pairs { switch, sec, pairs } = r {
+            for (src, dst) in pairs {
+                by_src.entry(*src).or_default().push((*sec, *dst, *switch));
+            }
+        }
+    }
+    println!("\n== new connections by source host (from punts; the counts above are exact, these can miss some) ==");
+    println!("  {:<16} {:<20} {:>4} {:>6} {:>9} {:>5}  {}", "source", "owner", "at", "dests", "max in 5s", "secs", "destinations");
+    let mut srcs: Vec<_> = by_src.into_iter().collect();
+    srcs.sort_by_key(|(_, v)| std::cmp::Reverse(v.len()));
+    for (src, v) in srcs {
+        let dests: BTreeSet<u32> = v.iter().map(|(_, d, _)| *d).collect();
+        let mut to: BTreeMap<String, usize> = BTreeMap::new();
+        for d in &dests {
+            *to.entry(owner(*d)).or_default() += 1;
+        }
+        let max5 = v.iter().map(|(s, _, _)| v.iter().filter(|(t, _, _)| *t >= *s && *t < *s + 5).count()).max().unwrap_or(0);
+        let (first, last) = (v.iter().map(|x| x.0).min().unwrap(), v.iter().map(|x| x.0).max().unwrap());
+        let switches: BTreeSet<u8> = v.iter().map(|x| x.2).collect();
+        let to: Vec<String> = to.into_iter().map(|(o, n)| format!("{n} in {o}")).collect();
+        println!(
+            "  {:<16} {:<20.20} {:>4} {:>6} {:>9} {:>5}  {}",
+            ip(src),
+            owner(src),
+            switches.iter().map(|s| format!("S{s}")).collect::<Vec<_>>().join(","),
+            dests.len(),
+            max5,
+            format!("{first}-{last}"),
+            to.join(", ")
+        );
+    }
+
     // ---- links ----
     println!("\n== link silence ==");
     for r in &records {
@@ -283,6 +354,7 @@ fn main() {
             Record::Customers(_) => "customers",
             Record::Traffic { .. } => "traffic",
             Record::Latency { .. } => "latency",
+            Record::Pairs { .. } => "pairs",
         })
         .or_default() += 1;
     }

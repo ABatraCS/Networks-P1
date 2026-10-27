@@ -11,6 +11,7 @@ while building; change freely).
 | What | Where | How | Real-network analogue |
 |---|---|---|---|
 | Packets and bytes per customer per class (TCP / UDP / other / ack) per second | data plane at the switch a packet enters | LPM on `ip_src` (an ack: `ip_dst`) + counters | sFlow/IPFIX edge counters |
+| New connections (first packet of a source -> destination pair) per customer per second, and each pair's addresses | data plane at the switch a packet enters | a 4096-slot register of pairs seen, a counter, and a punt per new pair | NetFlow/IPFIX new-flow records; fan-out scan detection |
 | One-way delay per port, p1/p50/p99 per second | controller | punted harness keepalives, `arrived_ns - sent_ns` | BFD/TWAMP probes |
 | Link silence and recovery | controller | no keepalive for 10 periods | BFD down/up |
 
@@ -43,6 +44,16 @@ while building; change freely).
   So what lands here is the first packet of every flow, plants included:
   the scanner shows as 1 packet of 60 B at 12 s, not 50. Distinct
   destinations (a new-pair register) are the signal for a scan.
+- **[user]** New connections. A data packet from a host whose (source,
+  destination) pair is new is counted for its customer (class 4 cells,
+  exact) and punted, so the controller learns both addresses (PAIRS
+  records, one per second per switch). Acks are left out. The register is
+  indexed by `(src + (dst xor 0xA5A)) and 0xFFF`: the TinyVM has add, and,
+  xor but no shift, so this is as good a mix as it can make, and the xor
+  keeps A->B and B->A apart. The controller cannot clear a register, so a
+  pair is new once per run; two pairs can share a slot by chance, which
+  makes the second look old. Punts cost one per connection, never one per
+  packet. **[claude]** This is where the scanner shows, not in `seq`.
 - **[claude]** At most 15 customers, the 16th block being "unknown". Any
   more count as unknown, and the CUSTOMERS record lists only the first 15.
 - **[user]** Latency is summarised per 1 s window (was 5 s; `WINDOW_NS`).
@@ -75,8 +86,8 @@ while building; change freely).
 
 ## Measured on the practice truth runs (loads 1.0 / 1.25 / 1.5)
 
-- Log: **15,324 B** in every run (421 records: 184 traffic, 234 latency,
-  2 link, 1 customers), on 6 switches and 6 senders; latency is ~9.4 KB of
+- Log: **16,038 B** in every run (431 records: 184 traffic, 234 latency,
+  10 pairs, 2 link, 1 customers), on 6 switches and 6 senders; latency is ~9.4 KB of
   it. At the hidden network's likely ceiling (15 switches, ~15 senders,
   ~40 directed ports) it scales to about 13 KB of traffic plus 29 KB of
   latency, ~42 KB. That fits the practice truth cap (64 KB; the hidden
@@ -93,7 +104,12 @@ while building; change freely).
   link 1-2 going SILENT at 17.1 s (egg 21), and delay on S3->S4 (Steam's
   path) climbing from 0.55 ms to 20 ms as its queue fills.
 - Every customer, and every receiver ("unknown"), shows one "other"
-  packet of 0 bytes, once, at the start. Not yet explained.
+  packet of 0 bytes, once, at the start, to its own range: the
+  announcement every app sends its own switch when it starts
+  (`src/sim.rs`). It is each app's first new connection too.
+- The scanner: host 10.44.73.250 (Amazon) opens 50 new connections, all in
+  Spotify's peer's range, 8 / 13 / 12 / 13 / 4 a second from 12 s to 16 s
+  (50 within 5 s). Every other host opens 1 or 2, all at 0 s.
 - Acks track data one-for-one: Steam 48,751 sent and 48,723 acked; Spotify
   5,638 and 5,637.
 - The scanner (egg 23) shows up as Amazon sending 50 unacked 60 B TCP
@@ -104,7 +120,8 @@ while building; change freely).
 ## Reading it
 
 `print` shows the customers, data kbit/s and packets sent / acks back per
-second, then latency as a matrix (row: the switch that measured; column:
+second, new connections per customer per second and by source host (how
+many destinations, in whose ranges, the most in any 5 s), then latency as a matrix (row: the switch that measured; column:
 the neighbour that sent; worst p99 of any window, `*` if silent for a
 window) and as p99 per second for every directed link. `--detail` adds
 every port's count, p1, p50 and p99.
