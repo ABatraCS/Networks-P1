@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>our_switch Moving Parts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans+Condensed:wght@500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one 1000px column; figures run full width, prose holds to 68ch. */
+  --bg: #f1f3f6;
+  --surface: #ffffff;
+  --ink: #171c27;
+  --muted: #586174;
+  --rule: #d2d7e0;
+  --accent: #2347c8;  /* the controller and control traffic */
+  --path: #b9440f;    /* a placed traffic-engineering path */
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1218;
+    --surface: #161b24;
+    --ink: #e3e7ee;
+    --muted: #9aa3b3;
+    --rule: #2b3241;
+    --accent: #8fa7ff;
+    --path: #ff8d55;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1218;
+  --surface: #161b24;
+  --ink: #e3e7ee;
+  --muted: #9aa3b3;
+  --rule: #2b3241;
+  --accent: #8fa7ff;
+  --path: #ff8d55;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 40px 20px 64px;
+  display: grid;
+  gap: 56px;
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: 40px; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 28px; font-weight: 600; }
+h3 { font-size: 19px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.muted { color: var(--muted); }
+
+section { display: grid; gap: 20px; }
+.section-head { display: grid; gap: 8px; border-top: 2px solid var(--ink); padding-top: 14px; }
+.section-head p { color: var(--muted); }
+
+/* Masthead */
+.masthead { display: grid; gap: 16px; }
+.eyebrow { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.lede { font-size: 18px; color: var(--ink); }
+.status {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+.status div { display: flex; gap: 8px; align-items: baseline; }
+.status dt { color: var(--muted); }
+.status dd { margin: 0; font-variant-numeric: tabular-nums; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+
+/* Assignment chips: the text names the era, so they stay neutral. */
+.chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1;
+  padding: 4px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--muted);
+  background: var(--surface);
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.chip.next { border-style: dashed; }
+
+/* Timeline */
+.eras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.era {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.era.next { background: transparent; border-style: dashed; }
+.era header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.era ul { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+.era .state { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+/* Figures */
+figure { margin: 0; display: grid; gap: 10px; }
+.fig-frame {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+}
+.fig-frame svg { display: block; width: 100%; height: auto; min-width: 760px; }
+.fig-frame.small svg { min-width: 400px; }
+figcaption { font-size: 14px; color: var(--muted); max-width: 80ch; }
+.fig-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+
+/* Diagram marks, styled from the page so they follow the theme. */
+svg { color: var(--ink); font-family: var(--font-body); }
+.d-box { fill: var(--surface); stroke: currentColor; stroke-width: 1.25; }
+.d-chip { fill: var(--bg); stroke: var(--rule); stroke-width: 1; }
+.d-ctl { fill: color-mix(in srgb, var(--accent) 9%, var(--surface)); stroke: var(--accent); stroke-width: 1.25; }
+.d-te { fill: color-mix(in srgb, var(--path) 10%, var(--surface)); stroke: var(--path); stroke-width: 1.25; }
+.d-band { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 4; }
+.d-life { stroke: var(--rule); stroke-width: 1.5; }
+.d-line { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.d-line.ctl { stroke: var(--accent); }
+.d-line.te { stroke: var(--path); }
+.d-line.wide { stroke-width: 4; }
+.d-line.dash { stroke-dasharray: 7 5; }
+.d-h { font-size: 13px; font-weight: 600; fill: currentColor; }
+.d-t { font-size: 12px; fill: currentColor; }
+.d-s { font-size: 11px; fill: var(--muted); }
+.d-m { font-family: var(--font-mono); font-size: 11.5px; fill: currentColor; }
+.d-m.te { fill: var(--path); }
+.d-m.ctl { fill: var(--accent); }
+.f-ink { fill: currentColor; }
+.f-ctl { fill: var(--accent); }
+.f-te { fill: var(--path); }
+
+/* Controller loop */
+.loops { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.loop {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.loop h3 { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.loop h3 span { font-family: var(--font-body); font-size: 14px; font-weight: 400; color: var(--muted); }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 0; }
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}
+.steps li::before { content: counter(step); font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: right; }
+.steps li.te code { color: var(--path); }
+.steps .what { display: grid; gap: 1px; }
+.steps .what span { color: var(--muted); font-size: 13px; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; font-size: 13px; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.group { font-family: var(--font-display); font-weight: 600; font-size: 14px; background: var(--bg); color: var(--ink); }
+.rt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.rt { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.rt h4 { margin: 0; padding: 10px 12px; font-family: var(--font-display); font-size: 15px; font-weight: 600; border-bottom: 1px solid var(--rule); }
+.rt h4 span { font-family: var(--font-body); font-weight: 400; color: var(--muted); font-size: 13px; }
+.rt table { font-family: var(--font-mono); font-size: 12.5px; }
+.rt th, .rt td { padding: 6px 12px; }
+.rt tr.path td { color: var(--path); font-weight: 500; }
+
+/* Soft spots */
+.spots { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.spots li {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--path);
+  border-radius: 6px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.spots li strong { font-size: 15px; }
+.spots li.other { border-left-color: var(--accent); }
+
+footer { border-top: 1px solid var(--rule); padding-top: 16px; font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
+
+@media (max-width: 480px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 24px; }
+  .page { gap: 44px; padding-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="masthead">
+  <p class="eyebrow">CS356 · examples/our_switch</p>
+  <h1>our_switch moving parts</h1>
+  <p class="lede">How the switch program fits together after Assignment 2: what lives in the data plane, what the controller keeps, and how the pieces talk to each other and to other switches. Each part is tagged with the assignment that added it.</p>
+  <dl class="status">
+    <div><dt>Updated</dt><dd>2026-10-26</dd></div>
+    <div><dt>Code</dt><dd><code>te-deepq</code> at <code>e9e93f6</code></dd></div>
+    <div><dt>A2 graded</dt><dd>attempt 1: 100 · attempt 2: 92.5 · attempt 3: submitted</dd></div>
+    <div><dt>Next</dt><dd>A3</dd></div>
+  </dl>
+  <nav class="toc" aria-label="Sections">
+    <a href="#timeline">Timeline</a>
+    <a href="#overview">Overview</a>
+    <a href="#data-plane">Data plane</a>
+    <a href="#controller">Controller</a>
+    <a href="#te">Traffic engineering</a>
+    <a href="#state">State reference</a>
+    <a href="#soft-spots">Soft spots</a>
+  </nav>
+</header>
+
+<section id="timeline" aria-labelledby="timeline-h">
+  <div class="section-head">
+    <h2 id="timeline-h">What each assignment added</h2>
+    <p>The chips used across this page refer to these columns.</p>
+  </div>
+  <ol class="eras">
+    <li class="era">
+      <header><h3>A1</h3><span class="chip">A1</span></header>
+      <span class="state">Link-state routing · done</span>
+      <ul>
+        <li>Greetings on every port; a port silent for 10 ticks is declared down</li>
+        <li>Each switch floods an LSA of its own links and customer /24s</li>
+        <li>BFS shortest paths over the LSDB, both ends must name an edge</li>
+        <li>Route diff against <code>installed</code>, inside a 4096-byte output budget</li>
+      </ul>
+    </li>
+    <li class="era">
+      <header><h3>A2 Part 1</h3><span class="chip">A2·P1</span></header>
+      <span class="state">Queue and schedule · done</span>
+      <ul>
+        <li>One DRR queue per customer on every port, equal weights</li>
+        <li>Control traffic in queue 0 at maximum weight</li>
+        <li>Per-customer byte counters in <code>a0</code>, read back through greetings</li>
+        <li>Byte-report flood; 8-packet queue for the unlimited customer</li>
+      </ul>
+    </li>
+    <li class="era">
+      <header><h3>A2 Part 2</h3><span class="chip">A2·P2</span></header>
+      <span class="state">Path (traffic engineering) · done</span>
+      <ul>
+        <li>Link capacities carried in the LSA (v4)</li>
+        <li>Each customer's destination learned in <code>a0[65 + slot]</code></li>
+        <li>Widest path within shortest + 2 hops, placed once</li>
+        <li>/32 path entries keyed <code>dst/24 | tag</code>; every hop acks, then the owner tags</li>
+      </ul>
+    </li>
+    <li class="era next">
+      <header><h3>A3</h3><span class="chip next">A3</span></header>
+      <span class="state">Next · expected from the A2 handout</span>
+      <ul>
+        <li>No customer contract at init</li>
+        <li>Link failures come back</li>
+        <li>See <a href="#soft-spots">soft spots</a> for what that exposes</li>
+      </ul>
+    </li>
+  </ol>
+</section>
+
+<section id="overview" aria-labelledby="overview-h">
+  <div class="section-head">
+    <h2 id="overview-h">Overview</h2>
+    <p>Two halves on every switch. The data plane handles every packet; the controller runs only when the data plane punts something to it or the timer fires.</p>
+  </div>
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 960 345" role="img" aria-label="The controller sees only punted packets and timer ticks, and changes the data plane only by returning actions.">
+        <defs>
+          <marker id="ov-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ink"/></marker>
+          <marker id="ov-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ctl"/></marker>
+        </defs>
+
+        <rect x="30" y="50" width="150" height="56" rx="6" class="d-box"/>
+        <text x="105" y="74" text-anchor="middle" class="d-h">Timer</text>
+        <text x="105" y="93" text-anchor="middle" class="d-s">TICK_NS = 10 ms</text>
+        <line x1="180" y1="78" x2="278" y2="78" class="d-line" marker-end="url(#ov-a)"/>
+        <text x="229" y="70" text-anchor="middle" class="d-m">on_timer</text>
+
+        <rect x="280" y="20" width="400" height="126" rx="8" class="d-ctl"/>
+        <text x="300" y="46" class="d-h">Controller</text>
+        <text x="390" y="46" class="d-s">our Rust program, compiled to wasm</text>
+        <rect x="300" y="60" width="116" height="26" rx="4" class="d-chip"/><text x="358" y="77" text-anchor="middle" class="d-m">ports</text>
+        <rect x="426" y="60" width="116" height="26" rx="4" class="d-chip"/><text x="484" y="77" text-anchor="middle" class="d-m">lsdb</text>
+        <rect x="552" y="60" width="116" height="26" rx="4" class="d-chip"/><text x="610" y="77" text-anchor="middle" class="d-m">installed</text>
+        <rect x="300" y="96" width="116" height="26" rx="4" class="d-chip"/><text x="358" y="113" text-anchor="middle" class="d-m te">own_paths</text>
+        <rect x="426" y="96" width="116" height="26" rx="4" class="d-chip"/><text x="484" y="113" text-anchor="middle" class="d-m te">pending · placed</text>
+        <rect x="552" y="96" width="116" height="26" rx="4" class="d-chip"/><text x="610" y="113" text-anchor="middle" class="d-m">load</text>
+
+        <line x1="360" y1="206" x2="360" y2="149" class="d-line" marker-end="url(#ov-a)"/>
+        <text x="350" y="168" text-anchor="end" class="d-t">punts</text>
+        <text x="350" y="184" text-anchor="end" class="d-s">greeting · LSA</text>
+        <text x="350" y="198" text-anchor="end" class="d-s">byte report · NoRoute</text>
+
+        <line x1="600" y1="147" x2="600" y2="204" class="d-line ctl" marker-end="url(#ov-c)"/>
+        <text x="610" y="168" class="d-t">actions</text>
+        <text x="610" y="184" class="d-s">install · delete entry</text>
+        <text x="610" y="198" class="d-s">inject packet · set_queues</text>
+
+        <rect x="280" y="206" width="400" height="126" rx="8" class="d-box"/>
+        <text x="300" y="232" class="d-h">Data plane</text>
+        <text x="390" y="232" class="d-s">TinyVM, four stages per packet</text>
+        <rect x="300" y="246" width="116" height="26" rx="4" class="d-chip"/><text x="358" y="263" text-anchor="middle" class="d-m">T_PROTO</text>
+        <rect x="426" y="246" width="116" height="26" rx="4" class="d-chip"/><text x="484" y="263" text-anchor="middle" class="d-m">T_CUST</text>
+        <rect x="552" y="246" width="116" height="26" rx="4" class="d-chip"/><text x="610" y="263" text-anchor="middle" class="d-m">T_ROUTE</text>
+        <rect x="300" y="282" width="116" height="26" rx="4" class="d-chip"/><text x="358" y="299" text-anchor="middle" class="d-m">a0 registers</text>
+        <rect x="426" y="282" width="242" height="26" rx="4" class="d-chip"/><text x="547" y="299" text-anchor="middle" class="d-m">DRR queues on every port</text>
+
+        <rect x="30" y="240" width="150" height="60" rx="6" class="d-box"/>
+        <text x="105" y="265" text-anchor="middle" class="d-h">Customer hosts</text>
+        <text x="105" y="284" text-anchor="middle" class="d-s">one /24 each</text>
+        <line x1="182" y1="270" x2="278" y2="270" class="d-line" marker-start="url(#ov-a)" marker-end="url(#ov-a)"/>
+        <text x="230" y="262" text-anchor="middle" class="d-s">packets</text>
+
+        <rect x="780" y="240" width="150" height="60" rx="6" class="d-box"/>
+        <text x="855" y="265" text-anchor="middle" class="d-h">Neighbour switches</text>
+        <text x="855" y="284" text-anchor="middle" class="d-s">same program</text>
+        <line x1="682" y1="270" x2="778" y2="270" class="d-line" marker-start="url(#ov-a)" marker-end="url(#ov-a)"/>
+        <text x="730" y="262" text-anchor="middle" class="d-s">data + control</text>
+      </svg>
+    </div>
+    <figcaption>The controller never touches a packet in flight. It learns things only from punts and ticks, and changes the data plane only by returning actions, which land about 2 ms later. Orange state belongs to traffic engineering.</figcaption>
+  </figure>
+</section>
+
+<section id="data-plane" aria-labelledby="dp-h">
+  <div class="section-head">
+    <h2 id="dp-h">Data plane</h2>
+    <p>Three tables, one register array and a queue layout, all built at init by <code>dataplane::setup</code>. Only <code>T_CUST</code> and <code>T_ROUTE</code> change afterwards.</p>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 960 280" role="img" aria-label="Every packet passes four stages: protocol lookup, customer lookup, tag and route lookup, then counting. It leaves through an egress queue or is punted to the controller.">
+        <defs>
+          <marker id="pl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ink"/></marker>
+        </defs>
+
+        <rect x="10" y="40" width="140" height="104" rx="6" class="d-box"/>
+        <text x="80" y="66" text-anchor="middle" class="d-h">Arrive</text>
+        <text x="80" y="92" text-anchor="middle" class="d-m">TTL 0: drop</text>
+        <text x="80" y="112" text-anchor="middle" class="d-m">else TTL − 1</text>
+
+        <rect x="176" y="40" width="140" height="104" rx="6" class="d-box"/>
+        <text x="246" y="66" text-anchor="middle" class="d-h">1 · T_PROTO</text>
+        <text x="246" y="92" text-anchor="middle" class="d-m">exact ip_proto</text>
+        <text x="246" y="112" text-anchor="middle" class="d-m">89 → m0 = 1</text>
+        <text x="246" y="132" text-anchor="middle" class="d-m">90, 91 → punt</text>
+
+        <rect x="342" y="40" width="140" height="104" rx="6" class="d-box"/>
+        <text x="412" y="66" text-anchor="middle" class="d-h">2 · T_CUST</text>
+        <text x="412" y="92" text-anchor="middle" class="d-m">LPM ip_src</text>
+        <text x="412" y="112" text-anchor="middle" class="d-m">→ queue 1 + i</text>
+        <text x="412" y="132" text-anchor="middle" class="d-m">→ m2 = entry id</text>
+
+        <rect x="508" y="40" width="140" height="104" rx="6" class="d-te"/>
+        <text x="578" y="66" text-anchor="middle" class="d-h">3 · T_ROUTE</text>
+        <text x="578" y="92" text-anchor="middle" class="d-m">m2 ≥ 64: ToS = m2</text>
+        <text x="578" y="112" text-anchor="middle" class="d-m">key dst/24 | ToS</text>
+        <text x="578" y="132" text-anchor="middle" class="d-m">→ egress port</text>
+
+        <rect x="674" y="40" width="140" height="104" rx="6" class="d-box"/>
+        <text x="744" y="66" text-anchor="middle" class="d-h">4 · count</text>
+        <text x="744" y="92" text-anchor="middle" class="d-m">greeting: read a0</text>
+        <text x="744" y="112" text-anchor="middle" class="d-m">a0[slot] += size</text>
+        <text x="744" y="132" text-anchor="middle" class="d-m">a0[65+slot] = dst</text>
+
+        <line x1="150" y1="92" x2="174" y2="92" class="d-line" marker-end="url(#pl-a)"/>
+        <line x1="316" y1="92" x2="340" y2="92" class="d-line" marker-end="url(#pl-a)"/>
+        <line x1="482" y1="92" x2="506" y2="92" class="d-line" marker-end="url(#pl-a)"/>
+        <line x1="648" y1="92" x2="672" y2="92" class="d-line" marker-end="url(#pl-a)"/>
+
+        <rect x="840" y="40" width="110" height="44" rx="6" class="d-box"/>
+        <text x="895" y="59" text-anchor="middle" class="d-t">egress queue</text>
+        <text x="895" y="75" text-anchor="middle" class="d-s">port from stage 3</text>
+        <rect x="840" y="100" width="110" height="44" rx="6" class="d-box"/>
+        <text x="895" y="119" text-anchor="middle" class="d-t">punt NoRoute</text>
+        <text x="895" y="135" text-anchor="middle" class="d-s">no port was set</text>
+        <line x1="814" y1="62" x2="838" y2="62" class="d-line" marker-end="url(#pl-a)"/>
+        <line x1="814" y1="122" x2="838" y2="122" class="d-line" marker-end="url(#pl-a)"/>
+
+        <rect x="10" y="214" width="940" height="48" rx="6" class="d-ctl"/>
+        <text x="480" y="243" text-anchor="middle" class="d-h">Controller · on_punt</text>
+        <line x1="246" y1="144" x2="246" y2="212" class="d-line" marker-end="url(#pl-a)"/>
+        <text x="254" y="184" class="d-s">LSA, byte report</text>
+        <line x1="744" y1="144" x2="744" y2="212" class="d-line" marker-end="url(#pl-a)"/>
+        <text x="752" y="184" class="d-s">greeting</text>
+        <line x1="895" y1="144" x2="895" y2="212" class="d-line" marker-end="url(#pl-a)"/>
+      </svg>
+    </div>
+    <figcaption>Every packet takes the same path through the stages. Stage 1 ends it early for LSAs and byte reports; stage 4 ends it early for greetings. A packet with no egress port after stage 4 is punted with NoRoute, already counted. Stage 3 (orange) is where traffic engineering acts.</figcaption>
+  </figure>
+
+  <div class="fig-pair">
+    <figure>
+      <div class="fig-frame small">
+        <svg viewBox="0 0 460 250" role="img" aria-label="The route lookup key is the destination /24 with the ToS tag in its host byte, so a tagged packet matches its path's /32 and anything else matches the /24.">
+          <defs>
+            <marker id="ky-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ink"/></marker>
+          </defs>
+          <rect x="10" y="20" width="190" height="40" rx="6" class="d-box"/>
+          <text x="105" y="45" text-anchor="middle" class="d-m">ip_dst  10.0.5.7</text>
+          <rect x="10" y="90" width="190" height="40" rx="6" class="d-box"/>
+          <text x="105" y="115" text-anchor="middle" class="d-m te">ToS  66</text>
+          <text x="105" y="148" text-anchor="middle" class="d-s">tag = slot 2 + 64</text>
+
+          <polyline points="200,40 230,40 230,70 258,70" class="d-line" marker-end="url(#ky-a)"/>
+          <polyline points="200,110 230,110 230,80 258,80" class="d-line" marker-end="url(#ky-a)"/>
+          <text x="206" y="33" class="d-s">mask /24</text>
+          <text x="206" y="125" class="d-s">OR</text>
+
+          <rect x="260" y="55" width="190" height="40" rx="6" class="d-box"/>
+          <text x="355" y="80" text-anchor="middle" class="d-m">key  10.0.5.66</text>
+          <line x1="355" y1="95" x2="355" y2="138" class="d-line" marker-end="url(#ky-a)"/>
+
+          <rect x="260" y="140" width="190" height="96" rx="6" class="d-box"/>
+          <text x="355" y="162" text-anchor="middle" class="d-h">T_ROUTE · longest match</text>
+          <text x="272" y="186" class="d-m te">10.0.5.66/32 → path</text>
+          <text x="272" y="206" class="d-m">10.0.5.0/24  → shortest</text>
+          <text x="272" y="226" class="d-s">the /32 wins where it exists</text>
+        </svg>
+      </div>
+      <figcaption>Stage 3 builds one key from two fields. An untagged packet has ToS 0, so its key is the plain /24. A tagged packet at a switch with no /32 for it, such as the last hop, falls back to the same /24.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="fig-frame small">
+        <svg viewBox="0 0 460 170" role="img" aria-label="Register array a0 holds byte counts at index slot and last destinations at index 65 plus slot.">
+          <defs>
+            <marker id="a0-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ink"/></marker>
+          </defs>
+          <text x="135" y="40" text-anchor="middle" class="d-h">byte counts</text>
+          <text x="345" y="40" text-anchor="middle" class="d-h">last destinations</text>
+          <rect x="20" y="54" width="40" height="46" class="d-chip"/>
+          <rect x="60" y="54" width="190" height="46" class="d-box"/>
+          <rect x="250" y="54" width="40" height="46" class="d-chip"/>
+          <rect x="290" y="54" width="150" height="46" class="d-box"/>
+          <text x="40" y="74" text-anchor="middle" class="d-m">0</text>
+          <text x="40" y="91" text-anchor="middle" class="d-s">miss</text>
+          <text x="155" y="74" text-anchor="middle" class="d-m">1 … 64</text>
+          <text x="155" y="91" text-anchor="middle" class="d-s">bytes per slot</text>
+          <text x="270" y="74" text-anchor="middle" class="d-m">65</text>
+          <text x="270" y="91" text-anchor="middle" class="d-s">miss</text>
+          <text x="365" y="74" text-anchor="middle" class="d-m">66 … 129</text>
+          <text x="365" y="91" text-anchor="middle" class="d-s">dst per slot</text>
+          <path d="M155 102 C155 142, 365 142, 365 104" class="d-line" marker-end="url(#a0-a)"/>
+          <text x="260" y="156" text-anchor="middle" class="d-m">+ 65</text>
+        </svg>
+      </div>
+      <figcaption>Two arrays packed into one, because a stage may touch only one memory resource. Stage 4 indexes with <code>m2 &amp; 63</code>, so a tagged customer still counts into its own slot. The controller reads any index through a greeting.</figcaption>
+    </figure>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 960 220" role="img" aria-label="Every port has a control queue and one queue per customer, served by deficit round robin onto the link.">
+        <defs>
+          <marker id="q-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ink"/></marker>
+        </defs>
+
+        <text x="250" y="32" text-anchor="end" class="d-h">q0 · control</text>
+        <text x="250" y="46" text-anchor="end" class="d-s">weight u32::MAX · 4 packets</text>
+        <rect x="262" y="20" width="300" height="28" rx="4" class="d-box"/>
+        <rect x="534" y="24" width="24" height="20" rx="2" class="d-ctl"/>
+        <rect x="506" y="24" width="24" height="20" rx="2" class="d-ctl"/>
+        <rect x="478" y="24" width="24" height="20" rx="2" class="d-ctl"/>
+        <rect x="450" y="24" width="24" height="20" rx="2" class="d-ctl"/>
+
+        <text x="250" y="74" text-anchor="end" class="d-h">q1 · customer slot 1</text>
+        <text x="250" y="88" text-anchor="end" class="d-s">weight 1 · 4 packets</text>
+        <rect x="262" y="62" width="300" height="28" rx="4" class="d-box"/>
+        <rect x="534" y="66" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="506" y="66" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="478" y="66" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="450" y="66" width="24" height="20" rx="2" class="d-chip"/>
+
+        <text x="250" y="116" text-anchor="end" class="d-h">q2 · slot 2, no ask</text>
+        <text x="250" y="130" text-anchor="end" class="d-s">weight 1 · 8 packets</text>
+        <rect x="262" y="104" width="300" height="28" rx="4" class="d-box"/>
+        <rect x="534" y="108" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="506" y="108" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="478" y="108" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="450" y="108" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="422" y="108" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="394" y="108" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="366" y="108" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="338" y="108" width="24" height="20" rx="2" class="d-chip"/>
+
+        <text x="412" y="156" text-anchor="middle" class="d-s">⋮</text>
+
+        <text x="250" y="182" text-anchor="end" class="d-h">q15 · slot 15 and later</text>
+        <text x="250" y="196" text-anchor="end" class="d-s">weight 1 · shared</text>
+        <rect x="262" y="170" width="300" height="28" rx="4" class="d-box"/>
+        <rect x="534" y="174" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="506" y="174" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="478" y="174" width="24" height="20" rx="2" class="d-chip"/>
+        <rect x="450" y="174" width="24" height="20" rx="2" class="d-chip"/>
+
+        <line x1="562" y1="34" x2="638" y2="100" class="d-line"/>
+        <line x1="562" y1="76" x2="638" y2="106" class="d-line"/>
+        <line x1="562" y1="118" x2="638" y2="112" class="d-line"/>
+        <line x1="562" y1="184" x2="638" y2="120" class="d-line"/>
+
+        <rect x="640" y="76" width="130" height="68" rx="8" class="d-box"/>
+        <text x="705" y="102" text-anchor="middle" class="d-h">DRR</text>
+        <text x="705" y="120" text-anchor="middle" class="d-s">1000 B × weight</text>
+        <text x="705" y="134" text-anchor="middle" class="d-s">of credit per visit</text>
+        <line x1="770" y1="110" x2="868" y2="110" class="d-line" marker-end="url(#q-a)"/>
+        <text x="819" y="102" text-anchor="middle" class="d-s">egress link</text>
+        <text x="876" y="114" class="d-t">wire</text>
+      </svg>
+    </div>
+    <figcaption>Every port, including customer-facing ones, gets this layout on the first tick. Stage 2 picks the queue from <code>T_CUST</code> by source; stage 3 picks the port. Packets the controller injects, and anything that misses <code>T_CUST</code>, use q0. The simulator honours 16 queues per port, so customers past the 15th share q15.</figcaption>
+  </figure>
+</section>
+
+<section id="controller" aria-labelledby="ctl-h">
+  <div class="section-head">
+    <h2 id="ctl-h">Controller</h2>
+    <p>Two entry points, each an ordered list of steps in <code>lib.rs</code>. Most steps check a dirty flag and do nothing when it is clear.</p>
+  </div>
+
+  <div class="loops">
+    <section class="loop" aria-labelledby="ontimer-h">
+      <h3 id="ontimer-h"><code>on_timer</code><span>every tick, in this order</span></h3>
+      <ol class="steps">
+        <li><div class="what"><code>load.record</code><span>add up per-queue drop counts</span></div><span class="chip">A2·P1</span></li>
+        <li><div class="what"><code>configure_queues_once</code><span>first tick only: send the DRR layout</span></div><span class="chip">A2·P1</span></li>
+        <li><div class="what"><code>reap_dead_ports</code><span>10 silent ticks: declare the link down</span></div><span class="chip">A1</span></li>
+        <li><div class="what"><code>greet</code><span>hello on every port, asking for one a0 index</span></div><span class="chip">A1</span></li>
+        <li class="te"><div class="what"><code>confirm_tags</code><span>every hop acked: start tagging that customer</span></div><span class="chip">A2·P2</span></li>
+        <li class="te"><div class="what"><code>place</code><span>if te_dirty: widest path for our unplaced customers</span></div><span class="chip">A2·P2</span></li>
+        <li><div class="what"><code>advertise_if_due</code><span>originate our LSA if changed, else every 100 ticks</span></div><span class="chip">A1</span></li>
+        <li><div class="what"><code>broadcast_bytes_if_due</code><span>every 30 ticks: flood byte totals</span></div><span class="chip">A2·P1</span></li>
+        <li><div class="what"><code>reconcile</code><span>if spf_dirty: diff T_ROUTE against the LSDB</span></div><span class="chip">A1</span></li>
+        <li class="te"><div class="what"><code>note_placements</code><span>paths through us, installs sent: pending</span></div><span class="chip">A2·P2</span></li>
+        <li class="te"><div class="what"><code>promote_placed</code><span>pending for 2 ms or more: placed, the ack</span></div><span class="chip">A2·P2</span></li>
+        <li><div class="what"><code>schedule_timer</code><span>re-arm for 10 ms</span></div><span class="chip">A1</span></li>
+      </ol>
+    </section>
+
+    <section class="loop" aria-labelledby="onpunt-h">
+      <h3 id="onpunt-h"><code>on_punt</code><span>whenever the data plane punts</span></h3>
+      <ol class="steps">
+        <li><div class="what"><code>on_greeting</code> · proto 89<span>neighbour liveness; the a0 value it carries</span></div><span class="chip">A1</span></li>
+        <li><div class="what"><code>on_lsa</code> · proto 90<span>keep if strictly newer, re-flood</span></div><span class="chip">A1</span></li>
+        <li><div class="what"><code>on_bytes_report</code> · proto 91<span>keep if larger, re-flood</span></div><span class="chip">A2·P1</span></li>
+        <li><div class="what"><code>on_data</code> · anything else<span>a NoRoute customer packet: claim its /24</span></div><span class="chip">A1</span></li>
+        <li><div class="what"><code>reconcile</code><span>same diff, so a new LSA changes routes now</span></div><span class="chip">A1</span></li>
+        <li class="te"><div class="what"><code>note_placements</code><span>so a hop notes a new path in the same call</span></div><span class="chip">A2·P2</span></li>
+      </ol>
+      <p class="muted" style="font-size: 14px;">Steps 1 to 4 are a dispatch on <code>ip_proto</code>: exactly one of them runs.</p>
+    </section>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 960 240" role="img" aria-label="Switch A's greeting asks switch B's data plane for one a0 index; B's data plane copies its own register into the packet and punts it to B's controller.">
+        <defs>
+          <marker id="gr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ink"/></marker>
+          <marker id="gr-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ctl"/></marker>
+        </defs>
+        <text x="20" y="16" class="d-h">Switch A</text>
+        <text x="940" y="16" text-anchor="end" class="d-h">Switch B</text>
+
+        <rect x="20" y="26" width="240" height="70" rx="6" class="d-ctl"/>
+        <text x="140" y="50" text-anchor="middle" class="d-h">Controller</text>
+        <text x="140" y="72" text-anchor="middle" class="d-m">greet(): ip_dst = 67</text>
+        <rect x="20" y="160" width="240" height="60" rx="6" class="d-box"/>
+        <text x="140" y="184" text-anchor="middle" class="d-h">Data plane</text>
+        <text x="140" y="204" text-anchor="middle" class="d-s">sends it out of every port</text>
+        <line x1="140" y1="96" x2="140" y2="158" class="d-line ctl" marker-end="url(#gr-c)"/>
+        <text x="148" y="132" class="d-s">inject</text>
+
+        <line x1="262" y1="190" x2="698" y2="190" class="d-line" marker-end="url(#gr-a)"/>
+        <text x="480" y="180" text-anchor="middle" class="d-m">proto 89 · ip_dst = 67 · payload = A's id</text>
+        <text x="480" y="208" text-anchor="middle" class="d-s">TTL 1: one hop only</text>
+
+        <rect x="700" y="160" width="240" height="60" rx="6" class="d-box"/>
+        <text x="820" y="184" text-anchor="middle" class="d-h">Data plane</text>
+        <text x="820" y="204" text-anchor="middle" class="d-m">stage 4: ip_src ← a0[67]</text>
+        <line x1="820" y1="158" x2="820" y2="98" class="d-line" marker-end="url(#gr-a)"/>
+        <text x="812" y="132" text-anchor="end" class="d-s">punt</text>
+
+        <rect x="700" y="26" width="240" height="70" rx="6" class="d-ctl"/>
+        <text x="820" y="46" text-anchor="middle" class="d-h">Controller · on_greeting</text>
+        <text x="820" y="66" text-anchor="middle" class="d-m">port → Switch(A)</text>
+        <text x="820" y="84" text-anchor="middle" class="d-m">load.dest[2] = ip_src /24</text>
+      </svg>
+    </div>
+    <figcaption>One packet does two jobs. The payload proves A is alive; the <code>ip_dst</code> field is a register index, not an address. B's data plane reads its <em>own</em> register, so each switch learns its own counters from the greetings its neighbours send. Index 67 is 65 + slot 2: the last destination of customer slot 2. With <em>n</em> customers, <code>greet</code> asks for 0 to <em>n</em>, then 65 to 65 + <em>n</em>, one index per tick.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 960 160" role="img" aria-label="Routing: the LSDB and our live ports feed a breadth-first search, which feeds the desired route table, which is diffed against what is installed.">
+        <defs>
+          <marker id="rt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ink"/></marker>
+        </defs>
+        <text x="480" y="18" text-anchor="middle" class="d-s">runs when spf_dirty: a new LSA, a link up or down, a new prefix, or place()</text>
+
+        <rect x="10" y="36" width="170" height="100" rx="6" class="d-box"/>
+        <text x="95" y="60" text-anchor="middle" class="d-h">Inputs</text>
+        <text x="95" y="84" text-anchor="middle" class="d-m">lsdb: everyone else</text>
+        <text x="95" y="104" text-anchor="middle" class="d-m">ports: us, live</text>
+
+        <rect x="202" y="36" width="170" height="100" rx="6" class="d-box"/>
+        <text x="287" y="60" text-anchor="middle" class="d-h">shortest_paths</text>
+        <text x="287" y="84" text-anchor="middle" class="d-m">BFS by hop count</text>
+        <text x="287" y="104" text-anchor="middle" class="d-m">edge needs both ends</text>
+        <text x="287" y="124" text-anchor="middle" class="d-m">ties: lowest id</text>
+
+        <rect x="394" y="36" width="170" height="100" rx="6" class="d-box"/>
+        <text x="479" y="60" text-anchor="middle" class="d-h">compute_desired</text>
+        <text x="479" y="84" text-anchor="middle" class="d-m">own /24 → its port</text>
+        <text x="479" y="104" text-anchor="middle" class="d-m">others' /24 → 1st hop</text>
+        <text x="479" y="124" text-anchor="middle" class="d-m te">path /32 → next hop</text>
+
+        <rect x="586" y="36" width="170" height="100" rx="6" class="d-box"/>
+        <text x="671" y="60" text-anchor="middle" class="d-h">diff vs installed</text>
+        <text x="671" y="84" text-anchor="middle" class="d-m">deletes first</text>
+        <text x="671" y="104" text-anchor="middle" class="d-m">change = del + add</text>
+        <text x="671" y="124" text-anchor="middle" class="d-m">≤ 4096 B per call</text>
+
+        <rect x="778" y="36" width="170" height="100" rx="6" class="d-box"/>
+        <text x="863" y="60" text-anchor="middle" class="d-h">T_ROUTE</text>
+        <text x="863" y="84" text-anchor="middle" class="d-m">actions land</text>
+        <text x="863" y="104" text-anchor="middle" class="d-m">about 2 ms later</text>
+
+        <line x1="180" y1="86" x2="200" y2="86" class="d-line" marker-end="url(#rt-a)"/>
+        <line x1="372" y1="86" x2="392" y2="86" class="d-line" marker-end="url(#rt-a)"/>
+        <line x1="564" y1="86" x2="584" y2="86" class="d-line" marker-end="url(#rt-a)"/>
+        <line x1="756" y1="86" x2="776" y2="86" class="d-line" marker-end="url(#rt-a)"/>
+      </svg>
+    </div>
+    <figcaption><code>T_ROUTE</code> is a view derived from the LSDB, and <code>reconcile</code> is its only writer. Whatever does not fit in one call's budget stays dirty and goes out on the next. A path's /32, once installed, is never changed.</figcaption>
+  </figure>
+</section>
+
+<section id="te" aria-labelledby="te-h">
+  <div class="section-head">
+    <h2 id="te-h">Traffic engineering</h2>
+    <p>The owner of a customer picks one path, the widest within two hops of its shortest, and never moves it. Setting it up is a handshake carried on the LSA flood.</p>
+  </div>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 960 500" role="img" aria-label="The owner places the path and advertises it; each hop installs its /32 and acknowledges in its LSA; once every hop has acknowledged, the owner starts tagging.">
+        <defs>
+          <marker id="hs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ink"/></marker>
+          <marker id="hs-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-ctl"/></marker>
+          <marker id="hs-t" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-te"/></marker>
+        </defs>
+
+        <rect x="70" y="10" width="180" height="44" rx="6" class="d-box"/>
+        <text x="160" y="30" text-anchor="middle" class="d-h">S1 · owner</text>
+        <text x="160" y="46" text-anchor="middle" class="d-s">customer slot 2 is here</text>
+        <rect x="390" y="10" width="180" height="44" rx="6" class="d-box"/>
+        <text x="480" y="30" text-anchor="middle" class="d-h">S3 · transit</text>
+        <text x="480" y="46" text-anchor="middle" class="d-s">on the placed path</text>
+        <rect x="710" y="10" width="180" height="44" rx="6" class="d-box"/>
+        <text x="800" y="30" text-anchor="middle" class="d-h">S4 · last hop</text>
+        <text x="800" y="46" text-anchor="middle" class="d-s">10.0.5.0/24 is here</text>
+
+        <line x1="160" y1="54" x2="160" y2="490" class="d-life"/>
+        <line x1="480" y1="54" x2="480" y2="490" class="d-life"/>
+        <line x1="800" y1="54" x2="800" y2="490" class="d-life"/>
+
+        <rect x="40" y="70" width="240" height="40" rx="6" class="d-te"/>
+        <text x="160" y="88" text-anchor="middle" class="d-m">place(): path [1, 3, 4]</text>
+        <text x="160" y="103" text-anchor="middle" class="d-s">tick k</text>
+
+        <rect x="40" y="120" width="240" height="40" rx="6" class="d-box"/>
+        <text x="160" y="138" text-anchor="middle" class="d-m">install 10.0.5.66/32 → S3</text>
+        <text x="160" y="153" text-anchor="middle" class="d-s">pending (1, 2)</text>
+
+        <line x1="160" y1="185" x2="478" y2="185" class="d-line ctl" marker-end="url(#hs-c)"/>
+        <text x="320" y="177" text-anchor="middle" class="d-m ctl">LSA row: slot 2, dest, path</text>
+        <line x1="480" y1="205" x2="798" y2="205" class="d-line ctl" marker-end="url(#hs-c)"/>
+        <text x="640" y="197" text-anchor="middle" class="d-s">re-flooded</text>
+
+        <rect x="360" y="225" width="240" height="40" rx="6" class="d-box"/>
+        <text x="480" y="243" text-anchor="middle" class="d-m">install 10.0.5.66/32 → S4</text>
+        <text x="480" y="258" text-anchor="middle" class="d-s">pending (1, 2)</text>
+        <rect x="680" y="225" width="240" height="40" rx="6" class="d-box"/>
+        <text x="800" y="243" text-anchor="middle" class="d-m">nothing: /24 already matches</text>
+        <text x="800" y="258" text-anchor="middle" class="d-s">pending (1, 2)</text>
+
+        <rect x="40" y="285" width="880" height="30" rx="6" class="d-band"/>
+        <text x="480" y="304" text-anchor="middle" class="d-s">each switch, on a tick at least 2 ms later: promote_placed moves (1, 2) from pending to placed</text>
+
+        <line x1="480" y1="345" x2="162" y2="345" class="d-line ctl" marker-end="url(#hs-c)"/>
+        <text x="320" y="337" text-anchor="middle" class="d-m ctl">LSA placed: (1, 2)</text>
+        <line x1="800" y1="375" x2="162" y2="375" class="d-line ctl" marker-end="url(#hs-c)"/>
+        <text x="640" y="367" text-anchor="middle" class="d-m ctl">LSA placed: (1, 2)</text>
+
+        <rect x="40" y="395" width="240" height="44" rx="6" class="d-te"/>
+        <text x="160" y="413" text-anchor="middle" class="d-m">confirm_tags: all acked</text>
+        <text x="160" y="430" text-anchor="middle" class="d-m">T_CUST id 2 → 66</text>
+
+        <line x1="160" y1="470" x2="474" y2="470" class="d-line te wide" marker-end="url(#hs-t)"/>
+        <line x1="480" y1="470" x2="794" y2="470" class="d-line te wide" marker-end="url(#hs-t)"/>
+        <text x="320" y="460" text-anchor="middle" class="d-m te">ToS 66: /32 at S1</text>
+        <text x="640" y="460" text-anchor="middle" class="d-m te">/32 at S3, /24 at S4</text>
+      </svg>
+    </div>
+    <figcaption>The owner turns tagging on last, so a tagged packet only ever meets switches that already hold its /32, and no packet mixes the old and new routes. This is RSVP-TE's signal-then-use order, and the two-phase update of Reitblatt et al. (SIGCOMM 2012). S4's ack reaches S1 through the flood. Until <code>confirm_tags</code> fires, the customer rides its /24 shortest path.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 960 290" role="img" aria-label="Worked example: untagged traffic takes the 2 Mbit/s shortest path through S2; tagged traffic takes the 10 Mbit/s placed path through S3.">
+        <rect x="20" y="113" width="120" height="44" rx="6" class="d-box"/>
+        <text x="80" y="132" text-anchor="middle" class="d-m">10.0.2.0/24</text>
+        <text x="80" y="148" text-anchor="middle" class="d-s">customer slot 2</text>
+        <rect x="820" y="113" width="120" height="44" rx="6" class="d-box"/>
+        <text x="880" y="132" text-anchor="middle" class="d-m">10.0.5.0/24</text>
+        <text x="880" y="148" text-anchor="middle" class="d-s">10.0.5.7 is here</text>
+
+        <line x1="140" y1="135" x2="174" y2="135" class="d-line"/>
+        <line x1="786" y1="135" x2="820" y2="135" class="d-line"/>
+
+        <line x1="222" y1="121" x2="458" y2="69" class="d-line ctl dash"/>
+        <line x1="502" y1="69" x2="738" y2="121" class="d-line ctl dash"/>
+        <text x="325" y="86" text-anchor="middle" class="d-s">2 Mbit/s</text>
+        <text x="635" y="86" text-anchor="middle" class="d-s">2 Mbit/s</text>
+
+        <line x1="222" y1="149" x2="458" y2="201" class="d-line te wide"/>
+        <line x1="502" y1="201" x2="738" y2="149" class="d-line te wide"/>
+        <text x="325" y="200" text-anchor="middle" class="d-s">10 Mbit/s</text>
+        <text x="635" y="200" text-anchor="middle" class="d-s">10 Mbit/s</text>
+
+        <circle cx="200" cy="135" r="26" class="d-box"/>
+        <text x="200" y="140" text-anchor="middle" class="d-h">S1</text>
+        <text x="200" y="178" text-anchor="middle" class="d-s">owner</text>
+        <circle cx="480" cy="55" r="26" class="d-box"/>
+        <text x="480" y="60" text-anchor="middle" class="d-h">S2</text>
+        <circle cx="480" cy="215" r="26" class="d-box"/>
+        <text x="480" y="220" text-anchor="middle" class="d-h">S3</text>
+        <circle cx="760" cy="135" r="26" class="d-box"/>
+        <text x="760" y="140" text-anchor="middle" class="d-h">S4</text>
+
+        <line x1="20" y1="274" x2="56" y2="274" class="d-line ctl dash"/>
+        <text x="64" y="278" class="d-t">untagged: shortest path, tie goes to the lower id (S2)</text>
+        <line x1="500" y1="274" x2="536" y2="274" class="d-line te wide"/>
+        <text x="544" y="278" class="d-t">tagged: placed widest path</text>
+      </svg>
+    </div>
+    <figcaption>The example used on this page. Both routes from S1 to S4 are two hops; the placement rule picks the one whose thinnest link is widest. The route tables below are what each switch holds once slot 2 is placed; before that, the orange rows are absent.</figcaption>
+  </figure>
+
+  <div class="rt-grid" role="group" aria-label="T_ROUTE on each switch in the example">
+    <div class="rt">
+      <h4>S1 <span>owner</span></h4>
+      <table>
+        <thead><tr><th scope="col">key</th><th scope="col">port</th></tr></thead>
+        <tbody>
+          <tr><td>10.0.2.0/24</td><td>p1 customer</td></tr>
+          <tr><td>10.0.5.0/24</td><td>p2 → S2</td></tr>
+          <tr class="path"><td>10.0.5.66/32</td><td>p3 → S3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="rt">
+      <h4>S2 <span>not on the path</span></h4>
+      <table>
+        <thead><tr><th scope="col">key</th><th scope="col">port</th></tr></thead>
+        <tbody>
+          <tr><td>10.0.2.0/24</td><td>p1 → S1</td></tr>
+          <tr><td>10.0.5.0/24</td><td>p2 → S4</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="rt">
+      <h4>S3 <span>transit</span></h4>
+      <table>
+        <thead><tr><th scope="col">key</th><th scope="col">port</th></tr></thead>
+        <tbody>
+          <tr><td>10.0.2.0/24</td><td>p1 → S1</td></tr>
+          <tr><td>10.0.5.0/24</td><td>p2 → S4</td></tr>
+          <tr class="path"><td>10.0.5.66/32</td><td>p2 → S4</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="rt">
+      <h4>S4 <span>last hop</span></h4>
+      <table>
+        <thead><tr><th scope="col">key</th><th scope="col">port</th></tr></thead>
+        <tbody>
+          <tr><td>10.0.2.0/24</td><td>p1 → S2</td></tr>
+          <tr><td>10.0.5.0/24</td><td>p3 customer</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="state" aria-labelledby="state-h">
+  <div class="section-head">
+    <h2 id="state-h">State reference</h2>
+    <p>Every piece of state, where it lives, and what writes it. <code>DATA_STRUCTURES.md</code> next to the code has the full field-by-field version.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Structure</th><th scope="col">Holds</th><th scope="col">Written by</th><th scope="col">Added</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="group" colspan="4">Data plane</td></tr>
+        <tr><td><code>T_PROTO</code></td><td>ip_proto → mark a greeting, or punt an LSA or byte report</td><td>setup only</td><td><span class="chip">A1</span></td></tr>
+        <tr><td><code>T_CUST</code></td><td>customer prefix → its queue; entry id is the slot, or slot + 64 once tagged</td><td>setup; <code>confirm_tags</code></td><td><span class="chip">A2·P1</span></td></tr>
+        <tr><td><code>T_ROUTE</code></td><td><code>dst/24 | ToS</code> → egress port: /24 routes and /32 path entries</td><td><code>reconcile</code></td><td><span class="chip">A1</span></td></tr>
+        <tr><td><code>a0</code></td><td>bytes per slot at <code>[slot]</code>; last destination at <code>[65 + slot]</code></td><td>stage 4</td><td><span class="chip">A2·P1</span></td></tr>
+        <tr><td>queues</td><td>q0 control, q1 + i per customer, DRR on every port</td><td><code>configure_queues_once</code></td><td><span class="chip">A2·P1</span></td></tr>
+        <tr><td class="group" colspan="4">Controller: neighbours and routing</td></tr>
+        <tr><td><code>ports</code></td><td>port → <code>Customer</code>, or <code>Switch</code> with neighbour id, last greeting, down</td><td><code>on_greeting</code>, <code>on_data</code>, <code>reap_dead_ports</code></td><td><span class="chip">A1</span></td></tr>
+        <tr><td><code>my_prefixes</code></td><td>our customers' /24s and the port each is on</td><td><code>on_data</code></td><td><span class="chip">A1</span></td></tr>
+        <tr><td><code>lsdb</code></td><td>origin switch → its newest LSA (never our own)</td><td><code>on_lsa</code></td><td><span class="chip">A1</span></td></tr>
+        <tr><td><code>my_seq</code>, <code>lsa_owed</code>, <code>tick</code></td><td>our LSA's sequence number; ports still owed a copy; ticks so far</td><td><code>originate</code>, <code>flush_owed_lsa</code>, <code>advertise_if_due</code></td><td><span class="chip">A1</span></td></tr>
+        <tr><td><code>installed</code></td><td>the controller's copy of <code>T_ROUTE</code></td><td><code>reconcile</code></td><td><span class="chip">A1</span></td></tr>
+        <tr><td class="group" colspan="4">Controller: traffic engineering and load</td></tr>
+        <tr><td><code>own_paths</code></td><td>slot → <code>{ dest, path, tagged }</code> for our own customers; set once</td><td><code>place</code>, <code>confirm_tags</code></td><td><span class="chip">A2·P2</span></td></tr>
+        <tr><td><code>pending</code></td><td>(owner, slot) → when our entry for that path went out</td><td><code>note_placements</code></td><td><span class="chip">A2·P2</span></td></tr>
+        <tr><td><code>placed</code></td><td>(owner, slot) whose entry has landed here: our ack, advertised</td><td><code>promote_placed</code></td><td><span class="chip">A2·P2</span></td></tr>
+        <tr><td><code>load</code></td><td>port capacities, each slot's last destination, byte totals, byte reports, drops</td><td>init, greetings, reports, timer</td><td><span class="chip">A2·P1</span></td></tr>
+        <tr><td class="group" colspan="4">Controller: dirty flags</td></tr>
+        <tr><td><code>lsa_dirty</code></td><td>our LSA is out of date</td><td>link or prefix change, <code>place</code>, <code>promote_placed</code></td><td><span class="chip">A1</span></td></tr>
+        <tr><td><code>spf_dirty</code></td><td><code>T_ROUTE</code> does not follow from what we know</td><td>new LSA, link or prefix change, <code>place</code></td><td><span class="chip">A1</span></td></tr>
+        <tr><td><code>te_dirty</code></td><td>an unplaced customer of ours may now be placeable</td><td>new LSA, link or prefix change, a new destination</td><td><span class="chip">A2·P2</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="soft-spots" aria-labelledby="spots-h">
+  <div class="section-head">
+    <h2 id="spots-h">Soft spots</h2>
+    <p>Known limits of the current build, from DESIGN.md sections 9, 16 and 17. Orange ones are traffic engineering; blue ones are everything else.</p>
+  </div>
+  <ul class="spots">
+    <li><strong>A placed path never moves</strong><span>Not when a link on it dies, not when the customer's destination changes, and not if it was chosen before the LSDB was complete. An installed /32 is never changed, and a hop acks even when it has no port toward the next hop.</span></li>
+    <li><strong>Widest path ignores load</strong><span>The rule reads raw capacity, so two large customers can pick the same path. In <code>ring-020</code> at ×1.5 this dropped worst F1 from 92% to 56%; the 8-packet download queue brought it back to 66%.</span></li>
+    <li class="other"><strong>Everything per customer comes from the contract</strong><span>Slots, <code>T_CUST</code>, the queue layout and the tags all assume every switch gets the same contract at init. A3 is expected to remove it.</span></li>
+    <li class="other"><strong>The second after a burst ends is graded</strong><span>Attempt 2 lost <code>a2p1-grid-028</code> at ×1.5 at exactly 40%: an AIMD download halved during a burst had not recovered when its fair share doubled. The 8-packet queue for unlimited customers is the response.</span></li>
+    <li class="other"><strong>Declaring a link down fails F3 in A2</strong><span><code>reap_dead_ports</code> calls <code>link_down</code> after 10 silent ticks. No link fails in A2, so any call is a false alarm; D5 raised the threshold from A1's 3 because a greeting can now wait behind a DRR round.</span></li>
+    <li class="other"><strong>At most 63 taggable customers, 15 private queues</strong><span>The tag is slot + 64 and stage 4 recovers the slot with <code>&amp; 63</code>, so slot 64 cannot be tagged. The simulator honours 16 queues per port, so customers past the 15th share q15.</span></li>
+  </ul>
+</section>
+
+<footer>
+  <p>Source: <code>examples/our_switch/SWITCH_MAP.html</code> in the repo, republished to this page. Update it when the switch changes: edit the file, move the chips and the timeline, and set the date and commit at the top.</p>
+  <p>Last updated 2026-10-26, at commit <code>e9e93f6</code> on <code>te-deepq</code>.</p>
+</footer>
+
+</main>
+</body>
+</html>
