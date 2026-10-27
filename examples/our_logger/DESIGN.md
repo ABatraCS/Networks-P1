@@ -80,9 +80,9 @@ while building; change freely).
   range, in index order) on its second timer, once the log is surely its
   own. That makes the log self-describing, so a truth log can be joined
   to the server's `customers.txt` by range.
-- The format is in the `lib.rs` header. Records are led by their tag and
-  have variable length. `Record::decode` stops at an unknown tag or a
-  record cut short.
+- The format is in the `src/log/record.rs` header. Records are led by
+  their tag and have variable length. `Record::decode` stops at an
+  unknown tag or a record cut short.
 
 ## Measured on the practice truth runs (loads 1.0 / 1.25 / 1.5)
 
