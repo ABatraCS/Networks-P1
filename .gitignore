@@ -10,3 +10,6 @@ worlds/generated/
 
 # `make card` output, built from examples/our_switch/DESIGN_CARD.tex
 examples/our_switch/DESIGN_CARD.pdf
+
+# `make truth` output
+runs/
