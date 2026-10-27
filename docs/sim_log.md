@@ -45,8 +45,11 @@ The hot-path cost when logging is **not** enabled is one
 ...
 ```
 
-The first frame is always `LogEvent::Header { magic: 0x4E45_534D, version: 1 }`.
-Subsequent frames are ordered by simulator time.
+The first frame is always `LogEvent::Header { magic: 0x4E45_534D, version: 3 }`.
+Subsequent frames are ordered by simulator time. Version 2 appended the
+`QueueFull` / `Policy` drop reasons and the queue and declaration events;
+version 3 added `flow_id` and `seq` to `PacketSnapshot`, which a reader
+built for version 3 needs, so version 1 and 2 logs no longer decode.
 
 `LogFrame { at_ns: u64, event: LogEvent }` and the `LogEvent` enum live
 in [`src/sim_log/schema.rs`](../src/sim_log/schema.rs). Events:
@@ -62,14 +65,24 @@ in [`src/sim_log/schema.rs`](../src/sim_log/schema.rs). Events:
 | `SwitchFailed`         | `Simulator::fail_switch`                                    |
 | `CpuFailed`            | `Simulator::fail_cpu`                                       |
 | `PacketIngress`        | every switch ingress, after trail stamping                  |
-| `PacketEgress`         | every successful link enqueue out of a switch                |
-| `PacketDropped`        | every drop, with `DropReason`                                |
+| `PacketEgress`         | a packet starts onto the wire out of a switch port           |
+| `PacketDropped`        | every drop, with `DropReason` (see below)                    |
 | `PacketDelivered`      | when a packet reaches an app                                 |
 | `PacketPunted`         | when a packet hits the controller                            |
 | `ProgramInstalled`     | initial snapshot via `Simulator::install_program`            |
 | `TableEntryInstalled`  | controller action arrives via the config pipe                |
 | `TableEntryDeleted`    | ditto                                                        |
-| `QueueConfigChanged`   | controller `SetQueueConfig` arrives                          |
+| `PortQueuesConfigured` | controller `SetQueueConfig` arrives: discipline + queues in packets, and the byte size of one packet |
+| `LinkDeclared`         | controller `DeclareLink` arrives: what the switch now *believes* about the link on a port (`up`); compare with `LinkFailed/Restored`, the truth |
+| `QueueConfigChanged`   | pre-version-2 form of the above; no longer written           |
+
+`DropReason` says why a packet died: `Ttl`, `NoRoute` (punted with no
+route and the controller had none either), `NoEgressLink` (forwarded out
+a port with no cable), `LinkDrop` (the link was down), `SwitchFailed`,
+`Recirculation` (hit the recirculation limit), `QueueFull` (the egress
+queue or the switch's buffer pool had no room), and `Policy` (the switch
+program executed `drop`). Logs before version 2 reported a full queue as
+`LinkDrop` and a program drop as `NoRoute`.
 
 `PacketSnapshot` carries id / kind / size / ip / ttl / label-stack
 summary, but **not** the payload bytes — those would balloon the log
@@ -105,58 +118,13 @@ open http://localhost:8080
 ```
 
 Drag a `.simlog` onto the drop zone. The page lays out the topology on a
-canvas, apps hanging off their attached switch. Press play to animate
-packets. Use the speed selector (0.1× … 1000×) to scale time.
-
-### Layout
-
-A world is generated from a family — a ring with chords, a grid, a hub
-and spoke, a dumbbell — and its switch ids are then shuffled, so nothing
-in the log says what shape the topology was meant to be. The `layout`
-selector picks how to recover it.
-
-**topology shape** (the default) reads the shape back out of the links.
-It counts hops between every pair of switches and then looks for the
-drawing whose straight-line distances match those hop counts as closely
-as possible — Kamada-Kawai stress, minimized by majorization, from a
-classical-MDS starting point. A ring's hop counts can only be satisfied
-by a circle and a grid's by a mesh, so the family draws itself. The
-solver is deterministic: the same log always opens to the same picture.
-It runs once per log, in well under a second for the world sizes here.
-
-**circle by id** is the old layout: switches evenly spaced around a
-circle in id order. Useful when you want to find a switch by number
-rather than see the shape.
-
-Some graphs have no faithful flat drawing at all, and the header says
-`shape approximate` when this is one of them. Hub-and-spoke worlds
-always are: both hubs sit one hop from every spoke and every spoke is
-two hops from every other, which no arrangement of points on a plane
-can satisfy. The drawing is still the closest fit, but read its edge
-lengths loosely.
+canvas: switches in a ring, apps near their attached switch. Press play
+to animate packets. Use the speed selector (0.1× … 1000×) to scale time.
 
 Above the per-link `summary @` threshold — packets-per-link-per-frame —
 the viewer collapses individual packets into a heat-shaded summary
 showing pkt/s and bps. Reduce playback speed (or raise the threshold) to
 see individual packets again.
-
-### Cut links
-
-A link that is down is drawn red and dashed, and it is drawn after the
-traffic badges rather than before, so a badge can never cover the one
-thing on the canvas you least want hidden. It reverts the instant the
-link comes back, at whatever cursor position, not just during playback.
-
-`blink cuts` adds a ring at the midpoint of each cut link, pulsing at
-about 1.2 Hz, to pull the eye to a failure off in the corner of a big
-world. Untick it for a static picture; the red dashed line stays either
-way. The blink keeps animating while playback is paused, repainting at
-roughly 14 Hz rather than the full frame rate, since each repaint
-re-walks the log to rebuild the frame.
-
-A failed switch is a grey disk, and one whose CPU alone has failed is
-yellow: the data plane still forwards, but your program has stopped
-being woken.
 
 ### Pause + inspect
 
@@ -180,8 +148,8 @@ cursor's timestamp.
 | Switch                 | Green disk, `S<id>` label                   |
 | Switch (CPU failed)    | Yellow disk                                 |
 | Switch (whole failed)  | Grey disk                                   |
-| Link                   | Solid 2px grey line                         |
-| Link (cut)             | Red dashed line, over the traffic badges    |
+| Link                   | Solid 2px line                              |
+| Link (failed)          | Dashed 1px line                             |
 | Data packet            | White dot moving along link                 |
 | SimpleBGP packet       | Yellow dot                                  |
 | TraceReply             | Blue dot                                    |

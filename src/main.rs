@@ -15,9 +15,6 @@ use competitive_net_sim::tinyvm::{
     TinyVmState,
 };
 use competitive_net_sim::types::{AppId, EntryId, MetaKey, PortId, Reg, SwitchId, TableId};
-use competitive_net_sim::world::Params;
-use competitive_net_sim::worldgen::{self, Family};
-use competitive_net_sim::failures;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -51,10 +48,25 @@ enum Cmd {
         #[arg(long)]
         failures: Option<PathBuf>,
 
+        /// Multiply every app's offered load: the same world at 0.5×, 1×,
+        /// 2× demand.
+        #[arg(long, default_value_t = 1.0)]
+        load_scale: f64,
+
         /// Print a report card at the end. Needs an event log, so one is
         /// written to a scratch file when `--log` is not given.
         #[arg(long)]
         score: bool,
+
+        /// With `--score`, also write the card as JSON to this path (the
+        /// grading pipeline reads it; the text card is for people).
+        #[arg(long)]
+        json: Option<PathBuf>,
+
+        /// In a run where the harness forwards, write the team's log (the
+        /// bytes the logging switch wrote) to this path.
+        #[arg(long)]
+        team_log: Option<PathBuf>,
 
         /// Ignore packets sent before this point. A program is allowed to
         /// not know the topology yet. Defaults to the world's own value.
@@ -75,107 +87,9 @@ enum Cmd {
     },
 
     /// Generate world files. Same seed, same bytes, forever.
-    GenWorld {
-        /// Where to write the world. Overwritten if it exists.
-        out: PathBuf,
-
-        /// Topology family. `worldgen::Family::ALL` is the list; an
-        /// unknown name is refused with every accepted one named, so this
-        /// line stays out of the business of enumerating them.
-        #[arg(long)]
-        family: Family,
-
-        #[arg(long)]
-        seed: u64,
-
-        /// How many switches. One app hangs off each. Bigger worlds have
-        /// longer paths and take longer to converge.
-        #[arg(long)]
-        switches: u32,
-
-        /// Name recorded in the file. Defaults to the output stem, which
-        /// is also what a failure schedule has to match.
-        #[arg(long)]
-        name: Option<String>,
-
-        /// Edges beyond the family's skeleton. Zero is the hardest
-        /// setting: longest paths, widest blast radius per failure.
-        /// Unset takes the family's own default.
-        #[arg(long)]
-        extra_links: Option<u32>,
-
-        #[arg(long)]
-        duration_ms: Option<u64>,
-
-        #[arg(long)]
-        warmup_ms: Option<u64>,
-
-        #[arg(long)]
-        delivery_floor_pct: Option<f64>,
-
-        #[arg(long)]
-        link_capacity_mbps: Option<u64>,
-
-        #[arg(long)]
-        link_latency_us: Option<u64>,
-
-        /// Smaller queues drop sooner under a reroute burst.
-        #[arg(long)]
-        queue_capacity_bytes: Option<u64>,
-    },
 
     /// Generate failure schedules for a world. Separate seed from the
     /// world's, so one topology can host many schedules.
-    GenFailures {
-        /// The world to cut against.
-        world: PathBuf,
-
-        /// Where to write the schedule. Overwritten if it exists.
-        out: PathBuf,
-
-        #[arg(long)]
-        seed: u64,
-
-        /// How many down/up pairs.
-        #[arg(long, default_value_t = 3)]
-        count: u32,
-
-        /// How long a program gets to restore delivery after each event.
-        /// Tighter is harder.
-        #[arg(long)]
-        recovery_budget_ms: Option<u64>,
-
-        /// Refuse links that would reroute fewer than this many app
-        /// pairs. Raising it keeps only the failures that hurt.
-        #[arg(long, default_value_t = 0)]
-        min_blast_radius: u32,
-
-        /// Whether the schedule may cut a link the world cannot survive:
-        /// `forbid` (the default), `allow` for either kind, `only` for
-        /// bridges alone. A world with no bridge refuses `only` rather
-        /// than quietly handing back an ordinary schedule.
-        #[arg(long, default_value = "forbid")]
-        partitions: failures::Partitions,
-
-        /// When the first link may die. Must clear the world's warmup.
-        #[arg(long)]
-        first_event_ms: Option<u64>,
-
-        /// Down-time range, as a percentage of the recovery budget.
-        #[arg(long)]
-        window_min_pct: Option<u64>,
-
-        #[arg(long)]
-        window_max_pct: Option<u64>,
-
-        /// Quiet between events, as a percentage of the recovery budget.
-        /// Cannot go below 100.
-        #[arg(long)]
-        gap_min_pct: Option<u64>,
-
-        #[arg(long)]
-        gap_max_pct: Option<u64>,
-    },
 
     /// Score a `.simlog` that already exists, and print the report card.
     Score {
@@ -207,6 +121,17 @@ enum Cmd {
         delivery_floor_pct: Option<f64>,
     },
 
+    /// Run a detector (`detect.wasm`) on a team's log, and print its
+    /// answer: `true`, `false`, or why it gave none.
+    #[cfg(feature = "wasm")]
+    Detect {
+        /// The detector.
+        program: PathBuf,
+        /// The team's log, as `run-world --team-log` writes it.
+        log: PathBuf,
+    },
+
+
     /// Run the built-in demo topology (one app pair through one switch).
     Simulate {
         /// Optional path to a `.simlog` file. When set, every topology
@@ -225,85 +150,8 @@ fn main() -> std::io::Result<()> {
     let cli = Cli::parse();
     match cli.cmd {
         Cmd::Simulate { log, until_ms } => run_demo(log, until_ms),
-        Cmd::GenWorld {
-            out,
-            family,
-            seed,
-            switches,
-            name,
-            extra_links,
-            duration_ms,
-            warmup_ms,
-            delivery_floor_pct,
-            link_capacity_mbps,
-            link_latency_us,
-            queue_capacity_bytes,
-        } => {
-            let mut params = Params::default();
-            if let Some(v) = duration_ms {
-                params.duration_ms = v;
-            }
-            if let Some(v) = warmup_ms {
-                params.warmup_ms = v;
-            }
-            if let Some(v) = delivery_floor_pct {
-                params.delivery_floor_pct = v;
-            }
-            if let Some(v) = link_capacity_mbps {
-                params.link_capacity_mbps = v;
-            }
-            if let Some(v) = link_latency_us {
-                params.link_latency_us = v;
-            }
-            if let Some(v) = queue_capacity_bytes {
-                params.queue_capacity_bytes = v;
-            }
-            let name = name.unwrap_or_else(|| stem(&out));
-            let mut req = worldgen::Request::new(name, family, seed, switches);
-            req.extra_links = extra_links;
-            req.params = params;
-            gen_world(&req, &out)
-        }
-        Cmd::GenFailures {
-            world,
-            out,
-            seed,
-            count,
-            recovery_budget_ms,
-            min_blast_radius,
-            partitions,
-            first_event_ms,
-            window_min_pct,
-            window_max_pct,
-            gap_min_pct,
-            gap_max_pct,
-        } => {
-            let mut req = failures::Request::new(seed, count);
-            if let Some(v) = recovery_budget_ms {
-                req.recovery_budget_ms = v;
-                // The default first event is stated in budgets, so it has
-                // to follow a budget the caller overrode.
-                req.first_event_ms = 2 * v;
-            }
-            req.min_blast_radius = min_blast_radius;
-            req.partitions = partitions;
-            if let Some(v) = first_event_ms {
-                req.first_event_ms = v;
-            }
-            if let Some(v) = window_min_pct {
-                req.window_min_pct = v;
-            }
-            if let Some(v) = window_max_pct {
-                req.window_max_pct = v;
-            }
-            if let Some(v) = gap_min_pct {
-                req.gap_min_pct = v;
-            }
-            if let Some(v) = gap_max_pct {
-                req.gap_max_pct = v;
-            }
-            gen_failures(&world, &req, &out)
-        }
+        #[cfg(feature = "wasm")]
+        Cmd::Detect { program, log } => detect(program, log),
         Cmd::Score {
             log,
             world,
@@ -326,7 +174,10 @@ fn main() -> std::io::Result<()> {
             log,
             until_ms,
             failures,
+            load_scale,
             score,
+            json,
+            team_log,
             warmup_ms,
             delivery_floor_pct,
             program,
@@ -335,7 +186,10 @@ fn main() -> std::io::Result<()> {
             log,
             until_ms,
             failures,
+            load_scale,
             score,
+            json,
+            team_log,
             warmup_ms,
             delivery_floor_pct,
             program,
@@ -346,7 +200,10 @@ fn main() -> std::io::Result<()> {
             log,
             until_ms,
             failures,
+            load_scale,
             score,
+            json,
+            team_log,
             warmup_ms,
             delivery_floor_pct,
         } => run_world(
@@ -354,7 +211,10 @@ fn main() -> std::io::Result<()> {
             log,
             until_ms,
             failures,
+            load_scale,
             score,
+            json,
+            team_log,
             warmup_ms,
             delivery_floor_pct,
         ),
@@ -363,98 +223,16 @@ fn main() -> std::io::Result<()> {
 
 
 
-/// A world's name defaults to its filename, because a failure schedule
-/// names the world it was cut against and the two have to agree.
-fn stem(path: &std::path::Path) -> String {
-    path.file_stem()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "world".to_string())
-}
-
-fn invalid(e: impl std::fmt::Display) -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string())
-}
-
-fn gen_world(req: &worldgen::Request, out: &std::path::Path) -> std::io::Result<()> {
-    let world = worldgen::generate(req).map_err(invalid)?;
-    if let Some(dir) = out.parent()
-        && !dir.as_os_str().is_empty()
-    {
-        std::fs::create_dir_all(dir)?;
-    }
-    world.save(out).map_err(invalid)?;
-    println!(
-        "wrote {}: {}, {} switches, {} links, {} apps, diameter {}",
-        out.display(),
-        world.world.family,
-        world.switches.len(),
-        world.links.len(),
-        world.apps.len(),
-        world.world.diameter,
-    );
-    Ok(())
-}
-
-fn gen_failures(
-    world_path: &std::path::Path,
-    req: &failures::Request,
-    out: &std::path::Path,
-) -> std::io::Result<()> {
-    let world = competitive_net_sim::world::World::load(world_path).map_err(invalid)?;
-    let schedule = failures::generate(&world, req).map_err(invalid)?;
-    if let Some(dir) = out.parent()
-        && !dir.as_os_str().is_empty()
-    {
-        std::fs::create_dir_all(dir)?;
-    }
-    schedule.save(out).map_err(invalid)?;
-    println!(
-        "wrote {}: {} failures against {}, {} ms run, {} ms budget",
-        out.display(),
-        schedule.failures.len(),
-        schedule.schedule.world,
-        schedule.schedule.duration_ms,
-        schedule.schedule.recovery_budget_ms,
-    );
-    for f in &schedule.failures {
-        let mut down = std::collections::BTreeSet::new();
-        down.insert((f.link[0].min(f.link[1]), f.link[0].max(f.link[1])));
-        let splits = !world.connected_without(&down);
-        println!(
-            "  link {}-{} down {} ms, up {} ms, blast radius {}{}",
-            f.link[0],
-            f.link[1],
-            f.down_ms,
-            f.up_ms,
-            f.blast_radius,
-            if splits { " (partitions the world)" } else { "" }
-        );
-    }
-    if schedule.schedule.allow_partition {
-        println!(
-            "note: this schedule partitions the world. Traffic with no path while a \
-             cut is open is excused by the scorer, not charged to the program."
-        );
-    }
-    // `run-world` takes its run length from the schedule whenever one is
-    // given, so the world's own duration stops applying. Worth saying out
-    // loud rather than letting a 60 s world quietly run for 6 s.
-    if schedule.schedule.duration_ms != world.params.duration_ms {
-        println!(
-            "note: a run with this schedule lasts {} ms, not the world's own {} ms",
-            schedule.schedule.duration_ms, world.params.duration_ms
-        );
-    }
-    Ok(())
-}
-
 #[allow(clippy::too_many_arguments)]
 fn run_world(
     path: PathBuf,
     log: Option<PathBuf>,
     until_ms: Option<u64>,
     failures: Option<PathBuf>,
+    load_scale: f64,
     score: bool,
+    json: Option<PathBuf>,
+    team_log: Option<PathBuf>,
     warmup_ms: Option<u64>,
     delivery_floor_pct: Option<f64>,
     #[cfg(feature = "wasm")] program: Option<PathBuf>,
@@ -464,9 +242,15 @@ fn run_world(
     })?;
 
     // The scorer reads a log, so asking for a score means writing one.
-    // When the caller did not name a file we put it beside the world and
-    // delete it afterwards.
-    let scratch = std::env::temp_dir().join(format!("{}-score.simlog", world.world.name));
+    // When the caller did not name a file we put it in the temp directory
+    // and delete it afterwards. The name carries the pid: two processes
+    // scoring the same world at once (a parallel sweep) would otherwise
+    // share one file and read each other's half-written bytes.
+    let scratch = std::env::temp_dir().join(format!(
+        "{}-{}-score.simlog",
+        world.world.name,
+        std::process::id()
+    ));
     let log_path: Option<PathBuf> = match (&log, score) {
         (Some(p), _) => Some(p.clone()),
         (None, true) => Some(scratch.clone()),
@@ -474,10 +258,13 @@ fn run_world(
     };
 
     let mut sim = Simulator::new();
+    // Before logging starts: the log's version says whether the run has an
+    // observation layer.
+    sim.observe = world.observe.as_ref().map(|o| o.limits());
     if let Some(p) = log_path.as_ref() {
         sim.start_logging(p)?;
     }
-    let handles = world.build(&mut sim).map_err(|e| {
+    let handles = world.build_with_load(&mut sim, load_scale).map_err(|e| {
         std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string())
     })?;
 
@@ -497,10 +284,13 @@ fn run_world(
                 )
             })?;
         }
-        // Bootstrap one controller timer per switch; the program
-        // re-schedules itself from there.
-        for s in &world.switches {
-            sim.schedule_controller_timer(SwitchId::new(s.id), Duration::ZERO);
+        // Bootstrap one controller timer per switch, in switch-id order
+        // (the team's log is named by the first switch to ask); the
+        // program re-schedules itself from there.
+        let mut ids: Vec<u32> = world.switches.iter().map(|s| s.id).collect();
+        ids.sort_unstable();
+        for id in ids {
+            sim.schedule_controller_timer(SwitchId::new(id), Duration::ZERO);
         }
     }
 
@@ -554,6 +344,14 @@ fn run_world(
     }
     sim.run_until(until);
 
+    if let Some(path) = &team_log {
+        let bytes = sim.team_log().ok_or_else(|| {
+            std::io::Error::new(std::io::ErrorKind::InvalidInput, "--team-log needs a world with a [harness] section")
+        })?;
+        std::fs::write(path, bytes)?;
+        println!("team log: {} bytes -> {}", bytes.len(), path.display());
+    }
+
     println!(
         "world '{}': {} switches, {} links, {} apps, ran {} ms",
         world.world.name,
@@ -564,7 +362,10 @@ fn run_world(
     );
     let mut sent = 0u64;
     let mut recv = 0u64;
-    for (id, app) in &sim.apps {
+    // By app number, so two runs print the same lines in the same order.
+    let mut by_id: Vec<_> = sim.apps.iter().collect();
+    by_id.sort_by_key(|(id, _)| id.raw());
+    for (id, app) in by_id {
         sent += app.metrics.packets_sent;
         recv += app.metrics.packets_received;
         println!(
@@ -626,20 +427,54 @@ fn run_world(
         let prog_name = program.as_ref().map(|p| p.display().to_string());
         #[cfg(not(feature = "wasm"))]
         let prog_name: Option<String> = None;
-        let report = competitive_net_sim::score::score_file(
-            &log_path,
-            &world,
-            schedule.as_ref(),
-            prog_name,
-            &params,
-        )
-        .map_err(|e| std::io::Error::other(e.to_string()))?;
+        // A closed-loop world is graded on the A2 floors; an open-loop
+        // one on the A1 criteria.
+        let (card, passed, as_json) = match world.workload {
+            // A run where the harness forwards has no floors; its eggs are
+            // judged by the detector, not here.
+            _ if world.harness.is_some() => {
+                return Err(std::io::Error::other("a harness run has no report card; run it without --score"));
+            }
+            competitive_net_sim::world::Workload::Mixed { .. } => {
+                let r = competitive_net_sim::floors::score_file(
+                    &log_path,
+                    &world,
+                    prog_name,
+                    load_scale,
+                )
+                .map_err(|e| std::io::Error::other(e.to_string()))?;
+                let passed = r.status() == competitive_net_sim::floors::Status::Pass;
+                (r.render(), passed, r.to_json())
+            }
+            competitive_net_sim::world::Workload::AllPairsCbr { .. } => {
+                let r = competitive_net_sim::score::score_file(
+                    &log_path,
+                    &world,
+                    schedule.as_ref(),
+                    prog_name,
+                    &params,
+                )
+                .map_err(|e| std::io::Error::other(e.to_string()))?;
+                let passed = r.status() == competitive_net_sim::score::Status::Pass;
+                // The A1 card has no JSON form; the pipeline that grades it
+                // reads the text. Say so rather than write nothing.
+                let j = serde_json::json!({
+                    "assignment": "a1",
+                    "passed": passed,
+                    "status": if passed { "PASS" } else { "FAIL" },
+                });
+                (r.render(), passed, j)
+            }
+        };
+        if let Some(path) = &json {
+            std::fs::write(path, serde_json::to_string_pretty(&as_json)? + "\n")?;
+        }
         println!();
-        print!("{}", report.render());
+        print!("{card}");
         if log.is_none() {
             let _ = std::fs::remove_file(&log_path);
         }
-        if report.status() != competitive_net_sim::score::Status::Pass {
+        if !passed {
             std::process::exit(1);
         }
     }
@@ -813,3 +648,18 @@ fn run_demo(log: Option<PathBuf>, until_ms: u64) -> std::io::Result<()> {
     }
     Ok(())
 }
+
+/// Run one detector on one log and print the answer. Exits 2 when the
+/// detector gave none.
+#[cfg(feature = "wasm")]
+fn detect(program: PathBuf, log: PathBuf) -> std::io::Result<()> {
+    let module = std::fs::read(&program)?;
+    let bytes = std::fs::read(&log)?;
+    let answer = competitive_net_sim::detect::run(&module, &bytes, &Default::default());
+    println!("{answer}");
+    if matches!(answer, competitive_net_sim::detect::Answer::Failed(_)) {
+        std::process::exit(2);
+    }
+    Ok(())
+}
+

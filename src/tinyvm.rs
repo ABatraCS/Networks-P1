@@ -282,6 +282,8 @@ impl TinyVmState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValidationError {
+    /// The program has more stages than a switch's pipeline.
+    TooManyStages { stages: usize, max: usize },
     LoopDetected { stage: usize },
     TooManyInstructions { stage: usize },
     TooManyAluOps { stage: usize },
@@ -293,8 +295,14 @@ pub enum ValidationError {
     MultipleMemoryResources { stage: usize },
 }
 
+/// How many stages a program may have. A switch's pipeline is a fixed
+/// piece of hardware; a program that wants more work per packet
+/// recirculates, it does not grow the pipeline.
+pub const MAX_STAGES: usize = 8;
+
 #[derive(Debug, Clone)]
 pub struct ValidatorLimits {
+    pub max_stages: usize,
     pub max_instrs_per_stage: usize,
     pub max_memory_resources_per_stage: u8,
 }
@@ -302,6 +310,7 @@ pub struct ValidatorLimits {
 impl Default for ValidatorLimits {
     fn default() -> Self {
         Self {
+            max_stages: MAX_STAGES,
             max_instrs_per_stage: 64,
             max_memory_resources_per_stage: 1,
         }
@@ -322,6 +331,12 @@ pub fn validate(
     state: &TinyVmState,
     limits: &ValidatorLimits,
 ) -> Result<(), ValidationError> {
+    if program.stages.len() > limits.max_stages {
+        return Err(ValidationError::TooManyStages {
+            stages: program.stages.len(),
+            max: limits.max_stages,
+        });
+    }
     for (stage_idx, stage) in program.stages.iter().enumerate() {
         if stage.instrs.len() > limits.max_instrs_per_stage {
             return Err(ValidationError::TooManyInstructions { stage: stage_idx });
@@ -732,6 +747,27 @@ mod tests {
         };
         let dec = run_stage(&stage, &mut p, &mut s, &mut r);
         assert_eq!(dec, StageDecision::Punt(PuntReason::NoRoute));
+    }
+
+    #[test]
+    fn observation_fields_read_but_never_write() {
+        let mut p = pkt();
+        p.seq = Some(41);
+        p.ingress_port = Some(PortId::new(2));
+        p.harness_egress = Some(PortId::new(0));
+        assert_eq!(p.read_field(PacketField::Seq), 41);
+        assert_eq!(p.read_field(PacketField::IngressPort), 2);
+        // Port 0 reads as 1 so that 0 can mean no harness route.
+        assert_eq!(p.read_field(PacketField::HarnessEgress), 1);
+        for f in [PacketField::Seq, PacketField::IngressPort, PacketField::HarnessEgress] {
+            p.write_field(f, 99);
+        }
+        assert_eq!(p.seq, Some(41));
+        assert_eq!(p.ingress_port, Some(PortId::new(2)));
+        assert_eq!(p.harness_egress, Some(PortId::new(0)));
+        let fresh = pkt();
+        assert_eq!(fresh.read_field(PacketField::Seq), 0);
+        assert_eq!(fresh.read_field(PacketField::HarnessEgress), 0);
     }
 
     #[test]

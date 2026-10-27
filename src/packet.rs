@@ -12,6 +12,12 @@ pub enum PacketKind {
     SimpleBgp,
     TraceProbe,
     TraceReply,
+    /// A customer's acknowledgement of one data packet, carrying the
+    /// acknowledged `seq`. Small, and never counted as workload.
+    Ack,
+    /// A harness keepalive, in a run where the harness forwards. It runs
+    /// through the receiving switch's pipeline and goes no further.
+    Keepalive,
 }
 
 impl PacketKind {
@@ -21,6 +27,8 @@ impl PacketKind {
             PacketKind::SimpleBgp => 1,
             PacketKind::TraceProbe => 2,
             PacketKind::TraceReply => 3,
+            PacketKind::Ack => 4,
+            PacketKind::Keepalive => 5,
         }
     }
 
@@ -29,6 +37,8 @@ impl PacketKind {
             1 => PacketKind::SimpleBgp,
             2 => PacketKind::TraceProbe,
             3 => PacketKind::TraceReply,
+            4 => PacketKind::Ack,
+            5 => PacketKind::Keepalive,
             _ => PacketKind::Data,
         }
     }
@@ -98,6 +108,12 @@ pub enum PacketField {
     LabelTop,
     /// Depth of the MPLS stack.
     LabelDepth,
+    /// The local port the packet arrived on.
+    IngressPort,
+    /// The harness's egress port plus one, or 0. See `Packet::harness_egress`.
+    HarnessEgress,
+    /// `seq`, or 0.
+    Seq,
 }
 
 #[derive(Debug, Clone)]
@@ -117,6 +133,12 @@ pub struct Packet {
 
     pub app_id: AppId,
     pub flow_id: FlowId,
+
+    /// Sequence number within `flow_id`, for customers that run a closed
+    /// loop: a retransmission carries the same `(flow_id, seq)` under a
+    /// fresh `id`, and an `Ack` names the `seq` it acknowledges. `None`
+    /// for open-loop traffic and control packets.
+    pub seq: Option<u64>,
 
     pub custom: [u64; 4],
 
@@ -145,6 +167,15 @@ pub struct Packet {
 
     /// Number of times this packet has been recirculated through the pipeline.
     pub recirculation_count: u8,
+
+    /// The local port this packet arrived on at the switch now holding it.
+    /// Set by the simulator on arrival; `None` until the first arrival.
+    pub ingress_port: Option<crate::types::PortId>,
+
+    /// In a run where the harness forwards, the port the harness has chosen
+    /// for this packet at the switch now holding it. Set by the simulator
+    /// before the pipeline runs; `None` otherwise.
+    pub harness_egress: Option<crate::types::PortId>,
 }
 
 impl Packet {
@@ -162,6 +193,7 @@ impl Packet {
             dst_port: None,
             app_id: AppId::default(),
             flow_id: FlowId::default(),
+            seq: None,
             custom: [0; 4],
             kind: PacketKind::Data,
             labels: Vec::new(),
@@ -169,6 +201,8 @@ impl Packet {
             trail: PacketTrail::default(),
             metadata: HashMap::new(),
             recirculation_count: 0,
+            ingress_port: None,
+            harness_egress: None,
         }
     }
 
@@ -188,6 +222,9 @@ impl Packet {
             PacketField::Kind => self.kind.as_u8() as u64,
             PacketField::LabelTop => self.labels.last().copied().unwrap_or(0) as u64,
             PacketField::LabelDepth => self.labels.len() as u64,
+            PacketField::IngressPort => self.ingress_port.map(|p| p.raw() as u64).unwrap_or(0),
+            PacketField::HarnessEgress => self.harness_egress.map(|p| p.raw() as u64 + 1).unwrap_or(0),
+            PacketField::Seq => self.seq.unwrap_or(0),
         }
     }
 
@@ -209,7 +246,11 @@ impl Packet {
             }
             PacketField::Size => self.size_bytes = value,
             PacketField::Kind => self.kind = PacketKind::from_u8(value as u8),
-            PacketField::LabelTop | PacketField::LabelDepth => {
+            PacketField::LabelTop
+            | PacketField::LabelDepth
+            | PacketField::IngressPort
+            | PacketField::HarnessEgress
+            | PacketField::Seq => {
                 // Read-only fields; ignore writes.
             }
         }

@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
-use super::schema::{LogEvent, LogFrame, LOG_MAGIC, LOG_VERSION};
+use super::schema::{LogEvent, LogFrame, LOG_MAGIC, LOG_VERSION, LOG_VERSION_MIN};
 
 pub struct EventLogger {
     file: BufWriter<File>,
@@ -13,11 +13,16 @@ pub struct EventLogger {
 
 impl EventLogger {
     pub fn create(path: &Path) -> io::Result<Self> {
+        Self::create_version(path, LOG_VERSION)
+    }
+
+    /// A log that declares `version` in its header.
+    pub fn create_version(path: &Path, version: u32) -> io::Result<Self> {
         let file = BufWriter::new(File::create(path)?);
         let mut me = Self { file, buf: Vec::with_capacity(256) };
         me.log(0, LogEvent::Header {
             magic: LOG_MAGIC,
-            version: LOG_VERSION,
+            version,
         });
         Ok(me)
     }
@@ -68,6 +73,15 @@ impl From<io::Error> for ReadError {
     fn from(e: io::Error) -> Self { ReadError::Io(e) }
 }
 
+/// A header this reader understands.
+pub fn is_header(event: &LogEvent) -> bool {
+    matches!(
+        event,
+        LogEvent::Header { magic: LOG_MAGIC, version }
+            if (LOG_VERSION_MIN..=LOG_VERSION).contains(version)
+    )
+}
+
 /// Read every frame from a byte slice (the viewer hands us the whole
 /// file as bytes; the simulator side uses this in tests).
 pub fn decode_all(mut bytes: &[u8]) -> Result<Vec<LogFrame>, ReadError> {
@@ -89,7 +103,7 @@ pub fn decode_all(mut bytes: &[u8]) -> Result<Vec<LogFrame>, ReadError> {
     if out.is_empty() {
         return Err(ReadError::BadHeader);
     }
-    if !matches!(out[0].event, LogEvent::Header { magic: LOG_MAGIC, version: LOG_VERSION }) {
+    if !is_header(&out[0].event) {
         return Err(ReadError::BadHeader);
     }
     Ok(out)
@@ -122,13 +136,7 @@ where
         let frame: LogFrame =
             postcard::from_bytes(&body).map_err(|e| ReadError::Decode(e.to_string()))?;
         if first {
-            if !matches!(
-                frame.event,
-                LogEvent::Header {
-                    magic: LOG_MAGIC,
-                    version: LOG_VERSION
-                }
-            ) {
+            if !is_header(&frame.event) {
                 return Err(ReadError::BadHeader);
             }
             first = false;

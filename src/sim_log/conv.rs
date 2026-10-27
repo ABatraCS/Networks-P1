@@ -91,6 +91,9 @@ pub fn field_to_wire(f: PacketField) -> wire::PacketFieldW {
         PacketField::Kind => wire::PacketFieldW::Kind,
         PacketField::LabelTop => wire::PacketFieldW::LabelTop,
         PacketField::LabelDepth => wire::PacketFieldW::LabelDepth,
+        PacketField::IngressPort => wire::PacketFieldW::IngressPort,
+        PacketField::HarnessEgress => wire::PacketFieldW::HarnessEgress,
+        PacketField::Seq => wire::PacketFieldW::Seq,
     }
 }
 

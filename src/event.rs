@@ -26,15 +26,12 @@ pub enum EventKind {
         packet: Packet,
     },
 
-    /// Egress port finished serializing the head packet.
+    /// The packet has fully left the sending port onto the wire. `from_src`
+    /// names the direction: true for the link's src→dst half. The handler
+    /// schedules the far-end arrival and pulls the port's next packet.
     LinkSerializationDone {
         link: LinkId,
-        packet: Packet,
-    },
-
-    /// Packet propagation finished — arrives at far side of link.
-    LinkArrive {
-        link: LinkId,
+        from_src: bool,
         packet: Packet,
     },
 
@@ -44,6 +41,8 @@ pub enum EventKind {
         packet: Packet,
         port: PortId,
         reason: crate::packet::PuntReason,
+        /// When the packet reached the switch.
+        arrived: SimTime,
     },
 
     /// Controller action arrives at data plane (via config pipe).
@@ -54,6 +53,32 @@ pub enum EventKind {
 
     /// Controller timer fires.
     ControllerTimer { switch: SwitchId },
+
+    /// A sample of a packet the harness forwards arrives at the switch CPU.
+    /// The packet itself went on.
+    SampleArrive {
+        switch: SwitchId,
+        packet: Packet,
+        port: PortId,
+        reason: crate::packet::PuntReason,
+        /// When the packet reached the switch.
+        arrived: SimTime,
+    },
+
+    /// A planted source sends its next packet.
+    PlantTick { tick: crate::sim::plant::Tick },
+
+    /// A planted link changes capacity.
+    PlantCapacity { link: LinkId, bps: u64 },
+
+    /// A planted link goes down, or comes back (egg 21).
+    PlantLink { link: LinkId, up: bool },
+
+    /// A planted customer stops sending until `until` (egg 22).
+    PlantPause { app: AppId, until: SimTime },
+
+    /// The harness sends its keepalives, in a run where it forwards.
+    HarnessKeepalive,
 }
 
 #[derive(Debug, Clone)]

@@ -118,7 +118,7 @@ fn logged_run_produces_decodable_file() {
     // First frame: header.
     assert!(matches!(
         frames[0].event,
-        LogEvent::Header { magic: sim_log::LOG_MAGIC, version: sim_log::LOG_VERSION }
+        LogEvent::Header { magic: sim_log::LOG_MAGIC, version: sim_log::LOG_VERSION_UNOBSERVED }
     ));
     // Topology declarations should follow.
     let mut saw_switch = false;

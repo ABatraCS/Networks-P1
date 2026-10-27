@@ -1,19 +1,26 @@
 pub mod app;
 pub mod controller;
+pub mod egress;
 pub mod event;
 pub mod failures;
+pub mod floors;
+pub mod flow;
+pub mod harness;
 pub mod link;
 pub mod network;
+pub mod observe;
 pub mod packet;
 pub mod sim;
 pub mod score;
 pub mod sim_log;
 pub mod switch;
+pub mod team_log;
 pub mod tinyvm;
 pub mod types;
 pub mod world;
-pub mod worldgen;
 
+#[cfg(feature = "wasm")]
+pub mod detect;
 #[cfg(feature = "wasm")]
 pub mod wasm;
 
@@ -22,7 +29,9 @@ pub mod bgp;
 pub mod trace;
 
 pub use app::{App, AppMetrics, TrafficPattern};
-pub use controller::{ControllerAction, LinkEvent, PuntEvent, QueueConfig, SwitchController};
+pub use controller::{
+    ControllerAction, Discipline, LinkEvent, PuntEvent, QueueConfig, QueueSpec, SwitchController,
+};
 pub use event::{Event, EventKind, EventQueue};
 pub use link::{Link, LinkConfig};
 pub use network::Network;

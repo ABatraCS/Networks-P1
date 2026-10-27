@@ -49,9 +49,10 @@ pub use switch_program_types::text;
 
 // Friendly aliases for SDK users.
 pub use wire::{
-    ActionW as Action, CounterDeclW, InstrW as Instr, LinkEventW as LinkEvent,
+    ActionW as Action, CcaW as Cca, CounterSnapshotW as CounterSnapshot, ObserveLimitsW as ObserveLimits,
+    HarnessInfoW as HarnessInfo, KeepaliveW as Keepalive, KIND_KEEPALIVE, CounterDeclW, CustomerW as Customer, InitInputW as InitInput, InstrW as Instr, LinkEventW as LinkEvent,
     MatchKindW as MatchKind, PacketFieldW as PacketField, PuntEventW as PuntEvent,
-    PuntReasonW as PuntReason, RegisterDeclW, StageProgramW as StageProgram,
+    PortDropsW as PortDrops, PuntReasonW as PuntReason, QueueSpecW as QueueSpec, RegisterDeclW, StageProgramW as StageProgram,
     TableActionW as TableAction, TableEntryW as TableEntry, TimerEventW as TimerEvent,
     TinyProgramW as TinyProgram,
 };
@@ -200,7 +201,111 @@ pub mod actions {
     pub fn schedule_timer(delay_ns: u64) -> Action {
         Action::ScheduleTimer { delay_ns }
     }
+
+    /// Declare that the link on `port` is dead. This is a statement for
+    /// the record, compared against the truth in grading; it does not
+    /// change forwarding. Say it when your control plane concludes the
+    /// link is gone, and say `link_up` when it concludes otherwise.
+    /// Make this switch the logging switch (A3). Return it from the first
+    /// timer (every switch gets one at time zero, in switch-id order) on
+    /// the switch you choose; the first switch to ask keeps it.
+    pub fn name_logging_switch() -> Action {
+        Action::NameLoggingSwitch
+    }
+
+    /// Append `bytes` to your log (A3). Only the logging switch's writes
+    /// count; a write that would pass the cap is lost whole.
+    pub fn log_write(bytes: Vec<u8>) -> Action {
+        Action::LogWrite { bytes }
+    }
+
+    pub fn link_down(port: u16) -> Action {
+        Action::DeclareLink {
+            port: wire::PortIdW(port),
+            up: false,
+        }
+    }
+
+    /// Declare that the link on `port` is alive (again). See `link_down`.
+    pub fn link_up(port: u16) -> Action {
+        Action::DeclareLink {
+            port: wire::PortIdW(port),
+            up: true,
+        }
+    }
+
+    /// Send an injected packet through queue `queue` of its port instead
+    /// of queue 0. Wrap `inject_packet` / `inject_bgp_packet`:
+    ///
+    /// ```ignore
+    /// actions::in_queue(0, actions::inject_bgp_packet(port, me, peer, 64, bytes))
+    /// ```
+    ///
+    /// Non-inject actions are returned unchanged.
+    pub fn in_queue(queue: u16, action: Action) -> Action {
+        match action {
+            Action::InjectPacket {
+                port,
+                ip_src,
+                ip_dst,
+                ip_proto,
+                ip_ttl,
+                kind,
+                size_bytes,
+                payload,
+            }
+            | Action::InjectPacketQueued {
+                port,
+                ip_src,
+                ip_dst,
+                ip_proto,
+                ip_ttl,
+                kind,
+                size_bytes,
+                payload,
+                ..
+            } => Action::InjectPacketQueued {
+                port,
+                queue: wire::QueueIdW(queue),
+                ip_src,
+                ip_dst,
+                ip_proto,
+                ip_ttl,
+                kind,
+                size_bytes,
+                payload,
+            },
+            other => other,
+        }
+    }
+
+    /// Give `port` the queues in `queues`, served by `discipline`. Queue
+    /// `i` here is what the data plane's `queue i` instruction (or a
+    /// table's `SetQueue`) selects. Sizes are in packets. Packets already
+    /// waiting on the port are kept.
+    pub fn set_queues(port: u16, discipline: Discipline, queues: Vec<QueueSpec>) -> Action {
+        Action::SetQueueConfig {
+            port: wire::PortIdW(port),
+            discipline: discipline as u8,
+            queues,
+        }
+    }
 }
+
+/// How an egress port serves its queues. See [`actions::set_queues`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Discipline {
+    /// Arrival order across all queues; with several queues this is the
+    /// same as `StrictPriority`.
+    Fifo = wire::DISCIPLINE_FIFO,
+    /// Queue 0 whenever it has a packet, else queue 1, and so on.
+    StrictPriority = wire::DISCIPLINE_STRICT_PRIORITY,
+    /// Deficit round robin: each queue gets `weight` packets of credit
+    /// per round.
+    Drr = wire::DISCIPLINE_DRR,
+}
+
 
 /// User-facing trait. Implement this for your switch program type, then call
 /// the [`switch_program!`] macro at module scope to wire up exports.
@@ -210,12 +315,32 @@ pub trait SwitchProgram: Sized + 'static {
     /// the other side of each port; it has to learn that.
     fn init(switch_id: u32, local_ports: Vec<u16>) -> (Self, ProgramSetup);
 
+    /// Construct the program from everything the host says at start:
+    /// the switch id, the ports with a link, each link's capacity in
+    /// bits per second (`input.port_capacity_bps`, parallel to
+    /// `input.local_ports`), the customer contract
+    /// (`input.customers`: every customer's source prefix, its [`Cca`]
+    /// and the rate it asks for), and the run's observation limits
+    /// (`input.observe`, when the run has them). The default forwards to `init`;
+    /// override this instead when the capacities or the contract matter
+    /// to you.
+    fn init_with(input: InitInput) -> (Self, ProgramSetup) {
+        Self::init(input.switch_id, input.local_ports)
+    }
+
     fn on_punt(&mut self, _event: PuntEvent) -> Vec<Action> {
         Vec::new()
     }
     fn on_timer(&mut self, _event: TimerEvent) -> Vec<Action> {
         Vec::new()
     }
+}
+
+/// The sender of a harness keepalive, read from a punt of one
+/// (`PacketField::Kind` reads [`KIND_KEEPALIVE`]). `None` for any other
+/// payload.
+pub fn keepalive(payload: &[u8]) -> Option<Keepalive> {
+    postcard::from_bytes(payload).ok()
 }
 
 // Note for the curious: the wasm module also exports `on_link_event`, and
@@ -259,6 +384,53 @@ pub mod __export {
     }
 }
 
+/// Wire a detector up as `detect.wasm`'s two exports (A3). `$f` is a
+/// `fn(&[u8]) -> bool`: it reads your log, exactly the bytes your logging
+/// switch wrote, and answers.
+///
+/// ```ignore
+/// // src/lib.rs of your detector crate (crate-type = ["cdylib"])
+/// fn detect(log: &[u8]) -> bool {
+///     log.first() == Some(&1)
+/// }
+/// switch_program_sdk::detect_program!(detect);
+/// ```
+#[macro_export]
+macro_rules! detect_program {
+    ($f:path) => {
+        #[doc(hidden)]
+        const __DETECT_FN: fn(&[u8]) -> bool = $f;
+
+        // In a module of their own, so a function of yours may be called
+        // `detect` too.
+        #[doc(hidden)]
+        mod __detect_exports {
+            thread_local! {
+                static LOG: ::core::cell::RefCell<::std::vec::Vec<u8>>
+                    = const { ::core::cell::RefCell::new(::std::vec::Vec::new()) };
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn detect_buffer(len: i32) -> i32 {
+                LOG.with(|cell| {
+                    let mut log = cell.borrow_mut();
+                    *log = ::std::vec![0u8; len.max(0) as usize];
+                    log.as_mut_ptr() as i32
+                })
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn detect(_ptr: i32, len: i32) -> i32 {
+                LOG.with(|cell| {
+                    let log = cell.borrow();
+                    let n = (len.max(0) as usize).min(log.len());
+                    if super::__DETECT_FN(&log[..n]) { 1 } else { 0 }
+                })
+            }
+        }
+    };
+}
+
 /// Wire your `SwitchProgram` impl up as the four wasm exports.
 ///
 /// Generates `init`, `on_punt`, `on_timer`, `on_link_event` extern "C"
@@ -279,10 +451,7 @@ macro_rules! switch_program {
                 out_ptr,
                 out_cap,
                 |input| {
-                    let (program, setup) = <$ty as $crate::SwitchProgram>::init(
-                        input.switch_id,
-                        input.local_ports,
-                    );
+                    let (program, setup) = <$ty as $crate::SwitchProgram>::init_with(input);
                     __SWITCH_PROGRAM_SLOT.with(|cell| *cell.borrow_mut() = Some(program));
                     setup.into_wire()
                 },

@@ -1,6 +1,6 @@
 //! SimpleBGP: a public-promise inter-AS protocol.
 //!
-//! See `bgp_plan.md` and `docs/student_simple_bgp.md` for the design rationale.
+//! See `docs/simulator/bgp-plan.md` and `docs/simulator/student_simple_bgp.md` for the design rationale.
 //! This module provides:
 //!
 //! * AS registry (`AsRegistry`) — public mapping `AsId → AsInfo`.

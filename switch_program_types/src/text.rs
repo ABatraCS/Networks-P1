@@ -6,7 +6,8 @@
 //! stage [alu=N] [mem=M]            # begins a new stage; defaults alu=32 mem=1
 //!     load    rD, <field>          # field: ip_dst, ip_src, ip_proto, ttl, dscp,
 //!                                  #        src_port, dst_port, app_id,
-//!                                  #        flow_id, size, custom0..custom3
+//!                                  #        flow_id, size, custom0..custom3,
+//!                                  #        ingress_port, harness_egress, seq
 //!     store   <field>, rS
 //!     loadm   rD, mK               # metadata key K
 //!     storem  mK, rS
@@ -214,6 +215,9 @@ fn parse_field(s: &str, line_no: usize) -> Result<PacketFieldW, ParseError> {
         "kind" => PacketFieldW::Kind,
         "label_top" => PacketFieldW::LabelTop,
         "label_depth" => PacketFieldW::LabelDepth,
+        "ingress_port" => PacketFieldW::IngressPort,
+        "harness_egress" => PacketFieldW::HarnessEgress,
+        "seq" => PacketFieldW::Seq,
         s if s.starts_with("custom") => {
             let n = &s[6..];
             let v: u8 = n
@@ -470,6 +474,23 @@ mod tests {
         "#;
         let p = parse_tiny_program(src).unwrap();
         assert_eq!(p.stages[0].instrs.len(), 7);
+    }
+
+    #[test]
+    fn parses_the_observation_fields() {
+        let p = parse_tiny_program(
+            "
+            stage alu=4 mem=1
+                load   r0, ingress_port
+                load   r1, harness_egress
+                load   r2, seq
+            ",
+        )
+        .unwrap();
+        let i = &p.stages[0].instrs;
+        assert!(matches!(i[0], InstrW::LoadField { field: PacketFieldW::IngressPort, .. }));
+        assert!(matches!(i[1], InstrW::LoadField { field: PacketFieldW::HarnessEgress, .. }));
+        assert!(matches!(i[2], InstrW::LoadField { field: PacketFieldW::Seq, .. }));
     }
 
     #[test]
