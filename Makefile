@@ -21,6 +21,8 @@
 # CHECK (practice claim runs, scored as the server would)
 #   make check        every practice egg: our_logger with that egg's detector
 #   make check-21     one egg (also check-22, check-23)
+#   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
+#                     any two programs, as in the README; every egg without EGG
 #
 # SERVER
 #   make print-server TEAM=run.team NAMES=customers.txt
@@ -49,7 +51,7 @@ DETECTOR_22 := egg22_long_pause
 DETECTOR_23 := egg23_scanner
 
 .PHONY: all sim logger print-tool detectors setup truth truth-a truth-b truth-c print print-server \
-        check check-21 check-22 check-23 test clean
+        check check-21 check-22 check-23 practice-check test clean
 
 all: sim logger print-tool detectors
 
@@ -86,6 +88,10 @@ check: check-21 check-22 check-23
 
 check-21 check-22 check-23: check-%: sim logger detectors
 	scripts/practice-check.py --switch $(WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
+
+practice-check: sim
+	$(if $(and $(SWITCH),$(DETECT)),,$(error practice-check needs SWITCH=switch.wasm DETECT=detect.wasm))
+	scripts/practice-check.py --switch $(SWITCH) --detect $(DETECT) $(foreach egg,$(EGG),--egg $(egg))
 
 test:
 	cd $(LOGGER_DIR) && cargo test
