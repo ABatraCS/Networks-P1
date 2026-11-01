@@ -730,6 +730,8 @@ impl SwitchProgram for OurLogger {
     }
 }
 
+// Off for detectors, which link this crate only to decode the log.
+#[cfg(feature = "switch")]
 switch_program!(OurLogger);
 
 #[cfg(test)]

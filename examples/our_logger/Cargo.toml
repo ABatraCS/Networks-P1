@@ -8,6 +8,10 @@ edition = "2024"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = ["switch"]
+switch = []
+
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }
 
