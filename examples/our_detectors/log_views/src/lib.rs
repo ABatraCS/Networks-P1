@@ -7,7 +7,9 @@
 
 pub use our_logger::Record;
 
+pub mod capacity;
 pub mod connections;
 pub mod customers;
+pub mod latency;
 pub mod links;
 pub mod traffic;
