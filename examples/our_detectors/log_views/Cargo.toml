@@ -1,0 +1,7 @@
+[package]
+name = "log_views"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+our_logger = { path = "../../our_logger", default-features = false }
