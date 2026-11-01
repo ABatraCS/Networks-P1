@@ -6,3 +6,5 @@
 //! rule over them and its tests can build records directly.
 
 pub use our_logger::Record;
+
+pub mod links;
