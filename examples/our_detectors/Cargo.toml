@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["log_views"]
+members = ["log_views", "egg21_broken_link"]
 
 [profile.release]
 opt-level = "s"
