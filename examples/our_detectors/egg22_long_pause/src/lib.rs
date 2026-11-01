@@ -104,6 +104,15 @@ mod tests {
     }
 
     #[test]
+    fn scanner_probes_in_amazons_off_phase_are_not_the_egg() {
+        // As in practice egg 23 run 05: a scanner in Amazon's range splits
+        // its first off phase, leaving it one long gap like a paused Spotify.
+        let probes = sending(AMAZON, CLASS_TCP, 5, 10..=15);
+        let records = [others(steady_steam()), probes, sending(SPOTIFY, CLASS_TCP, 1_500, whole_run())].concat();
+        assert!(!detect(&log(&records)));
+    }
+
+    #[test]
     fn an_empty_log_is_not_the_egg() {
         assert!(!detect(&[]));
     }

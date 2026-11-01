@@ -59,11 +59,22 @@ pub fn per_second(records: &[Record]) -> BTreeMap<u8, BTreeMap<u16, Usage>> {
     })
 }
 
-/// Every stretch of seconds with no data, strictly between the first and
-/// last second that had data, as (first silent second, length).
+/// A second under 1/QUIET_SHARE of the median second's data bytes is
+/// silent: a scanner's probes in an off phase are not the customer sending.
+const QUIET_SHARE: u64 = 4;
+
+/// Every stretch of silent seconds, strictly between the first and last
+/// second that sent, as (first silent second, length).
 pub fn gaps(series: &BTreeMap<u16, Usage>) -> Vec<(u16, u16)> {
-    let data: Vec<u16> = series.iter().filter(|(_, u)| u.data_pkts() > 0).map(|(&s, _)| s).collect();
-    data.windows(2).filter(|w| w[1] - w[0] > 1).map(|w| (w[0] + 1, w[1] - w[0] - 1)).collect()
+    let mut rates: Vec<u64> = series.values().filter(|u| u.data_pkts() > 0).map(Usage::data_bytes).collect();
+    rates.sort_unstable();
+    let Some(&median) = rates.get(rates.len() / 2) else { return Vec::new() };
+    let sent: Vec<u16> = series
+        .iter()
+        .filter(|(_, u)| u.data_pkts() > 0 && u.data_bytes() * QUIET_SHARE >= median)
+        .map(|(&s, _)| s)
+        .collect();
+    sent.windows(2).filter(|w| w[1] - w[0] > 1).map(|w| (w[0] + 1, w[1] - w[0] - 1)).collect()
 }
 
 /// The longest of `gaps`, the first of them on a tie.
@@ -102,6 +113,11 @@ mod tests {
     /// One TCP packet in each of `secs`.
     fn series(secs: &[u16]) -> BTreeMap<u16, Usage> {
         secs.iter().map(|&s| (s, Usage { pkts: [0, 1, 0, 0], bytes: [0, 1000, 0, 0], unnumbered_pkts: 0 })).collect()
+    }
+
+    /// TCP seconds from second 0, carrying these bytes each.
+    fn rates(bytes: &[u64]) -> BTreeMap<u16, Usage> {
+        bytes.iter().zip(0..).map(|(&b, s)| (s, Usage { pkts: [0, 1, 0, 0], bytes: [0, b, 0, 0], unnumbered_pkts: 0 })).collect()
     }
 
     #[test]
@@ -146,6 +162,18 @@ mod tests {
         let mut s = series(&[1, 3]);
         s.insert(2, Usage { pkts: [0, 0, 0, 5], bytes: [0, 0, 0, 200], unnumbered_pkts: 0 });
         assert_eq!(gaps(&s), vec![(2, 1)]);
+    }
+
+    #[test]
+    fn a_trickle_far_below_the_median_is_silent() {
+        // A scanner's probes landing in a customer's off phase.
+        assert_eq!(gaps(&rates(&[900, 900, 900, 5, 5, 900, 900])), vec![(3, 2)]);
+    }
+
+    #[test]
+    fn a_second_sends_from_a_quarter_of_the_median_up() {
+        assert_eq!(gaps(&rates(&[800, 800, 199, 800, 800])), vec![(2, 1)]);
+        assert_eq!(gaps(&rates(&[800, 800, 200, 800, 800])), vec![]);
     }
 
     #[test]
