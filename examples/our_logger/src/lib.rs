@@ -1322,6 +1322,20 @@ impl SwitchProgram for OurLogger {
         if cfg!(feature = "linkfail") {
             // SILENT and HEARD on the watched links only, from their ends;
             // and every LINKFAIL_RESTATE_TICKS, all of them again.
+            let me = self.me as u8;
+            let watched_port = |port: u16| self.heard.get(&port).is_some_and(|&(n, _)| watched_link(me, n as u8));
+            let mut drops: Vec<Record> = made
+                .iter()
+                .filter_map(|r| match r {
+                    // Customer packets the ports facing a watched link
+                    // refused: what tells a full link from a failed one.
+                    Record::Drops { switch, sec, ports } => {
+                        let ports: Vec<Dropped> = ports.iter().copied().filter(|d| d.customer > 0 && watched_port(d.port)).collect();
+                        (!ports.is_empty()).then(|| Record::Drops { switch: *switch, sec: *sec, ports })
+                    }
+                    _ => None,
+                })
+                .collect();
             made.retain(|r| matches!(r, Record::Link { switch, neighbour, .. } if watched_link(*switch, *neighbour)));
             self.link_history.extend(made.iter().cloned());
             let excess = self.link_history.len().saturating_sub(LINKFAIL_HISTORY);
@@ -1330,6 +1344,10 @@ impl SwitchProgram for OurLogger {
                 // The history holds this tick's records too.
                 made = self.link_history.clone();
             }
+            // DROPS go once, never again: the rules read either end's, and
+            // S1, the logging switch, is an end of every watched link but
+            // 10-11, so its own never cross a link.
+            made.append(&mut drops);
         }
         self.originate(made, &mut out);
         if self.me == LOGGER {
@@ -1852,6 +1870,47 @@ mod tests {
         assert!(ticks[1..].iter().all(|t| t % LINKFAIL_RESTATE_TICKS == 0), "{ticks:?}");
         assert_eq!(ticks.len(), 1 + (first..=100).filter(|t| t % LINKFAIL_RESTATE_TICKS == 0 && *t > first).count(), "{ticks:?}");
         assert!(sent.iter().all(|(_, r)| r.iter().all(|r| matches!(r, Record::Link { silent: true, switch: 11, neighbour: 10, .. }))));
+    }
+
+    #[test]
+    #[cfg(feature = "linkfail")]
+    fn linkfail_an_end_sends_drops_toward_its_watched_link_only_every_second() {
+        // S6: port 0 toward S1 (watched), port 1 toward S5 (not). Both
+        // refuse customer packets every tick; port 0 also reports.
+        let mut me = OurLogger::new(6, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+        let sent: Vec<Record> = (1..=60)
+            .flat_map(|t| {
+                me.heard.insert(0, (1, t * TICK_NS - 1));
+                me.heard.insert(1, (5, t * TICK_NS - 1));
+                let drops = vec![
+                    PortDrops { port: 0, dropped: 4, policy: 0, queues: vec![3, 1] },
+                    PortDrops { port: 1, dropped: 7, policy: 0, queues: vec![7, 0] },
+                ];
+                sent_at(&mut me, t * TICK_NS, counters([0, 0]), drops)
+            })
+            .collect();
+        let drops: Vec<&Record> = sent.iter().filter(|r| matches!(r, Record::Drops { .. })).collect();
+        // One a second, restate ticks included, and only port 0's customer drops.
+        assert_eq!(drops.len(), 6, "{sent:?}");
+        for r in drops {
+            let Record::Drops { switch: 6, ports, .. } = r else { panic!("{r:?}") };
+            assert!(matches!(ports.as_slice(), [Dropped { port: 0, customer: 30 | 27, report: 10 | 9 }]), "{r:?}");
+        }
+        assert!(sent.iter().all(|r| matches!(r, Record::Drops { .. })), "nothing else: S6 heard S1 throughout");
+    }
+
+    #[test]
+    #[cfg(feature = "linkfail")]
+    fn linkfail_a_watched_end_without_customer_drops_sends_no_drops() {
+        // S1 refuses only its own reports toward S6: no DROPS.
+        let mut me = OurLogger::new(1, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+        let sent: Vec<Record> = (1..=30)
+            .flat_map(|t| {
+                me.heard.insert(1, (6, t * TICK_NS - 1));
+                sent_at(&mut me, t * TICK_NS, counters([0, 0]), vec![PortDrops { port: 1, dropped: 2, policy: 0, queues: vec![0, 2] }])
+            })
+            .collect();
+        assert!(!sent.iter().any(|r| matches!(r, Record::Drops { .. })), "{sent:?}");
     }
 
     #[test]

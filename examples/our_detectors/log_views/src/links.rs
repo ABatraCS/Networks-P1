@@ -1,7 +1,7 @@
 //! Link silence: the `SILENT` and `HEARD` records, per (switch, neighbour).
 
 use our_logger::Record;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A stretch in which `switch` heard nothing from `neighbour`. `down_ms` is
 /// when it last heard it; `up_ms` when it heard it again, if it ever did.
@@ -82,6 +82,40 @@ pub fn both_ends_silent(records: &[Record], a: u8, b: u8, within_ms: u32) -> Vec
         }
     }
     found
+}
+
+/// The times of [`both_ends_silent`] that look like a failed link, not a
+/// full one: neither end refused more than `max_drops` customer packets
+/// (a `DROPS` record) at its ports toward the other in the seconds
+/// `before_s` before to `after_s` after the second the silence began. A
+/// failed link refuses nearly nothing, since the routes move off it; a
+/// link too full to carry the keepalives refuses thousands. Each end's
+/// ports are the ones its SILENT and HEARD records toward the other name.
+pub fn failed_not_full(records: &[Record], a: u8, b: u8, within_ms: u32, before_s: u16, after_s: u16, max_drops: u64) -> Vec<u32> {
+    let refused = crate::drops::per_port(records);
+    let ports = |switch: u8, neighbour: u8| -> BTreeSet<u16> {
+        records
+            .iter()
+            .filter_map(|r| match *r {
+                Record::Link { switch: s, neighbour: n, port, .. } if (s, n) == (switch, neighbour) => Some(port),
+                _ => None,
+            })
+            .collect()
+    };
+    let ends = [(a, ports(a, b)), (b, ports(b, a))];
+    let refused_around = |switch: u8, ports: &BTreeSet<u16>, at_ms: u32| -> u64 {
+        let sec = (at_ms / 1_000).min(u16::MAX as u32) as u16;
+        let secs = sec.saturating_sub(before_s)..=sec.saturating_add(after_s);
+        ports
+            .iter()
+            .filter_map(|&p| refused.get(&(switch, p)))
+            .flat_map(|by_sec| by_sec.range(secs.clone()).map(|(_, d)| d.customer as u64))
+            .sum()
+    };
+    both_ends_silent(records, a, b, within_ms)
+        .into_iter()
+        .filter(|&t| ends.iter().all(|(s, p)| refused_around(*s, p, t) <= max_drops))
+        .collect()
 }
 
 #[cfg(test)]
@@ -170,5 +204,47 @@ mod tests {
             link(true, 1, 6, 9_900),
         ];
         assert_eq!(both_ends_silent(&records, 1, 6, 500), vec![5_900, 9_900]);
+    }
+
+    fn silent_at(switch: u8, neighbour: u8, port: u16, at_ms: u32) -> Record {
+        Record::Link { silent: true, switch, neighbour, port, at_ms }
+    }
+
+    fn refused(switch: u8, sec: u16, port: u16, customer: u32) -> Record {
+        Record::Drops { switch, sec, ports: vec![our_logger::Dropped { port, customer, report: 0 }] }
+    }
+
+    /// 1-6 quiet at both ends at 5.9 s: S1 port 2 toward S6, S6 port 0 toward S1.
+    fn quiet_1_6() -> Vec<Record> {
+        vec![silent_at(1, 6, 2, 5_900), silent_at(6, 1, 0, 5_900)]
+    }
+
+    #[test]
+    fn failed_not_full_keeps_a_silence_without_drops() {
+        let mut records = quiet_1_6();
+        // Drops elsewhere: another port of S1, another switch.
+        records.extend([refused(1, 6, 0, 5_000), refused(2, 6, 2, 5_000)]);
+        assert_eq!(failed_not_full(&records, 1, 6, 500, 1, 2, 100), vec![5_900]);
+    }
+
+    #[test]
+    fn failed_not_full_drops_a_silence_where_either_end_refused_many() {
+        let mut s1 = quiet_1_6();
+        s1.extend([refused(1, 5, 2, 60), refused(1, 6, 2, 3_000)]);
+        assert_eq!(failed_not_full(&s1, 1, 6, 500, 1, 2, 100), vec![]);
+        let mut s6 = quiet_1_6();
+        s6.push(refused(6, 7, 0, 101));
+        assert_eq!(failed_not_full(&s6, 6, 1, 500, 1, 2, 100), vec![], "either order names the same link");
+    }
+
+    #[test]
+    fn failed_not_full_reads_only_the_seconds_around_the_silence() {
+        let mut records = quiet_1_6();
+        // 4 s before and 3 s after: outside [4, 7].
+        records.extend([refused(1, 1, 2, 9_000), refused(1, 8, 2, 9_000), refused(6, 3, 0, 101)]);
+        assert_eq!(failed_not_full(&records, 1, 6, 500, 1, 2, 100), vec![5_900]);
+        // A few inside, summed to the limit: kept.
+        records.extend([refused(1, 4, 2, 50), refused(1, 7, 2, 50)]);
+        assert_eq!(failed_not_full(&records, 1, 6, 500, 1, 2, 100), vec![5_900]);
     }
 }
