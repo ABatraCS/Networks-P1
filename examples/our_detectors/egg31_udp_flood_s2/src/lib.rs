@@ -40,20 +40,27 @@ const S2: u8 = 2;
 /// stays on the background while the flood is under 3/4 of the log.
 const BASE_PCT: usize = 25;
 /// A flood second carries at least this many times the baseline's UDP
-/// packets [user: "several times its own baseline"; 3 is claude's]. Run 1:
-/// 8.2x at load 1.0. If the flood does not scale with load and the
-/// background does, ~5.8x at 1.5.
-const RATIO: u64 = 3;
+/// packets [user: "several times its own baseline"; 2 is claude's, after
+/// the worlds]. Truth run 1: 6.8x (344 to 2,345 pkt/s, every customer).
+/// worlds/traffic, whose S2 background is heavier (619 pkt/s at 1.0) and
+/// whose flood scales with load: the observed flood 4.2x, the half-rate
+/// flood (run05) 2.6x, at every load. Every near miss reads 1.0x over
+/// any 5 s at S2. 2x leaves 1.3x below the weakest positive and 2x above
+/// the near misses. First 3x, which missed run05.
+const RATIO: u64 = 2;
 /// ... and at least this many packets a second above it [claude], so a
-/// near-idle S2 doubling a trickle is not a flood. Run 1: ~2,000.
+/// near-idle S2 doubling a trickle is not a flood. Truth run 1: ~2,000;
+/// the worlds' weakest flood (run05 at 1.0) 999; near misses ~0 over
+/// any 5 s.
 const MIN_EXCESS: u64 = 500;
 /// The packets above the baseline average at most this many bytes
 /// [user: "with small packets"; 500 is claude's]. Run 1: ~64 B, and the
 /// background's UDP ~190 B. None of the four near misses needs it; it
 /// keeps a bulk UDP stream (~1,000 B packets) from counting.
 const SMALL_B: u64 = 500;
-/// The egg is this many flood seconds in a row [claude]. Run 1: 15. A 2 s
-/// burst covers at most 3 whole or part seconds.
+/// The egg is this many flood seconds in a row [claude]. Run 1: 15; the
+/// worlds' shortest flood (run04) 8. A 2 s burst (run11) covers at most
+/// 3 whole or part seconds.
 const MIN_RUN: usize = 5;
 /// Fewer seconds than this from S2 is too little to know its baseline.
 const MIN_SECONDS: usize = 10;
@@ -172,6 +179,21 @@ mod tests {
     }
 
     #[test]
+    fn a_half_rate_flood_is_the_egg() {
+        // worlds/traffic run05: 1,000 more of 64 B on a 619 pkt/s background.
+        let records: Vec<Record> = (0..=LAST_S)
+            .map(|sec| {
+                let mut cells = vec![cell(0, UDP, 619, 190)];
+                if (15..30).contains(&sec) {
+                    cells.push(cell(0, UDP, 1_000, 64));
+                }
+                Record::Traffic { switch: S2, sec, cells }
+            })
+            .collect();
+        assert!(detect(&log(&records)));
+    }
+
+    #[test]
     fn the_background_alone_is_not_the_egg() {
         assert!(!detect(&log(&seconds(S2, |_| vec![]))));
     }
@@ -212,7 +234,7 @@ mod tests {
 
     #[test]
     fn a_small_rise_is_not_the_egg() {
-        // Doubled, or 400 more: not several times, or not enough packets.
+        // 350 more on 344 (2x), and 400 more on 50 (9x): too few packets.
         assert!(!detect(&log(&seconds(S2, udp(15, 30, 350, 64)))));
         let quiet = |sec| {
             let mut c = vec![cell(0, UDP, 50, 100)];
