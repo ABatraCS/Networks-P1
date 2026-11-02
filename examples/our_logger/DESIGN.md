@@ -428,3 +428,13 @@ logger-traceroute` builds its switch.
   (S1 port 2 at 0, S2 port 2 at 1, S6 port 0 at 1, S7 port 0 at 0, from
   18 s, after link 1-2 fails); the detector says false on all nine. No crash, S4
   named itself the logging switch in all nine, no write lost.
+- Measured on `worlds/traceroute` (`make check-30`, 13 worlds at 3 loads):
+  39 of 39 right. Logs are **393-2279 B**, so the 24 KB cap is never
+  near. The largest is run05 (a ladder to S10 on top of the S0/S1/S5
+  outage loops); run12 (another switch's ladder) is 2037 B. S4's host
+  port is at TTL 8 or under in 39/39 windows on every positive, run03's
+  ladder 16 at half rate included (its lowest per window is at most 7).
+  It is 2/39 on run11 (the 1 s TTL-2 burst, across a window edge) and 0
+  on every other negative.
+- **[claude]** On those numbers the detector's `MIN_WINDOWS` went from 5
+  to 15: 13 windows above the burst, 24 below every positive.

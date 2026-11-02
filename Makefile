@@ -37,6 +37,7 @@
 #   make check        every practice egg: logger-claim-practice with that egg's detector
 #   make check-21     one egg (also check-22, check-23)
 #   make check-24     egg 24 on worlds/asym12 (grid worlds), with logger-delay
+#   make check-30     egg 30 on worlds/traceroute (grid worlds), with logger-traceroute
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
 #
@@ -74,9 +75,10 @@ DETECTOR_21 := egg21_broken_link
 DETECTOR_22 := egg22_long_pause
 DETECTOR_23 := egg23_scanner
 DETECTOR_24 := egg24_asym_delay
+DETECTOR_30 := egg30_traceroute
 
 .PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
-        check check-21 check-22 check-23 check-24 practice-check test clean
+        check check-21 check-22 check-23 check-24 check-30 practice-check test clean
 
 all: sim logger logger-claim logger-practice logger-claim-practice print-tool detectors
 
@@ -153,6 +155,13 @@ check: check-21 check-22 check-23
 
 check-24: sim logger-delay detectors
 	scripts/practice-check.py --worlds worlds/asym12 --switch $(DELAY_WASM) --detect $(DETECT_OUT)/$(DETECTOR_24).wasm --egg 24
+
+# Three jobs and TMPDIR under $(RUNDIR): each run is a 40 s grid world,
+# and the team logs stay off /tmp.
+check-30: sim logger-traceroute detectors
+	@mkdir -p $(RUNDIR)/tmp
+	TMPDIR=$(CURDIR)/$(RUNDIR)/tmp scripts/practice-check.py --jobs 3 --worlds worlds/traceroute \
+	    --switch $(TRACEROUTE_WASM) --detect $(DETECT_OUT)/$(DETECTOR_30).wasm --egg 30
 
 check-21 check-22 check-23: check-%: sim logger-claim-practice detectors
 	scripts/practice-check.py --switch $(PRACTICE_CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*

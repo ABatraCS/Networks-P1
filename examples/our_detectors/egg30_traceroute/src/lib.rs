@@ -43,9 +43,12 @@ const TRACE_SWITCH: Option<u8> = Some(4);
 /// ordinary sender reads 63 at its own switch. 8 is the most the
 /// `traceroute` build logs.
 const HOST_LOW_TTL: u8 = 8;
-/// Fewer windows than this is too little to say yes on [claude]. Run 1
-/// had all 39; a lost report or a late start costs a few.
-const MIN_WINDOWS: usize = 5;
+/// Fewer windows than this is too little to say yes on [claude]. Measured
+/// on worlds/traceroute (39 runs): every positive has all 39, and the
+/// worst negative (run11, a 1 s burst of TTL-2 packets at S4) has 2,
+/// because its burst straddles a window edge. 15 sits 13 above the burst
+/// and 24 below every positive; a ladder must run 15 of the 39 s.
+const MIN_WINDOWS: usize = 15;
 
 fn detect(log: &[u8]) -> bool {
     let records = Record::decode(log);
@@ -120,7 +123,14 @@ mod tests {
 
     #[test]
     fn a_ladder_starting_late_is_the_egg() {
-        assert!(detect(&log(&ladder(30..=LAST_S))));
+        assert!(detect(&log(&ladder(25..=LAST_S))));
+    }
+
+    #[test]
+    fn a_short_low_ttl_burst_at_s4_is_not_the_egg() {
+        // worlds/traceroute run11: TTL-2 packets for 1 s at 12 s read 1 at
+        // S4's host port in 2 windows, and 0 at S3 from S4.
+        assert!(!detect(&log(&[ordinary(), rows(12..=13, &[(4, HOST_PORT, 1), (3, 1, 0)])].concat())));
     }
 
     #[test]
