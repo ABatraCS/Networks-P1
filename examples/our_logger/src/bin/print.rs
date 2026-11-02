@@ -538,6 +538,47 @@ fn main() {
         }
         println!();
     }
+    if detail {
+        // (cust, sec, egress, class) -> (pkts, bytes); seq-0 packets are
+        // folded back into their class, new connections left out.
+        let mut by_class: BTreeMap<(u8, u16, bool, u8), (u64, u64)> = BTreeMap::new();
+        for r in &records {
+            if let Record::Traffic { sec, cells, .. } = r {
+                for &Cell { cust, class, pkts, bytes } in cells {
+                    if class == CLASS_NEW {
+                        continue;
+                    }
+                    let base = class & !(UNNUMBERED_BIT | EGRESS_BIT);
+                    let e = by_class.entry((cust, *sec, class & EGRESS_BIT != 0, base.min(CLASSES as u8 - 1))).or_default();
+                    e.0 += pkts as u64;
+                    e.1 += bytes as u64;
+                }
+            }
+        }
+        println!("\n== per customer, class and second: pkts / kbit/s / B per pkt ==");
+        println!("   in = entering at the switch it was sent from, out = leaving to a host (egress); acks are credited to the customer they ack");
+        let bc_custs: BTreeSet<u8> = by_class.keys().map(|k| k.0).collect();
+        for c in bc_custs {
+            let cols: BTreeSet<(bool, u8)> = by_class.keys().filter(|k| k.0 == c).map(|k| (k.2, k.3)).collect();
+            let rows: BTreeSet<u16> = by_class.keys().filter(|k| k.0 == c).map(|k| k.1).collect();
+            println!("  {}", label(c));
+            print!("  {:>5}", "sec");
+            for (out, class) in &cols {
+                print!(" {:>20}", format!("{} {}", CLASS_NAMES[*class as usize], if *out { "out" } else { "in" }));
+            }
+            println!();
+            for s in rows {
+                print!("  {s:>5}");
+                for (out, class) in &cols {
+                    match by_class.get(&(c, s, *out, *class)) {
+                        Some((p, b)) => print!(" {:>20}", format!("{p} / {} / {}", b * 8 / 1000, b / p.max(&1))),
+                        None => print!(" {:>20}", "."),
+                    }
+                }
+                println!();
+            }
+        }
+    }
 
     // ---- latency ----
     // (measuring switch, neighbour) -> every window's row, in time order.

@@ -124,6 +124,9 @@ The sections, in order:
 5. New connections per customer per second.
 6. Per customer: where it sends from, where its acks come back, and its
    traffic by class.
+   With `--detail`, a block per customer: every second's packets, kbit/s
+   and average B/packet for each class (other, tcp, udp, ack), in
+   (where sent) and out (egress to a host).
 7. Latency: a matrix of each link's worst p99 (`*` = silent for a
    window), then p99 per window for every directed link.
 8. New connections by source host: destinations, whose ranges, the most
