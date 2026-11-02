@@ -32,6 +32,7 @@ name = "egg23_scanner"
 version = "0.1.0"
 dependencies = [
  "log_views",
+ "our_logger",
  "switch_program_sdk",
 ]
 
