@@ -24,6 +24,10 @@ delay = ["links"]
 # The 6-switch practice network: S1 logs (S7 on the hidden grid), and a
 # claim log stops at 16 KB (24 KB on the hidden network).
 practice = []
+# The S2 UDP flood and S8 Login-stops claims (eggs 31 and 32): S3 logs,
+# only S2 and S8 send, and only TRAFFIC; Login's 10.11.92.0/24 is counted
+# on its own. Under the claim cap.
+traffic = []
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }

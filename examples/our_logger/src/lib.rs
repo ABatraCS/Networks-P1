@@ -79,10 +79,27 @@ use switch_program_sdk::*;
 /// reports refused on the way (119 on truth run-c at load 1.5, against
 /// 177-399), and every one logs everything. With `delay` it is S1 too,
 /// one end of the link that build watches.
-pub const LOGGER: u32 = if cfg!(feature = "practice") || cfg!(feature = "delay") { 1 } else { 7 };
+pub const LOGGER: u32 = if cfg!(feature = "practice") || cfg!(feature = "delay") {
+    1
+} else if cfg!(feature = "traffic") {
+    TRAFFIC_LOGGER
+} else {
+    7
+};
 /// With `delay`, the only switches that make records: the two ends of
 /// link 1-2.
 pub const DELAY_SWITCHES: [u32; 2] = [1, 2];
+/// With `traffic`, the logging switch: S3, one hop from both S2 and S8 on
+/// the grid, and quiet (under 0.7 Mbit/s in on any port in truth run 1).
+pub const TRAFFIC_LOGGER: u32 = 3;
+/// With `traffic`, the only switches that make records, and only
+/// TRAFFIC: S2 (egg 31, the UDP flood) and S8 (egg 32, Login stopping).
+pub const TRAFFIC_SWITCHES: [u32; 2] = [2, 8];
+/// With `traffic`, ranges counted on their own whatever the contract
+/// says, and ahead of it: the second Login, 10.11.92.0/24 at S8 in truth
+/// run 1. It is not in the contract (no preset), so without this it is
+/// only "unknown". A per-prefix ACL counter, configured by hand.
+pub const TRAFFIC_PINNED: [(u32, u8); 1] = [(0x0a0b_5c00, 24)];
 /// The most the logging switch writes, one byte under the cap: 64 KB in
 /// a truth run (the `links` build), 24 KB in a claim (`delay` among
 /// them), 16 KB in a practice claim. A record that would pass it is
@@ -590,6 +607,15 @@ fn punt_stage() -> String {
     )
 }
 
+/// The ranges counted on their own, in the order `cust - 1` indexes: the
+/// contract's first MAX_CUSTOMERS, or with `traffic`, TRAFFIC_PINNED ahead
+/// of them (a contract range equal to a pinned one is not listed twice).
+fn counted_ranges(customers: &[Customer]) -> Vec<(u32, u8)> {
+    let pinned: &[(u32, u8)] = if cfg!(feature = "traffic") { &TRAFFIC_PINNED } else { &[] };
+    let contract = customers.iter().map(|c| (c.prefix_addr, c.prefix_len)).filter(|r| !pinned.contains(r));
+    pinned.iter().copied().chain(contract).take(MAX_CUSTOMERS).collect()
+}
+
 /// The `q`-th percentile of `sorted`, nearest rank.
 fn percentile(sorted: &[u32], q: u64) -> u32 {
     if sorted.is_empty() {
@@ -644,8 +670,7 @@ pub struct OurLogger {
 
 impl OurLogger {
     fn new(switch_id: u32, local_ports: Vec<u16>, customers: &[Customer]) -> (Self, ProgramSetup) {
-        let customers: Vec<(u32, u8)> =
-            customers.iter().take(MAX_CUSTOMERS).map(|c| (c.prefix_addr, c.prefix_len)).collect();
+        let customers = counted_ranges(customers);
         let mut setup = ProgramSetup::new();
         setup.declare_table(T_CUST, MatchKind::Lpm, MAX_CUSTOMERS as u32);
         for (k, (addr, len)) in customers.iter().enumerate() {
@@ -821,7 +846,7 @@ impl OurLogger {
             new = M_NEW,
             // `delay` never reads the pairs, and S1 and S2 need their
             // events for keepalives.
-            punt_new = if cfg!(feature = "delay") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
+            punt_new = if cfg!(feature = "delay") || cfg!(feature = "traffic") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
         );
         if cfg!(feature = "links") {
             program += &format!(
@@ -1293,6 +1318,12 @@ impl SwitchProgram for OurLogger {
             let mine = DELAY_SWITCHES.contains(&self.me);
             made.retain(|r| mine && matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. }));
         }
+        if cfg!(feature = "traffic") {
+            // What enters the network at S2 and S8, each second; nothing
+            // else, from nowhere else.
+            let mine = TRAFFIC_SWITCHES.contains(&self.me);
+            made.retain(|r| mine && matches!(r, Record::Traffic { .. }));
+        }
         self.originate(made, &mut out);
         if self.me == LOGGER {
             self.flush_latency(ev.now_ns, &mut out);
@@ -1731,6 +1762,80 @@ mod tests {
         // drops, a few bytes a port.
         let size = switch_program_sdk::__export::postcard::to_allocvec(&full).unwrap().len();
         assert!(size < 4096 - 512, "{size} B");
+    }
+
+    /// Every record `me` sends over its first `secs` seconds of timers,
+    /// with nothing counted.
+    #[cfg(feature = "traffic")]
+    fn traffic_sent_over(me: &mut OurLogger, secs: u64) -> Vec<Record> {
+        (1..=secs * 10).flat_map(|t| sent_at(me, t * TICK_NS, counters([0, 0]), vec![])).collect()
+    }
+
+    /// A switch with two switch ports and a host port, that knows its
+    /// ports' speeds and hears a neighbour on port 0: everything it could
+    /// report, it has.
+    #[cfg(feature = "traffic")]
+    fn traffic_switch(switch: u32) -> OurLogger {
+        let mut me = OurLogger::new(switch, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+        me.capacity_kbps = vec![10_000, 10_000, 1_000_000];
+        me.heard.insert(SWITCH_PORTS[0], (TRAFFIC_LOGGER, 0));
+        me
+    }
+
+    #[test]
+    #[cfg(feature = "traffic")]
+    fn traffic_s2_and_s8_send_only_traffic_every_second() {
+        for switch in TRAFFIC_SWITCHES {
+            let sent = traffic_sent_over(&mut traffic_switch(switch), 3);
+            assert!(sent.iter().all(|r| matches!(r, Record::Traffic { .. })), "{sent:?}");
+            let secs: Vec<u16> = sent.iter().filter_map(|r| if let Record::Traffic { sec, .. } = r { Some(*sec) } else { None }).collect();
+            assert_eq!(secs, [0, 1, 2], "S{switch}");
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "traffic")]
+    fn traffic_a_switch_off_s2_and_s8_sends_nothing() {
+        for switch in [0, 1, 4, 7, 9, 13] {
+            assert_eq!(traffic_sent_over(&mut traffic_switch(switch), 3), vec![], "S{switch}");
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "traffic")]
+    fn traffic_s2_counts_a_flood_by_class() {
+        let mut me = traffic_switch(2);
+        let mut c = counters([0, 0]);
+        // 2,000 UDP packets of 64 B from no range: block 0, class 2.
+        c.iter_mut().find(|c| c.id.0 == C_PKTS).unwrap().values[2] = 2_000;
+        c.iter_mut().find(|c| c.id.0 == C_BYTES).unwrap().values[2] = 128_000;
+        let sent = sent_at(&mut me, SECOND_NS, c, vec![]);
+        let cells = vec![Cell { cust: 0, class: 2, pkts: 2_000, bytes: 128_000 }];
+        assert_eq!(sent, [Record::Traffic { switch: 2, sec: 0, cells }]);
+    }
+
+    #[test]
+    #[cfg(feature = "traffic")]
+    fn traffic_s3_logs_with_login_pinned_first_and_sends_nothing() {
+        let contract = [0x0a03_a400, 0x0a0b_5c00, 0x0a05_b200].map(|prefix_addr| Customer { prefix_addr, prefix_len: 24, cca: Cca::Withheld, ask_bps: None });
+        let mut me = OurLogger::new(TRAFFIC_LOGGER, vec![SWITCH_PORTS[0]], &contract).0;
+        me.capacity_kbps = vec![10_000];
+        me.heard.insert(SWITCH_PORTS[0], (2, 0));
+        let actions: Vec<Action> = (0..30).flat_map(|t| me.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
+        assert!(matches!(actions[0], Action::NameLoggingSwitch), "{:?}", actions[0]);
+        let written: Vec<Record> =
+            actions.iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(Record::decode(bytes)) } else { None }).flatten().collect();
+        assert_eq!(written, [Record::Customers(vec![(0x0a0b_5c00, 24), (0x0a03_a400, 24), (0x0a05_b200, 24)])]);
+        assert!(!actions.iter().any(|a| matches!(a, Action::InjectPacket { .. })), "{actions:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "traffic")]
+    fn traffic_pins_login_even_past_fifteen_contract_ranges() {
+        let contract: Vec<Customer> =
+            (0..20).map(|k| Customer { prefix_addr: 0x0a00_0000 + (k << 8), prefix_len: 24, cca: Cca::Withheld, ask_bps: None }).collect();
+        let ranges = counted_ranges(&contract);
+        assert_eq!((ranges.len(), ranges[0], ranges[1]), (MAX_CUSTOMERS, TRAFFIC_PINNED[0], (0x0a00_0000, 24)));
     }
 
     #[test]

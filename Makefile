@@ -10,6 +10,8 @@
 #                     egress or MINTTL, small enough for a claim log (24 KB limit)
 #   make logger-delay the claim for egg 24 (S1-S2 asymmetric delay): `delay` feature,
 #                     S1 logs, only S1 and S2 send LATENCY, LINKS and CAPACITY (24 KB)
+#   make logger-traffic the claim for eggs 31 (UDP flood at S2) and 32 (Login stops at
+#                     S8): `traffic` feature, S3 logs, only S2 and S8 send TRAFFIC (24 KB)
 #   make logger-practice, make logger-claim-practice
 #                     the two above with the `practice` feature, for the 6-switch
 #                     practice network (S1 logs; a practice claim stops at 16 KB).
@@ -95,6 +97,12 @@ logger-delay:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch,delay --target-dir target/delay
 
+TRAFFIC_WASM := $(LOGGER_DIR)/target/traffic/wasm32-unknown-unknown/release/our_logger.wasm
+.PHONY: logger-traffic
+logger-traffic:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,traffic --target-dir target/traffic
+
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --features practice --target-dir target/practice
@@ -157,6 +165,7 @@ test:
 	cd $(LOGGER_DIR) && cargo test
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,delay delay_
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traffic traffic_
 	cd $(DETECT_DIR) && cargo test
 
 clean:
