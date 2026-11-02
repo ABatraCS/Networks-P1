@@ -9,3 +9,6 @@ crate-type = ["cdylib"]
 [dependencies]
 log_views = { path = "../log_views" }
 switch_program_sdk = { path = "../../../switch_program_sdk" }
+
+[dev-dependencies]
+our_logger = { path = "../../our_logger", default-features = false }
