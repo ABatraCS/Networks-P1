@@ -4,8 +4,8 @@
 //! neighbours are and which customer prefixes hang off it. Every switch ends
 //! up holding the same graph, runs a shortest-path search over it rooted at
 //! itself, and installs only which of its own cables to use. On top of that
-//! (Assignment 2) every port runs one DRR queue per customer, all weight 1,
-//! with our own control traffic in queue 0.
+//! (Assignment 2) every port runs seven DRR queues: our own control traffic
+//! in queue 0, then one per customer archetype (law by size).
 //!
 //! The code is split by who acts:
 //!
@@ -14,6 +14,7 @@
 //! - [`control`] — greetings, liveness, link declarations, customer
 //!   discovery, the advertisement flood, and the byte-report flood.
 //! - [`lsa`] — the advertisement wire format.
+//! - [`queues`] — the seven archetype queues every port runs.
 //! - [`routes`] — the shortest-path search and the route-table diff,
 //!   including the per-path /32 entries.
 //! - [`te`] — the widest-path rule that places each customer once.
@@ -25,6 +26,7 @@
 mod control;
 mod dataplane;
 mod lsa;
+mod queues;
 mod routes;
 mod te;
 #[cfg(test)]

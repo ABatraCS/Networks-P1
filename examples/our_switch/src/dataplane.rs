@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
 use crate::OurSwitch;
+use crate::queues::{archetype_queue, contract_specs};
 
 /// Table ids. Ours to choose; they only have to match between
 /// `declare_table`, the pipeline text, and the installs.
@@ -78,46 +79,6 @@ const ENTRY_BYTES: u64 = 3;
 /// would never fire. Flip it to true to get the stage back.
 const CLAMP_TTL_IN_DATAPLANE: bool = false;
 
-/// The queue layout on every port. Queue 0 is ours: greetings, LSAs, and
-/// anything whose source is not in the contract (acks included), because a
-/// T_CUST miss leaves the queue choice alone and an injected packet goes to
-/// queue 0. Customer `i`, in contract order, gets queue
-/// `Q_FIRST_CUSTOMER + i`, so no two customers -- and in particular no AIMD
-/// sender and no rate-matching sender -- ever share one.
-const Q_CONTROL: u16 = 0;
-const Q_FIRST_CUSTOMER: u16 = 1;
-const _: () = assert!(Q_CONTROL == 0 && Q_FIRST_CUSTOMER == Q_CONTROL + 1);
-
-/// The simulator honours this many queues per port and ignores the rest
-/// (`MAX_QUEUES_PER_PORT`, src/switch.rs:13). Customers past the 15th share
-/// the last queue rather than fall into the control queue.
-const MAX_QUEUES: usize = 16;
-
-/// Queue depths, in full-size packets (1000 B). Drop-tail only. Four per
-/// queue keeps one congested port at 4 + 4 x customers -- 24 packets for
-/// five customers -- inside the 40-packet switch pool.
-pub(crate) const CTRL_QUEUE_CAP: u32 = 4;
-pub(crate) const CUST_QUEUE_CAP: u32 = 4;
-/// A customer with no rate limit (steam) is an AIMD download: it only slows
-/// down on a drop, and the first graded second after an Amazon burst ends
-/// is where a halved download meets a fair share that just doubled (DESIGN
-/// section 17, attempt 2). Twice the depth halves it less often. A download
-/// does not mind the extra 16 ms of queueing; nobody else's queue changes.
-pub(crate) const UNLIMITED_QUEUE_CAP: u32 = 8;
-
-/// DRR weight per customer queue: all equal, which is round robin. The
-/// simulator's DRR is byte-fair -- a weight buys `weight x 1000` bytes of
-/// credit per visit (src/egress.rs:156) -- so a 200-byte sender moves five
-/// packets in the turn a 1000-byte sender moves one. Equal bits, which is
-/// what the floors measure.
-const CUST_QUEUE_WEIGHT: u32 = 1;
-
-/// DRR weight of the control queue: as large as the wire format allows, so
-/// q0 empties completely on every visit however much is waiting. The
-/// quantum is computed with `saturating_mul` (src/egress.rs:156), so this
-/// cannot overflow. It is not strict priority: q0 still waits one rotation.
-const CTRL_QUEUE_WEIGHT: u32 = u32::MAX;
-
 /// Everything the switch is loaded with at the start. T_CUST is filled from
 /// the contract here and never touched again.
 pub(crate) fn setup(customers: &[Customer]) -> ProgramSetup {
@@ -142,38 +103,20 @@ pub(crate) fn setup(customers: &[Customer]) -> ProgramSetup {
     for (i, c) in customers.iter().take(CUST_TABLE_MAX).enumerate() {
         // The id is the customer's slot in `A_BYTES`: nonzero, so a miss
         // (slot 0) stays distinct. Ids are per table (src/tinyvm.rs:192).
-        setup.add_entry(T_CUST, cust_entry(i, c, i as u64 + 1));
+        setup.add_entry(T_CUST, cust_entry(c, i as u64 + 1));
     }
     setup
 }
 
-/// Customer `i`'s T_CUST entry under entry id `id`: its slot, or its slot
+/// A customer's T_CUST entry under entry id `id`: its slot, or its slot
 /// plus a path tag once its owner has confirmed a path.
-pub(crate) fn cust_entry(i: usize, c: &Customer, id: u64) -> TableEntry {
-    let queue = wire::QueueIdW(customer_queue(i));
+pub(crate) fn cust_entry(c: &Customer, id: u64) -> TableEntry {
+    let queue = wire::QueueIdW(archetype_queue(c));
     entry(id, c.prefix_addr as u64, c.prefix_len, TableAction::SetQueue { queue })
 }
 
 fn entry(id: u64, key: u64, prefix_len: u8, action: TableAction) -> TableEntry {
     TableEntry { id: wire::EntryIdW(id), key, prefix_len, priority: 0, action }
-}
-
-/// The queue customer `i` (contract order) joins. Past the last queue the
-/// simulator honours, customers share that last queue -- never queue 0.
-pub(crate) fn customer_queue(i: usize) -> u16 {
-    (Q_FIRST_CUSTOMER as usize + i).min(MAX_QUEUES - 1) as u16
-}
-
-/// The queue list every port gets: control first, then one per customer in
-/// contract order, cut at what the simulator honours.
-fn queue_specs(customers: &[Customer]) -> Vec<QueueSpec> {
-    let n = customers.len().min(MAX_QUEUES - Q_FIRST_CUSTOMER as usize);
-    let mut specs = vec![QueueSpec::new(CTRL_QUEUE_CAP).weight(CTRL_QUEUE_WEIGHT)];
-    specs.extend(customers[..n].iter().map(|c| {
-        let cap = if c.ask_bps.is_none() { UNLIMITED_QUEUE_CAP } else { CUST_QUEUE_CAP };
-        QueueSpec::new(cap).weight(CUST_QUEUE_WEIGHT)
-    }));
-    specs
 }
 
 impl OurSwitch {
@@ -185,7 +128,7 @@ impl OurSwitch {
             return;
         }
         for &port in &self.local_ports {
-            out.push(actions::set_queues(port, Discipline::Drr, queue_specs(&self.customers)));
+            out.push(actions::set_queues(port, Discipline::Drr, contract_specs(&self.customers)));
         }
         self.queues_configured = true;
     }

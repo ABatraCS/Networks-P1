@@ -532,7 +532,7 @@ impl OurSwitch {
             let own = self.own_paths.get_mut(&slot).expect("listed above");
             let i = slot as usize - 1;
             out.push(actions::delete_entry(T_CUST, slot as u64));
-            out.push(actions::install_entry(T_CUST, cust_entry(i, &self.customers[i], tag_id(slot))));
+            out.push(actions::install_entry(T_CUST, cust_entry(&self.customers[i], tag_id(slot))));
             own.tagged = true;
         }
     }
