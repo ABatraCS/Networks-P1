@@ -348,27 +348,103 @@ fn main() {
             }
         }
     }
+    let toward = |switch: u8, port: u16| -> String {
+        match faces.get(&(switch, port)) {
+            Some(n) => format!("S{n}"),
+            None if port >= 100 => "host".into(),
+            None => "?".into(),
+        }
+    };
     println!("\n== link capacity, Mbit/s (as the host told each switch at start) ==");
     let mut any_capacity = false;
     for r in &records {
         if let Record::Capacity { switch, ports } = r {
             any_capacity = true;
-            let row: Vec<String> = ports
-                .iter()
-                .map(|(port, kbps)| {
-                    let to = match faces.get(&(*switch, *port)) {
-                        Some(n) => format!("S{n}"),
-                        None if *port >= 100 => "host".into(),
-                        None => "?".into(),
-                    };
-                    format!("p{port}->{to} {}", *kbps as f64 / 1_000.0)
-                })
-                .collect();
+            let row: Vec<String> = ports.iter().map(|(port, kbps)| format!("p{port}->{} {}", toward(*switch, *port), *kbps as f64 / 1_000.0)).collect();
             println!("  S{:<2} {}", switch, row.join(", "));
         }
     }
     if !any_capacity {
         println!("!! the log has no CAPACITY record: the host gave no capacities, or the reports were lost");
+    }
+
+    // ---- link load ----
+    let mut load: BTreeMap<(u8, u16), Vec<u32>> = BTreeMap::new();
+    let mut capacity: BTreeMap<(u8, u16), u32> = BTreeMap::new();
+    for r in &records {
+        match r {
+            Record::Links { switch, ports, .. } => ports.iter().for_each(|(port, bytes)| load.entry((*switch, *port)).or_default().push(*bytes)),
+            Record::Capacity { switch, ports } => capacity.extend(ports.iter().map(|(port, kbps)| ((*switch, *port), *kbps))),
+            _ => {}
+        }
+    }
+    let mbps = |bytes: f64| bytes * 8.0 / 1e6;
+    println!("\n== bytes in per switch port, Mbit/s over the seconds logged (reports left out) ==");
+    if load.is_empty() {
+        println!("!! the log has no LINKS record");
+    }
+    for ((switch, port), secs) in &load {
+        let peak = *secs.iter().max().unwrap_or(&0);
+        let mean = secs.iter().map(|&b| b as f64).sum::<f64>() / secs.len() as f64;
+        let share = match capacity.get(&(*switch, *port)) {
+            Some(&kbps) if kbps > 0 => format!("  peak {:.0}% of {} Mbit/s", mbps(peak as f64) * 1e5 / kbps as f64, kbps as f64 / 1_000.0),
+            _ => String::new(),
+        };
+        let low = mbps(*secs.iter().min().unwrap_or(&0) as f64);
+        println!(
+            "  S{switch:<2} p{port}<-{:<4} {:>2} s  mean {:>6.2}  min {low:>6.2}  peak {:>6.2}{share}",
+            toward(*switch, *port),
+            secs.len(),
+            mbps(mean),
+            mbps(peak as f64)
+        );
+    }
+
+    // ---- drops ----
+    // (switch, port) -> (customer, report, seconds with drops, worst (customer, sec)).
+    let mut refused: BTreeMap<(u8, u16), (u64, u64, usize, (u32, u16))> = BTreeMap::new();
+    for r in &records {
+        if let Record::Drops { switch, sec, ports } = r {
+            for d in ports {
+                let e = refused.entry((*switch, d.port)).or_default();
+                e.0 += d.customer as u64;
+                e.1 += d.report as u64;
+                e.2 += 1;
+                e.3 = e.3.max((d.customer, *sec));
+            }
+        }
+    }
+    println!("\n== packets refused at egress, summed over the run ==");
+    if refused.is_empty() {
+        println!("  none logged");
+    }
+    for ((switch, port), (customer, report, secs, (worst, at))) in &refused {
+        let worst = if *worst > 0 { format!(" (worst {worst} at {at} s)") } else { String::new() };
+        println!("  S{switch:<2} p{port}->{:<4} {secs:>2} s  customer {customer:>7}{worst}  report {report}", toward(*switch, *port));
+    }
+
+    // ---- lost reports ----
+    let mut reported: BTreeMap<u8, BTreeSet<u16>> = BTreeMap::new();
+    for r in &records {
+        if let Record::Traffic { switch, sec, .. } = r {
+            reported.entry(*switch).or_default().insert(*sec);
+        }
+    }
+    let every: BTreeSet<u16> = reported.values().flatten().copied().collect();
+    println!("\n== seconds whose TRAFFIC never reached the log: a lost report, not a quiet second ==");
+    if let (Some(&first), Some(&last)) = (every.first(), every.last()) {
+        let gaps: Vec<(u8, Vec<u16>)> = reported
+            .iter()
+            .map(|(switch, got)| (*switch, (first..=last).filter(|s| !got.contains(s)).collect::<Vec<u16>>()))
+            .filter(|(_, missing)| !missing.is_empty())
+            .collect();
+        if gaps.is_empty() {
+            println!("  none: every switch's every second from {first} to {last} arrived");
+        }
+        for (switch, missing) in gaps {
+            let list: Vec<String> = missing.iter().map(u16::to_string).collect();
+            println!("  S{switch:<2} {:>2} of {}: {}", missing.len(), last - first + 1, list.join(" "));
+        }
     }
 
     // ---- links ----
