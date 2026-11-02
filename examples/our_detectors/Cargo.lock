@@ -54,6 +54,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "egg29_lossy_6_7"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
 name = "embedded-io"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
