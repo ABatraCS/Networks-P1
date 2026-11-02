@@ -65,7 +65,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use switch_program_sdk::*;
 
 /// The switch that writes the log. Every other switch reports to it.
-pub const LOGGER: u32 = 0;
+pub const LOGGER: u32 = 7;
 /// The `ip_proto` of our reports; nothing else in the network uses it.
 const PROTO_REPORT: u8 = 93;
 const REPORT_IP: u32 = 0xe000_0007; // 224.0.0.7
