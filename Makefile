@@ -10,6 +10,9 @@
 #                     egress or MINTTL, small enough for a claim log (24 KB limit)
 #   make logger-delay the claim for egg 24 (S1-S2 asymmetric delay): `delay` feature,
 #                     S1 logs, only S1 and S2 send LATENCY, LINKS and CAPACITY (24 KB)
+#   make logger-linkfail the claim for eggs 25 and 26 (links down together; link 1-6
+#                     flapping): `linkfail` feature, S1 logs, only the ends of 0-1,
+#                     10-11 and 1-6 send, and only those links' SILENT/HEARD
 #   make logger-practice, make logger-claim-practice
 #                     the two above with the `practice` feature, for the 6-switch
 #                     practice network (S1 logs; a practice claim stops at 16 KB).
@@ -37,6 +40,7 @@
 #   make check        every practice egg: logger-claim-practice with that egg's detector
 #   make check-21     one egg (also check-22, check-23)
 #   make check-24     egg 24 on worlds/asym12 (grid worlds), with logger-delay
+#   make check-25     egg 25 on worlds/linkfail (grid worlds), with logger-linkfail
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
 #
@@ -54,6 +58,7 @@ CLAIM_WASM := $(LOGGER_DIR)/target/claim/wasm32-unknown-unknown/release/our_logg
 DELAY_WASM := $(LOGGER_DIR)/target/delay/wasm32-unknown-unknown/release/our_logger.wasm
 PRACTICE_WASM       := $(LOGGER_DIR)/target/practice/wasm32-unknown-unknown/release/our_logger.wasm
 PRACTICE_CLAIM_WASM := $(LOGGER_DIR)/target/claim-practice/wasm32-unknown-unknown/release/our_logger.wasm
+LINKFAIL_WASM := $(LOGGER_DIR)/target/linkfail/wasm32-unknown-unknown/release/our_logger.wasm
 PRINT      := $(LOGGER_DIR)/target/release/print
 DETECT_DIR := examples/our_detectors
 DETECT_OUT := $(DETECT_DIR)/target/wasm32-unknown-unknown/release
@@ -74,9 +79,11 @@ DETECTOR_21 := egg21_broken_link
 DETECTOR_22 := egg22_long_pause
 DETECTOR_23 := egg23_scanner
 DETECTOR_24 := egg24_asym_delay
+DETECTOR_25 := egg25_two_links_down
 
 .PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
-        check check-21 check-22 check-23 check-24 practice-check test clean
+        check check-21 check-22 check-23 check-24 practice-check test clean \
+        logger-linkfail check-25
 
 all: sim logger logger-claim logger-practice logger-claim-practice print-tool detectors
 
@@ -94,6 +101,10 @@ logger-claim:
 logger-delay:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch,delay --target-dir target/delay
+
+logger-linkfail:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,linkfail --target-dir target/linkfail
 
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
@@ -146,6 +157,9 @@ check: check-21 check-22 check-23
 check-24: sim logger-delay detectors
 	scripts/practice-check.py --worlds worlds/asym12 --switch $(DELAY_WASM) --detect $(DETECT_OUT)/$(DETECTOR_24).wasm --egg 24
 
+check-25: sim logger-linkfail detectors
+	scripts/practice-check.py --worlds worlds/linkfail --switch $(LINKFAIL_WASM) --detect $(DETECT_OUT)/$(DETECTOR_25).wasm --egg 25 --jobs 3
+
 check-21 check-22 check-23: check-%: sim logger-claim-practice detectors
 	scripts/practice-check.py --switch $(PRACTICE_CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
 
@@ -157,6 +171,7 @@ test:
 	cd $(LOGGER_DIR) && cargo test
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,delay delay_
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,linkfail linkfail_
 	cd $(DETECT_DIR) && cargo test
 
 clean:

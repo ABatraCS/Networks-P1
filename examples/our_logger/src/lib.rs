@@ -78,11 +78,26 @@ use switch_program_sdk::*;
 /// S1, the practice network's hub: of its six switches it had the fewest
 /// reports refused on the way (119 on truth run-c at load 1.5, against
 /// 177-399), and every one logs everything. With `delay` it is S1 too,
-/// one end of the link that build watches.
-pub const LOGGER: u32 = if cfg!(feature = "practice") || cfg!(feature = "delay") { 1 } else { 7 };
+/// one end of the link that build watches. With `linkfail` it is S1 as
+/// well: an end of two of the three links that build watches (0-1, 1-6),
+/// and one or two hops from the third (10-11).
+pub const LOGGER: u32 =
+    if cfg!(feature = "practice") || cfg!(feature = "delay") || cfg!(feature = "linkfail") { 1 } else { 7 };
 /// With `delay`, the only switches that make records: the two ends of
 /// link 1-2.
 pub const DELAY_SWITCHES: [u32; 2] = [1, 2];
+/// With `linkfail`, the links whose SILENT and HEARD records are sent: two
+/// links that went down together in truth run 1 (0-1 and 10-11, egg 25)
+/// and one that flapped (1-6, egg 26). Only their ends send anything.
+pub const LINKFAIL_LINKS: [(u8, u8); 3] = [(0, 1), (10, 11), (1, 6)];
+/// With `linkfail`, how often (in timer ticks) an end of a watched link
+/// sends every SILENT and HEARD it has made again, so one lost on the way
+/// (a partitioned end, a full report queue) still reaches the log. The
+/// logging switch writes each one once.
+pub const LINKFAIL_RESTATE_TICKS: u64 = 20;
+/// With `linkfail`, the most SILENT and HEARD records a switch keeps to
+/// send again: the newest. 64 x 9 B fits one report.
+const LINKFAIL_HISTORY: usize = 64;
 /// The most the logging switch writes, one byte under the cap: 64 KB in
 /// a truth run (the `links` build), 24 KB in a claim (`delay` among
 /// them), 16 KB in a practice claim. A record that would pass it is
@@ -640,6 +655,11 @@ pub struct OurLogger {
     logged: usize,
     /// LATENCY held back to go in last.
     held_latency: Vec<Record>,
+    /// With `linkfail`: the SILENT and HEARD records this switch made on a
+    /// watched link, to send again; and, at the logging switch, every one
+    /// written, so a repeat is not written twice.
+    link_history: Vec<Record>,
+    links_written: HashSet<Vec<u8>>,
 }
 
 impl OurLogger {
@@ -821,7 +841,7 @@ impl OurLogger {
             new = M_NEW,
             // `delay` never reads the pairs, and S1 and S2 need their
             // events for keepalives.
-            punt_new = if cfg!(feature = "delay") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
+            punt_new = if cfg!(feature = "delay") || cfg!(feature = "linkfail") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
         );
         if cfg!(feature = "links") {
             program += &format!(
@@ -926,6 +946,8 @@ impl OurLogger {
             last_ttl: vec![0; TTL_SLOTS as usize],
             logged: 0,
             held_latency: Vec::new(),
+            link_history: Vec::new(),
+            links_written: HashSet::new(),
         };
         (me, setup)
     }
@@ -961,6 +983,10 @@ impl OurLogger {
     /// Write `r` to the log, if it fits under LOG_LIMIT_BYTES; otherwise
     /// skip it. Only the logging switch calls this.
     fn log(&mut self, r: &Record, out: &mut Vec<Action>) {
+        // `linkfail` sends its link records again and again: write each once.
+        if cfg!(feature = "linkfail") && matches!(r, Record::Link { .. }) && !self.links_written.insert(r.encode()) {
+            return;
+        }
         if matches!(r, Record::Latency { .. }) {
             self.held_latency.push(r.clone());
             return;
@@ -1273,7 +1299,7 @@ impl SwitchProgram for OurLogger {
             // on the next timer, once the log is ours.
             match self.ticks {
                 0 => out.push(actions::name_logging_switch()),
-                1 if !cfg!(feature = "delay") => self.log(&Record::Customers(self.customers.clone()), &mut out),
+                1 if !cfg!(feature = "delay") && !cfg!(feature = "linkfail") => self.log(&Record::Customers(self.customers.clone()), &mut out),
                 _ => {}
             }
         }
@@ -1293,6 +1319,18 @@ impl SwitchProgram for OurLogger {
             let mine = DELAY_SWITCHES.contains(&self.me);
             made.retain(|r| mine && matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. }));
         }
+        if cfg!(feature = "linkfail") {
+            // SILENT and HEARD on the watched links only, from their ends;
+            // and every LINKFAIL_RESTATE_TICKS, all of them again.
+            made.retain(|r| matches!(r, Record::Link { switch, neighbour, .. } if watched_link(*switch, *neighbour)));
+            self.link_history.extend(made.iter().cloned());
+            let excess = self.link_history.len().saturating_sub(LINKFAIL_HISTORY);
+            self.link_history.drain(..excess);
+            if self.ticks % LINKFAIL_RESTATE_TICKS == 0 {
+                // The history holds this tick's records too.
+                made = self.link_history.clone();
+            }
+        }
         self.originate(made, &mut out);
         if self.me == LOGGER {
             self.flush_latency(ev.now_ns, &mut out);
@@ -1303,6 +1341,12 @@ impl SwitchProgram for OurLogger {
         out.push(actions::schedule_timer(TICK_NS - ev.now_ns % TICK_NS));
         out
     }
+}
+
+/// With `linkfail`: `switch`'s port toward `neighbour` is an end of a
+/// watched link.
+fn watched_link(switch: u8, neighbour: u8) -> bool {
+    LINKFAIL_LINKS.iter().any(|&(a, b)| (a, b) == (switch, neighbour) || (b, a) == (switch, neighbour))
 }
 
 // Off for detectors, which link this crate only to decode the log.
@@ -1739,5 +1783,97 @@ mod tests {
         assert_eq!((percentile(&d, 1), percentile(&d, 50), percentile(&d, 99)), (1, 50, 99));
         assert_eq!(percentile(&[7], 99), 7);
         assert_eq!(percentile(&[], 50), 0);
+    }
+
+    /// Every record `me` sends out of port 0 by each timer from tick `from`
+    /// to tick `to`, with `hear(tick)` the ports it heard a keepalive on
+    /// just before that tick.
+    #[cfg(feature = "linkfail")]
+    fn linkfail_ticks(me: &mut OurLogger, from: u64, to: u64, hear: impl Fn(u64) -> Vec<(u16, u32)>) -> Vec<(u64, Vec<Record>)> {
+        (from..=to)
+            .map(|t| {
+                for (port, neighbour) in hear(t) {
+                    me.heard.insert(port, (neighbour, t * TICK_NS - 1));
+                }
+                (t, sent_at(me, t * TICK_NS, counters([0, 0]), vec![]))
+            })
+            .collect()
+    }
+
+    #[cfg(feature = "linkfail")]
+    fn link_records(sent: &[(u64, Vec<Record>)]) -> Vec<Record> {
+        sent.iter().flat_map(|(_, r)| r.clone()).collect()
+    }
+
+    #[test]
+    #[cfg(feature = "linkfail")]
+    fn linkfail_logs_at_s1() {
+        assert_eq!(LOGGER, 1);
+    }
+
+    #[test]
+    #[cfg(feature = "linkfail")]
+    fn linkfail_a_switch_off_the_watched_links_sends_nothing() {
+        // S3 hears S2 and S4 for a second, then neither: SILENT on both,
+        // but neither link is watched.
+        let mut me = reporter();
+        let sent = linkfail_ticks(&mut me, 1, 60, |t| if t <= 10 { vec![(0, 2), (1, 4)] } else { vec![] });
+        assert_eq!(link_records(&sent), vec![]);
+    }
+
+    #[test]
+    #[cfg(feature = "linkfail")]
+    fn linkfail_an_end_sends_only_its_watched_links_silent_and_heard() {
+        // S0: port 0 toward S1 (watched), port 1 toward S5 (not). Both go
+        // quiet at 1 s, and S1 is heard again at 3 s.
+        let mut me = OurLogger::new(0, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+        let sent = linkfail_ticks(&mut me, 1, 39, |t| match t {
+            ..=10 => vec![(0, 1), (1, 5)],
+            30.. => vec![(0, 1)],
+            _ => vec![],
+        });
+        let mut got = link_records(&sent);
+        got.dedup();
+        let silent = Record::Link { silent: true, switch: 0, neighbour: 1, port: 0, at_ms: 999 };
+        let heard = Record::Link { silent: false, switch: 0, neighbour: 1, port: 0, at_ms: 3_000 };
+        assert!(got.iter().all(|r| *r == silent || *r == heard), "{got:?}");
+        assert!(got.contains(&silent) && got.contains(&heard), "{got:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "linkfail")]
+    fn linkfail_an_end_sends_its_records_again_every_restate() {
+        // S11 loses S10 at 1 s and never hears it again: the SILENT goes
+        // out when made, and again on every restate tick after.
+        let mut me = OurLogger::new(11, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+        let sent = linkfail_ticks(&mut me, 1, 100, |t| if t <= 10 { vec![(1, 10)] } else { vec![] });
+        let ticks: Vec<u64> = sent.iter().filter(|(_, r)| !r.is_empty()).map(|(t, _)| *t).collect();
+        let first = ticks[0];
+        assert!(ticks[1..].iter().all(|t| t % LINKFAIL_RESTATE_TICKS == 0), "{ticks:?}");
+        assert_eq!(ticks.len(), 1 + (first..=100).filter(|t| t % LINKFAIL_RESTATE_TICKS == 0 && *t > first).count(), "{ticks:?}");
+        assert!(sent.iter().all(|(_, r)| r.iter().all(|r| matches!(r, Record::Link { silent: true, switch: 11, neighbour: 10, .. }))));
+    }
+
+    #[test]
+    #[cfg(feature = "linkfail")]
+    fn linkfail_the_logging_switch_writes_each_link_record_once_and_no_customer_list() {
+        let customer = Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None };
+        let mut logger = OurLogger::new(LOGGER, vec![SWITCH_PORTS[0]], &[customer]).0;
+        let mut out: Vec<Action> = (1..=3).flat_map(|t| logger.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
+        assert!(!out.iter().any(|a| matches!(a, Action::LogWrite { .. })), "{out:?}");
+        let silent = Record::Link { silent: true, switch: 10, neighbour: 11, port: 1, at_ms: 21_900 };
+        let heard = Record::Link { silent: false, switch: 10, neighbour: 11, port: 1, at_ms: 30_102 };
+        let report = |seq: u32, records: &[&Record]| {
+            let mut p = 10u32.to_le_bytes().to_vec();
+            p.extend_from_slice(&seq.to_le_bytes());
+            records.iter().for_each(|r| p.extend(r.encode()));
+            p
+        };
+        logger.on_report(&report(1, &[&silent]), 0, &mut out);
+        logger.on_report(&report(2, &[&silent]), 0, &mut out);
+        logger.on_report(&report(3, &[&silent, &heard]), 0, &mut out);
+        let written: Vec<Vec<u8>> =
+            out.iter().filter_map(|a| if let Action::LogWrite { bytes, .. } = a { Some(bytes.clone()) } else { None }).collect();
+        assert_eq!(written, vec![silent.encode(), heard.encode()]);
     }
 }

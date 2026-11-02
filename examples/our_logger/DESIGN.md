@@ -395,3 +395,43 @@ cargo run --release --bin print -- run.team --names customers.txt
 On the practice network, `simlog_dump run.simlog | grep ' customer '`
 stands in for `customers.txt`. `--names` takes any line holding a range
 and a name, and the tool warns if a logged range has no name.
+
+## The `linkfail` build: the claims for eggs 25 and 26 (links down together; link 1-6 flapping)
+
+Truth run 1 had both ends of links 0-1 and 10-11 go SILENT at 21.9 s and
+hear each other again at 30.0 / 30.1 s, as one event (egg 25), and both
+ends of link 1-6 go SILENT for 1,702 ms four times, every 4 s from 5.9 s
+(egg 26). `examples/our_detectors/egg25_two_links_down` and
+`egg26_flap_1_6` read it; `make logger-linkfail` builds their switch.
+
+- **[claude]** Log SILENT and HEARD only, for links 0-1, 10-11 and 1-6
+  (`LINKFAIL_LINKS`). Only their ends (S0, S1, S6, S10, S11) ever make
+  such a record, so only they send. No keepalive counts (LATENCY): with a
+  log this small nothing is cut, and a lost report is made up by sending
+  again (below), not by a second kind of record.
+- **[claude]** S1 logs: an end of 0-1 and of 1-6, one hop from S6 and two
+  from S11, and already the logger of `delay`. Its controller takes ~30
+  keepalives a second and the few report copies this build sends, far
+  from the 80 a second that made S7 log false one-sided silences in
+  run 1. Not S5: it reboots at 30.9-36 s in run 1.
+- **[claude]** No new-pair punts and no CUSTOMERS record, as in `delay`:
+  nothing reads them, and the controllers keep their events for
+  keepalives.
+- **[claude]** Every 2 s (`LINKFAIL_RESTATE_TICKS`) an end sends every
+  SILENT and HEARD it has made again (the newest 64 at most), and the
+  logging switch writes each distinct record once. S0 and S10 have two
+  links each: when 0-1 (or 10-11) is down and S5 is too (S5 rebooted
+  9 s after egg 25 in run 1; another seed may overlap them), they are cut
+  off, and a report sent once is lost. Measured on a grid world with S5's
+  three links down 21.0-33.0 s around egg 25: S0's and S10's SILENTs
+  reached the log after the links came back, and egg 25's detector said
+  yes. Detectors therefore read the records in any order, and once each.
+  Real-network analogue: an SNMP linkDown trap, backed by the NMS
+  polling ifOperStatus / ifLastChange, or a link-state database's
+  periodic refresh.
+- **[claude]** Measured on practice truth runs a, b and c moved to the
+  grid (`scripts/make-grid-world.py`), loads 1.0 / 1.25 / 1.5: no crash,
+  log 0 / 18 / 36 B. The records are one-sided S6-toward-S1 silences:
+  link 1-2 fails there, and the harness's backup loop fills S1->S6, so
+  S6 misses ten keepalives in a row. With egg 25 and egg 26's flap
+  planted on that world at 1.5: 252 B.

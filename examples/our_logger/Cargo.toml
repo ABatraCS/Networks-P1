@@ -24,6 +24,10 @@ delay = ["links"]
 # The 6-switch practice network: S1 logs (S7 on the hidden grid), and a
 # claim log stops at 16 KB (24 KB on the hidden network).
 practice = []
+# Eggs 25 and 26 (links down together; a flapping link): S1 logs, and only
+# the ends of links 0-1, 10-11 and 1-6 send, and only those links' SILENT
+# and HEARD, sent again every 2 s. A few hundred bytes.
+linkfail = []
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }

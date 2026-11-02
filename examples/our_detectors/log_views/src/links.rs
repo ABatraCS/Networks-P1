@@ -46,6 +46,44 @@ pub fn down_at_end(records: &[Record], a: u8, b: u8) -> bool {
     open.contains(&(a, b)) && open.contains(&(b, a))
 }
 
+/// Each time link `a`-`b` went quiet at **both** ends: an `a` SILENT
+/// toward `b` and a `b` SILENT toward `a` at most `within_ms` apart, each
+/// paired once, in time order. The time is the earlier of the two (the
+/// last keepalive either end heard). Read from the SILENT records alone,
+/// not [`outages`]: a lost HEARD then cannot merge two outages into one,
+/// and a record that reached the log twice counts once. A one-sided
+/// silence (a busy controller missing its own keepalives) pairs with
+/// nothing.
+pub fn both_ends_silent(records: &[Record], a: u8, b: u8, within_ms: u32) -> Vec<u32> {
+    let silent_at = |switch: u8, neighbour: u8| {
+        let mut at: Vec<u32> = records
+            .iter()
+            .filter_map(|r| match *r {
+                Record::Link { silent: true, switch: s, neighbour: n, at_ms, .. } if (s, n) == (switch, neighbour) => Some(at_ms),
+                _ => None,
+            })
+            .collect();
+        at.sort_unstable();
+        at.dedup();
+        at
+    };
+    let (from_a, from_b) = (silent_at(a, b), silent_at(b, a));
+    let (mut i, mut j, mut found) = (0, 0, Vec::new());
+    while i < from_a.len() && j < from_b.len() {
+        let (x, y) = (from_a[i], from_b[j]);
+        if x.abs_diff(y) <= within_ms {
+            found.push(x.min(y));
+            i += 1;
+            j += 1;
+        } else if x < y {
+            i += 1;
+        } else {
+            j += 1;
+        }
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -96,5 +134,41 @@ mod tests {
     fn down_at_end_ignores_other_links() {
         let records = [link(true, 3, 4, 16_000), link(true, 4, 3, 16_000)];
         assert!(!down_at_end(&records, 1, 2));
+    }
+
+    #[test]
+    fn both_ends_silent_pairs_each_end_once() {
+        let records = [
+            link(true, 1, 6, 5_900),
+            link(true, 6, 1, 5_900),
+            link(false, 1, 6, 7_602),
+            link(false, 6, 1, 7_602),
+            link(true, 1, 6, 9_900),
+            link(true, 6, 1, 9_950),
+        ];
+        assert_eq!(both_ends_silent(&records, 1, 6, 500), vec![5_900, 9_900]);
+        assert_eq!(both_ends_silent(&records, 6, 1, 500), vec![5_900, 9_900], "either order names the same link");
+    }
+
+    #[test]
+    fn both_ends_silent_ignores_one_sided_and_far_apart_silences() {
+        let records = [link(true, 1, 6, 5_900), link(true, 6, 1, 8_000), link(true, 1, 6, 12_000)];
+        assert_eq!(both_ends_silent(&records, 1, 6, 500), vec![]);
+    }
+
+    #[test]
+    fn both_ends_silent_counts_a_repeated_record_once_and_survives_a_lost_heard() {
+        // S1's HEARD after the first outage was lost: `outages` would merge
+        // its two; the SILENTs still pair one to one. The 9.9 s SILENT
+        // reached the log twice, and out of order.
+        let records = [
+            link(true, 1, 6, 9_900),
+            link(true, 1, 6, 5_900),
+            link(true, 6, 1, 5_900),
+            link(false, 6, 1, 7_602),
+            link(true, 6, 1, 9_900),
+            link(true, 1, 6, 9_900),
+        ];
+        assert_eq!(both_ends_silent(&records, 1, 6, 500), vec![5_900, 9_900]);
     }
 }
