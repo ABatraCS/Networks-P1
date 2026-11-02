@@ -10,6 +10,8 @@ pub use our_logger::{Cell, Record};
 pub mod capacity;
 pub mod connections;
 pub mod customers;
+pub mod drops;
 pub mod latency;
 pub mod links;
+pub mod load;
 pub mod traffic;

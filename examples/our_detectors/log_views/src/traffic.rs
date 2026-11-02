@@ -83,6 +83,18 @@ pub fn longest_gap(series: &BTreeMap<u16, Usage>) -> Option<(u16, u16)> {
     gaps(series).into_iter().rev().max_by_key(|&(_, len)| len)
 }
 
+/// switch -> the seconds its `TRAFFIC` reached the log. Every switch sends
+/// one each second, empty or not, so a second missing here was lost on the
+/// way, and its customers' silence then is not evidence.
+pub fn reported(records: &[Record]) -> BTreeMap<u8, BTreeSet<u16>> {
+    records.iter().fold(BTreeMap::new(), |mut by_switch: BTreeMap<u8, BTreeSet<u16>>, r| {
+        if let Record::Traffic { switch, sec, .. } = r {
+            by_switch.entry(*switch).or_default().insert(*sec);
+        }
+        by_switch
+    })
+}
+
 /// customer -> the switches its data entered the network at.
 pub fn entry_switches(records: &[Record]) -> BTreeMap<u8, BTreeSet<u8>> {
     cells(records).filter(|&(_, _, class, _)| class != CLASS_ACK as usize).fold(
@@ -186,6 +198,12 @@ mod tests {
     fn longest_gap_picks_the_longest_and_the_first_on_a_tie() {
         assert_eq!(longest_gap(&series(&[0, 3, 4, 20, 23])), Some((5, 15)));
         assert_eq!(longest_gap(&series(&[0, 3, 6])), Some((1, 2)));
+    }
+
+    #[test]
+    fn reported_names_every_second_a_switch_sent_even_an_empty_one() {
+        let records = [traffic(0, 1, vec![cell(1, TCP, 5, 5_000)]), traffic(0, 3, vec![]), traffic(4, 1, vec![])];
+        assert_eq!(reported(&records), BTreeMap::from([(0, BTreeSet::from([1, 3])), (4, BTreeSet::from([1]))]));
     }
 
     #[test]
