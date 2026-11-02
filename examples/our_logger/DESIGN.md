@@ -67,6 +67,18 @@ while building; change freely).
   window.
 - **[claude]** Traffic is labelled with the second that just ended. The
   last second (39 to 40 s) is never written.
+- **[user]** TRAFFIC goes out every second, even with no cells (5 B), so
+  a (switch, second) missing from the log is a lost report, not a quiet
+  second. `log_views::traffic::reported` lists what arrived.
+- **[user]** Drops per egress port per second, from the timer's
+  `port_drops`: queue 1 is our reports, the rest customer packets. Only
+  ports that refused something are listed; a quiet second has no record.
+- **[user]** Bytes in on each switch port per second (stage 7, counter
+  array 4), reports left out: link load in both directions, for links that
+  stay up but carry less, or too much.
+  **[claude]** Truth build only (the `links` feature, on by default):
+  on the practice network it adds ~4.9 KB, which pushes a claim log past
+  16 KB. `make logger-claim` builds without it, and `make check` uses that.
 - **[claude]** The timer aims at the next 100 ms mark rather than adding
   100 ms. An action lands `control_delay` (2 ms) after the call, so a plain
   100 ms timer runs at 102 ms, and one second in five held nine ticks: a
@@ -80,6 +92,12 @@ while building; change freely).
   range, in index order) on its second timer, once the log is surely its
   own. That makes the log self-describing, so a truth log can be joined
   to the server's `customers.txt` by range.
+- **[claude]** A timer's records go out in one report, packed up to 805 B
+  (a full TRAFFIC record, the most one report carried before). Reports
+  are not free of the 80 events/s: a report copy reaching a switch is
+  punted to it (reason 2) through the same budget as keepalives
+  (`src/sim.rs`, `send_to_controller`), and a flood on the grid lands ~3
+  copies on a degree-4 switch. More records must not mean more reports.
 - The format is in the `lib.rs` header. Records are led by their tag and
   have variable length. `Record::decode` stops at an unknown tag or a
   record cut short.
@@ -117,6 +135,30 @@ while building; change freely).
   it cannot yet tell a scan from the near miss of many packets to a few
   addresses.
 
+- Since TRAFFIC every second, DROPS and LINKS: **21,466 B** per truth
+  run (truth build). The claim build logs 15.3 to 16.4 KB on the 30
+  practice claim runs; egg 23's six on runs lose 4 to 11 writes at the
+  end (1 to 15 before these records), after the egg, so `make check`
+  still wins all three.
+
+## Measured on the hidden map (practice run-c's apps, load 1.5)
+
+`scripts/make-grid-world.py` moves run-c onto the SUBMITTING.md grid.
+Logging switch S0, before and after one report per timer:
+
+| | log | events lost: reports / keepalives | SILENT records |
+|---|---|---|---|
+| one report per record | 40,125 B | 5,543 / 3,458 | 565 |
+| one report per timer | 55,932 B | 253 / 235 | 84 |
+
+- Before, S8 went SILENT on all four ports at 1.3 s: its controller lost
+  the keepalives behind report copies, not the links.
+- After, every switch's TRAFFIC for all 39 seconds arrives (585 records).
+- S6, S7 and S8 refuse our reports at queue 1 almost every second (300 to
+  518 over the run); the flood gets them through another way.
+- Keepalives are now most of the load, 40 punts/s on a degree-4 switch,
+  and the 84 SILENTs left come from them.
+
 ## Reading it
 
 `print` shows the customers, data kbit/s and packets sent / acks back per
@@ -124,7 +166,9 @@ second, new connections per customer per second and by source host (how
 many destinations, in whose ranges, the most in any 5 s), then latency as a matrix (row: the switch that measured; column:
 the neighbour that sent; worst p99 of any window, `*` if silent for a
 window) and as p99 per second for every directed link. `--detail` adds
-every port's count, p1, p50 and p99.
+every port's count, p1, p50 and p99. Then capacity, bytes in per switch
+port (mean, min and peak, against capacity), packets refused per port,
+and the seconds whose TRAFFIC never arrived.
 
 ## Using it on a truth run
 
