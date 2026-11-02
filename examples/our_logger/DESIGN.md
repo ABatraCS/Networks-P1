@@ -404,11 +404,41 @@ ends of link 1-6 go SILENT for 1,702 ms four times, every 4 s from 5.9 s
 (egg 26). `examples/our_detectors/egg25_two_links_down` and
 `egg26_flap_1_6` read it; `make logger-linkfail` builds their switch.
 
-- **[claude]** Log SILENT and HEARD only, for links 0-1, 10-11 and 1-6
-  (`LINKFAIL_LINKS`). Only their ends (S0, S1, S6, S10, S11) ever make
-  such a record, so only they send. No keepalive counts (LATENCY): with a
-  log this small nothing is cut, and a lost report is made up by sending
-  again (below), not by a second kind of record.
+- **[claude]** Log SILENT and HEARD for links 0-1, 10-11 and 1-6
+  (`LINKFAIL_LINKS`), and DROPS for the ports facing them (below). Only
+  their ends (S0, S1, S6, S10, S11) ever make such a record, so only they
+  send. No keepalive counts (LATENCY): with a log this small nothing is
+  cut, and a lost report is made up by sending again (below), not by a
+  second kind of record.
+- **[claude]** DROPS, once a second, for an end's ports toward a watched
+  link (by the neighbour its keepalives name), customer packets only, and
+  only a second that refused some. A link too full to carry keepalives
+  goes SILENT at both ends just as a failed one does: world
+  `worlds/linkfail/run18` congests 1-6 in four 1.7 s bursts and matches
+  run05's real flap tick for tick. The drops tell them apart. Customer
+  packets refused at each end toward the other, from the second before
+  the silence to two after:
+
+  | Worlds (loads 1.0 / 1.25 / 1.5) | at the SILENTs | most in any 4 s, any watched port |
+  |---|---|---|
+  | run01-07, 09-16 (every real 0-1, 10-11, 1-6 outage) | 0 at every end | 780 (S1 toward S6, run09 at 1.5: the backup routes around a failed 0-1) |
+  | run18 (1-6 congested, never failed) | S1 3,680-3,926; S6 2,102-2,141 | 3,926 |
+  | run19 (1-6 full both ways) | 0 | 618 (S6 toward S1, S5's outage rerouting) |
+  | truth run 1 (all switches' DROPS) | 0 on every watched port | — |
+
+  A failed link refuses nearly nothing: the harness moves the routes off
+  it. The detectors' `MAX_DROPS` = 1,500 sits between 780 and 2,102.
+  DROPS are not sent again: they are not needed twice, the rule reads
+  either end's, and S1, the logging switch, is an end of 0-1 and 1-6, so
+  its own never cross a link. Largest log over the 57 world runs: 734 B
+  (run18). Real-network analogue: ifOutDiscards (RFC 2863) beside the
+  linkDown trap, which is how an NMS tells a congested interface from a
+  dead one.
+- **[claude]** Records are not sorted: a restated SILENT arrives after
+  its HEARD (S0 for 0-1 in run01). Both detectors read SILENT `at_ms`
+  and DROPS `sec`, never a record's place in the log
+  (`log_views::links::both_ends_silent` sorts; `outages`, which reads by
+  position, is used by neither).
 - **[claude]** S1 logs: an end of 0-1 and of 1-6, one hop from S6 and two
   from S11, and already the logger of `delay`. Its controller takes ~30
   keepalives a second and the few report copies this build sends, far

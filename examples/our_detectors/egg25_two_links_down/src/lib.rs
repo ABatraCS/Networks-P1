@@ -17,7 +17,8 @@
 //! `our_logger` is this small: S1 logs, and only the ends of 0-1, 10-11
 //! and 1-6 send, and only those links' SILENT and HEARD, sent again every
 //! 2 s so a partitioned end's records still arrive (the logger writes each
-//! once).
+//! once); and, once a second, the customer packets each such end refused
+//! at its ports toward the watched link (`DROPS`), if any.
 //!
 //! **The rule.** A link is down when both its ends go SILENT toward each
 //! other within `END_SKEW_MS` (`log_views::links::both_ends_silent`). One
@@ -41,6 +42,13 @@
 //!   near miss (tuned against the worlds below).
 //! - **[claude]** No duration and no recovery is read: a link down 1 s or
 //!   for the rest of the run is still down.
+//! - **[claude]** A link too full to carry its keepalives also goes SILENT
+//!   at both ends (world run18 does it to 1-6). Such a silence does not
+//!   count when either end refused more than `MAX_DROPS` customer packets
+//!   toward the other from the second before it to two after
+//!   (`log_views::links::failed_not_full`). A failed link refuses
+//!   nearly nothing, since the routes move off it. Egg 26 needs this; here
+//!   it is for symmetry, as two full links at the same moment is unlikely.
 //!
 //! Real-network analogue: correlating BFD session-down events, or SNMP
 //! linkDown traps (RFC 2863), from both ends of each link, against the
@@ -56,11 +64,17 @@ const LINK_B: (u8, u8) = (10, 11);
 const END_SKEW_MS: u32 = 500;
 /// The two links go down at most this far apart [claude].
 const TOGETHER_MS: u32 = 1_000;
+/// A link whose ends refused more customer packets than this toward each
+/// other, from the second before the silence to two after, was full, not
+/// failed [claude].
+const DROPS_BEFORE_S: u16 = 1;
+const DROPS_AFTER_S: u16 = 2;
+const MAX_DROPS: u64 = 1_500;
 
 fn detect(log: &[u8]) -> bool {
     let records = Record::decode(log);
-    let a = links::both_ends_silent(&records, LINK_A.0, LINK_A.1, END_SKEW_MS);
-    let b = links::both_ends_silent(&records, LINK_B.0, LINK_B.1, END_SKEW_MS);
+    let failed = |(a, b): (u8, u8)| links::failed_not_full(&records, a, b, END_SKEW_MS, DROPS_BEFORE_S, DROPS_AFTER_S, MAX_DROPS);
+    let (a, b) = (failed(LINK_A), failed(LINK_B));
     a.iter().any(|x| b.iter().any(|y| x.abs_diff(*y) <= TOGETHER_MS))
 }
 
@@ -153,6 +167,20 @@ mod tests {
     fn the_ends_of_a_link_far_apart_are_not_a_link_down() {
         let records = [down(10, 11, 21_900, None), vec![link(true, 0, 1, 21_900), link(true, 1, 0, 25_000)]].concat();
         assert!(!detect(&log(&records)));
+    }
+
+    #[test]
+    fn two_full_links_are_not_the_egg() {
+        // Both ends of both links miss keepalives together, but each end
+        // refused thousands of customer packets toward the other.
+        let full = |s: u8| Record::Drops { switch: s, sec: 22, ports: vec![log_views::Dropped { port: 1, customer: 4_000, report: 0 }] };
+        let records = [down(0, 1, 21_900, Some(23_602)), down(10, 11, 21_900, Some(23_602))].concat();
+        assert!(detect(&log(&records)), "without drops, two links down");
+        let with_drops = [records.clone(), vec![full(0), full(11)]].concat();
+        assert!(!detect(&log(&with_drops)));
+        // Drops on a port off the watched links change nothing.
+        let elsewhere = [records, vec![Record::Drops { switch: 1, sec: 22, ports: vec![log_views::Dropped { port: 2, customer: 4_000, report: 0 }] }]].concat();
+        assert!(detect(&log(&elsewhere)));
     }
 
     #[test]
