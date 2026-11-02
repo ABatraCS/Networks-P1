@@ -71,8 +71,23 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use switch_program_sdk::*;
 
-/// The switch that writes the log. Every other switch reports to it.
-pub const LOGGER: u32 = 7;
+/// The switch that writes the log. Every other switch reports to it. S7
+/// is the middle of the hidden 3x5 grid. With the `practice` feature it is
+/// S1, the practice network's hub: of its six switches it had the fewest
+/// reports refused on the way (119 on truth run-c at load 1.5, against
+/// 177-399), and every one logs everything.
+pub const LOGGER: u32 = if cfg!(feature = "practice") { 1 } else { 7 };
+/// The most the logging switch writes, one byte under the cap: 64 KB in
+/// a truth run (the `links` build), 24 KB in a claim, 16 KB in a
+/// practice claim. A record that would pass it is skipped here rather than
+/// lost by the simulator, and later, smaller ones still go in.
+pub const LOG_LIMIT_BYTES: usize = if cfg!(feature = "links") {
+    64 * 1024
+} else if cfg!(feature = "practice") {
+    16 * 1024
+} else {
+    24 * 1024
+} - 1;
 /// The `ip_proto` of our reports; nothing else in the network uses it.
 const PROTO_REPORT: u8 = 93;
 const REPORT_IP: u32 = 0xe000_0007; // 224.0.0.7
@@ -586,6 +601,8 @@ pub struct OurLogger {
     routes: BTreeMap<(u8, u8), u8>,
     /// Packets per TTL slot at the last MINTTL window's end.
     last_ttl: Vec<u64>,
+    /// Bytes this switch has written to the log (the logging switch only).
+    logged: usize,
 }
 
 impl OurLogger {
@@ -868,6 +885,7 @@ impl OurLogger {
             last_route: vec![0; ROUTE_SLOTS as usize],
             routes: BTreeMap::new(),
             last_ttl: vec![0; TTL_SLOTS as usize],
+            logged: 0,
         };
         (me, setup)
     }
@@ -878,7 +896,9 @@ impl OurLogger {
     /// second, so a second's records travel together.
     fn originate(&mut self, records: Vec<Record>, out: &mut Vec<Action>) {
         if self.me == LOGGER {
-            out.extend(records.iter().map(|r| actions::log_write(r.encode())));
+            for r in &records {
+                self.log(r, out);
+            }
             return;
         }
         let bundles = records.iter().map(Record::encode).fold(Vec::<Vec<u8>>::new(), |mut bundles, r| {
@@ -896,6 +916,17 @@ impl OurLogger {
             self.seen.insert((self.me, self.seq));
             self.flood(&p, None, out);
         }
+    }
+
+    /// Write `r` to the log, if it fits under LOG_LIMIT_BYTES; otherwise
+    /// skip it. Only the logging switch calls this.
+    fn log(&mut self, r: &Record, out: &mut Vec<Action>) {
+        let bytes = r.encode();
+        if self.logged + bytes.len() > LOG_LIMIT_BYTES {
+            return;
+        }
+        self.logged += bytes.len();
+        out.push(actions::log_write(bytes));
     }
 
     /// A report out of every port but the one it came in on.
@@ -918,7 +949,9 @@ impl OurLogger {
         if self.me == LOGGER {
             // One write per record: a write past the cap is lost whole, so
             // near it a bundle would take its small records down with it.
-            out.extend(Record::decode(&payload[8..]).iter().map(|r| actions::log_write(r.encode())));
+            for r in Record::decode(&payload[8..]) {
+                self.log(&r, out);
+            }
         } else {
             self.flood(payload, Some(port), out);
         }
@@ -1162,7 +1195,7 @@ impl SwitchProgram for OurLogger {
             // on the next timer, once the log is ours.
             match self.ticks {
                 0 => out.push(actions::name_logging_switch()),
-                1 => out.push(actions::log_write(Record::Customers(self.customers.clone()).encode())),
+                1 => self.log(&Record::Customers(self.customers.clone()), &mut out),
                 _ => {}
             }
         }
@@ -1377,6 +1410,25 @@ mod tests {
         let later = [(60, 1, 20), (3, 1, 1), (64, 4, 5)];
         let sent = sent_at(&mut me, 2 * TTL_WINDOW_S * SECOND_NS, ttl(&later), vec![]);
         assert!(sent.contains(&Record::MinTtl { switch: 3, end_s: 2 * TTL_WINDOW_S as u16, ports: vec![(1, 60)] }), "{sent:?}");
+    }
+
+    #[test]
+    fn the_logging_switch_never_writes_past_the_limit_and_keeps_what_still_fits() {
+        let mut logger = OurLogger::new(LOGGER, vec![0, 1], &[]).0;
+        let big = Record::Pairs { switch: 3, sec: 1, pairs: vec![(1, 2); 100] };
+        let small = Record::Link { silent: true, switch: 1, neighbour: 2, port: 1, at_ms: 17_100 };
+        let mut out = Vec::new();
+        while logger.logged + big.encode().len() <= LOG_LIMIT_BYTES {
+            logger.log(&big, &mut out);
+        }
+        // The big one no longer fits; the small one still does, once room allows.
+        logger.log(&big, &mut out);
+        logger.log(&small, &mut out);
+        let written: usize = out.iter().map(|a| if let Action::LogWrite { bytes } = a { bytes.len() } else { 0 }).sum();
+        assert!(written <= LOG_LIMIT_BYTES, "{written}");
+        assert_eq!(written, logger.logged);
+        let fits_small = LOG_LIMIT_BYTES - (written - small.encode().len()) >= small.encode().len();
+        assert!(fits_small && matches!(out.last(), Some(Action::LogWrite { bytes }) if *bytes == small.encode()));
     }
 
     #[test]

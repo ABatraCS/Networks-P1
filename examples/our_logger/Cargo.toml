@@ -18,6 +18,9 @@ links = []
 routes = []
 # MINTTL records: the lowest TTL in on each port every 5 s. Truth runs only.
 ttl = []
+# The 6-switch practice network: S1 logs (S7 on the hidden grid), and a
+# claim log stops at 16 KB (24 KB on the hidden network).
+practice = []
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }

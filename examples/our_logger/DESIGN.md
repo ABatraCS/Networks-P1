@@ -145,8 +145,22 @@ while building; change freely).
 
 ## Reports and the log
 
-- **[user]** Reports flood to the logging switch (S0), with origin/seq
-  dedup, as in `broken_link`. Floods skip host ports.
+- **[user]** Reports flood to the logging switch, with origin/seq
+  dedup, as in `broken_link`. Floods skip host ports. The logging switch
+  is S7, the middle of the hidden grid. **[user]** With the `practice`
+  feature it is S1, the practice network's hub. All six switches were
+  tried on practice truth run-c at load 1.5, and every one logged
+  everything (no lost write, no TRAFFIC second missing, no false
+  SILENT). S1 had the fewest reports refused on the way: 119, against
+  177 (S5), 191 (S0), 193 (S2), 224 (S3) and 399 (S4).
+- Reports refused at a port (S1 logging, run-c at 1.5) are of two kinds,
+  and neither cost a record:
+  - S2 port 0, 67 from 18 s: the port faces failed link 1-2, and the
+    flood still sends out of it (the simulator drops anything sent onto
+    a failed link). The flood reaches S1 the other way.
+  - S3 port 1, 52 from 14 s: Steam keeps S3-S4 full, and the report
+    queue (4 packets, behind customers) overflows. Other paths carry
+    the copies.
 - **[claude]** The logging switch writes the CUSTOMERS record (every
   range, in index order) on its second timer, once the log is surely its
   own. That makes the log self-describing, so a truth log can be joined
@@ -168,6 +182,11 @@ while building; change freely).
   what its egg needs.
 - Caps, from the submission server: truth run 64 KB, claim 24 KB,
   practice network 16 KB. A log that fits in practice fits in a claim.
+- **[user]** The logging switch counts what it has written and never
+  passes one byte under the cap (`LOG_LIMIT_BYTES`): 65,535 B in the
+  truth build (`links`), 24,575 B in a claim build, 16,383 B in a
+  practice claim build. A record that would pass it is skipped by us
+  rather than lost by the simulator, and later, smaller ones still go in.
 - The format is in the `lib.rs` header. Records are led by their tag and
   have variable length. `Record::decode` stops at an unknown tag or a
   record cut short.
