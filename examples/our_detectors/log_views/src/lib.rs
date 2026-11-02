@@ -5,7 +5,7 @@
 //! `&[Record]` and returns plain maps and vectors, so a detector is a short
 //! rule over them and its tests can build records directly.
 
-pub use our_logger::{Cell, Record};
+pub use our_logger::{Cell, PortLatency, Record};
 
 pub mod capacity;
 pub mod connections;

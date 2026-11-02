@@ -77,13 +77,18 @@ use switch_program_sdk::*;
 /// is the middle of the hidden 3x5 grid. With the `practice` feature it is
 /// S1, the practice network's hub: of its six switches it had the fewest
 /// reports refused on the way (119 on truth run-c at load 1.5, against
-/// 177-399), and every one logs everything.
-pub const LOGGER: u32 = if cfg!(feature = "practice") { 1 } else { 7 };
+/// 177-399), and every one logs everything. With `delay` it is S1 too,
+/// one end of the link that build watches.
+pub const LOGGER: u32 = if cfg!(feature = "practice") || cfg!(feature = "delay") { 1 } else { 7 };
+/// With `delay`, the only switches that make records: the two ends of
+/// link 1-2.
+pub const DELAY_SWITCHES: [u32; 2] = [1, 2];
 /// The most the logging switch writes, one byte under the cap: 64 KB in
-/// a truth run (the `links` build), 24 KB in a claim, 16 KB in a
-/// practice claim. A record that would pass it is skipped here rather than
-/// lost by the simulator, and later, smaller ones still go in.
-pub const LOG_LIMIT_BYTES: usize = if cfg!(feature = "links") {
+/// a truth run (the `links` build), 24 KB in a claim (`delay` among
+/// them), 16 KB in a practice claim. A record that would pass it is
+/// skipped here rather than lost by the simulator, and later, smaller
+/// ones still go in.
+pub const LOG_LIMIT_BYTES: usize = if cfg!(feature = "links") && !cfg!(feature = "delay") {
     64 * 1024
 } else if cfg!(feature = "practice") {
     16 * 1024
@@ -677,7 +682,7 @@ impl OurLogger {
         // `out` one at the same slot in the egress copy; stage 3 adds
         // their sizes there. Stage 4 marks a data packet whose address
         // pair is new, and stage 5 counts it for its customer and punts it
-        // (reason 3). Stage 6 punts keepalives (reason 1) and reports
+        // (reason 3; not with `delay`). Stage 6 punts keepalives (reason 1) and reports
         // (reason 2). With `links`, a stage adds the size of anything but
         // a report, in on a switch port, at that port. With `routes`, the
         // last counts every packet the harness sends on, at its customer,
@@ -787,7 +792,7 @@ impl OurLogger {
                     bif     r2 -> 7
                     loadm   r3, m{base}
                     counter c{c_new}[r3], r1
-                    punt    {punt_new}
+                    {punt_new}
                     noop
 {punt_stage}
             ",
@@ -814,7 +819,9 @@ impl OurLogger {
             mask = SEEN_MASK,
             mix = PAIR_MIX,
             new = M_NEW,
-            punt_new = PUNT_NEW_PAIR,
+            // `delay` never reads the pairs, and S1 and S2 need their
+            // events for keepalives.
+            punt_new = if cfg!(feature = "delay") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
         );
         if cfg!(feature = "links") {
             program += &format!(
@@ -1266,7 +1273,7 @@ impl SwitchProgram for OurLogger {
             // on the next timer, once the log is ours.
             match self.ticks {
                 0 => out.push(actions::name_logging_switch()),
-                1 => self.log(&Record::Customers(self.customers.clone()), &mut out),
+                1 if !cfg!(feature = "delay") => self.log(&Record::Customers(self.customers.clone()), &mut out),
                 _ => {}
             }
         }
@@ -1280,6 +1287,12 @@ impl SwitchProgram for OurLogger {
         self.count_drops(&ev.port_drops);
         self.count_traffic(ev.now_ns, &ev.counters, &mut made);
         self.report_latency(ev.now_ns, &mut made);
+        if cfg!(feature = "delay") {
+            // Delay and load on link 1-2, and the port speeds that make
+            // the load a fraction; nothing else, from nowhere else.
+            let mine = DELAY_SWITCHES.contains(&self.me);
+            made.retain(|r| mine && matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. }));
+        }
         self.originate(made, &mut out);
         if self.me == LOGGER {
             self.flush_latency(ev.now_ns, &mut out);
@@ -1394,6 +1407,41 @@ mod tests {
         sent_at(&mut me, SECOND_NS, counters([500, 0]), vec![]);
         let sent = sent_at(&mut me, 2 * SECOND_NS, counters([1_500, 40]), vec![]);
         assert!(sent.contains(&Record::Links { switch: 3, sec: 1, ports: vec![(0, 1_000), (1, 40)] }), "{sent:?}");
+    }
+
+    /// Every record `me` sends over its first `secs` seconds of timers.
+    #[cfg(feature = "delay")]
+    fn sent_over(me: &mut OurLogger, secs: u64) -> Vec<Record> {
+        (1..=secs * 10).flat_map(|t| sent_at(me, t * TICK_NS, counters([t * 1_000, 0]), vec![])).collect()
+    }
+
+    #[test]
+    #[cfg(feature = "delay")]
+    fn delay_a_switch_off_link_1_2_sends_nothing() {
+        let mut me = reporter();
+        assert_eq!(sent_over(&mut me, 3), vec![]);
+    }
+
+    #[test]
+    #[cfg(feature = "delay")]
+    fn delay_s2_sends_only_latency_links_and_capacity() {
+        let mut me = OurLogger::new(2, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+        me.capacity_kbps = vec![10_000, 10_000, 1_000_000];
+        me.heard.insert(SWITCH_PORTS[0], (1, 0));
+        let sent = sent_over(&mut me, 3);
+        let has = |f: fn(&Record) -> bool| sent.iter().any(f);
+        assert!(has(|r| matches!(r, Record::Latency { switch: 2, .. })), "{sent:?}");
+        assert!(has(|r| matches!(r, Record::Links { switch: 2, .. })), "{sent:?}");
+        assert!(has(|r| matches!(r, Record::Capacity { switch: 2, .. })), "{sent:?}");
+        assert!(sent.iter().all(|r| matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. })), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "delay")]
+    fn delay_the_logging_switch_writes_no_customer_list() {
+        let mut me = OurLogger::new(LOGGER, vec![SWITCH_PORTS[0]], &[Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None }]).0;
+        let writes: Vec<Action> = (1..=3).flat_map(|t| me.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
+        assert!(!writes.iter().any(|a| matches!(a, Action::LogWrite { .. })), "{writes:?}");
     }
 
     #[test]

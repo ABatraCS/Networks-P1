@@ -221,6 +221,44 @@ while building; change freely).
   have variable length. `Record::decode` stops at an unknown tag or a
   record cut short.
 
+## The `delay` build: the claim for egg 24 (S1-S2 asymmetric delay)
+
+Truth run 1 had keepalives from S2 reach S1 in 30.05 ms and from S1
+reach S2 in 2.05 ms, all run; every other link read 0.55 ms (S13-S14
+25 ms, but both ways). `examples/our_detectors/egg24_asym_delay` reads
+it; `make logger-delay` builds its switch, `make check-24` scores the
+pair on `worlds/asym12`.
+
+- **[user]** Log load and delay only: LATENCY and LINKS. **[claude]**
+  Plus CAPACITY, one ~20 B record per switch, so the load is a fraction
+  of the link's speed rather than a guessed 10 Mbit/s.
+- **[user]** Only S1 and S2 make records (`DELAY_SWITCHES`). All 15
+  switches' LATENCY and LINKS come to ~31 KB, over the 24 KB claim cap;
+  the two ends of 1-2 come to ~4 KB, so every window fits. A
+  difference on another link still reads false, since 1-2 reads even.
+- **[claude]** S1 logs, not S7: it is one end of the link, so half the
+  records never travel, and S2's travel one hop.
+- **[claude]** No new-pair punts and no CUSTOMERS record: nothing reads
+  them, and S1 and S2 need their 80 events a second for keepalives.
+- `delay` turns on `links` (the LINKS counter) but keeps the 24 KB cap.
+- Detector rule, in its header:
+  - **[user]** Egg when the slower direction is more than 3x the faster
+    and at least 5 ms slower, and only at a low load factor.
+  - **[claude]** Each direction's delay is the median, over the windows
+    that count, of its p1. That is the fastest of ~10 keepalives, so
+    the link's own delay with little queueing on top.
+  - **[claude]** A window counts when both directions heard a keepalive
+    and both took in under 80% of the link's speed that second (first
+    50%, but asym12 world 4 at load 1.5 runs its slow direction at 59%
+    with p1 unmoved; a full link reads 99.9%). A full
+    direction's queue (40 KB at 10 Mbit/s, ~32 ms) holds every keepalive
+    back and would read as the egg.
+  - **[claude]** At least 3 windows that count, or no.
+- Real-network analogue: one-way delay probes (OWAMP, RFC 4656) between
+  PTP-synced routers, read against interface utilisation
+  (ifInOctets / ifSpeed), as SLA monitors do to tell a slow path from a
+  busy one.
+
 ## Measured on the practice truth runs (loads 1.0 / 1.25 / 1.5)
 
 - Log: **16,038 B** in every run (431 records: 184 traffic, 234 latency,

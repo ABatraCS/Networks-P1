@@ -8,6 +8,8 @@
 #                     for the hidden grid (S7 logs, 64 KB limit)
 #   make logger-claim the same with only the `switch` feature: no LINKS, ROUTES,
 #                     egress or MINTTL, small enough for a claim log (24 KB limit)
+#   make logger-delay the claim for egg 24 (S1-S2 asymmetric delay): `delay` feature,
+#                     S1 logs, only S1 and S2 send LATENCY, LINKS and CAPACITY (24 KB)
 #   make logger-practice, make logger-claim-practice
 #                     the two above with the `practice` feature, for the 6-switch
 #                     practice network (S1 logs; a practice claim stops at 16 KB).
@@ -34,6 +36,7 @@
 # CHECK (practice claim runs, scored as the server would)
 #   make check        every practice egg: logger-claim-practice with that egg's detector
 #   make check-21     one egg (also check-22, check-23)
+#   make check-24     egg 24 on worlds/asym12 (grid worlds), with logger-delay
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
 #
@@ -48,6 +51,7 @@
 LOGGER_DIR := examples/our_logger
 WASM       := $(LOGGER_DIR)/target/wasm32-unknown-unknown/release/our_logger.wasm
 CLAIM_WASM := $(LOGGER_DIR)/target/claim/wasm32-unknown-unknown/release/our_logger.wasm
+DELAY_WASM := $(LOGGER_DIR)/target/delay/wasm32-unknown-unknown/release/our_logger.wasm
 PRACTICE_WASM       := $(LOGGER_DIR)/target/practice/wasm32-unknown-unknown/release/our_logger.wasm
 PRACTICE_CLAIM_WASM := $(LOGGER_DIR)/target/claim-practice/wasm32-unknown-unknown/release/our_logger.wasm
 PRINT      := $(LOGGER_DIR)/target/release/print
@@ -69,9 +73,10 @@ LOAD_c := 1.5
 DETECTOR_21 := egg21_broken_link
 DETECTOR_22 := egg22_long_pause
 DETECTOR_23 := egg23_scanner
+DETECTOR_24 := egg24_asym_delay
 
-.PHONY: all sim logger logger-claim logger-practice logger-claim-practice print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
-        check check-21 check-22 check-23 practice-check test clean
+.PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
+        check check-21 check-22 check-23 check-24 practice-check test clean
 
 all: sim logger logger-claim logger-practice logger-claim-practice print-tool detectors
 
@@ -85,6 +90,10 @@ logger:
 logger-claim:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch --target-dir target/claim
+
+logger-delay:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,delay --target-dir target/delay
 
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
@@ -134,6 +143,9 @@ print-server: print-tool
 
 check: check-21 check-22 check-23
 
+check-24: sim logger-delay detectors
+	scripts/practice-check.py --worlds worlds/asym12 --switch $(DELAY_WASM) --detect $(DETECT_OUT)/$(DETECTOR_24).wasm --egg 24
+
 check-21 check-22 check-23: check-%: sim logger-claim-practice detectors
 	scripts/practice-check.py --switch $(PRACTICE_CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
 
@@ -144,6 +156,7 @@ practice-check: sim
 test:
 	cd $(LOGGER_DIR) && cargo test
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,delay delay_
 	cd $(DETECT_DIR) && cargo test
 
 clean:
