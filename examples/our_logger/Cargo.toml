@@ -9,10 +9,13 @@ edition = "2024"
 crate-type = ["cdylib", "rlib"]
 
 [features]
-default = ["switch", "links"]
+default = ["switch", "links", "routes"]
 switch = []
 # LINKS records: bytes in per switch port each second. Too big for a claim log.
 links = []
+# ROUTES records (each customer's ports at every switch, on change) and
+# TRAFFIC's egress cells (packets leaving to a host). Truth runs only.
+routes = []
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }

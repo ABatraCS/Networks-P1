@@ -79,6 +79,47 @@ while building; change freely).
   **[claude]** Truth build only (the `links` feature, on by default):
   on the practice network it adds ~4.9 KB, which pushes a claim log past
   16 KB. `make logger-claim` builds without it, and `make check` uses that.
+  **[user]** Kept beside ROUTES (below): it measures what really crossed
+  each link, so every truth run checks the load rebuilt from routes, and
+  it sees loss after a congested hop, which the rebuild cannot.
+- **[user]** Routes: at every switch, the ports each customer's packets
+  leave by, per direction, logged **on change** at 1 s resolution (ROUTES,
+  tag 10). A path is then read off the log rather than rebuilt from link
+  status and an assumed routing rule, which cannot see hidden route
+  overrides (a world may set `via`, `backup` or a 50/50 `split`, and the
+  program is never told) and is fooled by false SILENTs. Real analogue:
+  per-hop flow sampling (sFlow/IPFIX with the egress interface), the input
+  to a traffic matrix.
+  - **[claude]** The data plane reads the harness's choice
+    (`harness_egress`, port + 1) and counts the packet in `C_ROUTE` at
+    `(cust + 1) * 16 + dir * 8 + idx`: `dir` 1 for an ack (credited to the
+    customer it acknowledges, so its slot is the route *toward* the
+    customer), 0 for data; `idx` 1-4 for switch ports 0-3, 5-7 for host
+    ports 100-102 (7 also takes any higher). The TinyVM has no multiply
+    or shift: `base` is `(cust + 1) * 4`, doubled twice. A degree over 4
+    would need a wider block. Stage 1 now looks every packet up, not only
+    one from a host, so transit switches know whose it is.
+  - **[claude]** Each second the controller turns the slots that moved
+    into a port bitmask per (customer, direction) and reports only one
+    that differs from the last. A customer that sent nothing keeps its
+    route, so a pause or Amazon's off time is not a change. The second
+    of a failover shows both ports, then the new one alone; a customer
+    that goes quiet in that second keeps both until it sends again.
+  - **[claude]** Per customer, not per destination: exact for one peer
+    per customer. A customer's other traffic shares its slot: the scanner
+    shows as Amazon's data reaching S14 (Spotify's peer) from 12 s, and,
+    since it then stops, is repeated by every refresh.
+  - **[claude]** Every 10 s a switch repeats its whole route table, so a
+    lost report hides a change for at most 10 s.
+- **[user]** Egress: a packet the harness sends to a host here (not an
+  app's announcement to its own switch) is counted like ingress, in a
+  third copy of the slots, and its TRAFFIC cells carry 0x40. Ingress
+  minus egress per customer is its loss inside the network.
+- **[claude]** ROUTES and egress are the `routes` feature, truth build
+  only, as LINKS is. One memory resource per stage (the TinyVM spec,
+  though the simulator does not check it): egress shares `C_PKTS` and
+  `C_BYTES` with ingress in stages 2 and 3, and the route count is a
+  stage of its own, the eighth and last a pipeline may have.
 - **[claude]** The timer aims at the next 100 ms mark rather than adding
   100 ms. An action lands `control_delay` (2 ms) after the call, so a plain
   100 ms timer runs at 102 ms, and one second in five held nine ticks: a
@@ -98,6 +139,17 @@ while building; change freely).
   punted to it (reason 2) through the same budget as keepalives
   (`src/sim.rs`, `send_to_controller`), and a flood on the grid lands ~3
   copies on a degree-4 switch. More records must not mean more reports.
+- **[user]** The logging switch writes a report's records one at a time.
+  A write past the cap is lost whole, so a bundle would take small
+  records (PAIRS, SILENT) down with it. Measured on egg 21's grid world
+  at the 16 KB practice cap, this cuts both ways: one write per record
+  fills the log densely, so it was full at 16.5 s and the 16.1 s SILENT
+  no longer fit. The old bundled writes had lost whole bundles and left
+  room for it, by luck. At the 24 KB claim cap both catch it. The claim
+  build logs too much for the grid either way: a claim should keep only
+  what its egg needs.
+- Caps, from the submission server: truth run 64 KB, claim 24 KB,
+  practice network 16 KB. A log that fits in practice fits in a claim.
 - The format is in the `lib.rs` header. Records are led by their tag and
   have variable length. `Record::decode` stops at an unknown tag or a
   record cut short.
@@ -108,9 +160,9 @@ while building; change freely).
   10 pairs, 2 link, 1 customers), on 6 switches and 6 senders; latency is ~9.4 KB of
   it. At the hidden network's likely ceiling (15 switches, ~15 senders,
   ~40 directed ports) it scales to about 13 KB of traffic plus 29 KB of
-  latency, ~42 KB. That fits the practice truth cap (64 KB; the hidden
-  truth cap is not published yet) but is far over a **16 KB claim**: a
-  claim build must cut it down to what its detector reads.
+  latency, ~42 KB. That fits the truth cap (64 KB) but is far over the
+  **24 KB claim** cap: a claim build must cut it down to what its
+  detector reads.
 - Counts match the simulator exactly for the 39 seconds logged. Steam sent
   50,001 packets, and 39/40 of that is the 48,751 logged; Fortnite at S2
   sent 9,251, giving 9,020.
@@ -159,6 +211,51 @@ Logging switch S0, before and after one report per timer:
 - Keepalives are now most of the load, 40 punts/s on a degree-4 switch,
   and the 84 SILENTs left come from them.
 
+### ROUTES and egress (logging switch S7, load 1.5)
+
+Run-c on the grid, and egg 21 run 04 on the grid with the 64 KB cap
+(link 1-2 fails at 16.2 s). The build before ROUTES, then this one:
+
+| | run-c log | egg 21 log | ROUTES records |
+|---|---|---|---|
+| before | 54,070 B | 53,797 B | - |
+| with ROUTES and egress | 56,690 B | 56,406 B | 65 / 55 |
+
+- Every ROUTES cell matches the harness's default rule (shortest path,
+  lowest neighbour id on a tie, fixed backup), the ground truth here
+  since these worlds override no route: 190 of 207 on run-c, 208 of 210
+  on egg 21. The rest are real:
+  - the scanner's route from 12 s;
+  - routes held from a failover second by customers that then went
+    quiet (Spotify paused, Amazon off).
+- The failover shows at the second it happens, on S1 and S2 (both ports,
+  then the backup alone), and on the switches whose transit traffic it
+  moves (S6, S7, S8), nowhere else.
+- **When link 1-2 fails, the harness's backups make forwarding loops.**
+  S2's backup toward S0 is S7. S7's shortest path to S0 ties between S2
+  and S6, and the lower id sends it back to S2; S1 and S6 do the same.
+  Fortnite's data, Amazon's data and Spotify's acks go round S2-S7 and
+  S1-S6 until their TTL runs out or they are dropped. That fills both
+  directions of both links at ~9.8 Mbit/s from 17 s, in every build.
+  Spotify, which resumes at 25 s through S1-S6, gets almost nothing
+  through. ROUTES shows the loop as a packet sent back out the switch
+  port it came in on. **[claude]** The first build skipped those, taking
+  them for an app's announcement to its own switch; the skip is now for
+  a host port only.
+- `print` rebuilds each link's load from ingress TRAFFIC, ROUTES and
+  DROPS and checks it against LINKS: within 2% on 40 of the 44
+  directed links. The four loop links are off by 28-38%, because the
+  rebuild stops a path where it loops, while real packets go round
+  until TTL or a drop. Overall error is 16% (run-c) and 23% (egg 21).
+  Rebuilt delivery against egress cells: 0.4% and 2.6%.
+- Ingress counts are the same as before, packet for packet. Egress
+  matches what each receiver got: Amazon's data leaves 50 packets more
+  than its peer received, the 50 scanner packets Spotify's peer got.
+- Egg behaviour is the same in both builds: Spotify's pause (14-24 s on
+  run-c), Amazon's on/off, the scanner's 50 destinations in 5 s, link 1-2
+  SILENT at both ends, drops, and the worst delay. All three detectors
+  answer the same.
+
 ## Reading it
 
 `print` shows the customers, data kbit/s and packets sent / acks back per
@@ -168,7 +265,14 @@ the neighbour that sent; worst p99 of any window, `*` if silent for a
 window) and as p99 per second for every directed link. `--detail` adds
 every port's count, p1, p50 and p99. Then capacity, bytes in per switch
 port (mean, min and peak, against capacity), packets refused per port,
-and the seconds whose TRAFFIC never arrived.
+and the seconds whose TRAFFIC never arrived. With ROUTES:
+- each customer's path per direction, and the second it changed (`|` a
+  split, `loop`, `?` no route reported there);
+- each link's load rebuilt from TRAFFIC, ROUTES and DROPS against LINKS,
+  with keepalives (64 B times LATENCY's count) added to the rebuilt side;
+- delivery per customer, rebuilt against the egress cells.
+
+`--detail` adds every second of each.
 
 ## Using it on a truth run
 

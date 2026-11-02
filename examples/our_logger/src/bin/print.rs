@@ -8,9 +8,17 @@
 //! the server's `customers.txt`, or on the practice network the customer
 //! lines of `simlog_dump run.simlog`. Every range the log lists must be
 //! named there; the tool says so loudly when one is not. `--detail` adds
-//! every port's p1/p50/p99 and keepalive count for every window.
+//! every port's p1/p50/p99 and keepalive count for every window, every
+//! ROUTES entry, and the rebuilt link load and delivery for every second.
+//!
+//! The last sections rebuild each link's load from what entered the
+//! network (TRAFFIC), where it went (ROUTES) and what was refused on the
+//! way (DROPS), and check it against what each switch measured coming in
+//! (LINKS) and going out to hosts (TRAFFIC's egress cells). If they agree,
+//! the per-customer tables above can be trusted to say which customer
+//! loaded which link.
 
-use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, CLASS_NEW, Cell, PortLatency, Record, UNNUMBERED_BIT};
+use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, CLASS_NEW, Cell, EGRESS_BIT, PortLatency, Record, UNNUMBERED_BIT};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn ip(a: u32) -> String {
@@ -48,6 +56,302 @@ fn read_names(text: &str) -> BTreeMap<(u32, u8), String> {
         names.insert(parse_cidr(toks[i]).unwrap(), name);
     }
     names
+}
+
+// ---- rebuilding link load ----
+// Pure functions over the decoded log, so the tests below can feed them
+// hand-made records.
+
+/// Hosts attach at port 100 and up; switch-to-switch ports are below.
+const HOST_PORT: u16 = 100;
+/// A cell's class, without the unnumbered and egress bits.
+const CLASS_MASK: u8 = 0x3f;
+/// A walk that has not reached a host after this many switches is a loop.
+const MAX_HOPS: usize = 32;
+/// Bytes of one harness keepalive. LINKS counts them; TRAFFIC does not.
+const KEEPALIVE_B: f64 = 64.0;
+
+/// (switch, port) -> the neighbour LATENCY saw on it: the topology.
+type Faces = BTreeMap<(u8, u16), u8>;
+/// (switch, cust, dir) -> every ROUTES entry for it, oldest first: (sec, ports).
+type Routes = BTreeMap<(u8, u8, u8), Vec<(u16, Vec<u16>)>>;
+/// (switch, port, sec) -> a value for that port in that second.
+type PortSec<T> = BTreeMap<(u8, u16, u16), T>;
+
+fn neighbours(records: &[Record]) -> Faces {
+    let mut faces = BTreeMap::new();
+    for r in records {
+        if let Record::Latency { switch, ports, .. } = r {
+            for p in ports {
+                faces.insert((*switch, p.port), p.neighbour);
+            }
+        }
+    }
+    faces
+}
+
+/// The other end of the link on port `p` of `s`: the neighbour, and its
+/// port that faces `s`. Rebuilt load leaves by (s, p); LINKS measures it
+/// coming in at the far end.
+fn far_end(faces: &Faces, s: u8, p: u16) -> Option<(u8, u16)> {
+    let n = *faces.get(&(s, p))?;
+    faces.iter().find(|((sw, _), nb)| *sw == n && **nb == s).map(|((_, q), _)| (n, *q))
+}
+
+fn route_history(records: &[Record]) -> Routes {
+    let mut h: Routes = BTreeMap::new();
+    for r in records {
+        if let Record::Routes { switch, sec, routes } = r {
+            for rt in routes {
+                h.entry((*switch, rt.cust, rt.dir)).or_default().push((*sec, rt.port_list()));
+            }
+        }
+    }
+    // Reports can reach the log out of order. The sort is stable, so of
+    // two entries for one second the later written wins.
+    for v in h.values_mut() {
+        v.sort_by_key(|(sec, _)| *sec);
+    }
+    h
+}
+
+/// The ports `cust`'s packets in direction `dir` leave `switch` by in
+/// second `sec`: the newest entry labelled `sec` or earlier. None before
+/// the first entry, or if it lists no port.
+fn route_at(h: &Routes, switch: u8, cust: u8, dir: u8, sec: u16) -> Option<&[u16]> {
+    let v = h.get(&(switch, cust, dir))?;
+    v.iter().rev().find(|(s, _)| *s <= sec).map(|(_, p)| p.as_slice()).filter(|p| !p.is_empty())
+}
+
+/// 1 for acks (routed toward the customer they are credited to), else 0.
+fn dir_of(class: u8) -> u8 {
+    u8::from(class & CLASS_MASK == CLASS_ACK)
+}
+
+/// (sec, switch, cust, dir) -> (pkts, bytes) entering the network there:
+/// ingress cells, numbered and not, new-connection counts left out.
+fn ingress(records: &[Record]) -> BTreeMap<(u16, u8, u8, u8), (f64, f64)> {
+    let mut m: BTreeMap<_, (f64, f64)> = BTreeMap::new();
+    for r in records {
+        if let Record::Traffic { switch, sec, cells } = r {
+            for c in cells.iter().filter(|c| c.class & EGRESS_BIT == 0 && c.class & CLASS_MASK != CLASS_NEW) {
+                let e = m.entry((*sec, *switch, c.cust, dir_of(c.class))).or_default();
+                e.0 += c.pkts as f64;
+                e.1 += c.bytes as f64;
+            }
+        }
+    }
+    m
+}
+
+/// (cust, dir, sec) -> bytes leaving the network to hosts: egress cells.
+fn egress(records: &[Record]) -> BTreeMap<(u8, u8, u16), f64> {
+    let mut m = BTreeMap::new();
+    for r in records {
+        if let Record::Traffic { sec, cells, .. } = r {
+            for c in cells.iter().filter(|c| c.class & EGRESS_BIT != 0 && c.class & CLASS_MASK != CLASS_NEW) {
+                *m.entry((c.cust, dir_of(c.class), *sec)).or_default() += c.bytes as f64;
+            }
+        }
+    }
+    m
+}
+
+/// What the walk along the routes found.
+#[derive(Debug, Default)]
+struct Rebuilt {
+    /// (pkts, bytes) offered to each port, before its drops; host ports too.
+    offered: PortSec<(f64, f64)>,
+    /// Bytes leaving by each switch port, after its drops: what the far
+    /// end should count coming in.
+    link: PortSec<f64>,
+    /// (cust, dir, sec) -> bytes leaving to hosts, after drops there.
+    delivered: BTreeMap<(u8, u8, u16), f64>,
+    /// Bytes the drops took off.
+    dropped: f64,
+    /// Bytes that met a switch with no route for them, or a port with no
+    /// known neighbour: the walk lost them.
+    unrouted: f64,
+    /// Bytes still going after MAX_HOPS switches.
+    looped: f64,
+    /// (switch, port) -> customer packets refused in seconds the walk sent
+    /// nothing through it: drops of traffic the routes do not explain.
+    blind: BTreeMap<(u8, u16), u64>,
+}
+
+/// Walk one ingress cell from `start` along the routes of second `sec`,
+/// halving at each split and keeping (1 - frac) at each port it leaves by.
+/// Branches that meet again at a switch are merged, so a split never
+/// doubles the work.
+#[allow(clippy::too_many_arguments)]
+fn walk(faces: &Faces, routes: &Routes, frac: &PortSec<f64>, out: &mut Rebuilt, start: u8, cust: u8, dir: u8, sec: u16, pkts: f64, bytes: f64) {
+    let mut here: BTreeMap<u8, (f64, f64)> = BTreeMap::from([(start, (pkts, bytes))]);
+    for _ in 0..MAX_HOPS {
+        let mut next: BTreeMap<u8, (f64, f64)> = BTreeMap::new();
+        for (s, (pk, b)) in here {
+            let Some(ports) = route_at(routes, s, cust, dir, sec) else {
+                out.unrouted += b;
+                continue;
+            };
+            let share = ports.len() as f64;
+            for &port in ports {
+                let (pk, b) = (pk / share, b / share);
+                let o = out.offered.entry((s, port, sec)).or_default();
+                o.0 += pk;
+                o.1 += b;
+                let keep = 1.0 - frac.get(&(s, port, sec)).copied().unwrap_or(0.0);
+                out.dropped += b * (1.0 - keep);
+                let (pk, b) = (pk * keep, b * keep);
+                if port >= HOST_PORT {
+                    *out.delivered.entry((cust, dir, sec)).or_default() += b;
+                    continue;
+                }
+                *out.link.entry((s, port, sec)).or_default() += b;
+                match faces.get(&(s, port)) {
+                    Some(n) => {
+                        let e = next.entry(*n).or_default();
+                        e.0 += pk;
+                        e.1 += b;
+                    }
+                    None => out.unrouted += b,
+                }
+            }
+        }
+        if next.is_empty() {
+            return;
+        }
+        here = next;
+    }
+    out.looped += here.values().map(|(_, b)| b).sum::<f64>();
+}
+
+/// Every ingress cell walked along its second's routes, twice. Pass 1,
+/// with no drops, gives what each port was offered. A port's refused
+/// packets, at the mean size offered there, over the bytes offered, is
+/// the share it dropped (at most all of it). Pass 2 walks again keeping
+/// the rest at every port. Pass 1 does not take upstream drops off, so
+/// where two congested ports are in series the second one's share comes
+/// out a little low.
+fn rebuild(records: &[Record]) -> Rebuilt {
+    let faces = neighbours(records);
+    let routes = route_history(records);
+    let flows = ingress(records);
+    let mut refused: PortSec<u64> = BTreeMap::new();
+    for r in records {
+        if let Record::Drops { switch, sec, ports } = r {
+            for d in ports.iter().filter(|d| d.customer > 0) {
+                *refused.entry((*switch, d.port, *sec)).or_default() += d.customer as u64;
+            }
+        }
+    }
+    let run = |frac: &PortSec<f64>| {
+        let mut out = Rebuilt::default();
+        for (&(sec, s, cust, dir), &(pk, b)) in &flows {
+            walk(&faces, &routes, frac, &mut out, s, cust, dir, sec, pk, b);
+        }
+        out
+    };
+    let first = run(&BTreeMap::new());
+    let mut frac = BTreeMap::new();
+    let mut blind: BTreeMap<(u8, u16), u64> = BTreeMap::new();
+    for (&(s, port, sec), &n) in &refused {
+        match first.offered.get(&(s, port, sec)) {
+            Some(&(pk, b)) if pk > 0.0 && b > 0.0 => {
+                let lost = n as f64 * (b / pk);
+                frac.insert((s, port, sec), (lost / b).min(1.0));
+            }
+            _ => *blind.entry((s, port)).or_default() += n,
+        }
+    }
+    let mut out = run(&frac);
+    out.blind = blind;
+    out
+}
+
+/// One link in one second: rebuilt bytes leaving `from`, against LINKS
+/// bytes in at `to`, and the keepalives LINKS also counted there.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct LinkSec {
+    from: (u8, u16),
+    to: (u8, u16),
+    sec: u16,
+    measured: f64,
+    rebuilt: f64,
+    keepalive: f64,
+}
+
+impl LinkSec {
+    /// Rebuilt, keepalives added, less measured.
+    fn error(&self) -> f64 {
+        self.rebuilt + self.keepalive - self.measured
+    }
+}
+
+/// Every LINKS value whose port has a known far end, paired with the
+/// rebuilt load toward it. A second with no LINKS from the measuring
+/// switch is a lost report and is left out, not counted as zero. The
+/// keepalives are 64 B times the LATENCY count of the window ending at
+/// `sec + 1`, the one that covers `sec`.
+fn check_links(records: &[Record], rebuilt: &Rebuilt) -> Vec<LinkSec> {
+    let faces = neighbours(records);
+    let mut heard: PortSec<u16> = BTreeMap::new();
+    for r in records {
+        if let Record::Latency { switch, end_s, ports } = r {
+            for p in ports {
+                heard.insert((*switch, p.port, *end_s), p.count);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for r in records {
+        if let Record::Links { switch, sec, ports } = r {
+            for &(q, bytes) in ports.iter().filter(|(q, _)| *q < HOST_PORT) {
+                let Some(from) = far_end(&faces, *switch, q) else { continue };
+                out.push(LinkSec {
+                    from,
+                    to: (*switch, q),
+                    sec: *sec,
+                    measured: bytes as f64,
+                    rebuilt: rebuilt.link.get(&(from.0, from.1, *sec)).copied().unwrap_or(0.0),
+                    keepalive: KEEPALIVE_B * heard.get(&(*switch, q, sec + 1)).copied().unwrap_or(0) as f64,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// The path(s) `cust`'s packets in `dir` take from `start` in second `sec`,
+/// as switch lists: "S1 S2 S3 host". A split gives one path per branch.
+/// "?" ends a path at a switch with no route yet, or a port with no known
+/// neighbour; "loop" one that comes back to a switch it passed.
+fn paths(faces: &Faces, routes: &Routes, start: u8, cust: u8, dir: u8, sec: u16) -> Vec<String> {
+    fn go(faces: &Faces, routes: &Routes, at: u8, key: (u8, u8, u16), seen: &mut Vec<u8>, out: &mut Vec<String>) {
+        let line = |seen: &[u8], end: &str| seen.iter().map(|s| format!("S{s}")).chain([end.to_string()]).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ");
+        if seen.contains(&at) || seen.len() >= MAX_HOPS {
+            out.push(line(seen, &format!("S{at} loop")));
+            return;
+        }
+        seen.push(at);
+        match route_at(routes, at, key.0, key.1, key.2) {
+            None => out.push(line(seen, "?")),
+            Some(ports) => {
+                for &p in ports {
+                    if p >= HOST_PORT {
+                        out.push(line(seen, "host"));
+                    } else if let Some(n) = faces.get(&(at, p)) {
+                        go(faces, routes, *n, key, seen, out);
+                    } else {
+                        out.push(line(seen, &format!("p{p}?")));
+                    }
+                }
+            }
+        }
+        seen.pop();
+    }
+    let mut out = Vec::new();
+    go(faces, routes, start, (cust, dir, sec), &mut Vec::new(), &mut out);
+    out
 }
 
 fn main() {
@@ -119,6 +423,11 @@ fn main() {
     for r in &records {
         if let Record::Traffic { switch, sec, cells } = r {
             for &Cell { cust, class, pkts, bytes } in cells {
+                // Packets leaving to a host were counted once already, where
+                // they entered; the tables here show what enters.
+                if class & EGRESS_BIT != 0 {
+                    continue;
+                }
                 if class == CLASS_NEW {
                     *new_conn.entry((*sec, cust)).or_default() += pkts as u64;
                     continue;
@@ -340,14 +649,7 @@ fn main() {
 
     // ---- capacity ----
     // (switch, port) -> the neighbour LATENCY saw on it.
-    let mut faces: BTreeMap<(u8, u16), u8> = BTreeMap::new();
-    for r in &records {
-        if let Record::Latency { switch, ports, .. } = r {
-            for p in ports {
-                faces.insert((*switch, p.port), p.neighbour);
-            }
-        }
-    }
+    let faces = neighbours(&records);
     let toward = |switch: u8, port: u16| -> String {
         match faces.get(&(switch, port)) {
             Some(n) => format!("S{n}"),
@@ -423,6 +725,188 @@ fn main() {
         println!("  S{switch:<2} p{port}->{:<4} {secs:>2} s  customer {customer:>7}{worst}  report {report}", toward(*switch, *port));
     }
 
+    // ---- routes ----
+    let routes = route_history(&records);
+    let dir_name = |dir: u8| if dir == 0 { "data" } else { "acks" };
+    println!("\n== routes: each customer's path from where it enters, and the second it changed ==");
+    println!("   data: its packets, from the switch they enter at; acks: the acks credited to it, from its receiver's switch");
+    println!("   a path holds from the second shown; '|' = a split, '?' = no route there (yet)");
+    if routes.is_empty() {
+        println!("!! the log has no ROUTES record: no paths, and the link load below cannot be rebuilt");
+    } else {
+        // Every second anything was reported in, so a change shows at the
+        // second it took effect.
+        let route_secs: BTreeSet<u16> = records
+            .iter()
+            .filter_map(|r| match r {
+                Record::Traffic { sec, .. } | Record::Routes { sec, .. } => Some(*sec),
+                _ => None,
+            })
+            .collect();
+        let rcusts: BTreeSet<u8> = routes.keys().map(|(_, c, _)| *c).chain(sends_at.keys().copied()).chain(acked_at.keys().copied()).collect();
+        for c in &rcusts {
+            for dir in 0..2u8 {
+                let starts = if dir == 0 { sends_at.get(c) } else { acked_at.get(c) };
+                for start in starts.into_iter().flatten() {
+                    let mut last: Option<String> = None;
+                    for s in &route_secs {
+                        let now = paths(&faces, &routes, *start, *c, dir, *s).join(" | ");
+                        if last.as_ref() != Some(&now) {
+                            let who = if last.is_none() { format!("{} {} from S{start}", label(*c), dir_name(dir)) } else { String::new() };
+                            println!("  {who:<34.34} {s:>3} s  {now}");
+                            last = Some(now);
+                        }
+                    }
+                }
+            }
+        }
+        if detail {
+            println!("\n== every ROUTES entry: switch, customer, ports left by (p100+ = a host) ==");
+            for r in &records {
+                if let Record::Routes { switch, sec, routes } = r {
+                    for rt in routes {
+                        let ports: Vec<String> = rt.port_list().iter().map(|p| format!("p{p}->{}", toward(*switch, *p))).collect();
+                        println!("  {sec:>3} s  S{switch:<2} {:<22.22} {}  {}", label(rt.cust), dir_name(rt.dir), ports.join(" "));
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- link load, rebuilt and checked ----
+    if !routes.is_empty() {
+        let rebuilt = rebuild(&records);
+        let checks = check_links(&records, &rebuilt);
+        println!("\n== link load rebuilt from TRAFFIC, ROUTES and DROPS, against LINKS, Mbit/s ==");
+        println!("   rebuilt: each second's ingress walked along that second's routes, halved at a split, less each port's drops");
+        println!("   S1 p0->S2 p3: rebuilt leaving S1 by p0, measured coming in at S2 p3");
+        println!("   keepalives (64 B x LATENCY count) are ADDED to rebuilt; error = rebuilt + keepalives - measured");
+        if checks.is_empty() {
+            println!("!! the log has no LINKS record (or LATENCY gives no topology): nothing to check against");
+        } else {
+            let mut by_link: BTreeMap<((u8, u16), (u8, u16)), Vec<LinkSec>> = BTreeMap::new();
+            for c in &checks {
+                by_link.entry((c.from, c.to)).or_default().push(*c);
+            }
+            let name = |c: &LinkSec| format!("S{} p{}->S{} p{}", c.from.0, c.from.1, c.to.0, c.to.1);
+            println!("  {:<16} {:>3}  {:>8} {:>8} {:>8} {:>8} {:>7}", "link", "s", "measured", "rebuilt", "keepalv", "error", "");
+            for secs in by_link.values() {
+                let n = secs.len() as f64;
+                let mean = |f: fn(&LinkSec) -> f64| secs.iter().map(f).sum::<f64>() / n;
+                let (m, e) = (mean(|c| c.measured), mean(LinkSec::error));
+                let pct = if m > 0.0 { format!("{:+.1}%", 100.0 * e / m) } else { String::new() };
+                println!(
+                    "  {:<16} {:>3}  {:>8.2} {:>8.2} {:>8.2} {:>+8.2} {pct:>7}",
+                    name(&secs[0]),
+                    secs.len(),
+                    mbps(m),
+                    mbps(mean(|c| c.rebuilt)),
+                    mbps(mean(|c| c.keepalive)),
+                    mbps(e)
+                );
+            }
+            let mut worst: Vec<&LinkSec> = checks.iter().collect();
+            worst.sort_by(|a, b| b.error().abs().total_cmp(&a.error().abs()));
+            println!("  worst seconds:");
+            for c in worst.iter().take(5) {
+                println!(
+                    "    {:<16} {:>3} s  measured {:>7.2}  rebuilt {:>7.2}  keepalv {:>5.2}  error {:>+7.2}",
+                    name(c),
+                    c.sec,
+                    mbps(c.measured),
+                    mbps(c.rebuilt),
+                    mbps(c.keepalive),
+                    mbps(c.error())
+                );
+            }
+            if detail {
+                println!("\n== rebuilt against LINKS, every link and second, Mbit/s ==");
+                for c in &checks {
+                    println!(
+                        "  {:<16} {:>3} s  measured {:>7.2}  rebuilt {:>7.2}  keepalv {:>5.2}  error {:>+7.2}",
+                        name(c),
+                        c.sec,
+                        mbps(c.measured),
+                        mbps(c.rebuilt),
+                        mbps(c.keepalive),
+                        mbps(c.error())
+                    );
+                }
+            }
+            let measured: f64 = checks.iter().map(|c| c.measured).sum();
+            let off: f64 = checks.iter().map(|c| c.error().abs()).sum();
+            println!(
+                "  summary: sum |rebuilt + keepalives - measured| / sum measured = {:.1}% over {} link-seconds on {} links",
+                100.0 * off / measured.max(1.0),
+                checks.len(),
+                by_link.len()
+            );
+            let compared: BTreeSet<(u8, u16, u16)> = checks.iter().map(|c| (c.from.0, c.from.1, c.sec)).collect();
+            let unchecked: f64 = rebuilt.link.iter().filter(|(k, _)| !compared.contains(k)).map(|(_, b)| b).sum();
+            if unchecked > 0.0 {
+                println!("  {:.0} KB rebuilt on link-seconds with no LINKS to check against (a lost report, or no far end known)", unchecked / 1000.0);
+            }
+        }
+        let ingressed: f64 = ingress(&records).values().map(|(_, b)| b).sum();
+        println!(
+            "  of {:.0} KB entering: {:.0} KB dropped by the drop shares, {:.0} KB met no route, {:.0} KB looped",
+            ingressed / 1000.0,
+            rebuilt.dropped / 1000.0,
+            rebuilt.unrouted / 1000.0,
+            rebuilt.looped / 1000.0
+        );
+        for ((s, p), n) in &rebuilt.blind {
+            println!("!! S{s} p{p}->{} refused {n} customer packets in seconds no rebuilt flow left by it", toward(*s, *p));
+        }
+
+        // ---- delivery ----
+        let out = egress(&records);
+        println!("\n== delivery to hosts, KB over the run: rebuilt against TRAFFIC's egress cells ==");
+        if out.is_empty() {
+            println!("!! the log has no egress cells: nothing to check delivery against");
+        } else {
+            let mut sums: BTreeMap<(u8, u8), [f64; 3]> = BTreeMap::new();
+            for (&(_, _, cust, dir), &(_, b)) in &ingress(&records) {
+                sums.entry((cust, dir)).or_default()[0] += b;
+            }
+            for (&(cust, dir, _), &b) in &out {
+                sums.entry((cust, dir)).or_default()[1] += b;
+            }
+            for (&(cust, dir, _), &b) in &rebuilt.delivered {
+                sums.entry((cust, dir)).or_default()[2] += b;
+            }
+            println!("  {:<22} {:<4} {:>9} {:>9} {:>9} {:>9} {:>7}", "customer", "", "ingress", "egress", "rebuilt", "error", "");
+            for ((cust, dir), [i, e, d]) in &sums {
+                let pct = if *e > 0.0 { format!("{:+.1}%", 100.0 * (d - e) / e) } else { String::new() };
+                println!(
+                    "  {:<22.22} {:<4} {:>9.0} {:>9.0} {:>9.0} {:>+9.0} {pct:>7}",
+                    label(*cust),
+                    dir_name(*dir),
+                    i / 1000.0,
+                    e / 1000.0,
+                    d / 1000.0,
+                    (d - e) / 1000.0
+                );
+            }
+            let measured: f64 = out.values().sum();
+            let keys: BTreeSet<(u8, u8, u16)> = out.keys().chain(rebuilt.delivered.keys()).copied().collect();
+            let off: f64 = keys.iter().map(|k| (rebuilt.delivered.get(k).unwrap_or(&0.0) - out.get(k).unwrap_or(&0.0)).abs()).sum();
+            println!("  summary: sum |rebuilt - egress| / sum egress = {:.1}% over {} customer-seconds", 100.0 * off / measured.max(1.0), keys.len());
+            if detail {
+                println!("\n== delivery per customer and second, KB: egress / rebuilt ==");
+                for k @ (cust, dir, sec) in &keys {
+                    println!(
+                        "  {sec:>3} s  {:<22.22} {}  {:>8.1} {:>8.1}",
+                        label(*cust),
+                        dir_name(*dir),
+                        out.get(k).unwrap_or(&0.0) / 1000.0,
+                        rebuilt.delivered.get(k).unwrap_or(&0.0) / 1000.0
+                    );
+                }
+            }
+        }
+    }
+
     // ---- lost reports ----
     let mut reported: BTreeMap<u8, BTreeSet<u16>> = BTreeMap::new();
     for r in &records {
@@ -467,11 +951,183 @@ fn main() {
             Record::Capacity { .. } => "capacity",
             Record::Drops { .. } => "drops",
             Record::Links { .. } => "links",
+            Record::Routes { .. } => "routes",
         })
         .or_default() += 1;
     }
     println!("\n== log: {} bytes, {} decoded, {} records {:?} ==", log.len(), used, records.len(), kinds);
     if used != log.len() {
         println!("!! {} trailing bytes did not decode", log.len() - used);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use our_logger::{Dropped, Route};
+
+    // Four switches in a ring: S1 p0 - p0 S2 p1 - p0 S3 p1 - p1 S4 p0 - p1 S1.
+    // So S1 -> S3 goes by S2 (p0) or by S4 (p1). Hosts sit on port 100.
+    const RING: [(u8, u16, u8); 8] = [(1, 0, 2), (1, 1, 4), (2, 0, 1), (2, 1, 3), (3, 0, 2), (3, 1, 4), (4, 1, 1), (4, 0, 3)];
+
+    /// LATENCY for the ring's window ending at `end_s`, `count` keepalives on every port.
+    fn ring(end_s: u16, count: u16) -> Vec<Record> {
+        let mut by: BTreeMap<u8, Vec<PortLatency>> = BTreeMap::new();
+        for (s, port, neighbour) in RING {
+            by.entry(s).or_default().push(PortLatency { port, neighbour, count, p1: 0, p50: 0, p99: 0 });
+        }
+        by.into_iter().map(|(switch, ports)| Record::Latency { switch, end_s, ports }).collect()
+    }
+
+    /// A route for customer 1's data leaving `switch` by `ports`.
+    fn route(switch: u8, sec: u16, ports: &[u16]) -> Record {
+        let bits = ports.iter().map(|&p| if p < HOST_PORT { 1u8 << (p + 1) } else { 1 << (Route::FIRST_HOST_IDX as u16 + p - HOST_PORT) }).fold(0, |a, b| a | b);
+        Record::Routes { switch, sec, routes: vec![Route { cust: 1, dir: 0, ports: bits }] }
+    }
+
+    /// Customer 1's TCP entering at S1 in `sec`: 10 packets of 100 B.
+    fn tcp(sec: u16) -> Record {
+        Record::Traffic { switch: 1, sec, cells: vec![Cell { cust: 1, class: 1, pkts: 10, bytes: 1_000 }] }
+    }
+
+    /// S1 -> S2 -> S3 -> host, from second 0.
+    fn by_s2() -> Vec<Record> {
+        vec![route(1, 0, &[0]), route(2, 0, &[1]), route(3, 0, &[100])]
+    }
+
+    #[test]
+    fn straight_path_matches_links() {
+        let mut log = ring(6, 0);
+        log.extend(by_s2());
+        log.push(tcp(5));
+        log.push(Record::Links { switch: 2, sec: 5, ports: vec![(0, 1_000), (1, 0)] });
+        log.push(Record::Links { switch: 3, sec: 5, ports: vec![(0, 1_000), (1, 0)] });
+        let r = rebuild(&log);
+        assert_eq!(r.link, BTreeMap::from([((1, 0, 5), 1_000.0), ((2, 1, 5), 1_000.0)]));
+        assert_eq!(r.delivered, BTreeMap::from([((1, 0, 5), 1_000.0)]));
+        assert_eq!((r.unrouted, r.looped, r.dropped), (0.0, 0.0, 0.0));
+        let checks = check_links(&log, &r);
+        assert_eq!(checks.len(), 4);
+        assert!(checks.iter().all(|c| c.error() == 0.0), "{checks:?}");
+        assert_eq!(paths(&neighbours(&log), &route_history(&log), 1, 1, 0, 5), ["S1 S2 S3 host"]);
+    }
+
+    #[test]
+    fn keepalives_are_added_from_the_window_after() {
+        // The window ending at 6 covers second 5: 10 keepalives, 640 B.
+        let mut log = ring(6, 10);
+        log.extend(ring(5, 99));
+        log.extend(by_s2());
+        log.push(tcp(5));
+        log.push(Record::Links { switch: 2, sec: 5, ports: vec![(0, 1_640)] });
+        let checks = check_links(&log, &rebuild(&log));
+        assert_eq!(checks, [LinkSec { from: (1, 0), to: (2, 0), sec: 5, measured: 1_640.0, rebuilt: 1_000.0, keepalive: 640.0 }]);
+        assert_eq!(checks[0].error(), 0.0);
+    }
+
+    #[test]
+    fn rebuilt_port_maps_to_far_end() {
+        let faces = neighbours(&ring(1, 0));
+        assert_eq!(far_end(&faces, 1, 0), Some((2, 0)));
+        assert_eq!(far_end(&faces, 2, 1), Some((3, 0)));
+        assert_eq!(far_end(&faces, 1, 1), Some((4, 1)));
+        assert_eq!(far_end(&faces, 4, 0), Some((3, 1)));
+        assert_eq!(far_end(&faces, 1, 7), None);
+        // LINKS at S4 p1 is checked against what left S1 by p1.
+        let mut log = ring(1, 0);
+        log.push(Record::Links { switch: 4, sec: 0, ports: vec![(1, 5)] });
+        let c = check_links(&log, &Rebuilt::default());
+        assert_eq!((c[0].from, c[0].to), ((1, 1), (4, 1)));
+    }
+
+    #[test]
+    fn route_change_mid_run() {
+        let mut log = ring(1, 0);
+        log.extend(by_s2());
+        // From second 10, S1 sends by S4 instead.
+        log.extend([route(1, 10, &[1]), route(4, 10, &[0])]);
+        log.extend([tcp(5), tcp(12)]);
+        let r = rebuild(&log);
+        assert_eq!(r.link, BTreeMap::from([((1, 0, 5), 1_000.0), ((2, 1, 5), 1_000.0), ((1, 1, 12), 1_000.0), ((4, 0, 12), 1_000.0)]));
+        assert_eq!(r.delivered.values().sum::<f64>(), 2_000.0);
+        let (faces, routes) = (neighbours(&log), route_history(&log));
+        assert_eq!(paths(&faces, &routes, 1, 1, 0, 9), ["S1 S2 S3 host"]);
+        assert_eq!(paths(&faces, &routes, 1, 1, 0, 10), ["S1 S4 S3 host"]);
+    }
+
+    #[test]
+    fn no_route_yet_is_unrouted() {
+        let mut log = ring(1, 0);
+        log.extend([route(1, 3, &[0]), route(2, 3, &[1]), route(3, 3, &[100])]);
+        log.push(tcp(2));
+        let r = rebuild(&log);
+        assert_eq!((r.unrouted, r.link.len()), (1_000.0, 0));
+        assert_eq!(paths(&neighbours(&log), &route_history(&log), 1, 1, 0, 2), ["S1 ?"]);
+    }
+
+    #[test]
+    fn split_halves() {
+        let mut log = ring(1, 0);
+        log.extend([route(1, 0, &[0, 1]), route(2, 0, &[1]), route(4, 0, &[0]), route(3, 0, &[100])]);
+        log.push(tcp(5));
+        let r = rebuild(&log);
+        assert_eq!(r.link, BTreeMap::from([((1, 0, 5), 500.0), ((1, 1, 5), 500.0), ((2, 1, 5), 500.0), ((4, 0, 5), 500.0)]));
+        // The halves meet again at S3 and leave together.
+        assert_eq!(r.offered[&(3, 100, 5)], (10.0, 1_000.0));
+        assert_eq!(r.delivered[&(1, 0, 5)], 1_000.0);
+        assert_eq!(paths(&neighbours(&log), &route_history(&log), 1, 1, 0, 5), ["S1 S2 S3 host", "S1 S4 S3 host"]);
+    }
+
+    #[test]
+    fn drops_reduce_downstream_load() {
+        let mut log = ring(1, 0);
+        log.extend(by_s2());
+        log.push(tcp(5));
+        // S2 refuses 4 of the 10 packets on its way to S3; reports do not count.
+        log.push(Record::Drops { switch: 2, sec: 5, ports: vec![Dropped { port: 1, customer: 4, report: 7 }] });
+        let r = rebuild(&log);
+        assert_eq!(r.link[&(1, 0, 5)], 1_000.0);
+        assert_eq!(r.offered[&(2, 1, 5)], (10.0, 1_000.0));
+        assert_eq!(r.link[&(2, 1, 5)], 600.0);
+        assert_eq!(r.delivered[&(1, 0, 5)], 600.0);
+        assert_eq!(r.dropped, 400.0);
+        assert!(r.blind.is_empty());
+    }
+
+    #[test]
+    fn drops_cap_at_all_and_unexplained_drops_show() {
+        let mut log = ring(1, 0);
+        log.extend(by_s2());
+        log.push(tcp(5));
+        log.push(Record::Drops { switch: 3, sec: 5, ports: vec![Dropped { port: 100, customer: 50, report: 0 }] });
+        log.push(Record::Drops { switch: 4, sec: 5, ports: vec![Dropped { port: 0, customer: 3, report: 0 }] });
+        let r = rebuild(&log);
+        assert_eq!(r.delivered[&(1, 0, 5)], 0.0);
+        assert_eq!(r.blind, BTreeMap::from([((4, 0), 3)]));
+    }
+
+    #[test]
+    fn a_loop_stops() {
+        let mut log = ring(1, 0);
+        log.extend([route(1, 0, &[0]), route(2, 0, &[0])]);
+        log.push(tcp(5));
+        let r = rebuild(&log);
+        assert_eq!(r.looped, 1_000.0);
+        assert_eq!(paths(&neighbours(&log), &route_history(&log), 1, 1, 0, 5), ["S1 S2 S1 loop"]);
+    }
+
+    #[test]
+    fn egress_and_new_cells_are_not_ingress() {
+        let cells = vec![
+            Cell { cust: 1, class: 1, pkts: 2, bytes: 200 },
+            Cell { cust: 1, class: 1 | UNNUMBERED_BIT, pkts: 1, bytes: 60 },
+            Cell { cust: 1, class: CLASS_ACK, pkts: 2, bytes: 120 },
+            Cell { cust: 1, class: 1 | EGRESS_BIT, pkts: 3, bytes: 300 },
+            Cell { cust: 1, class: CLASS_ACK | EGRESS_BIT | UNNUMBERED_BIT, pkts: 1, bytes: 60 },
+            Cell { cust: 1, class: CLASS_NEW, pkts: 1, bytes: 0 },
+        ];
+        let log = [Record::Traffic { switch: 1, sec: 5, cells }];
+        assert_eq!(ingress(&log), BTreeMap::from([((5, 1, 1, 0), (3.0, 260.0)), ((5, 1, 1, 1), (2.0, 120.0))]));
+        assert_eq!(egress(&log), BTreeMap::from([((1, 0, 5), 300.0), ((1, 1, 5), 60.0)]));
     }
 }
