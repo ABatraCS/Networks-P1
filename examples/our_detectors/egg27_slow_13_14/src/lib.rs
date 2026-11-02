@@ -53,16 +53,24 @@ use std::collections::BTreeMap;
 const S13: u8 = 13;
 const S14: u8 = 14;
 /// Both directions' delay at least this: 5 ms [user: "~5 ms over the
-/// 0.55 ms base"; claude: 5 ms flat]. The egg seen is 25.05 ms each way;
-/// the slight near miss, 2-3 ms; an unplanted link, 0.55 ms.
+/// 0.55 ms base"; claude: 5 ms flat]. The egg seen is 25.05 ms each way.
+/// On `worlds/slow1314` the weakest positive reads 10.05 ms both ways
+/// (run02) and the closest near miss 3.05 / 2.05 ms (run07); 5 ms is
+/// near their geometric middle (5.5), 1.6x over one and 2x under the
+/// other. An unplanted link reads 0.55 ms.
 const MIN_SLOW_US: u32 = 5_000;
 /// The slower direction at most this many times the faster [user: "under
-/// ~2-3x"; claude: 2]. The egg seen is 1.0x; egg 14's one-way shape is
-/// 15x (30 / 2 ms), and its detector (egg 24) fires above 3x, so 2 leaves
-/// a gap where neither says yes.
+/// ~2-3x"; claude: 2]. The egg seen is 1.0x and the most unequal positive
+/// 1.5x (run03, 30 / 20 ms); egg 14's one-way shape is 15x (run06,
+/// 30 / 2 ms), and its detector (egg 24) fires above 3x, so 2 leaves a
+/// gap where neither says yes. No world has both sides over the floor at
+/// 2-3x; unit tests hold 1.7x (yes) and 2.5x (no).
 const SYM_RATIO: u32 = 2;
 /// A window counts only below this load, in percent of the link's speed
-/// [user: ~80%; claude: 80, as egg 24].
+/// [user: ~80%; claude: 80, as egg 24]. The busiest positive runs one
+/// direction at 53% with p1 up only 0.6 ms (run04 at load 1.5); the
+/// congestion near miss (run10) runs both at 100% every second, its p1
+/// ramping 0.55 -> 20 ms, so no window counts and the answer is no.
 const CALM_PCT: u64 = 80;
 /// Fewer windows than this that count is too little to say yes on
 /// [claude, as egg 24].

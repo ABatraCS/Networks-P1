@@ -425,3 +425,6 @@ scores the pair on `worlds/slow1314`.
 - Real-network analogue: OWAMP (RFC 4656) / TWAMP (RFC 5357) one-way
   delay between PTP-synced routers, against ifInOctets / ifSpeed, as an
   SLA monitor flags a link whose delay is out of line with its length.
+- `make check-27` on `worlds/slow1314` (12 worlds x 3 loads): 36 of 36
+  right. The log is 3,759 B in every world at load 1.5, run10's
+  saturated link included.
