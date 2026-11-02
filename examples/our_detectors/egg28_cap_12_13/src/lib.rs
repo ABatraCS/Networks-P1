@@ -47,15 +47,19 @@ use log_views::ifcounters::{self, Direction};
 const S12: u8 = 12;
 const S13: u8 = 13;
 /// A capped second refuses at least this many customer packets [claude].
-/// Run 1's low phases refused 62-405 a second; a busy link's stray burst
-/// refuses a few.
+/// Run 1's low phases refused 62-405 a second; worlds/lossy's positives
+/// 20-61 in their weakest low second (their phases still count: most
+/// seconds refuse far more). A busy link's stray burst refuses a few.
 const MIN_DROPS: u32 = 20;
-/// ... while the link carries under this share of its speed [claude]. Run
-/// 1's ceiling was 38-40%; a full link reads 88-100%.
-const CAPPED_PCT: u64 = 75;
+/// ... while the link carries under this share of its speed [claude].
+/// Every positive's ceiling, and run 1's, is 20-40%; the negatives'
+/// dropping seconds read 76% and up (worlds/lossy run01 at load 1.5: 19
+/// drops at 78%; run05, steady congestion: 95-100%). First 75, then set
+/// between the two.
+const CAPPED_PCT: u64 = 60;
 /// A second at this share of the ceiling or more is the link back at
 /// speed, ending a low phase [claude]. Run 1's high phases read 150-240%
-/// of the ceiling (6.0-9.5 Mbit/s against 4.0).
+/// of the ceiling (6.0-9.5 Mbit/s against 4.0); worlds/lossy's, 220-480%.
 const HIGH_RATIO_PCT: u64 = 140;
 /// A low phase is at least this many capped seconds [claude]: a TCP
 /// flow's on/off edge can make one capped-looking second; run 1's phases
@@ -205,8 +209,14 @@ mod tests {
 
     #[test]
     fn another_period_and_ceiling_count() {
-        // 2 s at 6 Mbit/s in every 5, from second 7.
-        assert!(detect(&world(S12, |s| if is_low(s, 7, 2, 5) { (6.0, 60) } else { (9.5, 0) })));
+        // 2 s at 5.5 Mbit/s in every 5, from second 7.
+        assert!(detect(&world(S12, |s| if is_low(s, 7, 2, 5) { (5.5, 60) } else { (9.5, 0) })));
+    }
+
+    #[test]
+    fn a_cut_to_60_percent_is_too_shallow() {
+        // At 6 of 10 Mbit/s a dropping second reads like a busy link.
+        assert!(!detect(&world(S12, |s| if is_low(s, 7, 2, 5) { (6.0, 60) } else { (9.5, 0) })));
     }
 
     #[test]
