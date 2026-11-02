@@ -78,17 +78,28 @@ use switch_program_sdk::*;
 /// S1, the practice network's hub: of its six switches it had the fewest
 /// reports refused on the way (119 on truth run-c at load 1.5, against
 /// 177-399), and every one logs everything. With `delay` it is S1 too,
-/// one end of the link that build watches.
-pub const LOGGER: u32 = if cfg!(feature = "practice") || cfg!(feature = "delay") { 1 } else { 7 };
+/// one end of the link that build watches. With `portstats` it is S12:
+/// one end of 12-13, so S13's records travel one hop, S7's one and S6's
+/// two; and not S7, which in truth run 1 ran past its 80 events a second.
+pub const LOGGER: u32 = if cfg!(feature = "portstats") {
+    12
+} else if cfg!(feature = "practice") || cfg!(feature = "delay") {
+    1
+} else {
+    7
+};
 /// With `delay`, the only switches that make records: the two ends of
 /// link 1-2.
 pub const DELAY_SWITCHES: [u32; 2] = [1, 2];
+/// With `portstats`, the links watched: only their ends make records, and
+/// only about the port facing the other end (eggs 28 and 29).
+pub const PORTSTATS_LINKS: [(u32, u32); 2] = [(12, 13), (6, 7)];
 /// The most the logging switch writes, one byte under the cap: 64 KB in
 /// a truth run (the `links` build), 24 KB in a claim (`delay` among
 /// them), 16 KB in a practice claim. A record that would pass it is
 /// skipped here rather than lost by the simulator, and later, smaller
 /// ones still go in.
-pub const LOG_LIMIT_BYTES: usize = if cfg!(feature = "links") && !cfg!(feature = "delay") {
+pub const LOG_LIMIT_BYTES: usize = if cfg!(feature = "links") && !cfg!(feature = "delay") && !cfg!(feature = "portstats") {
     64 * 1024
 } else if cfg!(feature = "practice") {
     16 * 1024
@@ -821,7 +832,7 @@ impl OurLogger {
             new = M_NEW,
             // `delay` never reads the pairs, and S1 and S2 need their
             // events for keepalives.
-            punt_new = if cfg!(feature = "delay") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
+            punt_new = if cfg!(feature = "delay") || cfg!(feature = "portstats") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
         );
         if cfg!(feature = "links") {
             program += &format!(
@@ -1236,6 +1247,41 @@ impl OurLogger {
     }
 }
 
+impl OurLogger {
+    /// With `portstats`: the end of a watched link keeps its port facing the
+    /// other end, in LINKS, DROPS and LATENCY, and its CAPACITY whole (it
+    /// goes out at 0.2 s, maybe before the first keepalive names the
+    /// port). Any other switch, and any other record, sends nothing.
+    fn keep_watched_port(&self, made: &mut Vec<Record>) {
+        let other = PORTSTATS_LINKS.iter().find_map(|&(a, b)| match self.me {
+            m if m == a => Some(b),
+            m if m == b => Some(a),
+            _ => None,
+        });
+        let Some(other) = other else {
+            made.clear();
+            return;
+        };
+        let faces = |port: u16| self.heard.get(&port).is_some_and(|&(n, _)| n == other);
+        made.retain_mut(|r| match r {
+            Record::Links { ports, .. } => {
+                ports.retain(|&(p, _)| faces(p));
+                !ports.is_empty()
+            }
+            Record::Drops { ports, .. } => {
+                ports.retain(|d| faces(d.port));
+                !ports.is_empty()
+            }
+            Record::Latency { ports, .. } => {
+                ports.retain(|l| faces(l.port));
+                !ports.is_empty()
+            }
+            Record::Capacity { .. } => true,
+            _ => false,
+        });
+    }
+}
+
 impl SwitchProgram for OurLogger {
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
         let (mut me, setup) = Self::new(input.switch_id, input.local_ports, &input.customers);
@@ -1273,7 +1319,7 @@ impl SwitchProgram for OurLogger {
             // on the next timer, once the log is ours.
             match self.ticks {
                 0 => out.push(actions::name_logging_switch()),
-                1 if !cfg!(feature = "delay") => self.log(&Record::Customers(self.customers.clone()), &mut out),
+                1 if !cfg!(feature = "delay") && !cfg!(feature = "portstats") => self.log(&Record::Customers(self.customers.clone()), &mut out),
                 _ => {}
             }
         }
@@ -1292,6 +1338,9 @@ impl SwitchProgram for OurLogger {
             // the load a fraction; nothing else, from nowhere else.
             let mine = DELAY_SWITCHES.contains(&self.me);
             made.retain(|r| mine && matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. }));
+        }
+        if cfg!(feature = "portstats") {
+            self.keep_watched_port(&mut made);
         }
         self.originate(made, &mut out);
         if self.me == LOGGER {
@@ -1739,5 +1788,72 @@ mod tests {
         assert_eq!((percentile(&d, 1), percentile(&d, 50), percentile(&d, 99)), (1, 50, 99));
         assert_eq!(percentile(&[7], 99), 7);
         assert_eq!(percentile(&[], 50), 0);
+    }
+
+    /// Every record `me` sends over its first `secs` seconds of timers, with
+    /// `drops` refused on each of ports 0 and 1 every timer.
+    #[cfg(feature = "portstats")]
+    fn portstats_sent_over(me: &mut OurLogger, secs: u64, drops: u32) -> Vec<Record> {
+        let refused = || (0..2).map(|port| PortDrops { port, dropped: drops, policy: 0, queues: vec![drops, 0] }).collect();
+        (1..=secs * 10).flat_map(|t| sent_at(me, t * TICK_NS, counters([t * 1_000, t * 500]), refused())).collect()
+    }
+
+    /// S7 with ports 0 (toward S2), 1 (toward S6) and a host port.
+    #[cfg(feature = "portstats")]
+    fn portstats_s7() -> OurLogger {
+        let mut me = OurLogger::new(7, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+        me.capacity_kbps = vec![10_000, 10_000, 1_000_000];
+        me.heard.insert(SWITCH_PORTS[0], (2, 0));
+        me.heard.insert(SWITCH_PORTS[1], (6, 0));
+        me
+    }
+
+    #[test]
+    #[cfg(feature = "portstats")]
+    fn portstats_a_switch_off_the_watched_links_sends_nothing() {
+        let mut me = reporter();
+        assert_eq!(portstats_sent_over(&mut me, 3, 5), vec![]);
+    }
+
+    #[test]
+    #[cfg(feature = "portstats")]
+    fn portstats_s7_sends_its_port_toward_s6_only() {
+        let mut me = portstats_s7();
+        let sent = portstats_sent_over(&mut me, 3, 5);
+        assert!(sent.contains(&Record::Links { switch: 7, sec: 1, ports: vec![(1, 5_000)] }), "{sent:?}");
+        assert!(sent.contains(&Record::Drops { switch: 7, sec: 1, ports: vec![Dropped { port: 1, customer: 50, report: 0 }] }), "{sent:?}");
+        assert!(sent.iter().any(|r| matches!(r, Record::Latency { switch: 7, ports, .. } if ports.iter().all(|p| p.port == 1 && p.neighbour == 6))), "{sent:?}");
+        // CAPACITY whole: it may go out before a keepalive names the port.
+        assert!(sent.contains(&Record::Capacity { switch: 7, ports: vec![(0, 10_000), (1, 10_000), (100, 1_000_000)] }), "{sent:?}");
+        let other_port = |r: &Record| match r {
+            Record::Links { ports, .. } => ports.iter().any(|&(p, _)| p != 1),
+            Record::Drops { ports, .. } => ports.iter().any(|d| d.port != 1),
+            Record::Latency { ports, .. } => ports.iter().any(|l| l.port != 1),
+            _ => false,
+        };
+        assert!(!sent.iter().any(other_port), "{sent:?}");
+        assert!(sent.iter().all(|r| matches!(r, Record::Links { .. } | Record::Drops { .. } | Record::Latency { .. } | Record::Capacity { .. })), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "portstats")]
+    fn portstats_a_second_without_drops_on_the_watched_port_has_no_drops_record() {
+        let mut me = portstats_s7();
+        me.heard.insert(SWITCH_PORTS[1], (8, 0));
+        me.heard.insert(SWITCH_PORTS[0], (6, 0));
+        // Drops on port 1 only, which now faces S8.
+        let refused = vec![PortDrops { port: 1, dropped: 9, policy: 0, queues: vec![9, 0] }];
+        let sent: Vec<Record> = (1..=20).flat_map(|t| sent_at(&mut me, t * TICK_NS, counters([0, 0]), refused.clone())).collect();
+        assert!(!sent.iter().any(|r| matches!(r, Record::Drops { .. })), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "portstats")]
+    fn portstats_the_logger_is_s12_writes_no_customer_list_and_stops_at_24_kb() {
+        assert_eq!(LOGGER, 12);
+        assert_eq!(LOG_LIMIT_BYTES, 24 * 1024 - 1);
+        let mut me = OurLogger::new(LOGGER, vec![SWITCH_PORTS[0]], &[Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None }]).0;
+        let writes: Vec<Action> = (1..=3).flat_map(|t| me.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
+        assert!(!writes.iter().any(|a| matches!(a, Action::LogWrite { .. })), "{writes:?}");
     }
 }

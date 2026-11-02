@@ -395,3 +395,38 @@ cargo run --release --bin print -- run.team --names customers.txt
 On the practice network, `simlog_dump run.simlog | grep ' customer '`
 stands in for `customers.txt`. `--names` takes any line holding a range
 and a name, and the tool warns if a logged range has no name.
+
+## The `portstats` build: the claim for eggs 28 and 29 (12-13 and 6-7)
+
+Truth run 1 showed two eggs in the same counters. S12 -> S13 dropped
+from ~9 to a flat 3.8-4.0 Mbit/s for 4 s in every 8, with S12's port
+toward S13 refusing 62-405 packets a second only then (egg 28). S6's
+port toward S7 refused 84 customer packets a second all run while the
+link carried 1.6-2.1 of its 10 Mbit/s, unqueued (egg 29).
+`examples/our_detectors/egg28_cap_12_13` and `egg29_lossy_6_7` read
+them; `make logger-portstats` builds their one switch.
+
+- **[claude]** One build for both eggs: they read the same records on
+  two links. Each egg is still its own claim (one claim wins one egg),
+  with this switch and its own detector.
+- **[claude]** Log DROPS, LINKS and CAPACITY: a port's discards against
+  the bytes the far end took in and the link's speed. Plus LATENCY: it
+  is what names the neighbour a port faces (`log_views::capacity`), and
+  egg 29's detector reads its keepalive p50 to tell an idle lossy hop
+  from a link cut to a lower speed (whose full queue holds keepalives
+  80 ms).
+- **[claude]** Only S6, S7, S12 and S13 make records (`PORTSTATS_LINKS`),
+  and only about their port facing the other end of the watched link:
+  one LINKS, DROPS and LATENCY row each. CAPACITY goes whole, since it
+  is made at 0.2 s, maybe before a keepalive has named the port. A
+  run's log is ~4.0-4.5 KB; a drop every second at all four ends would
+  add ~2.3 KB.
+- **[claude]** S12 logs: an end of 12-13, so S13's records travel one
+  hop, S7's one and S6's two. Not S7, which in truth run 1 ran past its
+  80 events a second and lost keepalives (FINDINGS.md); egg 29 reads
+  S7's keepalives from S6.
+- **[claude]** No new-pair punts and no CUSTOMERS record, as in `delay`.
+- `portstats` turns on `links` but keeps the 24 KB cap.
+- Real-network analogue: SNMP IF-MIB polling of two links' interfaces
+  (ifOutDiscards, ifInOctets, ifSpeed), or RMON history samples, as an
+  NMS graphs a link's utilisation beside its discards.

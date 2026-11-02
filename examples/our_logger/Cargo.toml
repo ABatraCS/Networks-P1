@@ -24,6 +24,11 @@ delay = ["links"]
 # The 6-switch practice network: S1 logs (S7 on the hidden grid), and a
 # claim log stops at 16 KB (24 KB on the hidden network).
 practice = []
+# The claim for eggs 28 and 29 (12-13's periodic capacity drop, 6-7's
+# lossy hop): S12 logs, and only the ends of 12-13 and 6-7 send, only
+# LINKS, DROPS and LATENCY for the port facing the other end, and
+# CAPACITY. The interface counters of two links, under the claim cap.
+portstats = ["links"]
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }

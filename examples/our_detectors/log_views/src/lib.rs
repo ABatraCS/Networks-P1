@@ -6,6 +6,7 @@
 //! rule over them and its tests can build records directly.
 
 pub use our_logger::{Cell, PortLatency, Record};
+pub use our_logger::Dropped;
 
 pub mod capacity;
 pub mod connections;
@@ -15,3 +16,4 @@ pub mod latency;
 pub mod links;
 pub mod load;
 pub mod traffic;
+pub mod ifcounters;
