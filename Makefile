@@ -5,22 +5,34 @@
 #                     and every detector
 #   make sim          the simulator and simlog_dump
 #   make logger       examples/our_logger as wasm32-unknown-unknown: the truth-run switch
-#   make logger-claim the same without LINKS records, small enough for a claim log
+#                     for the hidden grid (S7 logs, 64 KB limit)
+#   make logger-claim the same with only the `switch` feature: no LINKS, ROUTES,
+#                     egress or MINTTL, small enough for a claim log (24 KB limit)
+#   make logger-practice, make logger-claim-practice
+#                     the two above with the `practice` feature, for the 6-switch
+#                     practice network (S1 logs; a practice claim stops at 16 KB).
+#                     Every practice run and check below uses these.
 #   make print-tool   examples/our_logger's print tool (native)
 #   make detectors    every detector in examples/our_detectors as wasm32-unknown-unknown
 #   make setup        install the wasm target (run once)
 #
 # RUN (practice network)
 #   make truth        all three practice truth runs: a at 1.0, b at 1.25, c at 1.5
+#                     (logger-practice)
 #   make truth-a      one of them (also truth-b, truth-c)
 #   make print        print run a's team log as tables (RUN=b or RUN=c for the others)
+#   make stress       a long, loaded truth run on the hidden grid, and a check that
+#                     nothing overflowed: the 64 KB cap, the 4096 B timer input, the
+#                     log's counter widths, lost reports. STRESS_WORLD (run-c),
+#                     STRESS_LOAD (1.6) and DURATION_MS (50000) can be set; RUN=stress
+#                     then prints its log
 #
 #   Each run writes $(RUNDIR)/run-X.team (our log), run-X.simlog (the full
 #   trace) and names-X.txt (the trace's customer lines, standing in for the
 #   server's customers.txt).
 #
 # CHECK (practice claim runs, scored as the server would)
-#   make check        every practice egg: our_logger's claim build with that egg's detector
+#   make check        every practice egg: logger-claim-practice with that egg's detector
 #   make check-21     one egg (also check-22, check-23)
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
@@ -36,6 +48,8 @@
 LOGGER_DIR := examples/our_logger
 WASM       := $(LOGGER_DIR)/target/wasm32-unknown-unknown/release/our_logger.wasm
 CLAIM_WASM := $(LOGGER_DIR)/target/claim/wasm32-unknown-unknown/release/our_logger.wasm
+PRACTICE_WASM       := $(LOGGER_DIR)/target/practice/wasm32-unknown-unknown/release/our_logger.wasm
+PRACTICE_CLAIM_WASM := $(LOGGER_DIR)/target/claim-practice/wasm32-unknown-unknown/release/our_logger.wasm
 PRINT      := $(LOGGER_DIR)/target/release/print
 DETECT_DIR := examples/our_detectors
 DETECT_OUT := $(DETECT_DIR)/target/wasm32-unknown-unknown/release
@@ -43,6 +57,10 @@ SIM        := target/release/competitive_net_sim
 DUMP       := target/release/simlog_dump
 RUNDIR     := runs
 RUN        := a
+
+STRESS_WORLD ?= worlds/practice/truth/run-c.toml
+STRESS_LOAD  ?= 1.6
+DURATION_MS  ?= 50000
 
 LOAD_a := 1.0
 LOAD_b := 1.25
@@ -52,10 +70,10 @@ DETECTOR_21 := egg21_broken_link
 DETECTOR_22 := egg22_long_pause
 DETECTOR_23 := egg23_scanner
 
-.PHONY: all sim logger logger-claim print-tool detectors setup truth truth-a truth-b truth-c print print-server \
+.PHONY: all sim logger logger-claim logger-practice logger-claim-practice print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
         check check-21 check-22 check-23 practice-check test clean
 
-all: sim logger logger-claim print-tool detectors
+all: sim logger logger-claim logger-practice logger-claim-practice print-tool detectors
 
 sim:
 	cargo build --release --bin competitive_net_sim --bin simlog_dump
@@ -68,6 +86,14 @@ logger-claim:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch --target-dir target/claim
 
+logger-practice:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --features practice --target-dir target/practice
+
+logger-claim-practice:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,practice --target-dir target/claim-practice
+
 print-tool:
 	cd $(LOGGER_DIR) && cargo build --release --bin print
 
@@ -79,11 +105,26 @@ setup:
 
 truth: truth-a truth-b truth-c
 
-truth-a truth-b truth-c: truth-%: sim logger
+truth-a truth-b truth-c: truth-%: sim logger-practice
 	@mkdir -p $(RUNDIR)
 	$(SIM) run-world worlds/practice/truth/run-$*.toml --load-scale $(LOAD_$*) \
-	    --program $(WASM) --team-log $(RUNDIR)/run-$*.team --log $(RUNDIR)/run-$*.simlog
+	    --program $(PRACTICE_WASM) --team-log $(RUNDIR)/run-$*.team --log $(RUNDIR)/run-$*.simlog
 	$(DUMP) $(RUNDIR)/run-$*.simlog | grep ' customer ' > $(RUNDIR)/names-$*.txt
+
+# STRESS_WORLD moved onto the 15-switch grid (LOGGER is S7), run for
+# DURATION_MS at STRESS_LOAD; the simulator's output goes to stress.out.
+stress: sim logger print-tool
+	@mkdir -p $(RUNDIR)
+	scripts/make-grid-world.py $(STRESS_WORLD) $(RUNDIR)/stress.toml
+	sed -i 's/^duration_ms = .*/duration_ms = $(DURATION_MS)/' $(RUNDIR)/stress.toml
+	$(SIM) run-world $(RUNDIR)/stress.toml --load-scale $(STRESS_LOAD) --program $(WASM) \
+	    --team-log $(RUNDIR)/run-stress.team --log $(RUNDIR)/run-stress.simlog > $(RUNDIR)/stress.out 2>&1 \
+	    || { cat $(RUNDIR)/stress.out; false; }
+	$(DUMP) $(RUNDIR)/run-stress.simlog > $(RUNDIR)/stress.dump
+	grep ' customer ' $(RUNDIR)/stress.dump > $(RUNDIR)/names-stress.txt
+	scripts/stress-check.py --team $(RUNDIR)/run-stress.team --dump $(RUNDIR)/stress.dump \
+	    --out $(RUNDIR)/stress.out --run-ms $(DURATION_MS) \
+	    --cap $$(sed -n 's/^log_cap_bytes = //p' $(RUNDIR)/stress.toml)
 
 print: print-tool
 	$(PRINT) $(RUNDIR)/run-$(RUN).team --names $(RUNDIR)/names-$(RUN).txt
@@ -93,8 +134,8 @@ print-server: print-tool
 
 check: check-21 check-22 check-23
 
-check-21 check-22 check-23: check-%: sim logger-claim detectors
-	scripts/practice-check.py --switch $(CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
+check-21 check-22 check-23: check-%: sim logger-claim-practice detectors
+	scripts/practice-check.py --switch $(PRACTICE_CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
 
 practice-check: sim
 	$(if $(and $(SWITCH),$(DETECT)),,$(error practice-check needs SWITCH=switch.wasm DETECT=detect.wasm))

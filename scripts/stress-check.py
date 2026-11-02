@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Check a long, loaded truth run of our_logger for anything that overflowed.
+
+    scripts/stress-check.py --team runs/stress.team --dump runs/stress.dump \
+        --out runs/stress.out [--cap 65536] [--run-ms 50000]
+
+Reads the team log (the record format in examples/our_logger/src/lib.rs),
+the simulator's trace as `simlog_dump` prints it, and the simulator's own
+stdout and stderr. Checks:
+
+- the log against its cap, and every write the cap refused;
+- every switch's program still running (a timer whose input passes 4096 B
+  stops the switch, on stderr), and how near the counters a timer carries
+  came to the widths the timer-size test assumes;
+- every counter field that saturates in the log format (TRAFFIC pkts u16 and
+  bytes u32, LINKS bytes u32, DROPS u32, LATENCY count u16);
+- reports and punts lost: export and event budgets, reports refused at a
+  port (DROPS `report`), and seconds whose TRAFFIC never arrived;
+- the last second each record kind covers, against the run's length.
+
+Exit 0 when nothing overflowed, 1 when something did.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import struct
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+NAMES = {1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
+         7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl"}
+# Per tag: the head after the tag (struct format), whether it ends in a count
+# of cells, and each cell's format.
+HEAD = {1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<BBHI"),
+        5: ("<BHB", "<HBHIII"), 6: ("<BHB", "<II"), 7: ("<BB", "<HI"), 8: ("<BHB", "<HII"),
+        9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB")}
+U16, U32 = 0xFFFF, 0xFFFF_FFFF
+# The widths lib.rs's timer-size test assumes for a counter on the wire.
+PKTS_BOUND, BYTES_BOUND = 1 << 21, 1 << 28
+CLASSES, OFFSET = 4, 16 * 4  # slots per customer; one copy of the slots
+
+
+def decode(log: bytes) -> tuple[list, int]:
+    """Every record as (tag, head, cells), and the bytes they cover."""
+    out, i = [], 0
+    while i < len(log):
+        tag = log[i]
+        if tag not in HEAD:
+            break
+        head_fmt, cell_fmt = HEAD[tag]
+        size = struct.calcsize(head_fmt)
+        if i + 1 + size > len(log):
+            break
+        head = struct.unpack_from(head_fmt, log, i + 1)
+        j, cells = i + 1 + size, []
+        if cell_fmt:
+            cs = struct.calcsize(cell_fmt)
+            if j + head[-1] * cs > len(log):
+                break
+            cells = [struct.unpack_from(cell_fmt, log, j + k * cs) for k in range(head[-1])]
+            j += head[-1] * cs
+        out.append((tag, head, cells))
+        i = j
+    return out, i
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--team", type=Path, required=True, help="the run's team log")
+    ap.add_argument("--dump", type=Path, required=True, help="simlog_dump of the run's trace")
+    ap.add_argument("--out", type=Path, required=True, help="the simulator's stdout and stderr")
+    ap.add_argument("--cap", type=int, default=65536, help="the team log cap, B (default 65536, a truth run)")
+    ap.add_argument("--run-ms", type=int, default=50000, help="the run's duration_ms")
+    args = ap.parse_args()
+    log, dump, out = args.team.read_bytes(), args.dump.read_text(), args.out.read_text()
+    records, used = decode(log)
+    fail = []
+
+    def check(ok: bool, line: str) -> None:
+        print(f"  {'ok  ' if ok else 'FAIL'}  {line}")
+        if not ok:
+            fail.append(line)
+
+    # The log against its cap.
+    full = [int(m.group(1)) for m in re.finditer(r"^\s*(\d+) ns\s+S\d+\s+log write.*LOST \(log full\)", dump, re.M)]
+    kinds = Counter(NAMES[t] for t, _, _ in records)
+    by_bytes = Counter()
+    for t, head, cells in records:
+        by_bytes[NAMES[t]] += 1 + struct.calcsize(HEAD[t][0]) + len(cells) * (struct.calcsize(HEAD[t][1]) if HEAD[t][1] else 0)
+    print(f"log: {len(log)} of {args.cap} B ({100 * len(log) / args.cap:.1f}%), {args.cap - len(log)} B spare, "
+          f"{len(records)} records")
+    print("  by kind: " + ", ".join(f"{k} {kinds[k]} ({by_bytes[k]} B)" for k, _ in by_bytes.most_common()))
+    check(used == len(log), f"every byte decodes ({used} of {len(log)})")
+    check(not full, f"writes lost to the cap: {len(full)}"
+          + (f", the first at {full[0] / 1e9:.2f} s" if full else ""))
+
+    # Programs still running, and the timer input.
+    died = re.findall(r"program failed: switch (\d+) stopped at t=(\d+) ms in (\w+)", out)
+    check(not died, "switch programs stopped: "
+          + (", ".join(f"S{s} at {t} ms in {f}" for s, t, f in died) if died else "none"))
+    check("did not fit" not in out, "an event over the 4096 B input buffer: "
+          + ("yes" if "did not fit" in out else "none"))
+    # The counters a timer carries, rebuilt from TRAFFIC and LINKS: the run's
+    # total per slot. The test that sizes the timer assumes pkts < 2^21 and
+    # bytes < 2^28; past that a slot takes one byte more on the wire.
+    pkts, bytes_, new, link, host_in = (defaultdict(int) for _ in range(5))
+    for t, (switch, *_), cells in records:
+        if t == 4:
+            for cust, cls, p, b in cells:
+                if cls == 4:
+                    new[switch, cust] += p
+                    continue
+                slot = (2 * OFFSET if cls & 0x40 else OFFSET if cls & 0x80 else 0) + cust * CLASSES + (cls & 3)
+                pkts[switch, slot] += p
+                bytes_[switch, slot] += b
+                if not cls & 0x40:
+                    host_in[switch] += p
+        elif t == 9:
+            for port, b in cells:
+                link[switch, port] += b
+    top = lambda d: max(d.values(), default=0)
+    check(top(pkts) < PKTS_BOUND and top(new) < PKTS_BOUND,
+          f"largest packet counter {top(pkts):,} of the {PKTS_BOUND:,} the timer-size test assumes")
+    check(max(top(bytes_), top(link)) < BYTES_BOUND,
+          f"largest byte counter {max(top(bytes_), top(link)):,} of {BYTES_BOUND:,}")
+    print(f"  info  packets in from hosts at one switch (bounds a C_TTL host slot): {top(host_in):,}")
+
+    # Fields that saturate in the log format.
+    traffic = [c for t, _, cells in records if t == 4 for c in cells]
+    links = [c for t, _, cells in records if t == 9 for c in cells]
+    drops = [c for t, _, cells in records if t == 8 for c in cells]
+    lat = [c for t, _, cells in records if t == 5 for c in cells]
+    for name, values, cap in [("TRAFFIC pkts (u16)", [c[2] for c in traffic], U16),
+                              ("TRAFFIC bytes (u32)", [c[3] for c in traffic], U32),
+                              ("LINKS bytes (u32)", [c[1] for c in links], U32),
+                              ("DROPS customer (u32)", [c[1] for c in drops], U32),
+                              ("DROPS report (u32)", [c[2] for c in drops], U32),
+                              ("LATENCY count (u16)", [c[2] for c in lat], U16)]:
+        top_v = max(values, default=0)
+        check(top_v < cap, f"{name}: largest {top_v:,} of {cap:,} ({100 * top_v / cap:.2f}%)")
+
+    # Reports and punts lost.
+    lost = Counter(m.group(1) for m in re.finditer(r"LOST (report over export budget|report over the size cap|event over budget)", dump))
+    where = Counter(m.group(1) for m in re.finditer(r"S(\d+)\s+LOST event over budget", dump))
+    check(not lost["report over export budget"] and not lost["report over the size cap"],
+          f"reports over the export budget: {lost['report over export budget']}, over the size cap: "
+          f"{lost['report over the size cap']}")
+    print(f"  info  events lost to the 80/s budget: {lost['event over budget']}"
+          + (" (" + ", ".join(f"S{s} {n}" for s, n in sorted(where.items(), key=lambda x: int(x[0]))) + ")" if where else ""))
+    print(f"  info  reports refused at a port (DROPS report): {sum(c[2] for c in drops):,}; "
+          f"customer packets refused: {sum(c[1] for c in drops):,}")
+    seconds = defaultdict(set)
+    for t, (switch, sec, _), _ in (r for r in records if r[0] == 4):
+        seconds[switch].add(sec)
+    last = max((s for ss in seconds.values() for s in ss), default=0)
+    switches = sorted({h[0] for t, h, _ in records if t in (4, 5, 7, 9)})
+    gaps = {s: sorted(set(range(last + 1)) - seconds[s]) for s in switches}
+    gaps = {s: g for s, g in gaps.items() if g}
+    check(not gaps, f"TRAFFIC from {len(switches)} switches, every second 0 to {last}: "
+          + ("; ".join(f"S{s} lost {g}" for s, g in gaps.items()) if gaps else "all arrived"))
+
+    # How far each kind reaches, against the run's length.
+    run_s = args.run_ms // 1000
+    reach = {}
+    for t, head, _ in records:
+        if t in (4, 5, 6, 8, 9, 10, 11):
+            reach[NAMES[t]] = max(reach.get(NAMES[t], 0), head[1])
+    print(f"last second each kind covers (the run is {run_s} s; the last full second is {run_s - 1}):")
+    print("  " + ", ".join(f"{k} {v}" for k, v in sorted(reach.items())))
+    ttl_ends = sorted({h[1] for t, h, _ in records if t == 11})
+    print(f"  min_ttl windows end at {ttl_ends}")
+    for k in ("latency", "min_ttl"):
+        if reach.get(k, 0) < run_s - 5:
+            print(f"  note  {k} stops at {reach.get(k, 0)} s: RUN_NS in lib.rs is 40 s")
+
+    print("PASS: nothing overflowed" if not fail else f"FAIL: {len(fail)} check(s)")
+    return 1 if fail else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
