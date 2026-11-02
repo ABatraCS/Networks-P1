@@ -51,7 +51,9 @@
 //!                     (class | 0x80: packets with no sequence number;
 //!                      class 4: new connections, pkts the count, bytes 0)
 //! 6 PAIRS             [tag][switch u8][sec u16][n u8] n x [src u32][dst u32]
-//! 5 LATENCY           [tag][switch u8][end_s u16][n u8] n x [port u16][neighbour u8][count u16][p1 u32][p50 u32][p99 u32]
+//! 5 LATENCY (old)     [tag][switch u8][end_s u16][n u8] n x [port u16][neighbour u8][count u16][p1 u32][p50 u32][p99 u32]
+//! 12 LATENCY          [tag][switch u8][end_s u16][n u8] n x [port u8][neighbour u8][count u8][p1 u16][p50 u16][p99 u16]
+//!                     (delays in 10 us; port, count and delays saturate)
 //! 7 CAPACITY          [tag][switch u8][n u8] n x [port u16][kbps u32]
 //! 8 DROPS             [tag][switch u8][sec u16][n u8] n x [port u16][customer u32][report u32]
 //! 9 LINKS             [tag][switch u8][sec u16][n u8] n x [port u16][bytes u32]
@@ -177,7 +179,12 @@ pub const TAG_SILENT: u8 = 1;
 pub const TAG_HEARD: u8 = 2;
 pub const TAG_CUSTOMERS: u8 = 3;
 pub const TAG_TRAFFIC: u8 = 4;
+/// LATENCY as first written: 17 B a port. Still decoded, never written.
 pub const TAG_LATENCY: u8 = 5;
+/// LATENCY as written now: 9 B a port (see the format table).
+pub const TAG_LATENCY_SHORT: u8 = 12;
+/// The unit of a short LATENCY row's delays: 10 us, so a u16 reaches 655 ms.
+pub const LATENCY_UNIT_US: u32 = 10;
 pub const TAG_PAIRS: u8 = 6;
 pub const TAG_CAPACITY: u8 = 7;
 pub const TAG_DROPS: u8 = 8;
@@ -304,15 +311,13 @@ impl Record {
                 }
             }
             Record::Latency { switch, end_s, ports } => {
-                b.extend_from_slice(&[TAG_LATENCY, *switch]);
+                b.extend_from_slice(&[TAG_LATENCY_SHORT, *switch]);
                 b.extend_from_slice(&end_s.to_le_bytes());
                 b.push(ports.len() as u8);
                 for p in ports {
-                    b.extend_from_slice(&p.port.to_le_bytes());
-                    b.push(p.neighbour);
-                    b.extend_from_slice(&p.count.to_le_bytes());
+                    b.extend_from_slice(&[p.port.min(u8::MAX as u16) as u8, p.neighbour, p.count.min(u8::MAX as u16) as u8]);
                     for v in [p.p1, p.p50, p.p99] {
-                        b.extend_from_slice(&v.to_le_bytes());
+                        b.extend_from_slice(&((v / LATENCY_UNIT_US).min(u16::MAX as u32) as u16).to_le_bytes());
                     }
                 }
             }
@@ -439,6 +444,17 @@ impl Reader<'_> {
                             p50: self.u32()?,
                             p99: self.u32()?,
                         })
+                    })
+                    .collect::<Option<_>>()?;
+                Record::Latency { switch, end_s, ports }
+            }
+            TAG_LATENCY_SHORT => {
+                let (switch, end_s, n) = (self.u8()?, self.u16()?, self.u8()?);
+                let ports = (0..n)
+                    .map(|_| {
+                        let (port, neighbour, count) = (self.u8()? as u16, self.u8()?, self.u8()? as u16);
+                        let mut us = || self.u16().map(|v| v as u32 * LATENCY_UNIT_US);
+                        Some(PortLatency { port, neighbour, count, p1: us()?, p50: us()?, p99: us()? })
                     })
                     .collect::<Option<_>>()?;
                 Record::Latency { switch, end_s, ports }
@@ -1410,6 +1426,23 @@ mod tests {
         let later = [(60, 1, 20), (3, 1, 1), (64, 4, 5)];
         let sent = sent_at(&mut me, 2 * TTL_WINDOW_S * SECOND_NS, ttl(&later), vec![]);
         assert!(sent.contains(&Record::MinTtl { switch: 3, end_s: 2 * TTL_WINDOW_S as u16, ports: vec![(1, 60)] }), "{sent:?}");
+    }
+
+    #[test]
+    fn latency_is_written_short_and_old_latency_still_reads() {
+        let row = PortLatency { port: 3, neighbour: 9, count: 300, p1: 555, p50: 1_009, p99: 900_000 };
+        let b = Record::Latency { switch: 2, end_s: 7, ports: vec![row] }.encode();
+        assert_eq!((b[0], b.len()), (TAG_LATENCY_SHORT, 5 + 9));
+        // Delays in 10 us, rounded down; count and p99 saturate.
+        let short = PortLatency { port: 3, neighbour: 9, count: 255, p1: 550, p50: 1_000, p99: u16::MAX as u32 * 10 };
+        assert_eq!(Record::decode(&b), [Record::Latency { switch: 2, end_s: 7, ports: vec![short] }]);
+        // A log written before: tag 5, 17 B a port.
+        let mut old = vec![TAG_LATENCY, 2, 7, 0, 1, 3, 0, 9, 44, 1];
+        for v in [555u32, 1_009, 4_200] {
+            old.extend_from_slice(&v.to_le_bytes());
+        }
+        let was = PortLatency { port: 3, neighbour: 9, count: 300, p1: 555, p50: 1_009, p99: 4_200 };
+        assert_eq!(Record::decode(&old), [Record::Latency { switch: 2, end_s: 7, ports: vec![was] }]);
     }
 
     #[test]

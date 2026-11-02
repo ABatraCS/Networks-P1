@@ -13,7 +13,8 @@ stdout and stderr. Checks:
   stops the switch, on stderr), and how near the counters a timer carries
   came to the widths the timer-size test assumes;
 - every counter field that saturates in the log format (TRAFFIC pkts u16 and
-  bytes u32, LINKS bytes u32, DROPS u32, LATENCY count u16);
+  bytes u32, LINKS bytes u32, DROPS u32, LATENCY count u8 and delays u16
+  in 10 us);
 - reports and punts lost: export and event budgets, reports refused at a
   port (DROPS `report`), and seconds whose TRAFFIC never arrived;
 - the last second each record kind covers, against the run's length.
@@ -31,13 +32,14 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 NAMES = {1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
-         7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl"}
+         7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency"}
 # Per tag: the head after the tag (struct format), whether it ends in a count
 # of cells, and each cell's format.
 HEAD = {1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<BBHI"),
         5: ("<BHB", "<HBHIII"), 6: ("<BHB", "<II"), 7: ("<BB", "<HI"), 8: ("<BHB", "<HII"),
-        9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB")}
-U16, U32 = 0xFFFF, 0xFFFF_FFFF
+        9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB"),
+        12: ("<BHB", "<BBBHHH")}
+U8, U16, U32 = 0xFF, 0xFFFF, 0xFFFF_FFFF
 # The widths lib.rs's timer-size test assumes for a counter on the wire.
 PKTS_BOUND, BYTES_BOUND = 1 << 21, 1 << 28
 CLASSES, OFFSET = 4, 16 * 4  # slots per customer; one copy of the slots
@@ -132,13 +134,14 @@ def main() -> int:
     traffic = [c for t, _, cells in records if t == 4 for c in cells]
     links = [c for t, _, cells in records if t == 9 for c in cells]
     drops = [c for t, _, cells in records if t == 8 for c in cells]
-    lat = [c for t, _, cells in records if t == 5 for c in cells]
+    lat = [c for t, _, cells in records if t == 12 for c in cells]
     for name, values, cap in [("TRAFFIC pkts (u16)", [c[2] for c in traffic], U16),
                               ("TRAFFIC bytes (u32)", [c[3] for c in traffic], U32),
                               ("LINKS bytes (u32)", [c[1] for c in links], U32),
                               ("DROPS customer (u32)", [c[1] for c in drops], U32),
                               ("DROPS report (u32)", [c[2] for c in drops], U32),
-                              ("LATENCY count (u16)", [c[2] for c in lat], U16)]:
+                              ("LATENCY count (u8)", [c[2] for c in lat], U8),
+                              ("LATENCY p99 (u16, 10 us)", [c[5] for c in lat], U16)]:
         top_v = max(values, default=0)
         check(top_v < cap, f"{name}: largest {top_v:,} of {cap:,} ({100 * top_v / cap:.2f}%)")
 
@@ -166,7 +169,7 @@ def main() -> int:
     run_s = args.run_ms // 1000
     reach = {}
     for t, head, _ in records:
-        if t in (4, 5, 6, 8, 9, 10, 11):
+        if t in (4, 5, 6, 8, 9, 10, 11, 12):
             reach[NAMES[t]] = max(reach.get(NAMES[t], 0), head[1])
     print(f"last second each kind covers (the run is {run_s} s; the last full second is {run_s - 1}):")
     print("  " + ", ".join(f"{k} {v}" for k, v in sorted(reach.items())))

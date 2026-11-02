@@ -65,6 +65,17 @@ while building; change freely).
   keepalives, so its percentiles describe only the ones that got through,
   and `n = 0` with a neighbour we know means the link was silent all
   window.
+- **[user]** A LATENCY row is 9 B, not 17 (tag 12; the old tag 5 is
+  still decoded):
+  - port, neighbour and count are 1 byte each (ports are 0-3 or 100+,
+    and a port hears ~10 keepalives a second);
+  - p1, p50 and p99 are 2 bytes each, in 10 us steps (up to 655 ms; the
+    worst seen is 33 ms). All saturate rather than wrap;
+  - the decoder turns them back into us, so readers did not change.
+
+  LATENCY was half the log: at 1.6x for 50 s on the grid it fell from
+  32,097 B to 18,369 B, and the whole log from 63,966 B to 50,178 B
+  (15.3 KB to spare).
 - **[claude]** Traffic is labelled with the second that just ended. The
   last second (39 to 40 s) is never written.
 - **[user]** TRAFFIC goes out every second, even with no cells (5 B), so

@@ -158,7 +158,8 @@ little-endian.
 | 1 / 2 | SILENT / HEARD | switch, neighbour, port, at_ms |
 | 3 | CUSTOMERS | (prefix, len) per customer; `cust` k+1 = row k, 0 = no range |
 | 4 | TRAFFIC | switch, sec, cells (cust, class, pkts u16, bytes u32). Class 0 other, 1 tcp, 2 udp, 3 ack (credited to the customer it acks), 4 new connections. Bit 0x80: seq read 0. Bit 0x40: egress (leaving to a host here) |
-| 5 | LATENCY | switch, end_s, per port (port, neighbour, count, p1, p50, p99 µs) |
+| 12 | LATENCY | switch, end_s, per port: port u8, neighbour u8, count u8, then p1, p50, p99 as u16 in 10 µs (saturating). 9 B a port. The decoder gives µs back |
+| 5 | LATENCY (old) | 17 B a port (port u16, count u16, delays u32 µs). Decoded, never written now |
 | 6 | PAIRS | switch, sec, (src, dst) of each new connection |
 | 7 | CAPACITY | switch, (port, kbps) |
 | 8 | DROPS | switch, sec, (port, customer pkts, report pkts) |
@@ -309,9 +310,30 @@ same update.
 - delivery matches egress to within 0.4%.
 
 **`make stress` (grid run-c, 1.6×, 50 s):**
-- log 63,966 of 65,536 B, nothing lost;
+- log 50,178 of 65,536 B since the 9-byte LATENCY row (63,966 B
+  before), nothing lost;
 - largest counter values: 61,250 packets, 61.25 MB;
 - 9 punts lost to the budget at S7, but every TRAFFIC second arrived.
+
+**Reports at load 1.0 and 1.25** (practice with S1 logging, and the
+grid with S7): not one record lost, no write lost, no budget loss
+except 8-9 events at S7 between 14 and 17 s.
+- **Refused copies** come from two sources: failed link 1-2 (67 on
+  practice, ~625 on the grid), and full report queues on Steam's path
+  and the loop links (~1,600 on the grid). The flood always got another
+  copy through.
+- **S7 is near its event budget:** about 40 keepalive punts/s plus about
+  42 report copies/s, against 80. Fewer copies into the logging switch
+  (one path per origin, not a flood on all four ports) would be the fix
+  if reports start to go missing.
+- **One false SILENT** on the grid at 1.25: S6 port 0 (toward S1) from
+  29.4 to 30.6 s. The loop fills S1→S6 and half its keepalives are
+  refused, so 10 missed in a row happens about one run in five.
+- **`refused at port` counts every refused packet, not just reports.**
+  A report's packet id has bit 63 set.
+- **Truth runs a, b and c are the same world.** They differ only in
+  name and seed, and the seed is not used, so at equal load their logs
+  are byte-identical.
 
 **The claim build at the 16 KB practice cap on the grid** fills by
 ~16.5 s, before link 1-2 fails, so egg 21 is missed. At the real 24 KB
@@ -325,9 +347,8 @@ detector reads.
     `delays` map is then never cleared;
   - MINTTL's windows go oddly at 39, 40 and 45 s in a longer run.
   - The smallest fix: always roll `window_end_ns` forward.
-  - The catch: at 1.6× and 50 s that would overflow 64 KB by ~6 KB,
-    since LATENCY is half the log, ~823 B/s. Options are in DESIGN.md
-    and the stress report.
+  - With the 9-byte row, LATENCY is ~470 B/s. Fixing this would add
+    ~4.7 KB at 1.6× and 50 s, which fits the 15 KB spare.
 - **ROUTES is per customer, not per destination.** A customer with
   several destinations (the scanner) shows the union of its ports, and
   two bits can mean destinations parting rather than a 50/50 split.
