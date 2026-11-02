@@ -42,13 +42,18 @@ const S8: u8 = 8;
 /// The second Login's range in truth run 1, 10.11.92.0/24.
 const LOGIN: u32 = 0x0a0b_5c00;
 /// Login sent in at least this many seconds before it stopped [claude]: a
-/// customer that never really sent did not stop. Run 1: 18.
+/// customer that never really sent did not stop. Run 1: 18; the worlds'
+/// earliest stop (run07, 10 s) 10.
 const MIN_ACTIVE: usize = 5;
 /// ... and was silent in at least this many reported seconds, to the
-/// end of the log [claude]. Over the 8 s pause near miss, so a pause
-/// running past the log's end (it began after 30 s) is not a stop. Run 1:
-/// 21 (18-38 s). A stop after ~28 s would be missed.
-const MIN_TAIL: usize = 10;
+/// end of the log [claude, after the worlds; first 10]. Truth run 1: 21
+/// (18-38 s). worlds/traffic: the latest stop (run08, at 30 s) 9; every
+/// near miss 0, since each one sends again before the log ends (the
+/// pause resumes, the slowed Login still sends, the late starter sends
+/// to the end). 5 sits midway. The cost: an 8 s pause beginning after
+/// ~33 s runs past the log's end and would read as a stop; the worlds
+/// have none, and Login sends all run in run 1 apart from the egg.
+const MIN_TAIL: usize = 5;
 
 /// The seconds S8's TRAFFIC reached the log, and those in which Login
 /// sent TCP there.
@@ -131,7 +136,10 @@ mod tests {
     #[test]
     fn an_earlier_or_later_stop_is_the_egg() {
         assert!(detect(&log(&run(&PINNED, sends(1, |s| s < 8)))));
-        assert!(detect(&log(&run(&PINNED, sends(1, |s| s < 29)))));
+        // worlds/traffic run08: the last packet at 29 s, 9 silent seconds.
+        assert!(detect(&log(&run(&PINNED, sends(1, |s| s < 30)))));
+        // The edge: 5 silent seconds, 34-38.
+        assert!(detect(&log(&run(&PINNED, sends(1, |s| s < 34)))));
     }
 
     #[test]
@@ -142,8 +150,8 @@ mod tests {
     #[test]
     fn login_pausing_8_s_and_resuming_is_not_the_egg() {
         assert!(!detect(&log(&run(&PINNED, sends(1, |s| !(18..26).contains(&s))))));
-        // Late: from 31 s to past the log's end.
-        assert!(!detect(&log(&run(&PINNED, sends(1, |s| s < 31)))));
+        // Late: from 35 s to past the log's end, 4 silent seconds.
+        assert!(!detect(&log(&run(&PINNED, sends(1, |s| s < 35)))));
     }
 
     #[test]
@@ -210,10 +218,10 @@ mod tests {
 
     #[test]
     fn lost_seconds_are_unknown_not_silent() {
-        // Login stops at 18, but S8's reports from 25 on never arrived:
-        // 7 silent seconds known.
+        // Login stops at 18, but S8's reports from 22 on never arrived:
+        // 4 silent seconds known.
         let mut records = run(&PINNED, sends(1, |s| s < 18));
-        records.retain(|r| !matches!(r, Record::Traffic { sec: 25.., .. }));
+        records.retain(|r| !matches!(r, Record::Traffic { sec: 22.., .. }));
         assert!(!detect(&log(&records)));
         // A lost second mid-tail is skipped.
         let mut records = run(&PINNED, sends(1, |s| s < 18));

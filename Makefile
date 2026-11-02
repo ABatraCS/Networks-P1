@@ -13,6 +13,7 @@
 #   make logger-traffic the claim for eggs 31 (UDP flood at S2) and 32 (Login stops at
 #                     S8): `traffic` feature, S3 logs, only S2 and S8 send TRAFFIC (24 KB)
 #   make check-31     egg 31 on worlds/traffic (grid worlds), with logger-traffic
+#   make check-32     egg 32 on worlds/traffic, with logger-traffic
 #   make logger-practice, make logger-claim-practice
 #                     the two above with the `practice` feature, for the 6-switch
 #                     practice network (S1 logs; a practice claim stops at 16 KB).
@@ -111,6 +112,12 @@ DETECTOR_31 := egg31_udp_flood_s2
 .PHONY: check-31
 check-31: logger-traffic detectors
 	scripts/practice-check.py --worlds worlds/traffic --switch $(TRAFFIC_WASM) --detect $(DETECT_OUT)/$(DETECTOR_31).wasm --egg 31 --jobs 3
+
+# Egg 32 (the second Login stops at S8) on the same worlds and build.
+DETECTOR_32 := egg32_login_stops
+.PHONY: check-32
+check-32: logger-traffic detectors
+	scripts/practice-check.py --worlds worlds/traffic --switch $(TRAFFIC_WASM) --detect $(DETECT_OUT)/$(DETECTOR_32).wasm --egg 32 --jobs 3
 
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
