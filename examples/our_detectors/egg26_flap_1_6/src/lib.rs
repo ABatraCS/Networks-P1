@@ -14,11 +14,14 @@
 //! protocol's dead interval, as BFD's. Only the `linkfail` build of
 //! `our_logger` is this small (shared with egg 25): S1 logs, and only the
 //! ends of 0-1, 10-11 and 1-6 send, and only those links' SILENT and
-//! HEARD, sent again every 2 s; the logger writes each once.
+//! HEARD, sent again every 2 s; the logger writes each once; and, once a
+//! second, the customer packets each refused toward a watched link (DROPS).
 //!
 //! **The rule.** 1-6 goes down when both its ends go SILENT toward each
-//! other within `END_SKEW_MS` (`log_views::links::both_ends_silent`). The
-//! egg is at least `MIN_FLAPS` such times in the run.
+//! other within `END_SKEW_MS`, and neither end refused more than
+//! `MAX_DROPS` customer packets toward the other from the second before to
+//! two after (`log_views::links::failed_not_full`). The egg is at least
+//! `MIN_FLAPS` such times in the run.
 //!
 //! Choices:
 //! - **[claude]** The place is fixed (1-6), as eggs 14 and 20 were won
@@ -31,6 +34,15 @@
 //!   A flap is a link that keeps coming back and going again; two
 //!   outages could be two separate faults. Neither the period (4 s) nor
 //!   the length (1.7 s) is read, so another seed's timing still counts.
+//! - **[claude]** A full link is not a flap. World run18 congests 1-6 in
+//!   four 1.7 s bursts every 4 s, never failing it, and both ends go
+//!   SILENT tick for tick as in run05's real flap. Only the drops differ:
+//!   each end refused 2,102-3,926 customer packets toward the other around
+//!   each silence (loads 1.0-1.5), against 0 at every real outage in the
+//!   worlds and in truth run 1, and at most 780 in any 4 s at any watched
+//!   port elsewhere (S1 toward S6 while backup routes go around a failed
+//!   0-1). `MAX_DROPS` = 1,500 sits between. Either end over it is
+//!   enough: S1's own drops never cross a link, so they always arrive.
 //! - **[claude]** `END_SKEW_MS` = 500. Both ends of a failed link stamp the
 //!   last keepalive they heard, one period (100 ms) apart at most, plus
 //!   the link's delay; run 1 shows 0 ms on all four.
@@ -47,9 +59,16 @@ const S6: u8 = 6;
 const END_SKEW_MS: u32 = 500;
 /// At least this many times down at both ends [claude].
 const MIN_FLAPS: usize = 3;
+/// A silence whose ends refused more customer packets than this toward
+/// each other, from the second before it to two after, was a full link,
+/// not a failed one [claude].
+const DROPS_BEFORE_S: u16 = 1;
+const DROPS_AFTER_S: u16 = 2;
+const MAX_DROPS: u64 = 1_500;
 
 fn detect(log: &[u8]) -> bool {
-    links::both_ends_silent(&Record::decode(log), S1, S6, END_SKEW_MS).len() >= MIN_FLAPS
+    let records = Record::decode(log);
+    links::failed_not_full(&records, S1, S6, END_SKEW_MS, DROPS_BEFORE_S, DROPS_AFTER_S, MAX_DROPS).len() >= MIN_FLAPS
 }
 
 switch_program_sdk::detect_program!(detect);
@@ -63,7 +82,51 @@ mod tests {
     }
 
     fn link(silent: bool, switch: u8, neighbour: u8, at_ms: u32) -> Record {
-        Record::Link { silent, switch, neighbour, port: 1, at_ms }
+        // Each end's port toward its neighbour: S1 port 6 toward S6, S6 port 1 toward S1.
+        Record::Link { silent, switch, neighbour, port: neighbour as u16, at_ms }
+    }
+
+    /// `switch` refused `customer` packets toward `neighbour` in second `sec`.
+    fn refused(switch: u8, neighbour: u8, sec: u16, customer: u32) -> Record {
+        Record::Drops { switch, sec, ports: vec![log_views::Dropped { port: neighbour as u16, customer, report: 0 }] }
+    }
+
+    /// Run18's congested 1-6: the observed flap's silences, with S1 and S6
+    /// refusing ~1,000 and ~600 customer packets a second toward each other.
+    fn congested(at: &[u32]) -> Vec<Record> {
+        let drops = at.iter().flat_map(|&t| {
+            let s = (t / 1_000) as u16;
+            (s..s + 3).flat_map(|sec| [refused(1, 6, sec, 1_000), refused(6, 1, sec, 600)])
+        });
+        [flaps(1, 6, at), drops.collect()].concat()
+    }
+
+    #[test]
+    fn a_congested_1_6_is_not_a_flap() {
+        assert!(!detect(&log(&congested(&[5_900, 9_900, 13_900, 17_900]))));
+        // S6's drops lost on the way: S1's alone still tell.
+        let s1_only: Vec<Record> = congested(&[5_900, 9_900, 13_900, 17_900])
+            .into_iter()
+            .filter(|r| !matches!(r, Record::Drops { switch: 6, .. }))
+            .collect();
+        assert!(!detect(&log(&s1_only)));
+    }
+
+    #[test]
+    fn a_real_flap_among_congested_bursts_still_counts_its_failures() {
+        // Two bursts congested, three real outages: three flaps.
+        let records = [congested(&[25_000, 30_000]), flaps(1, 6, &[5_900, 9_900, 13_900])].concat();
+        assert!(detect(&log(&records)));
+    }
+
+    #[test]
+    fn drops_elsewhere_or_far_off_do_not_hide_a_flap() {
+        let mut records = flaps(1, 6, &[5_900, 9_900, 13_900, 17_900]);
+        // S1 toward S2 (the backup routes around a failed 0-1), and toward
+        // S6 well after the last outage.
+        records.extend((4..20).map(|sec| refused(1, 2, sec, 240)));
+        records.extend([refused(1, 6, 30, 5_000), refused(6, 1, 30, 5_000)]);
+        assert!(detect(&log(&records)));
     }
 
     /// `a`-`b` down at both ends at each of `at`, for 1,702 ms.
