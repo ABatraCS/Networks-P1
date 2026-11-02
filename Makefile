@@ -40,6 +40,7 @@
 #   make check        every practice egg: logger-claim-practice with that egg's detector
 #   make check-21     one egg (also check-22, check-23)
 #   make check-24     egg 24 on worlds/asym12 (grid worlds), with logger-delay
+#   make check-28     egg 28 on worlds/lossy (grid worlds), with logger-portstats
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
 #
@@ -78,9 +79,10 @@ DETECTOR_21 := egg21_broken_link
 DETECTOR_22 := egg22_long_pause
 DETECTOR_23 := egg23_scanner
 DETECTOR_24 := egg24_asym_delay
+DETECTOR_28 := egg28_cap_12_13
 
 .PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
-        check check-21 check-22 check-23 check-24 practice-check test clean logger-portstats
+        check check-21 check-22 check-23 check-24 practice-check test clean logger-portstats check-28
 
 all: sim logger logger-claim logger-practice logger-claim-practice print-tool detectors
 
@@ -153,6 +155,9 @@ check: check-21 check-22 check-23
 
 check-24: sim logger-delay detectors
 	scripts/practice-check.py --worlds worlds/asym12 --switch $(DELAY_WASM) --detect $(DETECT_OUT)/$(DETECTOR_24).wasm --egg 24
+
+check-28: sim logger-portstats detectors
+	scripts/practice-check.py --worlds worlds/lossy --switch $(PORTSTATS_WASM) --detect $(DETECT_OUT)/$(DETECTOR_28).wasm --egg 28 --jobs 3
 
 check-21 check-22 check-23: check-%: sim logger-claim-practice detectors
 	scripts/practice-check.py --switch $(PRACTICE_CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
