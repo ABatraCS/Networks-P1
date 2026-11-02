@@ -78,11 +78,20 @@ use switch_program_sdk::*;
 /// S1, the practice network's hub: of its six switches it had the fewest
 /// reports refused on the way (119 on truth run-c at load 1.5, against
 /// 177-399), and every one logs everything. With `delay` it is S1 too,
-/// one end of the link that build watches.
-pub const LOGGER: u32 = if cfg!(feature = "practice") || cfg!(feature = "delay") { 1 } else { 7 };
+/// one end of the link that build watches. With `delay1314` (egg 27's
+/// claim, which turns on `delay`) it is S14, one end of link 13-14 and
+/// the quieter one: two switch ports and no hosts, where S13 has three
+/// and three hosts.
+pub const LOGGER: u32 = if cfg!(feature = "delay1314") {
+    14
+} else if cfg!(feature = "practice") || cfg!(feature = "delay") {
+    1
+} else {
+    7
+};
 /// With `delay`, the only switches that make records: the two ends of
-/// link 1-2.
-pub const DELAY_SWITCHES: [u32; 2] = [1, 2];
+/// link 1-2. With `delay1314`, the two ends of link 13-14.
+pub const DELAY_SWITCHES: [u32; 2] = if cfg!(feature = "delay1314") { [13, 14] } else { [1, 2] };
 /// The most the logging switch writes, one byte under the cap: 64 KB in
 /// a truth run (the `links` build), 24 KB in a claim (`delay` among
 /// them), 16 KB in a practice claim. A record that would pass it is
@@ -1739,5 +1748,43 @@ mod tests {
         assert_eq!((percentile(&d, 1), percentile(&d, 50), percentile(&d, 99)), (1, 50, 99));
         assert_eq!(percentile(&[7], 99), 7);
         assert_eq!(percentile(&[], 50), 0);
+    }
+
+    #[test]
+    #[cfg(feature = "delay1314")]
+    fn delay1314_s14_logs_and_only_s13_and_s14_send() {
+        assert_eq!(LOGGER, 14);
+        assert_eq!(DELAY_SWITCHES, [13, 14]);
+        assert_eq!(LOG_LIMIT_BYTES, 24 * 1024 - 1);
+        // S1 and S2 too: egg 24's ends are not this build's.
+        for off in [1, 2, 3, 7, 8, 9, 12] {
+            let mut me = OurLogger::new(off, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+            me.capacity_kbps = vec![10_000, 10_000, 1_000_000];
+            me.heard.insert(SWITCH_PORTS[0], (off + 1, 0));
+            assert_eq!(sent_over(&mut me, 3), vec![], "S{off}");
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "delay1314")]
+    fn delay1314_s13_sends_only_latency_links_and_capacity() {
+        let mut me = OurLogger::new(13, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+        me.capacity_kbps = vec![10_000, 10_000, 1_000_000];
+        me.heard.insert(SWITCH_PORTS[0], (14, 0));
+        let sent = sent_over(&mut me, 3);
+        let has = |f: fn(&Record) -> bool| sent.iter().any(f);
+        assert!(has(|r| matches!(r, Record::Latency { switch: 13, .. })), "{sent:?}");
+        assert!(has(|r| matches!(r, Record::Links { switch: 13, .. })), "{sent:?}");
+        assert!(has(|r| matches!(r, Record::Capacity { switch: 13, .. })), "{sent:?}");
+        assert!(sent.iter().all(|r| matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. })), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "delay1314")]
+    fn delay1314_the_logging_switch_writes_no_customer_list() {
+        let cust = Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None };
+        let mut me = OurLogger::new(14, vec![SWITCH_PORTS[0]], &[cust]).0;
+        let writes: Vec<Action> = (1..=3).flat_map(|t| me.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
+        assert!(!writes.iter().any(|a| matches!(a, Action::LogWrite { .. })), "{writes:?}");
     }
 }

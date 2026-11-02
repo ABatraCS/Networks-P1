@@ -395,3 +395,33 @@ cargo run --release --bin print -- run.team --names customers.txt
 On the practice network, `simlog_dump run.simlog | grep ' customer '`
 stands in for `customers.txt`. `--names` takes any line holding a range
 and a name, and the tool warns if a logged range has no name.
+
+## The `delay1314` build: the claim for egg 27 (13-14 slow both ways)
+
+Truth run 1 had keepalives on link 13-14 take 25.05 ms in both
+directions, in every logged window, on a link carrying 0.42 Mbit/s one
+way and nothing the other. `examples/our_detectors/egg27_slow_13_14`
+reads it; `make logger-delay1314` builds its switch, `make check-27`
+scores the pair on `worlds/slow1314`.
+
+- **[claude]** `delay1314` turns on `delay` and moves it: `LOGGER` and
+  `DELAY_SWITCHES` change with it, and every other `delay` choice (no
+  CUSTOMERS, no new-pair punts, only LATENCY, LINKS and CAPACITY, the
+  24 KB cap) is reused unchanged. Two `cfg!` arms on two constants,
+  rather than a second copy of the record filter.
+- **[claude]** Only S13 and S14 make records, as egg 24's two ends.
+- **[claude]** S14 logs, not S13: S14 has two switch ports and no hosts,
+  S13 three and three hosts (`S13 p1<-S12` peaked at 95% in truth run 1).
+  The quieter end spends its 80 events a second on keepalives, not
+  punts. S13's reports travel one hop.
+- Log: 3,747 B on the practice truth worlds moved to the grid, at every
+  load (78 LATENCY, 78 LINKS, 2 CAPACITY records): all 39 windows of
+  both ends, far under 24 KB.
+- Detector rule, in its header:
+  - **[user]** Calm windows only (under ~80% of capacity both ways);
+    median p1 each way; both above a floor; slow / fast under ~2-3x.
+  - **[claude]** Floor 5 ms, ratio 2x (egg 24 says yes above 3x, so the
+    two never both say yes), 80% calm, 3 windows at least.
+- Real-network analogue: OWAMP (RFC 4656) / TWAMP (RFC 5357) one-way
+  delay between PTP-synced routers, against ifInOctets / ifSpeed, as an
+  SLA monitor flags a link whose delay is out of line with its length.
