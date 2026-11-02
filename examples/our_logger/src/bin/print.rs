@@ -939,6 +939,43 @@ fn main() {
         }
     }
 
+    // ---- min TTL ----
+    // (switch, port) -> window end -> lowest TTL in.
+    let mut min_ttl: BTreeMap<(u8, u16), BTreeMap<u16, u8>> = BTreeMap::new();
+    for r in &records {
+        if let Record::MinTtl { switch, end_s, ports } = r {
+            for (port, ttl) in ports {
+                min_ttl.entry((*switch, *port)).or_default().insert(*end_s, *ttl);
+            }
+        }
+    }
+    if !min_ttl.is_empty() {
+        let faces = neighbours(&records);
+        let ends: BTreeSet<u16> = min_ttl.values().flat_map(|w| w.keys().copied()).collect();
+        println!("\n== lowest TTL in on each port, per window (customers start at 64; each switch takes 1) ==");
+        println!("   row: the switch it came in at and the port, 'host' = from a host; column: the window's end, s; . = nothing came in");
+        print!("{:<16}", "  in at");
+        for e in &ends {
+            print!("{e:>5}");
+        }
+        println!();
+        for ((switch, port), windows) in &min_ttl {
+            let from = if *port >= our_logger::APP_PORT {
+                "host".to_string()
+            } else {
+                faces.get(&(*switch, *port)).map_or(format!("p{port}"), |n| format!("from S{n}"))
+            };
+            print!("  S{switch:<3} {from:<9}");
+            for e in &ends {
+                match windows.get(e) {
+                    Some(t) => print!("{t:>5}"),
+                    None => print!("{:>5}", "."),
+                }
+            }
+            println!();
+        }
+    }
+
     // ---- footer ----
     let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
     for r in &records {
@@ -952,6 +989,7 @@ fn main() {
             Record::Drops { .. } => "drops",
             Record::Links { .. } => "links",
             Record::Routes { .. } => "routes",
+            Record::MinTtl { .. } => "min_ttl",
         })
         .or_default() += 1;
     }

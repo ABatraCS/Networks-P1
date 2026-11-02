@@ -57,6 +57,8 @@
 //! 9 LINKS             [tag][switch u8][sec u16][n u8] n x [port u16][bytes u32]
 //! 10 ROUTES           [tag][switch u8][sec u16][n u8] n x [cust u8][dir u8][ports u8]
 //!                     (on change, and every route every 10 s; see `Route`)
+//! 11 MINTTL           [tag][switch u8][end_s u16][n u8] n x [port u16][ttl u8]
+//!                     (every 5 s; port 100 = any host port)
 //! ```
 //!
 //! TRAFFIC cells with `class | 0x40` count packets leaving the network
@@ -79,7 +81,7 @@ const QUIET: u64 = 10;
 const TICK_NS: u64 = 100_000_000; // 100 ms
 
 /// Hosts attach at port 100 and up; switch-to-switch ports are below.
-const APP_PORT: u16 = 100;
+pub const APP_PORT: u16 = 100;
 /// Customers the counters have room for; block 0 is kept for sources in
 /// no range.
 pub const MAX_CUSTOMERS: usize = 15;
@@ -106,8 +108,19 @@ const C_BYTES: u32 = 2;
 /// New connections per customer, indexed by the customer's base.
 const C_NEW: u32 = 3;
 /// Bytes in on each switch port, indexed by port; reports are left out.
+/// A grid switch has at most 4 switch ports; a higher one is not counted
+/// (a counter index past the end is a no-op).
 const C_LINK: u32 = 4;
-const LINK_SLOTS: u32 = APP_PORT as u32;
+const LINK_SLOTS: u32 = 8;
+/// Customer packets in per (TTL, port class), at slot `ttl * 5 + class`:
+/// class 0-3 is switch port 0-3, 4 any host port. TTL 64 also stands for
+/// any higher; the TTL is as the switch sees it, after its decrement.
+const C_TTL: u32 = 6;
+pub const TTL_CLASSES: u32 = 5;
+const TTL_CAP: u32 = 64;
+const TTL_SLOTS: u32 = (TTL_CAP + 1) * TTL_CLASSES;
+/// The seconds each MINTTL window covers.
+const TTL_WINDOW_S: u64 = 5;
 /// Packets leaving by each port, per customer and direction: slot
 /// `(cust + 1) * 16 + dir * 8 + idx` (see [`Route`] for `idx`).
 const C_ROUTE: u32 = 5;
@@ -155,6 +168,7 @@ pub const TAG_CAPACITY: u8 = 7;
 pub const TAG_DROPS: u8 = 8;
 pub const TAG_LINKS: u8 = 9;
 pub const TAG_ROUTES: u8 = 10;
+pub const TAG_MIN_TTL: u8 = 11;
 /// The timer CAPACITY goes out on: after the logger's CUSTOMERS (timer 1).
 const CAPACITY_TICK: u64 = 2;
 /// The class of a traffic cell that counts new connections.
@@ -242,6 +256,10 @@ pub enum Record {
     /// refresh). Each holds from `sec` until the next one for its
     /// (switch, cust, dir).
     Routes { switch: u8, sec: u16, routes: Vec<Route> },
+    /// The lowest TTL of a customer packet in on each port of `switch` in
+    /// the window ending at `end_s`: a switch port, or 100 for any host
+    /// port. A port nothing came in on is left out.
+    MinTtl { switch: u8, end_s: u16, ports: Vec<(u16, u8)> },
 }
 
 impl Record {
@@ -324,6 +342,15 @@ impl Record {
                 b.push(routes.len() as u8);
                 for r in routes {
                     b.extend_from_slice(&[r.cust, r.dir, r.ports]);
+                }
+            }
+            Record::MinTtl { switch, end_s, ports } => {
+                b.extend_from_slice(&[TAG_MIN_TTL, *switch]);
+                b.extend_from_slice(&end_s.to_le_bytes());
+                b.push(ports.len() as u8);
+                for (port, ttl) in ports {
+                    b.extend_from_slice(&port.to_le_bytes());
+                    b.push(*ttl);
                 }
             }
         }
@@ -428,9 +455,89 @@ impl Reader<'_> {
                 let routes = (0..n).map(|_| Some(Route { cust: self.u8()?, dir: self.u8()?, ports: self.u8()? })).collect::<Option<_>>()?;
                 Record::Routes { switch, sec, routes }
             }
+            TAG_MIN_TTL => {
+                let (switch, end_s, n) = (self.u8()?, self.u16()?, self.u8()?);
+                let ports = (0..n).map(|_| Some((self.u16()?, self.u8()?))).collect::<Option<_>>()?;
+                Record::MinTtl { switch, end_s, ports }
+            }
             _ => return None,
         })
     }
+}
+
+/// Stage 6: punt keepalives (reason 1) and reports (reason 2), and with
+/// `ttl` count each customer packet by TTL and port.
+fn punt_stage() -> String {
+    if !cfg!(feature = "ttl") {
+        return format!(
+            "
+                stage alu=12 mem=1
+                    load    r0, kind
+                    const   r1, {keepalive}
+                    eq      r2, r0, r1
+                    bif     r2 -> 9
+                    load    r3, ip_proto
+                    const   r4, {report}
+                    eq      r2, r3, r4
+                    bif     r2 -> 11
+                    bif     r1 -> 12
+                    punt    1
+                    bif     r1 -> 12
+                    punt    2
+                    noop",
+            keepalive = KIND_KEEPALIVE,
+            report = PROTO_REPORT,
+        );
+    }
+    // With `ttl`, a customer packet is also counted in `C_TTL` at
+    // `min(ttl, 64) * 5 + class`, class being its switch port 0-3 or 4 for
+    // a host port; a switch port past 3 is not counted. The stage touches
+    // no other memory, so the counter fits here.
+    format!(
+        "
+                stage alu=19 mem=1
+                    load    r0, kind
+                    const   r1, {keepalive}
+                    eq      r2, r0, r1
+                    bif     r2 -> 31
+                    load    r3, ip_proto
+                    const   r4, {report}
+                    eq      r2, r3, r4
+                    bif     r2 -> 33
+                    const   r11, 1
+                    load    r5, ingress_port
+                    const   r6, {app_port}
+                    lt      r7, r5, r6
+                    bif     r7 -> 15
+                    const   r5, {host_class}
+                    bif     r11 -> 19
+                    const   r8, {host_class}
+                    lt      r9, r5, r8
+                    xor     r10, r9, r11
+                    bif     r10 -> 34
+                    load    r12, ip_ttl
+                    const   r13, {ttl_cap}
+                    lt      r14, r13, r12
+                    xor     r15, r14, r11
+                    bif     r15 -> 25
+                    const   r12, {ttl_cap}
+                    add     r16, r12, r12
+                    add     r16, r16, r16
+                    add     r16, r16, r12
+                    add     r16, r16, r5
+                    counter c{c_ttl}[r16], r11
+                    bif     r11 -> 34
+                    punt    1
+                    bif     r1 -> 34
+                    punt    2
+                    noop",
+        keepalive = KIND_KEEPALIVE,
+        report = PROTO_REPORT,
+        app_port = APP_PORT,
+        ttl_cap = TTL_CAP,
+        host_class = TTL_CLASSES - 1,
+        c_ttl = C_TTL,
+    )
 }
 
 /// The `q`-th percentile of `sorted`, nearest rank.
@@ -477,6 +584,8 @@ pub struct OurLogger {
     /// set last reported for each (cust, dir).
     last_route: Vec<u64>,
     routes: BTreeMap<(u8, u8), u8>,
+    /// Packets per TTL slot at the last MINTTL window's end.
+    last_ttl: Vec<u64>,
 }
 
 impl OurLogger {
@@ -505,6 +614,9 @@ impl OurLogger {
         }
         if cfg!(feature = "routes") {
             setup.declare_counter_array(C_ROUTE, ROUTE_SLOTS);
+        }
+        if cfg!(feature = "ttl") {
+            setup.declare_counter_array(C_TTL, TTL_SLOTS);
         }
         setup.declare_register_array(R_SEEN, SEEN_MASK + 1);
         // Stage 1 marks a packet from a host (`edge`) and one the harness
@@ -628,21 +740,9 @@ impl OurLogger {
                     counter c{c_new}[r3], r1
                     punt    {punt_new}
                     noop
-                stage alu=12 mem=1
-                    load    r0, kind
-                    const   r1, {keepalive}
-                    eq      r2, r0, r1
-                    bif     r2 -> 9
-                    load    r3, ip_proto
-                    const   r4, {report}
-                    eq      r2, r3, r4
-                    bif     r2 -> 11
-                    bif     r1 -> 12
-                    punt    1
-                    bif     r1 -> 12
-                    punt    2
-                    noop
+{punt_stage}
             ",
+            punt_stage = punt_stage(),
             last_switch_port = APP_PORT - 1,
             edge = M_EDGE,
             hit = M_HIT,
@@ -666,8 +766,6 @@ impl OurLogger {
             mix = PAIR_MIX,
             new = M_NEW,
             punt_new = PUNT_NEW_PAIR,
-            keepalive = KIND_KEEPALIVE,
-            report = PROTO_REPORT,
         );
         if cfg!(feature = "links") {
             program += &format!(
@@ -769,6 +867,7 @@ impl OurLogger {
             drops: BTreeMap::new(),
             last_route: vec![0; ROUTE_SLOTS as usize],
             routes: BTreeMap::new(),
+            last_ttl: vec![0; TTL_SLOTS as usize],
         };
         (me, setup)
     }
@@ -908,6 +1007,9 @@ impl OurLogger {
             let ports = drops.into_iter().map(|(port, (customer, report))| Dropped { port, customer: clip(customer), report: clip(report) }).collect();
             made.push(Record::Drops { switch, sec: ended, ports });
         }
+        if let Some(ttl) = find(C_TTL) {
+            self.count_ttl(sec, ttl, made);
+        }
         if let Some(route) = find(C_ROUTE) {
             self.count_routes(ended as u64, route, made);
         }
@@ -926,6 +1028,31 @@ impl OurLogger {
             })
             .collect();
         made.push(Record::Links { switch, sec: ended, ports });
+    }
+
+    /// At the end of each TTL_WINDOW_S window (and at 39 s, the last
+    /// second a timer sees), the lowest TTL in on each port since the last
+    /// one: the first bucket, from TTL 0 up, whose count rose.
+    fn count_ttl(&mut self, sec: u64, ttl: &CounterSnapshot, made: &mut Vec<Record>) {
+        if sec % TTL_WINDOW_S != 0 && sec != LAST_WINDOW_NS / SECOND_NS {
+            return;
+        }
+        let mut ports = Vec::new();
+        for class in 0..TTL_CLASSES {
+            let rose = (0..=TTL_CAP).find(|t| {
+                let i = (t * TTL_CLASSES + class) as usize;
+                ttl.values.get(i).zip(self.last_ttl.get(i)).is_some_and(|(now, last)| now > last)
+            });
+            if let Some(t) = rose {
+                let port = if class == TTL_CLASSES - 1 { APP_PORT } else { class as u16 };
+                ports.push((port, t as u8));
+            }
+        }
+        let n = self.last_ttl.len().min(ttl.values.len());
+        self.last_ttl[..n].copy_from_slice(&ttl.values[..n]);
+        if !ports.is_empty() {
+            made.push(Record::MinTtl { switch: self.me as u8, end_s: sec as u16, ports });
+        }
     }
 
     /// The ports each (customer, direction) left by in second `ended`; a
@@ -1082,6 +1209,7 @@ mod tests {
             Record::Links { switch: 2, sec: 17, ports: vec![(0, 1_250_000), (1, 400)] },
             Record::Link { silent: false, switch: 1, neighbour: 2, port: 3, at_ms: 20_000 },
             Record::Routes { switch: 7, sec: 17, routes: vec![Route { cust: 2, dir: 0, ports: 0b10 }, Route { cust: 0, dir: 1, ports: 0b1010_0000 }] },
+            Record::MinTtl { switch: 7, end_s: 20, ports: vec![(1, 3), (100, 63)] },
         ]
     }
 
@@ -1103,6 +1231,9 @@ mod tests {
         }
         if cfg!(feature = "routes") {
             arrays.push((C_ROUTE, vec![0; ROUTE_SLOTS as usize]));
+        }
+        if cfg!(feature = "ttl") {
+            arrays.push((C_TTL, vec![0; TTL_SLOTS as usize]));
         }
         arrays.into_iter().map(|(id, values)| CounterSnapshot { id: wire::CounterArrayIdW(id), values }).collect()
     }
@@ -1224,6 +1355,31 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "ttl")]
+    fn min_ttl_goes_out_every_window_for_each_port_that_saw_a_packet() {
+        let mut me = reporter();
+        let ttl = |seen: &[(u32, u32, u64)]| {
+            let mut c = counters([0, 0]);
+            let slots = &mut c.iter_mut().find(|c| c.id.0 == C_TTL).unwrap().values;
+            for &(t, class, n) in seen {
+                slots[(t * TTL_CLASSES + class) as usize] = n;
+            }
+            c
+        };
+        // Port 1 sees TTL 60 and 3; hosts TTL 64.
+        let early = [(60, 1, 9), (3, 1, 1), (64, 4, 5)];
+        for s in 1..TTL_WINDOW_S {
+            assert!(!sent_at(&mut me, s * SECOND_NS, ttl(&early), vec![]).iter().any(|r| matches!(r, Record::MinTtl { .. })));
+        }
+        let sent = sent_at(&mut me, TTL_WINDOW_S * SECOND_NS, ttl(&early), vec![]);
+        assert!(sent.contains(&Record::MinTtl { switch: 3, end_s: TTL_WINDOW_S as u16, ports: vec![(1, 3), (APP_PORT, 64)] }), "{sent:?}");
+        // The next window only TTL 60 moves on port 1: the 3 is not repeated.
+        let later = [(60, 1, 20), (3, 1, 1), (64, 4, 5)];
+        let sent = sent_at(&mut me, 2 * TTL_WINDOW_S * SECOND_NS, ttl(&later), vec![]);
+        assert!(sent.contains(&Record::MinTtl { switch: 3, end_s: 2 * TTL_WINDOW_S as u16, ports: vec![(1, 60)] }), "{sent:?}");
+    }
+
+    #[test]
     fn the_logging_switch_writes_a_reports_records_one_at_a_time() {
         let mut logger = OurLogger::new(LOGGER, vec![0, 1], &[]).0;
         let recs = every_kind();
@@ -1313,9 +1469,13 @@ mod tests {
         if cfg!(feature = "routes") {
             full.push(array(C_ROUTE, ROUTE_SLOTS, pkts));
         }
-        // Leave a quarter of the 4096 for the rest of the event.
+        if cfg!(feature = "ttl") {
+            full.push(array(C_TTL, TTL_SLOTS, pkts));
+        }
+        // Leave 512 B for the rest of the event: its time and each port's
+        // drops, a few bytes a port.
         let size = switch_program_sdk::__export::postcard::to_allocvec(&full).unwrap().len();
-        assert!(size < 3072, "{size} B");
+        assert!(size < 4096 - 512, "{size} B");
     }
 
     #[test]

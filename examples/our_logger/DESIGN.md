@@ -115,6 +115,24 @@ while building; change freely).
   app's announcement to its own switch) is counted like ingress, in a
   third copy of the slots, and its TRAFFIC cells carry 0x40. Ingress
   minus egress per customer is its loss inside the network.
+- **[user]** The lowest TTL of a customer packet in on each port of each
+  switch, every 5 s (MINTTL, tag 11). Customers start at 64 (a world may
+  set `ttl_start` or a TTL ladder per app), and the harness takes 1 at
+  each switch before the program sees the packet. So 64 minus the TTL is
+  the hops taken, and a TTL near 0 means a loop.
+  - **[claude]** The controller cannot read a register, nor clear one
+    each window, so the data plane keeps a counter histogram (`C_TTL`,
+    slot `min(ttl, 64) * 5 + class`). The controller takes the lowest
+    bucket that rose in the window. Class 0-3 is switch port 0-3, and 4
+    is every host port together; a switch port past 3 is not counted.
+    The count sits in stage 6, the punt stage, which touched no memory;
+    all 8 stages are taken. Windows end at 5, 10 ... 35 and 39 s. It is
+    the `ttl` feature, truth build only.
+  - **[claude]** `C_LINK` shrank from 100 slots to 8, indexed by port
+    as before (grid switches have at most 4 switch ports; a counter
+    index past the end is a no-op), to make room in the timer. The
+    timer-size test now leaves 512 B for the rest of the event, not a
+    quarter.
 - **[claude]** ROUTES and egress are the `routes` feature, truth build
   only, as LINKS is. One memory resource per stage (the TinyVM spec,
   though the simulator does not check it): egress shares `C_PKTS` and
@@ -248,6 +266,11 @@ Run-c on the grid, and egg 21 run 04 on the grid with the 64 KB cap
   rebuild stops a path where it loops, while real packets go round
   until TTL or a drop. Overall error is 16% (run-c) and 23% (egg 21).
   Rebuilt delivery against egress cells: 0.4% and 2.6%.
+- MINTTL (+1 KB, 88 records on run-c) shows the loops directly. From
+  the 20 s window on, packets reach S1 from S6 and S7 from S2 with TTL
+  0, and S6 and S2 with TTL 1: they go round until their 64 hops run
+  out. Every normal path reads 57-63. The scanner's path along the
+  bottom row (S10 S11 S12 S13 S14) shows in the 15 and 20 s windows only.
 - Ingress counts are the same as before, packet for packet. Egress
   matches what each receiver got: Amazon's data leaves 50 packets more
   than its peer received, the 50 scanner packets Spotify's peer got.

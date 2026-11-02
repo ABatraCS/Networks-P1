@@ -9,13 +9,15 @@ edition = "2024"
 crate-type = ["cdylib", "rlib"]
 
 [features]
-default = ["switch", "links", "routes"]
+default = ["switch", "links", "routes", "ttl"]
 switch = []
 # LINKS records: bytes in per switch port each second. Too big for a claim log.
 links = []
 # ROUTES records (each customer's ports at every switch, on change) and
 # TRAFFIC's egress cells (packets leaving to a host). Truth runs only.
 routes = []
+# MINTTL records: the lowest TTL in on each port every 5 s. Truth runs only.
+ttl = []
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }
