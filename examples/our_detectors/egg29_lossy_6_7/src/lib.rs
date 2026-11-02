@@ -19,18 +19,22 @@
 //!
 //! **The rule.** A second is *lossy* when the port refused at least
 //! `MIN_DROPS` customer packets while the link carried under `IDLE_PCT`
-//! of its speed. The egg, in either direction, is lossy seconds in at
+//! of its speed. The egg, on S6 -> S7, is lossy seconds in at
 //! least `MIN_LOSSY_SHARE_PCT` of the seconds logged, and at least
 //! `MIN_LOSSY_S` of them, with keepalives through it not queued: the
 //! median p50, over the windows that heard one, under `QUEUED_P50_US`.
 //! A link cut to a lower speed also refuses packets below its old speed,
 //! but its full queue then holds every keepalive back (80 ms at 4 Mbit/s).
 //!
-//! **What we don't know.** The cause. Run 1's exact 40 a second fits a
-//! shallow queue at S6 toward S7 overrun by Cam-B's bursts (the harness
-//! can set a port's queue depth), better than random loss on the wire,
-//! which never shows in a port's drop counter. The rule reads the effect
-//! either way: a port that discards while its link is idle.
+//! **What we don't know.** The cause. Wire loss never shows in a port's
+//! drop counter, so it is ruled out. The closest this simulator comes
+//! (worlds/lossy run08 and run09) is a 1-packet queue at S6 toward S7 and
+//! Cam-B sending each frame as a 10 ms burst: 141-371 refusals a second,
+//! many of them other customers' acks, and Cam-B loses 16-25%, not run
+//! 1's exact 2/3 every second. An exact count every second is what a
+//! policer or a fixed-rate pacer gives, which this simulator lacks. The
+//! rule reads the effect, a port that discards while its link idles, but
+//! its positives only approximate run 1.
 //!
 //! Real-network analogue: SNMP IF-MIB polling, ifOutDiscards at one end
 //! against ifInOctets / ifSpeed at the other (RMON history for
@@ -44,20 +48,27 @@ use log_views::{Record, latency};
 const S6: u8 = 6;
 const S7: u8 = 7;
 /// A lossy second refuses at least this many customer packets [claude].
-/// Run 1 refused 84-145 a second; a few stray drops are any busy port.
-const MIN_DROPS: u32 = 20;
+/// Run 1 refused 84-145 a second, never fewer than 84; worlds/lossy's
+/// positives 115-527. The small-share near miss (run12) refuses a median
+/// of 13-35 a second at loads 1.0-1.5, at most 83 in any one. First 20,
+/// which run12 at load 1.5 passed in every second; 60 sits between its
+/// median and run 1's floor.
+const MIN_DROPS: u32 = 60;
 /// ... while the link carries under this share of its speed [user: "far
-/// under capacity"; 50 is claude's]. Run 1 carried 16-21%; a full link
-/// reads 88-100%.
-const IDLE_PCT: u64 = 50;
+/// under capacity"; 70 is claude's]. Run 1 carried 16-21%, the positives
+/// at most 56% in any second (run08 at load 1.5); a full link (run11)
+/// reads 100%. First 50, raised for the positives' margin.
+const IDLE_PCT: u64 = 70;
 /// Lossy seconds are at least this share of the seconds logged [claude]:
-/// run 1's egg is every second; a flow's on/off edges are a few.
-const MIN_LOSSY_SHARE_PCT: usize = 50;
+/// run 1's egg and the positives are 97-100% of seconds. The periodic cut
+/// on 6-7 (run14), 4 s in 8, reaches 51%, so with 50 only the keepalive
+/// check said no; 75 says no on its own.
+const MIN_LOSSY_SHARE_PCT: usize = 75;
 /// ... and at least this many [claude].
 const MIN_LOSSY_S: usize = 8;
 /// Keepalives through the hop queue under this, as a median p50 [claude].
-/// Run 1: 0.55 ms. A full 40 KB queue at 10 Mbit/s is 32 ms; at a reduced
-/// speed, more.
+/// Run 1 and every positive: 0.55 ms. A full 40 KB queue at 10 Mbit/s is
+/// 32 ms (run11); at a reduced speed, more (run14: 69-159 ms).
 const QUEUED_P50_US: u32 = 20_000;
 
 /// The direction `from` -> `to` loses packets while idle, without queueing.
@@ -73,9 +84,10 @@ fn lossy_idle(records: &[Record], from: u8, to: u8, d: &Direction) -> bool {
 
 fn detect(log: &[u8]) -> bool {
     let records = Record::decode(log);
-    [(S6, S7), (S7, S6)]
-        .into_iter()
-        .any(|(from, to)| ifcounters::direction(&records, from, to).is_some_and(|d| lossy_idle(&records, from, to, &d)))
+    // S6 -> S7 only [claude]: in every test world S7 refuses a few hundred
+    // packets toward S6 over a run, from traffic rerouted around the
+    // planted outages, and run 1's egg is the S6 -> S7 direction.
+    ifcounters::direction(&records, S6, S7).is_some_and(|d| lossy_idle(&records, S6, S7, &d))
 }
 
 switch_program_sdk::detect_program!(detect);
@@ -150,13 +162,20 @@ mod tests {
     }
 
     #[test]
-    fn the_other_direction_counts_too() {
-        assert!(detect(&log(&world(S7, run1))));
+    fn the_other_direction_is_not_read() {
+        assert!(!detect(&log(&world(S7, run1))));
     }
 
     #[test]
-    fn half_the_run_is_enough() {
-        assert!(detect(&log(&world(S6, |s| if s >= 19 { (1.6, 84) } else { (1.6, 0) }))));
+    fn three_quarters_of_the_run_is_enough_and_half_is_not() {
+        assert!(detect(&log(&world(S6, |s| if s >= 9 { (1.6, 84) } else { (1.6, 0) }))));
+        assert!(!detect(&log(&world(S6, |s| if s >= 19 { (1.6, 84) } else { (1.6, 0) }))));
+    }
+
+    #[test]
+    fn a_small_share_like_worlds_lossy_run12_is_not_the_egg() {
+        // 35 a second, 79 at worst, at up to 49% of the link.
+        assert!(!detect(&log(&world(S6, |s| (4.9, if s % 13 == 0 { 79 } else { 35 })))));
     }
 
     #[test]
@@ -167,6 +186,7 @@ mod tests {
     #[test]
     fn a_loss_too_small_is_not_the_egg() {
         assert!(!detect(&log(&world(S6, |_| (1.6, 5)))));
+        assert!(!detect(&log(&world(S6, |_| (1.6, 59)))));
     }
 
     #[test]
