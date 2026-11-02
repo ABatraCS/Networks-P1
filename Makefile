@@ -12,6 +12,7 @@
 #                     S1 logs, only S1 and S2 send LATENCY, LINKS and CAPACITY (24 KB)
 #   make logger-traffic the claim for eggs 31 (UDP flood at S2) and 32 (Login stops at
 #                     S8): `traffic` feature, S3 logs, only S2 and S8 send TRAFFIC (24 KB)
+#   make check-31     egg 31 on worlds/traffic (grid worlds), with logger-traffic
 #   make logger-practice, make logger-claim-practice
 #                     the two above with the `practice` feature, for the 6-switch
 #                     practice network (S1 logs; a practice claim stops at 16 KB).
@@ -102,6 +103,14 @@ TRAFFIC_WASM := $(LOGGER_DIR)/target/traffic/wasm32-unknown-unknown/release/our_
 logger-traffic:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch,traffic --target-dir target/traffic
+
+# Egg 31 (UDP flood into S2) on worlds/traffic, with logger-traffic. Needs
+# the simulator built (make sim); it is not a prerequisite here, so a
+# worktree can use a symlinked one.
+DETECTOR_31 := egg31_udp_flood_s2
+.PHONY: check-31
+check-31: logger-traffic detectors
+	scripts/practice-check.py --worlds worlds/traffic --switch $(TRAFFIC_WASM) --detect $(DETECT_OUT)/$(DETECTOR_31).wasm --egg 31 --jobs 3
 
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \

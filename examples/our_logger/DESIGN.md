@@ -430,8 +430,9 @@ it; `make logger-traffic` builds the switch for both.
   PAIRS, and S2 (155 Home users hosts) would spend its event budget on
   them.
 - Log: 1,555 B on practice truth runs a-c on the grid at 1.0-1.5
-  (S2 and S8 hold few customers there). Measured on the traffic worlds
-  in the detector PRs.
+  (S2 and S8 hold few customers there). On worlds/traffic (run 1's
+  background) 3,099 to 3,475 B; the biggest is run10 and run12 at 1.5,
+  14% of the 24 KB cap. All 39 seconds of both switches arrive.
 - Real-network analogue: per-interface, per-prefix ingress counters at
   the access switch (SNMP ifInUcastPkts by protocol, or IPFIX
   aggregated by source prefix), polled every second.
