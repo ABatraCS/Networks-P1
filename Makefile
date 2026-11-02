@@ -41,6 +41,7 @@
 #   make check-21     one egg (also check-22, check-23)
 #   make check-24     egg 24 on worlds/asym12 (grid worlds), with logger-delay
 #   make check-25     egg 25 on worlds/linkfail (grid worlds), with logger-linkfail
+#   make check-26     egg 26 on worlds/linkfail (grid worlds), with logger-linkfail
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
 #
@@ -80,10 +81,11 @@ DETECTOR_22 := egg22_long_pause
 DETECTOR_23 := egg23_scanner
 DETECTOR_24 := egg24_asym_delay
 DETECTOR_25 := egg25_two_links_down
+DETECTOR_26 := egg26_flap_1_6
 
 .PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
         check check-21 check-22 check-23 check-24 practice-check test clean \
-        logger-linkfail check-25
+        logger-linkfail check-25 check-26
 
 all: sim logger logger-claim logger-practice logger-claim-practice print-tool detectors
 
@@ -159,6 +161,9 @@ check-24: sim logger-delay detectors
 
 check-25: sim logger-linkfail detectors
 	scripts/practice-check.py --worlds worlds/linkfail --switch $(LINKFAIL_WASM) --detect $(DETECT_OUT)/$(DETECTOR_25).wasm --egg 25 --jobs 3
+
+check-26: sim logger-linkfail detectors
+	scripts/practice-check.py --worlds worlds/linkfail --switch $(LINKFAIL_WASM) --detect $(DETECT_OUT)/$(DETECTOR_26).wasm --egg 26 --jobs 3
 
 check-21 check-22 check-23: check-%: sim logger-claim-practice detectors
 	scripts/practice-check.py --switch $(PRACTICE_CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*

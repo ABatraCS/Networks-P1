@@ -435,3 +435,7 @@ ends of link 1-6 go SILENT for 1,702 ms four times, every 4 s from 5.9 s
   link 1-2 fails there, and the harness's backup loop fills S1->S6, so
   S6 misses ten keepalives in a row. With egg 25 and egg 26's flap
   planted on that world at 1.5: 252 B.
+- Egg 26 (`egg26_flap_1_6`) reads the same build: 1-6 down at both ends
+  at least 3 times. On the planted grid world above: yes (4 flaps, 252 B
+  log); on the S5-partition world, the crash-check worlds and their
+  one-sided S6-toward-S1 silences: no.
