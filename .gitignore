@@ -11,5 +11,10 @@ worlds/generated/
 # `make card` output, built from examples/our_switch/DESIGN_CARD.tex
 examples/our_switch/DESIGN_CARD.pdf
 
-# `make truth` output
-runs/
+# `make truth` output, and local runs; but keep what went to the server:
+# each claim (runs/submit/claim-*) and each truth run (runs/submit/run*)
+runs/*
+!runs/submit/
+runs/submit/*
+!runs/submit/claim-*/
+!runs/submit/run*/
