@@ -95,6 +95,14 @@ logger-delay:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch,delay --target-dir target/delay
 
+# The claim for egg 30 (traceroute): `traceroute` feature, S4 logs, every
+# switch sends only its MINTTL rows at TTL 8 or under (24 KB).
+TRACEROUTE_WASM := $(LOGGER_DIR)/target/traceroute/wasm32-unknown-unknown/release/our_logger.wasm
+.PHONY: logger-traceroute
+logger-traceroute:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,traceroute --target-dir target/traceroute
+
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --features practice --target-dir target/practice
@@ -157,6 +165,7 @@ test:
 	cd $(LOGGER_DIR) && cargo test
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,delay delay_
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traceroute -- traceroute_ the_program_assembles
 	cd $(DETECT_DIR) && cargo test
 
 clean:

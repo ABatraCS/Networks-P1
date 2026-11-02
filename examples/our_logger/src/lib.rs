@@ -78,11 +78,30 @@ use switch_program_sdk::*;
 /// S1, the practice network's hub: of its six switches it had the fewest
 /// reports refused on the way (119 on truth run-c at load 1.5, against
 /// 177-399), and every one logs everything. With `delay` it is S1 too,
-/// one end of the link that build watches.
-pub const LOGGER: u32 = if cfg!(feature = "practice") || cfg!(feature = "delay") { 1 } else { 7 };
+/// one end of the link that build watches. With `traceroute` it is
+/// `TRACE_LOGGER`.
+pub const LOGGER: u32 = if cfg!(feature = "practice") || cfg!(feature = "delay") {
+    1
+} else if cfg!(feature = "traceroute") {
+    TRACE_LOGGER
+} else {
+    7
+};
 /// With `delay`, the only switches that make records: the two ends of
 /// link 1-2.
 pub const DELAY_SWITCHES: [u32; 2] = [1, 2];
+/// With `traceroute`, the logging switch: S4, Mapper's own switch, where
+/// its TTL ladder starts. A grid corner (two links), so few report copies
+/// reach it, and its own host port's rows never travel.
+pub const TRACE_LOGGER: u32 = 4;
+/// With `traceroute`, a MINTTL row is sent only at or under this TTL. A
+/// customer's packets arrive at 63 at its own switch and lose one a hop,
+/// and no grid path is longer than 7 hops, so 8 leaves out every
+/// ordinary packet and keeps a ladder's and a loop's.
+pub const TRACE_LOW_TTL: u8 = 8;
+/// Builds that never read PAIRS or CUSTOMERS skip both: the new-pair punt
+/// costs events, and the customer list costs bytes.
+const NO_PAIRS: bool = cfg!(feature = "delay") || cfg!(feature = "traceroute");
 /// The most the logging switch writes, one byte under the cap: 64 KB in
 /// a truth run (the `links` build), 24 KB in a claim (`delay` among
 /// them), 16 KB in a practice claim. A record that would pass it is
@@ -821,7 +840,7 @@ impl OurLogger {
             new = M_NEW,
             // `delay` never reads the pairs, and S1 and S2 need their
             // events for keepalives.
-            punt_new = if cfg!(feature = "delay") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
+            punt_new = if NO_PAIRS { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
         );
         if cfg!(feature = "links") {
             program += &format!(
@@ -1273,7 +1292,7 @@ impl SwitchProgram for OurLogger {
             // on the next timer, once the log is ours.
             match self.ticks {
                 0 => out.push(actions::name_logging_switch()),
-                1 if !cfg!(feature = "delay") => self.log(&Record::Customers(self.customers.clone()), &mut out),
+                1 if !NO_PAIRS => self.log(&Record::Customers(self.customers.clone()), &mut out),
                 _ => {}
             }
         }
@@ -1292,6 +1311,20 @@ impl SwitchProgram for OurLogger {
             // the load a fraction; nothing else, from nowhere else.
             let mine = DELAY_SWITCHES.contains(&self.me);
             made.retain(|r| mine && matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. }));
+        }
+        if cfg!(feature = "traceroute") {
+            // Only low TTLs: MINTTL rows at or under TRACE_LOW_TTL, from
+            // every switch, and nothing else. A quiet network sends nothing.
+            made = made
+                .into_iter()
+                .filter_map(|r| match r {
+                    Record::MinTtl { switch, end_s, mut ports } => {
+                        ports.retain(|&(_, ttl)| ttl <= TRACE_LOW_TTL);
+                        (!ports.is_empty()).then_some(Record::MinTtl { switch, end_s, ports })
+                    }
+                    _ => None,
+                })
+                .collect();
         }
         self.originate(made, &mut out);
         if self.me == LOGGER {
@@ -1442,6 +1475,71 @@ mod tests {
         let mut me = OurLogger::new(LOGGER, vec![SWITCH_PORTS[0]], &[Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None }]).0;
         let writes: Vec<Action> = (1..=3).flat_map(|t| me.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
         assert!(!writes.iter().any(|a| matches!(a, Action::LogWrite { .. })), "{writes:?}");
+    }
+
+    /// `counters`, with one packet at each `(ttl, class)` of the TTL
+    /// histogram on top of `base`'s.
+    #[cfg(feature = "traceroute")]
+    fn with_ttls(base: &[CounterSnapshot], hits: &[(u32, u32)]) -> Vec<CounterSnapshot> {
+        let mut c = base.to_vec();
+        let ttl = c.iter_mut().find(|c| c.id.0 == C_TTL).unwrap();
+        for &(t, class) in hits {
+            ttl.values[(t * TTL_CLASSES + class) as usize] += 1;
+        }
+        c
+    }
+
+    #[test]
+    #[cfg(feature = "traceroute")]
+    fn traceroute_ordinary_ttls_send_nothing() {
+        // Hosts at 63, a transit packet at 61: no low TTL, no report at all.
+        let mut me = reporter();
+        let c = with_ttls(&counters([0, 0]), &[(63, TTL_CLASSES - 1), (61, 0)]);
+        let sent: Vec<Record> = (1..=3).flat_map(|s| sent_at(&mut me, s * SECOND_NS, with_ttls(&c, &[(63, 4)]), vec![])).collect();
+        assert_eq!(sent, vec![]);
+    }
+
+    #[test]
+    #[cfg(feature = "traceroute")]
+    fn traceroute_sends_only_the_low_ttl_rows() {
+        // A ladder's first rung from the host, a loop at TTL 1 on port 1,
+        // and ordinary traffic on port 0.
+        let mut me = reporter();
+        let c = with_ttls(&counters([0, 0]), &[(0, TTL_CLASSES - 1), (1, 1), (62, 0), (63, TTL_CLASSES - 1)]);
+        let sent = sent_at(&mut me, SECOND_NS, c, vec![]);
+        assert_eq!(sent, vec![Record::MinTtl { switch: 3, end_s: 1, ports: vec![(1, 1), (APP_PORT, 0)] }]);
+    }
+
+    #[test]
+    #[cfg(feature = "traceroute")]
+    fn traceroute_keeps_a_row_at_the_limit_and_drops_one_past_it() {
+        let mut me = reporter();
+        let c = with_ttls(&counters([0, 0]), &[(TRACE_LOW_TTL as u32, 0), (TRACE_LOW_TTL as u32 + 1, 1)]);
+        let sent = sent_at(&mut me, SECOND_NS, c, vec![]);
+        assert_eq!(sent, vec![Record::MinTtl { switch: 3, end_s: 1, ports: vec![(0, TRACE_LOW_TTL)] }]);
+    }
+
+    #[test]
+    #[cfg(feature = "traceroute")]
+    fn traceroute_s4_logs_and_writes_no_customer_list() {
+        assert_eq!(LOGGER, 4);
+        let mut me = OurLogger::new(LOGGER, vec![SWITCH_PORTS[0]], &[Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None }]).0;
+        let writes: Vec<Action> = (1..=3).flat_map(|t| me.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
+        assert!(!writes.iter().any(|a| matches!(a, Action::LogWrite { .. })), "{writes:?}");
+        // Its own low row goes straight into the log.
+        let c = with_ttls(&counters([0, 0]), &[(0, TTL_CLASSES - 1)]);
+        let writes = me.on_timer(timer(SECOND_NS, c, vec![]));
+        let logged: Vec<u8> = writes.iter().filter_map(|a| if let Action::LogWrite { bytes, .. } = a { Some(bytes.clone()) } else { None }).flatten().collect();
+        assert_eq!(Record::decode(&logged), vec![Record::MinTtl { switch: 4, end_s: 1, ports: vec![(APP_PORT, 0)] }]);
+    }
+
+    #[test]
+    #[cfg(feature = "traceroute")]
+    fn traceroute_never_punts_new_pairs() {
+        let (_, setup) = OurLogger::new(3, vec![0, 100], &[]);
+        let text = format!("{:?}", setup.into_wire().program);
+        // Two punts are left: keepalives (1) and reports (2).
+        assert_eq!(text.matches("Punt {").count(), 2, "{text}");
     }
 
     #[test]
