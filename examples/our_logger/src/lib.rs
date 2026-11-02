@@ -137,7 +137,7 @@ pub const TTL_CLASSES: u32 = 5;
 const TTL_CAP: u32 = 64;
 const TTL_SLOTS: u32 = (TTL_CAP + 1) * TTL_CLASSES;
 /// The seconds each MINTTL window covers.
-const TTL_WINDOW_S: u64 = 5;
+const TTL_WINDOW_S: u64 = 1;
 /// Packets leaving by each port, per customer and direction: slot
 /// `(cust + 1) * 16 + dir * 8 + idx` (see [`Route`] for `idx`).
 const C_ROUTE: u32 = 5;
@@ -172,6 +172,20 @@ const WINDOW_NS: u64 = SECOND_NS;
 /// latency window closes a second early, with time to reach the log.
 const RUN_NS: u64 = 40 * SECOND_NS;
 const LAST_WINDOW_NS: u64 = RUN_NS - SECOND_NS;
+/// LATENCY goes in last, into whatever room the cap leaves. The logging
+/// switch holds every LATENCY record it gets and, from this time on (after
+/// the last window, 39 s, has reached it), writes them: the even windows
+/// first, so the whole run is there at 0.5 Hz, then the odd ones, until
+/// the log is full.
+const LATENCY_FLUSH_NS: u64 = LAST_WINDOW_NS + 200_000_000;
+/// LATENCY bytes written per timer while flushing: a call may return at
+/// most 4096 B of actions, and the timer's own records share them.
+const LATENCY_FLUSH_BYTES: usize = 3_000;
+/// Room LATENCY never takes, kept for records that arrive after the flush
+/// starts. Far switches' last second (TRAFFIC, LINKS, DROPS, MINTTL for
+/// 38-39 s, ~1 KB in all) can reach the logger after 39.2 s when the
+/// paths to it are full.
+const LATENCY_RESERVE_BYTES: usize = 2_048;
 /// Traffic cells per report, so a report stays well inside a packet.
 const MAX_CELLS: usize = 100;
 
@@ -619,6 +633,8 @@ pub struct OurLogger {
     last_ttl: Vec<u64>,
     /// Bytes this switch has written to the log (the logging switch only).
     logged: usize,
+    /// LATENCY held back to go in last.
+    held_latency: Vec<Record>,
 }
 
 impl OurLogger {
@@ -902,6 +918,7 @@ impl OurLogger {
             routes: BTreeMap::new(),
             last_ttl: vec![0; TTL_SLOTS as usize],
             logged: 0,
+            held_latency: Vec::new(),
         };
         (me, setup)
     }
@@ -937,12 +954,50 @@ impl OurLogger {
     /// Write `r` to the log, if it fits under LOG_LIMIT_BYTES; otherwise
     /// skip it. Only the logging switch calls this.
     fn log(&mut self, r: &Record, out: &mut Vec<Action>) {
-        let bytes = r.encode();
-        if self.logged + bytes.len() > LOG_LIMIT_BYTES {
+        if matches!(r, Record::Latency { .. }) {
+            self.held_latency.push(r.clone());
             return;
         }
-        self.logged += bytes.len();
+        self.write(r, out);
+    }
+
+    /// Write `r` if it fits under LOG_LIMIT_BYTES. Its encoded size, or 0
+    /// if it was skipped.
+    fn write(&mut self, r: &Record, out: &mut Vec<Action>) -> usize {
+        let bytes = r.encode();
+        if self.logged + bytes.len() > LOG_LIMIT_BYTES {
+            return 0;
+        }
+        let n = bytes.len();
+        self.logged += n;
         out.push(actions::log_write(bytes));
+        n
+    }
+
+    /// From LATENCY_FLUSH_NS on, write held LATENCY, up to
+    /// LATENCY_FLUSH_BYTES a timer: even windows first, then odd ones,
+    /// each in time order. A window that arrives late is held and sorted
+    /// in like the rest, never written out of turn.
+    fn flush_latency(&mut self, now_ns: u64, out: &mut Vec<Action>) {
+        if now_ns < LATENCY_FLUSH_NS || self.held_latency.is_empty() {
+            return;
+        }
+        // Popped from the back, so the first to go sorts last.
+        let key = |r: &Record| match r {
+            Record::Latency { end_s, .. } => std::cmp::Reverse((end_s % 2, *end_s)),
+            _ => std::cmp::Reverse((0, 0)),
+        };
+        self.held_latency.sort_by_key(key);
+        let mut sent = 0;
+        while sent < LATENCY_FLUSH_BYTES {
+            let Some(r) = self.held_latency.pop() else { break };
+            // Failsafe: LATENCY stops short of the reserve, so it is the
+            // first thing the cap cuts, never anything else.
+            if self.logged + r.encode().len() + LATENCY_RESERVE_BYTES > LOG_LIMIT_BYTES {
+                continue;
+            }
+            sent += self.write(&r, out).max(1);
+        }
     }
 
     /// A report out of every port but the one it came in on.
@@ -1226,6 +1281,9 @@ impl SwitchProgram for OurLogger {
         self.count_traffic(ev.now_ns, &ev.counters, &mut made);
         self.report_latency(ev.now_ns, &mut made);
         self.originate(made, &mut out);
+        if self.me == LOGGER {
+            self.flush_latency(ev.now_ns, &mut out);
+        }
         // Aim at the next 100 ms mark: an action lands a control delay
         // after the call, so a plain TICK_NS drifts and a second would
         // sometimes hold nine ticks.
@@ -1428,6 +1486,67 @@ mod tests {
         assert!(sent.contains(&Record::MinTtl { switch: 3, end_s: 2 * TTL_WINDOW_S as u16, ports: vec![(1, 60)] }), "{sent:?}");
     }
 
+    /// A logging switch fed `n` reports of records like a busy run's, then
+    /// its timers to past the flush; every LogWrite it returned, in order.
+    fn run_logger(latency_per_s: usize, traffic_cells: usize) -> (OurLogger, Vec<Vec<u8>>) {
+        let mut logger = OurLogger::new(LOGGER, vec![0, 1], &[]).0;
+        let mut writes = Vec::new();
+        let mut keep = |out: Vec<Action>| {
+            writes.extend(out.into_iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(bytes) } else { None }));
+        };
+        let row = PortLatency { port: 1, neighbour: 2, count: 10, p1: 500, p50: 550, p99: 900 };
+        let mut seq = 0;
+        for sec in 1..=39u16 {
+            for origin in 0..15u32 {
+                let mut recs = vec![Record::Traffic { switch: origin as u8, sec: sec - 1, cells: vec![Cell { cust: 1, class: 1, pkts: 9, bytes: 9_000 }; traffic_cells] }];
+                recs.extend((0..latency_per_s).map(|_| Record::Latency { switch: origin as u8, end_s: sec, ports: vec![row; 4] }));
+                seq += 1;
+                let mut payload = (origin + 100).to_le_bytes().to_vec();
+                payload.extend_from_slice(&(seq as u32).to_le_bytes());
+                payload.extend(recs.iter().flat_map(Record::encode));
+                let mut out = Vec::new();
+                logger.on_report(&payload, 0, &mut out);
+                keep(out);
+            }
+        }
+        let mut t = LATENCY_FLUSH_NS - TICK_NS;
+        while t < RUN_NS {
+            keep(logger.on_timer(timer(t, vec![], vec![])));
+            t += TICK_NS;
+        }
+        (logger, writes)
+    }
+
+    #[test]
+    #[cfg(feature = "links")]
+    fn latency_goes_in_last_even_windows_first_and_fills_what_is_left() {
+        let (logger, writes) = run_logger(1, 4);
+        let recs: Vec<Record> = writes.iter().flat_map(|w| Record::decode(w)).collect();
+        let first_latency = recs.iter().position(|r| matches!(r, Record::Latency { .. })).unwrap();
+        assert!(recs[first_latency..].iter().all(|r| matches!(r, Record::Latency { .. })), "latency is last");
+        let ends: Vec<u16> = recs[first_latency..].iter().map(|r| if let Record::Latency { end_s, .. } = r { *end_s } else { 0 }).collect();
+        let first_odd = ends.iter().position(|e| e % 2 == 1).unwrap_or(ends.len());
+        assert!(ends[..first_odd].iter().all(|e| e % 2 == 0) && ends[first_odd..].iter().all(|e| e % 2 == 1), "{ends:?}");
+        // Small enough to all fit: every window of every switch is there.
+        assert_eq!(ends.len(), 39 * 15);
+        assert!(logger.held_latency.is_empty());
+    }
+
+    #[test]
+    #[cfg(feature = "links")]
+    fn when_latency_does_not_fit_it_is_cut_evenly_and_nothing_passes_the_limit() {
+        // ~40 KB of TRAFFIC, then far more LATENCY than the rest of the log.
+        let (logger, writes) = run_logger(6, 7);
+        let total: usize = writes.iter().map(Vec::len).sum();
+        assert!(total <= LOG_LIMIT_BYTES && total == logger.logged, "{total}");
+        let recs: Vec<Record> = writes.iter().flat_map(|w| Record::decode(w)).collect();
+        assert_eq!(recs.iter().filter(|r| matches!(r, Record::Traffic { .. })).count(), 39 * 15, "no TRAFFIC lost to LATENCY");
+        let ends: Vec<u16> = recs.iter().filter_map(|r| if let Record::Latency { end_s, .. } = r { Some(*end_s) } else { None }).collect();
+        // It ran out during the even windows: no odd one, and the even ones cover the whole run.
+        assert!(!ends.is_empty() && ends.iter().all(|e| e % 2 == 0), "{ends:?}");
+        assert!(LOG_LIMIT_BYTES - total >= LATENCY_RESERVE_BYTES - 100, "the reserve is kept: {total}");
+    }
+
     #[test]
     fn latency_is_written_short_and_old_latency_still_reads() {
         let row = PortLatency { port: 3, neighbour: 9, count: 300, p1: 555, p50: 1_009, p99: 900_000 };
@@ -1474,7 +1593,10 @@ mod tests {
         let mut out = Vec::new();
         logger.on_report(&payload, 0, &mut out);
         let writes: Vec<Vec<u8>> = out.iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(bytes.clone()) } else { None }).collect();
-        assert_eq!(writes, recs.iter().map(Record::encode).collect::<Vec<_>>());
+        // LATENCY is held back to go in last; everything else is written now.
+        let (held, now): (Vec<&Record>, Vec<&Record>) = recs.iter().partition(|r| matches!(r, Record::Latency { .. }));
+        assert_eq!(writes, now.iter().map(|r| r.encode()).collect::<Vec<_>>());
+        assert_eq!(logger.held_latency.iter().collect::<Vec<_>>(), held);
         // The same report by another way is not written twice.
         let mut again = Vec::new();
         logger.on_report(&payload, 1, &mut again);

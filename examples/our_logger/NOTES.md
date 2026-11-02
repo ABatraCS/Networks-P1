@@ -31,7 +31,7 @@ the facts behind it. The source paths below are in the simulator crate
 | `switch` | The wasm exports. Off for detectors, which link the crate only to decode the log |
 | `links` | LINKS records (bytes in on each switch port, every second; stage 7, `C_LINK`). Also selects the 64 KB log limit |
 | `routes` | ROUTES records (each customer's ports at every switch, on change), and TRAFFIC egress cells (class 0x40). Stage 8, `C_ROUTE` |
-| `ttl` | MINTTL records (lowest TTL in on each port every 5 s). `C_TTL`, counted in stage 6 |
+| `ttl` | MINTTL records (lowest TTL in on each port every 1 s). `C_TTL`, counted in stage 6 |
 | `practice` | Logging switch S1 (else S7), and a 16 KB limit for a claim build (else 24 KB) |
 
 What each build does:
@@ -165,7 +165,7 @@ little-endian.
 | 8 | DROPS | switch, sec, (port, customer pkts, report pkts) |
 | 9 | LINKS | switch, sec, (port, bytes in) |
 | 10 | ROUTES | switch, sec, (cust, dir, ports bitmask). Bit i = idx i: 1-4 switch port idx-1, 5-7 host port 100+idx-5. Dir 0 data, 1 acks. On change, and the whole table every 10 s |
-| 11 | MINTTL | switch, end_s, (port, min ttl). Port 100 = any host port. Every 5 s, and at 39 s |
+| 11 | MINTTL | switch, end_s, (port, min ttl). Port 100 = any host port. Every 1 s |
 
 **`Record::decode` stops at the first unknown tag.** A detector or tool
 built before a tag existed reads only up to that tag's first record and
@@ -245,7 +245,15 @@ same update.
   switch-id order. The first to return `name_logging_switch()` keeps the
   log. Write CUSTOMERS on the next timer.
 - **The cap:** a `log_write` past the cap is lost whole (we stay under
-  it ourselves). No timer fires at the run's end, so whatever is held
+  it ourselves).
+- **LATENCY goes in last.** The logging switch holds all of it and from
+  39.2 s writes it, 3,000 B a timer: even windows first, then odd ones,
+  stopping 2 KB short of the limit. So in a log, LATENCY records come
+  at the end, and a full log loses the odd windows first. A run shorter
+  than ~39.2 s has no LATENCY.
+- **A call may return at most 4,096 B of encoded actions**
+  (`docs/LIMITS.md`). Beyond that the call is rejected, so spread big
+  writes over timers. No timer fires at the run's end, so whatever is held
   back to a later boundary is never written.
 - **Timers** fire `control_delay` (2 ms) after the asked-for delay. Aim
   at the next 100 ms mark (`TICK - now % TICK`), or a second will now

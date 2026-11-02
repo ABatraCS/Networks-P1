@@ -76,6 +76,25 @@ while building; change freely).
   LATENCY was half the log: at 1.6x for 50 s on the grid it fell from
   32,097 B to 18,369 B, and the whole log from 63,966 B to 50,178 B
   (15.3 KB to spare).
+- **[user]** LATENCY goes in last, into whatever room is left. The
+  logging switch holds every LATENCY record, its own and those in
+  reports. From 39.2 s (`LATENCY_FLUSH_NS`, after the last window
+  reaches it) it writes them, 3,000 B a timer:
+  - the even windows first, so the whole run is there at 0.5 Hz;
+  - then the odd ones, until the log is full.
+  - **[claude]** The 3,000 B a timer is because a call may return at
+    most 4,096 B of actions (`docs/LIMITS.md`). Each timer re-sorts what
+    is held, so a window that arrives late goes in its proper place.
+  - **[claude] Failsafe:** LATENCY stops 2 KB short of the limit
+    (`LATENCY_RESERVE_BYTES`). Far switches' last second (~1 KB of
+    TRAFFIC, LINKS, DROPS and MINTTL for 38-39 s) reaches S7 after
+    39.2 s when the paths to it are full, so the cap always cuts LATENCY
+    first, never anything else.
+  - This relies on the run being 40 s (`RUN_NS`); a shorter run writes
+    no LATENCY. On grid run-c at 1.6x for 40 s all 585 records go in
+    (47,731 B).
+- **[user]** MINTTL every 1 s, not 5 (`TTL_WINDOW_S`): ~4.7 KB at 1.6x
+  for 40 s on the grid.
 - **[claude]** Traffic is labelled with the second that just ended. The
   last second (39 to 40 s) is never written.
 - **[user]** TRAFFIC goes out every second, even with no cells (5 B), so
