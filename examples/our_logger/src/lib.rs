@@ -739,6 +739,9 @@ impl OurLogger {
             let ports = drops.into_iter().map(|(port, (customer, report))| Dropped { port, customer: clip(customer), report: clip(report) }).collect();
             made.push(Record::Drops { switch, sec: ended, ports });
         }
+        if !cfg!(feature = "links") {
+            return;
+        }
         let ports = self
             .local_ports
             .iter()
@@ -923,11 +926,20 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "links")]
     fn links_report_the_bytes_in_on_every_switch_port_each_second() {
         let mut me = reporter();
         sent_at(&mut me, SECOND_NS, counters([500, 0]), vec![]);
         let sent = sent_at(&mut me, 2 * SECOND_NS, counters([1_500, 40]), vec![]);
         assert!(sent.contains(&Record::Links { switch: 3, sec: 1, ports: vec![(0, 1_000), (1, 40)] }), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(not(feature = "links"))]
+    fn without_the_links_feature_no_links_record_goes_out() {
+        let mut me = reporter();
+        let sent = sent_at(&mut me, SECOND_NS, counters([500, 0]), vec![]);
+        assert!(!sent.iter().any(|r| matches!(r, Record::Links { .. })), "{sent:?}");
     }
 
     #[test]
@@ -954,7 +966,8 @@ mod tests {
         let drops = vec![PortDrops { port: 1, dropped: 1, policy: 0, queues: vec![1, 0] }];
         let out = me.on_timer(timer(SECOND_NS, counters([800, 0]), drops));
         let kinds: Vec<Vec<u8>> = reports(&out).iter().map(|rs| rs.iter().map(|r| r.encode()[0]).collect()).collect();
-        assert_eq!(kinds, vec![vec![TAG_TRAFFIC, TAG_DROPS, TAG_LINKS]]);
+        let expected: Vec<u8> = [TAG_TRAFFIC, TAG_DROPS].into_iter().chain(cfg!(feature = "links").then_some(TAG_LINKS)).collect();
+        assert_eq!(kinds, vec![expected]);
     }
 
     #[test]

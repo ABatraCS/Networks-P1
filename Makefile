@@ -4,7 +4,8 @@
 #   make              the simulator, our_logger's switch.wasm, its print tool
 #                     and every detector
 #   make sim          the simulator and simlog_dump
-#   make logger       examples/our_logger as wasm32-unknown-unknown
+#   make logger       examples/our_logger as wasm32-unknown-unknown: the truth-run switch
+#   make logger-claim the same without LINKS records, small enough for a claim log
 #   make print-tool   examples/our_logger's print tool (native)
 #   make detectors    every detector in examples/our_detectors as wasm32-unknown-unknown
 #   make setup        install the wasm target (run once)
@@ -19,7 +20,7 @@
 #   server's customers.txt).
 #
 # CHECK (practice claim runs, scored as the server would)
-#   make check        every practice egg: our_logger with that egg's detector
+#   make check        every practice egg: our_logger's claim build with that egg's detector
 #   make check-21     one egg (also check-22, check-23)
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
@@ -34,6 +35,7 @@
 
 LOGGER_DIR := examples/our_logger
 WASM       := $(LOGGER_DIR)/target/wasm32-unknown-unknown/release/our_logger.wasm
+CLAIM_WASM := $(LOGGER_DIR)/target/claim/wasm32-unknown-unknown/release/our_logger.wasm
 PRINT      := $(LOGGER_DIR)/target/release/print
 DETECT_DIR := examples/our_detectors
 DETECT_OUT := $(DETECT_DIR)/target/wasm32-unknown-unknown/release
@@ -50,16 +52,21 @@ DETECTOR_21 := egg21_broken_link
 DETECTOR_22 := egg22_long_pause
 DETECTOR_23 := egg23_scanner
 
-.PHONY: all sim logger print-tool detectors setup truth truth-a truth-b truth-c print print-server \
+.PHONY: all sim logger logger-claim print-tool detectors setup truth truth-a truth-b truth-c print print-server \
         check check-21 check-22 check-23 practice-check test clean
 
-all: sim logger print-tool detectors
+all: sim logger logger-claim print-tool detectors
 
 sim:
 	cargo build --release --bin competitive_net_sim --bin simlog_dump
 
 logger:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib
+
+# Its own target dir, so the two builds never overwrite each other's wasm.
+logger-claim:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch --target-dir target/claim
 
 print-tool:
 	cd $(LOGGER_DIR) && cargo build --release --bin print
@@ -86,8 +93,8 @@ print-server: print-tool
 
 check: check-21 check-22 check-23
 
-check-21 check-22 check-23: check-%: sim logger detectors
-	scripts/practice-check.py --switch $(WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
+check-21 check-22 check-23: check-%: sim logger-claim detectors
+	scripts/practice-check.py --switch $(CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
 
 practice-check: sim
 	$(if $(and $(SWITCH),$(DETECT)),,$(error practice-check needs SWITCH=switch.wasm DETECT=detect.wasm))
@@ -95,6 +102,7 @@ practice-check: sim
 
 test:
 	cd $(LOGGER_DIR) && cargo test
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch
 	cd $(DETECT_DIR) && cargo test
 
 clean:

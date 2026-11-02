@@ -9,8 +9,10 @@ edition = "2024"
 crate-type = ["cdylib", "rlib"]
 
 [features]
-default = ["switch"]
+default = ["switch", "links"]
 switch = []
+# LINKS records: bytes in per switch port each second. Too big for a claim log.
+links = []
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }
