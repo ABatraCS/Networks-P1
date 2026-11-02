@@ -85,12 +85,15 @@ pub fn both_ends_silent(records: &[Record], a: u8, b: u8, within_ms: u32) -> Vec
 }
 
 /// The times of [`both_ends_silent`] that look like a failed link, not a
-/// full one: neither end refused more than `max_drops` customer packets
-/// (a `DROPS` record) at its ports toward the other in the seconds
+/// full one: not both ends refused more than `max_drops` customer packets
+/// (a `DROPS` record) at their ports toward each other in the seconds
 /// `before_s` before to `after_s` after the second the silence began. A
-/// failed link refuses nearly nothing, since the routes move off it; a
-/// link too full to carry the keepalives refuses thousands. Each end's
-/// ports are the ones its SILENT and HEARD records toward the other name.
+/// failed link refuses nearly nothing, since the routes move off it. A
+/// link too full to carry the keepalives both ways, which is what silences
+/// both ends, refuses thousands at both. One way full (backup routes
+/// through one end) silences only one end, so it does not hide a failure.
+/// Each end's ports are the ones its SILENT and HEARD records toward the
+/// other name.
 pub fn failed_not_full(records: &[Record], a: u8, b: u8, within_ms: u32, before_s: u16, after_s: u16, max_drops: u64) -> Vec<u32> {
     let refused = crate::drops::per_port(records);
     let ports = |switch: u8, neighbour: u8| -> BTreeSet<u16> {
@@ -114,7 +117,7 @@ pub fn failed_not_full(records: &[Record], a: u8, b: u8, within_ms: u32, before_
     };
     both_ends_silent(records, a, b, within_ms)
         .into_iter()
-        .filter(|&t| ends.iter().all(|(s, p)| refused_around(*s, p, t) <= max_drops))
+        .filter(|&t| !ends.iter().all(|(s, p)| refused_around(*s, p, t) > max_drops))
         .collect()
 }
 
@@ -228,13 +231,23 @@ mod tests {
     }
 
     #[test]
-    fn failed_not_full_drops_a_silence_where_either_end_refused_many() {
+    fn failed_not_full_drops_a_silence_where_both_ends_refused_many() {
+        let mut both = quiet_1_6();
+        both.extend([refused(1, 5, 2, 60), refused(1, 6, 2, 3_000), refused(6, 7, 0, 101)]);
+        assert_eq!(failed_not_full(&both, 1, 6, 500, 1, 2, 100), vec![]);
+        assert_eq!(failed_not_full(&both, 6, 1, 500, 1, 2, 100), vec![], "either order names the same link");
+    }
+
+    #[test]
+    fn failed_not_full_keeps_a_silence_where_one_end_refused_many() {
+        // One way full (backup routes through S1 toward S6) does not make
+        // both ends go SILENT; a failure at the same time still counts.
         let mut s1 = quiet_1_6();
-        s1.extend([refused(1, 5, 2, 60), refused(1, 6, 2, 3_000)]);
-        assert_eq!(failed_not_full(&s1, 1, 6, 500, 1, 2, 100), vec![]);
+        s1.push(refused(1, 6, 2, 3_000));
+        assert_eq!(failed_not_full(&s1, 1, 6, 500, 1, 2, 100), vec![5_900]);
         let mut s6 = quiet_1_6();
-        s6.push(refused(6, 7, 0, 101));
-        assert_eq!(failed_not_full(&s6, 6, 1, 500, 1, 2, 100), vec![], "either order names the same link");
+        s6.push(refused(6, 7, 0, 3_000));
+        assert_eq!(failed_not_full(&s6, 1, 6, 500, 1, 2, 100), vec![5_900]);
     }
 
     #[test]

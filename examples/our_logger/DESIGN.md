@@ -425,12 +425,19 @@ ends of link 1-6 go SILENT for 1,702 ms four times, every 4 s from 5.9 s
   | run18 (1-6 congested, never failed) | S1 3,680-3,926; S6 2,102-2,141 | 3,926 |
   | run19 (1-6 full both ways) | 0 | 618 (S6 toward S1, S5's outage rerouting) |
   | truth run 1 (all switches' DROPS) | 0 on every watched port | — |
+  | practice truth a, b, c on the grid (link 1-2 fails) | — | 1,567 (S1 toward S6, the backup loop; S6 toward S1: 0) |
 
   A failed link refuses nearly nothing: the harness moves the routes off
-  it. The detectors' `MAX_DROPS` = 1,500 sits between 780 and 2,102.
-  DROPS are not sent again: they are not needed twice, the rule reads
-  either end's, and S1, the logging switch, is an end of 0-1 and 1-6, so
-  its own never cross a link. Largest log over the 57 world runs: 734 B
+  it. A silence is discounted only when **both** ends refused more than
+  `MAX_DROPS` = 1,000: a link full both ways is what silences both ends,
+  and it refused 2,102 or more at each end in run18. One way full (backup
+  routes through S1 toward S6, up to 1,567 in 4 s on the practice worlds)
+  silences only one end, so it must not hide a failure at the same time.
+  No world shows both ends over 618 except run18. DROPS are not sent
+  again: they are not needed twice. S1, the logging switch, is an end of
+  0-1 and 1-6, so its own never cross a link; S6's cross 1-6, and if they
+  were lost a congested 1-6 would count as failed. In run18 they arrived
+  at every load. Largest log over the 57 world runs: 734 B
   (run18). Real-network analogue: ifOutDiscards (RFC 2863) beside the
   linkDown trap, which is how an NMS tells a congested interface from a
   dead one.
