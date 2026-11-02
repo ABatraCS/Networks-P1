@@ -44,8 +44,8 @@
 //!   for the rest of the run is still down.
 //! - **[claude]** A link too full to carry its keepalives also goes SILENT
 //!   at both ends (world run18 does it to 1-6). Such a silence does not
-//!   count when either end refused more than `MAX_DROPS` customer packets
-//!   toward the other from the second before it to two after
+//!   count when both ends refused more than `MAX_DROPS` customer packets
+//!   toward each other from the second before it to two after
 //!   (`log_views::links::failed_not_full`). A failed link refuses
 //!   nearly nothing, since the routes move off it. Egg 26 needs this; here
 //!   it is for symmetry, as two full links at the same moment is unlikely.
@@ -69,7 +69,7 @@ const TOGETHER_MS: u32 = 1_000;
 /// failed [claude].
 const DROPS_BEFORE_S: u16 = 1;
 const DROPS_AFTER_S: u16 = 2;
-const MAX_DROPS: u64 = 1_500;
+const MAX_DROPS: u64 = 1_000;
 
 fn detect(log: &[u8]) -> bool {
     let records = Record::decode(log);
@@ -176,8 +176,11 @@ mod tests {
         let full = |s: u8| Record::Drops { switch: s, sec: 22, ports: vec![log_views::Dropped { port: 1, customer: 4_000, report: 0 }] };
         let records = [down(0, 1, 21_900, Some(23_602)), down(10, 11, 21_900, Some(23_602))].concat();
         assert!(detect(&log(&records)), "without drops, two links down");
-        let with_drops = [records.clone(), vec![full(0), full(11)]].concat();
+        let with_drops = [records.clone(), vec![full(0), full(1), full(10), full(11)]].concat();
         assert!(!detect(&log(&with_drops)));
+        // One end of each refusing is one way full: not what silences both ends.
+        let one_way = [records.clone(), vec![full(0), full(11)]].concat();
+        assert!(detect(&log(&one_way)));
         // Drops on a port off the watched links change nothing.
         let elsewhere = [records, vec![Record::Drops { switch: 1, sec: 22, ports: vec![log_views::Dropped { port: 2, customer: 4_000, report: 0 }] }]].concat();
         assert!(detect(&log(&elsewhere)));
