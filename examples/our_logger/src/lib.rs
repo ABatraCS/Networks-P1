@@ -53,13 +53,15 @@
 //! 6 PAIRS             [tag][switch u8][sec u16][n u8] n x [src u32][dst u32]
 //! 5 LATENCY           [tag][switch u8][end_s u16][n u8] n x [port u16][neighbour u8][count u16][p1 u32][p50 u32][p99 u32]
 //! 7 CAPACITY          [tag][switch u8][n u8] n x [port u16][kbps u32]
+//! 8 DROPS             [tag][switch u8][sec u16][n u8] n x [port u16][customer u32][report u32]
+//! 9 LINKS             [tag][switch u8][sec u16][n u8] n x [port u16][bytes u32]
 //! ```
 //!
 //! `cust` is 0 for a source in no range and `k + 1` for row `k` of
 //! CUSTOMERS, which the logging switch writes first; latencies are in
 //! microseconds. `src/bin/print.rs` reads it back.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use switch_program_sdk::*;
 
 /// The switch that writes the log. Every other switch reports to it.
@@ -94,6 +96,9 @@ const C_PKTS: u32 = 1;
 const C_BYTES: u32 = 2;
 /// New connections per customer, indexed by the customer's base.
 const C_NEW: u32 = 3;
+/// Bytes in on each switch port, indexed by port; reports are left out.
+const C_LINK: u32 = 4;
+const LINK_SLOTS: u32 = APP_PORT as u32;
 /// Every (source, destination) pair seen, one slot each (or shared, by
 /// chance). Never cleared: a pair is new once per run.
 const R_SEEN: u32 = 1;
@@ -125,12 +130,17 @@ pub const TAG_TRAFFIC: u8 = 4;
 pub const TAG_LATENCY: u8 = 5;
 pub const TAG_PAIRS: u8 = 6;
 pub const TAG_CAPACITY: u8 = 7;
+pub const TAG_DROPS: u8 = 8;
+pub const TAG_LINKS: u8 = 9;
 /// The timer CAPACITY goes out on: after the logger's CUSTOMERS (timer 1).
 const CAPACITY_TICK: u64 = 2;
 /// The class of a traffic cell that counts new connections.
 pub const CLASS_NEW: u8 = 4;
 /// Pairs per PAIRS record, so a report stays well inside a packet.
 const MAX_PAIRS: usize = 100;
+/// Record bytes per report: a full TRAFFIC or PAIRS record, the most one
+/// report carried before records were bundled.
+const BUNDLE_BYTES: usize = 5 + 8 * MAX_CELLS;
 
 /// One customer's packets of one class, in one second, at one switch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,6 +149,15 @@ pub struct Cell {
     pub class: u8,
     pub pkts: u16,
     pub bytes: u32,
+}
+
+/// What one egress port refused in a second: customer packets, and our
+/// own reports (the port's queue 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dropped {
+    pub port: u16,
+    pub customer: u32,
+    pub report: u32,
 }
 
 /// One port's keepalive delay over a window, in microseconds.
@@ -167,6 +186,10 @@ pub enum Record {
     Pairs { switch: u8, sec: u16, pairs: Vec<(u32, u32)> },
     /// Each port of `switch` and its link's speed, in kbit/s.
     Capacity { switch: u8, ports: Vec<(u16, u32)> },
+    /// The ports of `switch` that refused packets during `sec`.
+    Drops { switch: u8, sec: u16, ports: Vec<Dropped> },
+    /// Bytes in on each switch port of `switch` during `sec`.
+    Links { switch: u8, sec: u16, ports: Vec<(u16, u32)> },
 }
 
 impl Record {
@@ -222,6 +245,25 @@ impl Record {
                 for (port, kbps) in ports {
                     b.extend_from_slice(&port.to_le_bytes());
                     b.extend_from_slice(&kbps.to_le_bytes());
+                }
+            }
+            Record::Drops { switch, sec, ports } => {
+                b.extend_from_slice(&[TAG_DROPS, *switch]);
+                b.extend_from_slice(&sec.to_le_bytes());
+                b.push(ports.len() as u8);
+                for d in ports {
+                    b.extend_from_slice(&d.port.to_le_bytes());
+                    b.extend_from_slice(&d.customer.to_le_bytes());
+                    b.extend_from_slice(&d.report.to_le_bytes());
+                }
+            }
+            Record::Links { switch, sec, ports } => {
+                b.extend_from_slice(&[TAG_LINKS, *switch]);
+                b.extend_from_slice(&sec.to_le_bytes());
+                b.push(ports.len() as u8);
+                for (port, bytes) in ports {
+                    b.extend_from_slice(&port.to_le_bytes());
+                    b.extend_from_slice(&bytes.to_le_bytes());
                 }
             }
         }
@@ -309,6 +351,18 @@ impl Reader<'_> {
                 let ports = (0..n).map(|_| Some((self.u16()?, self.u32()?))).collect::<Option<_>>()?;
                 Record::Capacity { switch, ports }
             }
+            TAG_DROPS => {
+                let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
+                let ports = (0..n)
+                    .map(|_| Some(Dropped { port: self.u16()?, customer: self.u32()?, report: self.u32()? }))
+                    .collect::<Option<_>>()?;
+                Record::Drops { switch, sec, ports }
+            }
+            TAG_LINKS => {
+                let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
+                let ports = (0..n).map(|_| Some((self.u16()?, self.u32()?))).collect::<Option<_>>()?;
+                Record::Links { switch, sec, ports }
+            }
             _ => return None,
         })
     }
@@ -350,6 +404,10 @@ pub struct OurLogger {
     last_new: Vec<u64>,
     new_pairs: Vec<(u32, u32)>,
     window_end_ns: u64,
+    /// Bytes in per switch port at the last second boundary.
+    last_link: Vec<u64>,
+    /// port -> (customer, report) packets refused since the last second boundary.
+    drops: BTreeMap<u16, (u64, u64)>,
 }
 
 impl OurLogger {
@@ -373,6 +431,7 @@ impl OurLogger {
         setup.declare_counter_array(C_PKTS, SLOTS);
         setup.declare_counter_array(C_BYTES, SLOTS);
         setup.declare_counter_array(C_NEW, UNNUMBERED_OFFSET);
+        setup.declare_counter_array(C_LINK, LINK_SLOTS);
         setup.declare_register_array(R_SEEN, SEEN_MASK + 1);
         // Stage 1 marks a packet from a host and looks up its source, or
         // an ack's destination (a miss leaves the base at 0); stage 2
@@ -380,8 +439,9 @@ impl OurLogger {
         // tcp + 2 * udp otherwise; stage 3 adds its size there. Stage 4
         // marks a data packet whose address pair is new, and stage 5
         // counts it for its customer and punts it (reason 3). Stage 6
-        // punts keepalives (reason 1) and reports (reason 2); the harness
-        // forwards everything.
+        // punts keepalives (reason 1) and reports (reason 2). Stage 7 adds
+        // the size of anything but a report, in on a switch port, at that
+        // port. The harness forwards everything.
         setup.set_program(
             text::parse_tiny_program(&format!(
                 "
@@ -483,6 +543,20 @@ impl OurLogger {
                     bif     r1 -> 12
                     punt    2
                     noop
+                stage alu=8 mem=1
+                    load    r0, ingress_port
+                    const   r1, {app_port}
+                    lt      r2, r0, r1
+                    load    r3, ip_proto
+                    const   r4, {report}
+                    eq      r5, r3, r4
+                    const   r6, 1
+                    xor     r7, r2, r6
+                    or      r8, r7, r5
+                    bif     r8 -> 12
+                    load    r9, size
+                    counter c{c_link}[r0], r9
+                    noop
                 ",
                 last_switch_port = APP_PORT - 1,
                 edge = M_EDGE,
@@ -497,6 +571,8 @@ impl OurLogger {
                 c_pkts = C_PKTS,
                 c_bytes = C_BYTES,
                 c_new = C_NEW,
+                c_link = C_LINK,
+                app_port = APP_PORT,
                 seen = R_SEEN,
                 mask = SEEN_MASK,
                 mix = PAIR_MIX,
@@ -525,23 +601,36 @@ impl OurLogger {
             last_new: vec![0; UNNUMBERED_OFFSET as usize],
             new_pairs: Vec::new(),
             window_end_ns: WINDOW_NS,
+            last_link: vec![0; LINK_SLOTS as usize],
+            drops: BTreeMap::new(),
         };
         (me, setup)
     }
 
-    /// A record this switch made: logged here, or reported to the logging
-    /// switch by way of every neighbour.
-    fn originate(&mut self, r: Record, out: &mut Vec<Action>) {
+    /// The records this switch made in one timer: logged here, or packed
+    /// into as few reports as fit and flooded to the logging switch. Every
+    /// copy of a report costs each switch it reaches one event of its 80 a
+    /// second, so a second's records travel together.
+    fn originate(&mut self, records: Vec<Record>, out: &mut Vec<Action>) {
         if self.me == LOGGER {
-            out.push(actions::log_write(r.encode()));
+            out.extend(records.iter().map(|r| actions::log_write(r.encode())));
             return;
         }
-        self.seq += 1;
-        let mut p = self.me.to_le_bytes().to_vec();
-        p.extend_from_slice(&self.seq.to_le_bytes());
-        p.extend_from_slice(&r.encode());
-        self.seen.insert((self.me, self.seq));
-        self.flood(&p, None, out);
+        let bundles = records.iter().map(Record::encode).fold(Vec::<Vec<u8>>::new(), |mut bundles, r| {
+            match bundles.last_mut() {
+                Some(b) if b.len() + r.len() <= BUNDLE_BYTES => b.extend_from_slice(&r),
+                _ => bundles.push(r),
+            }
+            bundles
+        });
+        for bundle in bundles {
+            self.seq += 1;
+            let mut p = self.me.to_le_bytes().to_vec();
+            p.extend_from_slice(&self.seq.to_le_bytes());
+            p.extend_from_slice(&bundle);
+            self.seen.insert((self.me, self.seq));
+            self.flood(&p, None, out);
+        }
     }
 
     /// A report out of every port but the one it came in on.
@@ -551,7 +640,7 @@ impl OurLogger {
         }
     }
 
-    /// A report from another switch: `[origin u32][seq u32][record]`.
+    /// A report from another switch: `[origin u32][seq u32][records]`.
     fn on_report(&mut self, payload: &[u8], port: u16, out: &mut Vec<Action>) {
         if payload.len() < 8 {
             return;
@@ -569,7 +658,7 @@ impl OurLogger {
     }
 
     /// A port quiet for QUIET periods, or speaking again, is a record.
-    fn watch_links(&mut self, now_ns: u64, out: &mut Vec<Action>) {
+    fn watch_links(&mut self, now_ns: u64, made: &mut Vec<Record>) {
         let quiet = QUIET * self.period_ns;
         let mut ports: Vec<u16> = self.heard.keys().copied().collect();
         ports.sort_unstable();
@@ -585,21 +674,34 @@ impl OurLogger {
                 self.silent.remove(&port);
             }
             let at = if is_quiet { last } else { now_ns };
-            let r = Record::Link { silent: is_quiet, switch: self.me as u8, neighbour: neighbour as u8, port, at_ms: (at / 1_000_000) as u32 };
-            self.originate(r, out);
+            made.push(Record::Link { silent: is_quiet, switch: self.me as u8, neighbour: neighbour as u8, port, at_ms: (at / 1_000_000) as u32 });
         }
     }
 
-    /// At each second boundary, what entered here since the last one.
-    fn count_traffic(&mut self, now_ns: u64, counters: &[CounterSnapshot], out: &mut Vec<Action>) {
+    /// Customer and report packets each port refused since the last timer.
+    fn count_drops(&mut self, port_drops: &[PortDrops]) {
+        for d in port_drops {
+            let report = d.queues.get(1).copied().unwrap_or(0) as u64;
+            let (customer, reports) = self.drops.entry(d.port).or_default();
+            *customer += (d.dropped as u64).saturating_sub(report);
+            *reports += report;
+        }
+    }
+
+    /// At each second boundary, what entered here since the last one, what
+    /// came in on each link, and what each port refused. TRAFFIC goes out
+    /// every second, empty if nothing entered, so a second missing from
+    /// the log is a lost report, not a quiet one.
+    fn count_traffic(&mut self, now_ns: u64, counters: &[CounterSnapshot], made: &mut Vec<Record>) {
         let sec = now_ns / SECOND_NS;
         if sec == self.last_sec {
             return;
         }
-        let (Some(pkts), Some(bytes), Some(new)) = (
+        let (Some(pkts), Some(bytes), Some(new), Some(link)) = (
             counters.iter().find(|c| c.id.0 == C_PKTS),
             counters.iter().find(|c| c.id.0 == C_BYTES),
             counters.iter().find(|c| c.id.0 == C_NEW),
+            counters.iter().find(|c| c.id.0 == C_LINK),
         ) else {
             return;
         };
@@ -625,17 +727,34 @@ impl OurLogger {
         // Labelled with the second that just ended.
         let ended = self.last_sec as u16;
         self.last_sec = sec;
-        for chunk in cells.chunks(MAX_CELLS) {
-            self.originate(Record::Traffic { switch: self.me as u8, sec: ended, cells: chunk.to_vec() }, out);
-        }
+        let switch = self.me as u8;
+        // `chunks` of nothing is nothing; a quiet second still gets one.
+        let traffic = if cells.is_empty() { vec![Vec::new()] } else { cells.chunks(MAX_CELLS).map(<[Cell]>::to_vec).collect() };
+        made.extend(traffic.into_iter().map(|cells| Record::Traffic { switch, sec: ended, cells }));
         let pairs = std::mem::take(&mut self.new_pairs);
-        for chunk in pairs.chunks(MAX_PAIRS) {
-            self.originate(Record::Pairs { switch: self.me as u8, sec: ended, pairs: chunk.to_vec() }, out);
+        made.extend(pairs.chunks(MAX_PAIRS).map(|chunk| Record::Pairs { switch, sec: ended, pairs: chunk.to_vec() }));
+        let drops = std::mem::take(&mut self.drops);
+        if !drops.is_empty() {
+            let clip = |n: u64| n.min(u32::MAX as u64) as u32;
+            let ports = drops.into_iter().map(|(port, (customer, report))| Dropped { port, customer: clip(customer), report: clip(report) }).collect();
+            made.push(Record::Drops { switch, sec: ended, ports });
         }
+        let ports = self
+            .local_ports
+            .iter()
+            .copied()
+            .filter(|&p| p < APP_PORT)
+            .filter_map(|p| {
+                let now = *link.values.get(p as usize)?;
+                let moved = now - std::mem::replace(&mut self.last_link[p as usize], now);
+                Some((p, moved.min(u32::MAX as u64) as u32))
+            })
+            .collect();
+        made.push(Record::Links { switch, sec: ended, ports });
     }
 
     /// At the end of each window, every port's keepalive delays.
-    fn report_latency(&mut self, now_ns: u64, out: &mut Vec<Action>) {
+    fn report_latency(&mut self, now_ns: u64, made: &mut Vec<Record>) {
         let end = self.window_end_ns;
         if now_ns < end {
             return;
@@ -668,7 +787,7 @@ impl OurLogger {
             .collect::<Vec<_>>();
         self.delays.clear();
         if !rows.is_empty() {
-            self.originate(Record::Latency { switch: self.me as u8, end_s, ports: rows }, out);
+            made.push(Record::Latency { switch: self.me as u8, end_s, ports: rows });
         }
     }
 }
@@ -714,14 +833,17 @@ impl SwitchProgram for OurLogger {
                 _ => {}
             }
         }
+        let mut made = Vec::new();
         if self.ticks == CAPACITY_TICK && !self.capacity_kbps.is_empty() {
             let ports = self.local_ports.iter().copied().zip(self.capacity_kbps.iter().copied()).collect();
-            self.originate(Record::Capacity { switch: self.me as u8, ports }, &mut out);
+            made.push(Record::Capacity { switch: self.me as u8, ports });
         }
         self.ticks += 1;
-        self.watch_links(ev.now_ns, &mut out);
-        self.count_traffic(ev.now_ns, &ev.counters, &mut out);
-        self.report_latency(ev.now_ns, &mut out);
+        self.watch_links(ev.now_ns, &mut made);
+        self.count_drops(&ev.port_drops);
+        self.count_traffic(ev.now_ns, &ev.counters, &mut made);
+        self.report_latency(ev.now_ns, &mut made);
+        self.originate(made, &mut out);
         // Aim at the next 100 ms mark: an action lands a control delay
         // after the call, so a plain TICK_NS drifts and a second would
         // sometimes hold nine ticks.
@@ -750,8 +872,106 @@ mod tests {
             Record::Latency { switch: 4, end_s: 35, ports: vec![PortLatency { port: 2, neighbour: 1, count: 48, p1: 510, p50: 900, p99: 4_200 }] },
             Record::Pairs { switch: 4, sec: 12, pairs: vec![(0x0a2c_4901, 0x0a2f_2701), (0x0a2c_4901, 0x0a2f_2702)] },
             Record::Capacity { switch: 2, ports: vec![(0, 10_000), (1, 2_000), (100, 1_000_000)] },
+            Record::Drops { switch: 2, sec: 17, ports: vec![Dropped { port: 1, customer: 310, report: 4 }] },
+            Record::Links { switch: 2, sec: 17, ports: vec![(0, 1_250_000), (1, 400)] },
             Record::Link { silent: false, switch: 1, neighbour: 2, port: 3, at_ms: 20_000 },
         ]
+    }
+
+    const SWITCH_PORTS: [u16; 2] = [0, 1];
+
+    /// A switch that is not the logger: two switch ports and a host port.
+    fn reporter() -> OurLogger {
+        OurLogger::new(3, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0
+    }
+
+    /// Every counter array, all zero but the bytes in on each switch port.
+    fn counters(link_bytes: [u64; 2]) -> Vec<CounterSnapshot> {
+        let mut link = vec![0; LINK_SLOTS as usize];
+        link[..2].copy_from_slice(&link_bytes);
+        [(C_PKTS, vec![0; SLOTS as usize]), (C_BYTES, vec![0; SLOTS as usize]), (C_NEW, vec![0; UNNUMBERED_OFFSET as usize]), (C_LINK, link)]
+            .into_iter()
+            .map(|(id, values)| CounterSnapshot { id: wire::CounterArrayIdW(id), values })
+            .collect()
+    }
+
+    fn timer(now_ns: u64, counters: Vec<CounterSnapshot>, port_drops: Vec<PortDrops>) -> TimerEvent {
+        TimerEvent { now_ns, port_drops, counters }
+    }
+
+    /// The records of each report sent out of port 0, in order.
+    fn reports(actions: &[Action]) -> Vec<Vec<Record>> {
+        actions
+            .iter()
+            .filter_map(|a| match a {
+                Action::InjectPacket { port, payload, .. } if port.0 == SWITCH_PORTS[0] => Some(Record::decode(&payload[8..])),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Every record sent out of port 0 by the timer at `now_ns`.
+    fn sent_at(me: &mut OurLogger, now_ns: u64, counters: Vec<CounterSnapshot>, port_drops: Vec<PortDrops>) -> Vec<Record> {
+        reports(&me.on_timer(timer(now_ns, counters, port_drops))).concat()
+    }
+
+    #[test]
+    fn a_second_with_nothing_entering_still_reports_its_traffic() {
+        let mut me = reporter();
+        let sent = sent_at(&mut me, SECOND_NS, counters([0, 0]), vec![]);
+        assert!(sent.contains(&Record::Traffic { switch: 3, sec: 0, cells: vec![] }), "{sent:?}");
+    }
+
+    #[test]
+    fn links_report_the_bytes_in_on_every_switch_port_each_second() {
+        let mut me = reporter();
+        sent_at(&mut me, SECOND_NS, counters([500, 0]), vec![]);
+        let sent = sent_at(&mut me, 2 * SECOND_NS, counters([1_500, 40]), vec![]);
+        assert!(sent.contains(&Record::Links { switch: 3, sec: 1, ports: vec![(0, 1_000), (1, 40)] }), "{sent:?}");
+    }
+
+    #[test]
+    fn drops_are_summed_over_the_second_and_split_customer_from_report() {
+        let mut me = reporter();
+        let on_port_1 = || vec![PortDrops { port: 1, dropped: 3, policy: 0, queues: vec![2, 1] }];
+        let no_queues = || vec![PortDrops { port: 100, dropped: 5, policy: 0, queues: vec![] }];
+        sent_at(&mut me, SECOND_NS / 2, vec![], on_port_1());
+        let sent = sent_at(&mut me, SECOND_NS, counters([0, 0]), [on_port_1(), no_queues()].concat());
+        let dropped = vec![Dropped { port: 1, customer: 4, report: 2 }, Dropped { port: 100, customer: 5, report: 0 }];
+        assert!(sent.contains(&Record::Drops { switch: 3, sec: 0, ports: dropped }), "{sent:?}");
+    }
+
+    #[test]
+    fn a_second_without_drops_has_no_drops_record() {
+        let mut me = reporter();
+        let sent = sent_at(&mut me, SECOND_NS, counters([0, 0]), vec![]);
+        assert!(!sent.iter().any(|r| matches!(r, Record::Drops { .. })), "{sent:?}");
+    }
+
+    #[test]
+    fn a_seconds_records_go_out_in_one_report() {
+        let mut me = reporter();
+        let drops = vec![PortDrops { port: 1, dropped: 1, policy: 0, queues: vec![1, 0] }];
+        let out = me.on_timer(timer(SECOND_NS, counters([800, 0]), drops));
+        let kinds: Vec<Vec<u8>> = reports(&out).iter().map(|rs| rs.iter().map(|r| r.encode()[0]).collect()).collect();
+        assert_eq!(kinds, vec![vec![TAG_TRAFFIC, TAG_DROPS, TAG_LINKS]]);
+    }
+
+    #[test]
+    fn a_report_never_outgrows_the_largest_record() {
+        let mut me = reporter();
+        me.new_pairs = (0..250).map(|k| (0x0a00_0001, 0x0b00_0000 + k)).collect();
+        let out = me.on_timer(timer(SECOND_NS, counters([0, 0]), vec![]));
+        let payloads: Vec<usize> = out
+            .iter()
+            .filter_map(|a| match a {
+                Action::InjectPacket { port, payload, .. } if port.0 == SWITCH_PORTS[0] => Some(payload.len() - 8),
+                _ => None,
+            })
+            .collect();
+        assert!(payloads.len() > 1 && payloads.iter().all(|&n| n <= BUNDLE_BYTES), "{payloads:?}");
+        let pairs: usize = reports(&out).concat().iter().map(|r| if let Record::Pairs { pairs, .. } = r { pairs.len() } else { 0 }).sum();
+        assert_eq!(pairs, 250);
     }
 
     #[test]
@@ -778,13 +998,14 @@ mod tests {
         let (me, setup) = OurLogger::new(1, vec![0, 1, 100], &customers);
         assert_eq!(me.customers.len(), MAX_CUSTOMERS);
         let setup = setup.into_wire();
-        assert_eq!(setup.program.stages.len(), 6);
+        assert_eq!(setup.program.stages.len(), 7);
         // A timer carries every counter; at its fullest it must fit in 4096 bytes.
         // No counter passes 4 GB in a 40 s run (a 10 Gbit/s port would take 3 s;
         // ours are 10 Mbit/s), so u32::MAX in every slot is past the worst case.
         let big = u32::MAX as u64;
         let mut full = vec![CounterSnapshot { id: wire::CounterArrayIdW(C_PKTS), values: vec![big; SLOTS as usize] }; 2];
         full.push(CounterSnapshot { id: wire::CounterArrayIdW(C_NEW), values: vec![big; UNNUMBERED_OFFSET as usize] });
+        full.push(CounterSnapshot { id: wire::CounterArrayIdW(C_LINK), values: vec![big; LINK_SLOTS as usize] });
         // Leave a quarter of the 4096 for the rest of the event.
         assert!(switch_program_sdk::__export::postcard::to_allocvec(&full).unwrap().len() < 3072);
     }

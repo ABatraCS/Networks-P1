@@ -389,6 +389,8 @@ fn main() {
             Record::Latency { .. } => "latency",
             Record::Pairs { .. } => "pairs",
             Record::Capacity { .. } => "capacity",
+            Record::Drops { .. } => "drops",
+            Record::Links { .. } => "links",
         })
         .or_default() += 1;
     }
