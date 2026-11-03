@@ -1,0 +1,12 @@
+[package]
+name = "egg33_cam_loss"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+log_views = { path = "../log_views" }
+our_logger = { path = "../../our_logger", default-features = false }
+switch_program_sdk = { path = "../../../switch_program_sdk" }

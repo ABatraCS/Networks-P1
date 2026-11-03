@@ -40,6 +40,12 @@ portstats = ["links"]
 # only S2 and S8 send, and only TRAFFIC; Login's 10.11.92.0/24 is counted
 # on its own. Under the claim cap.
 traffic = []
+# The claim for egg 33 (Cam-B losing 2/3 on S6 -> S7): S11 logs, every
+# contract range is counted on its own (up to 48), and only S6 and S7
+# send: S6 its TCP data in by customer, S7 its acks in by the customer
+# they acknowledge, and both LINKS, DROPS and LATENCY for the 6-7 port,
+# and CAPACITY. Under the claim cap.
+camloss = ["links"]
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }

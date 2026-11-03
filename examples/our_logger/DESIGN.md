@@ -597,3 +597,37 @@ it; `make logger-traffic` builds the switch for both.
 - Real-network analogue: per-interface, per-prefix ingress counters at
   the access switch (SNMP ifInUcastPkts by protocol, or IPFIX
   aggregated by source prefix), polled every second.
+
+## The `camloss` build: the claim for egg 33 (Cam-B losing 2/3 on S6 -> S7)
+
+- **[user]** The rule reads one customer's delivery: TCP data it sends in
+  at S6 against the acks that come back for it at S7, per second, with
+  S6 -> S7's load against its speed. So S6 and S7 send TRAFFIC, and both
+  send LINKS (and DROPS, LATENCY) for their 6-7 port, and CAPACITY.
+- **[claude]** S6 sends only its TCP data cells, S7 only its ack cells
+  (acks are credited to the customer they acknowledge, by destination,
+  as in every build). Nothing else is read. A second with none still
+  sends an empty TRAFFIC, so a lost report is told from a quiet second.
+- **[user]** Every contract range is counted on its own, so Cam-B can't
+  land in "unknown" whatever range it is dealt. **[claude]**
+  `MAX_CUSTOMERS` is 48 in this build only (`CAMLOSS_MAX_CUSTOMERS`; 15
+  elsewhere). Truth run 1's customers.txt has 35 non-peer ranges. With no
+  egress, route or TTL counters the timer's counters are C_PKTS and
+  C_BYTES at 2 x 196 slots, C_NEW at 196 and C_LINK at 8: ~3,380 B at the
+  test's worst case (packet counters under 2^21, bytes under 2^28), under
+  the 3,584 B `the_program_assembles_and_fits_a_timer` allows (4096 less
+  512 for the rest of the event). That test now builds MAX_CUSTOMERS + 5
+  ranges, so it checks the cap in every build.
+- **[claude]** S11 logs (`CAMLOSS_LOGGER`): a neighbour of S6, two hops
+  from S7, quiet (one sender, under 2.2 Mbit/s in on any port in truth
+  run 1). Not S7 (over its event budget in run 1), S5 (egg 20 reboots
+  it) or S1 (an end of the flapping 1-6).
+- **[claude]** No new-connection punts (as `traffic`); the CUSTOMERS
+  record is kept (~240 B), so `print` names the customers.
+- Log: 2,426 B on practice truth runs a-c on the grid at 1.0-1.5 (no
+  hosts at S6 or S7 there); 3,600-4,290 B on worlds/camloss (run 1's
+  background) at 1.0-1.5, 17% of the 24 KB cap. No crash in any run.
+- Real-network analogue: per-flow delivery ratio from TCP ack counting,
+  as an IPFIX/NetFlow collector with bidirectional flow records (RFC
+  5103) or a passive TCP monitor computes it, at the two ends of a hop,
+  with SNMP interface counters for the hop's load.

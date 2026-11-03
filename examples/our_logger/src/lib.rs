@@ -92,6 +92,8 @@ pub const LOGGER: u32 = if cfg!(feature = "portstats") {
     TRACE_LOGGER
 } else if cfg!(feature = "traffic") {
     TRAFFIC_LOGGER
+} else if cfg!(feature = "camloss") {
+    CAMLOSS_LOGGER
 } else {
     7
 };
@@ -112,6 +114,21 @@ pub const TRAFFIC_PINNED: [(u32, u8); 1] = [(0x0a0b_5c00, 24)];
 /// With `portstats`, the links watched: only their ends make records, and
 /// only about the port facing the other end (eggs 28 and 29).
 pub const PORTSTATS_LINKS: [(u32, u32); 2] = [(12, 13), (6, 7)];
+/// With `camloss` (egg 33, Cam-B losing 2/3 on S6 -> S7), the hop
+/// watched: its sending end counts the TCP data its customers send in,
+/// its receiving end the acks its hosts send back, per customer.
+pub const CAMLOSS_LINK: (u32, u32) = (6, 7);
+/// With `camloss`, the logging switch: S11, a neighbour of S6 and two hops
+/// from S7, quiet (under 2.2 Mbit/s in on any port in truth run 1, one
+/// sender); not S7, which ran past its 80 events a second in truth run 1,
+/// and not S5 (egg 20 reboots it) or S1 (an end of the flapping 1-6).
+pub const CAMLOSS_LOGGER: u32 = 11;
+/// With `camloss`, ranges counted on their own: the whole contract (35
+/// sender ranges in truth run 1), so Cam-B is never in "unknown" whatever
+/// range it is dealt. The timer test proves the counters still fit.
+pub const CAMLOSS_MAX_CUSTOMERS: usize = 48;
+/// The TRAFFIC class of TCP data (`CLASS_NAMES[1]`).
+const CAMLOSS_CLASS_TCP: u8 = 1;
 /// With `traceroute`, the logging switch: S4, Mapper's own switch, where
 /// its TTL ladder starts. A grid corner (two links), so few report copies
 /// reach it, and its own host port's rows never travel.
@@ -141,7 +158,7 @@ const LINKFAIL_HISTORY: usize = 64;
 /// them), 16 KB in a practice claim. A record that would pass it is
 /// skipped here rather than lost by the simulator, and later, smaller
 /// ones still go in.
-pub const LOG_LIMIT_BYTES: usize = if cfg!(feature = "links") && !cfg!(feature = "delay") && !cfg!(feature = "portstats") {
+pub const LOG_LIMIT_BYTES: usize = if cfg!(feature = "links") && !cfg!(feature = "delay") && !cfg!(feature = "portstats") && !cfg!(feature = "camloss") {
     64 * 1024
 } else if cfg!(feature = "practice") {
     16 * 1024
@@ -158,8 +175,10 @@ const TICK_NS: u64 = 100_000_000; // 100 ms
 /// Hosts attach at port 100 and up; switch-to-switch ports are below.
 pub const APP_PORT: u16 = 100;
 /// Customers the counters have room for; block 0 is kept for sources in
-/// no range.
-pub const MAX_CUSTOMERS: usize = 15;
+/// no range. With `camloss`, CAMLOSS_MAX_CUSTOMERS: that build has no
+/// egress, route or TTL counters, so the timer's counters still fit with
+/// every range of the contract counted on its own.
+pub const MAX_CUSTOMERS: usize = if cfg!(feature = "camloss") { CAMLOSS_MAX_CUSTOMERS } else { 15 };
 /// What a packet is counted as: anything else, TCP, UDP, or an ack (kind
 /// 4, credited to the customer it acknowledges).
 pub const CLASSES: u32 = 4;
@@ -887,7 +906,7 @@ impl OurLogger {
             new = M_NEW,
             // `delay` never reads the pairs, and S1 and S2 need their
             // events for keepalives.
-            punt_new = if NO_PAIRS || cfg!(feature = "traffic") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
+            punt_new = if NO_PAIRS || cfg!(feature = "traffic") || cfg!(feature = "camloss") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
         );
         if cfg!(feature = "links") {
             program += &format!(
@@ -1343,6 +1362,48 @@ impl OurLogger {
     }
 }
 
+impl OurLogger {
+    /// With `camloss`: S6 keeps the TCP data cells of its TRAFFIC (what its
+    /// customers send in), S7 the ack cells of its (the acks its hosts
+    /// send back, credited to the customer they acknowledge), each an
+    /// empty TRAFFIC when there are none, so a lost second still shows;
+    /// and both keep LINKS, DROPS and LATENCY for the port facing the
+    /// other, and CAPACITY. Any other switch, and any other record, sends
+    /// nothing.
+    fn keep_camloss(&self, made: &mut Vec<Record>) {
+        let (from, to) = CAMLOSS_LINK;
+        let (other, keep_class) = match self.me {
+            m if m == from => (to, CAMLOSS_CLASS_TCP),
+            m if m == to => (from, CLASS_ACK),
+            _ => {
+                made.clear();
+                return;
+            }
+        };
+        let faces = |port: u16| self.heard.get(&port).is_some_and(|&(n, _)| n == other);
+        made.retain_mut(|r| match r {
+            Record::Traffic { cells, .. } => {
+                cells.retain(|c| c.class & !UNNUMBERED_BIT == keep_class);
+                true
+            }
+            Record::Links { ports, .. } => {
+                ports.retain(|&(p, _)| faces(p));
+                !ports.is_empty()
+            }
+            Record::Drops { ports, .. } => {
+                ports.retain(|d| faces(d.port));
+                !ports.is_empty()
+            }
+            Record::Latency { ports, .. } => {
+                ports.retain(|l| faces(l.port));
+                !ports.is_empty()
+            }
+            Record::Capacity { .. } => true,
+            _ => false,
+        });
+    }
+}
+
 impl SwitchProgram for OurLogger {
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
         let (mut me, setup) = Self::new(input.switch_id, input.local_ports, &input.customers);
@@ -1452,6 +1513,9 @@ impl SwitchProgram for OurLogger {
             // else, from nowhere else.
             let mine = TRAFFIC_SWITCHES.contains(&self.me);
             made.retain(|r| mine && matches!(r, Record::Traffic { .. }));
+        }
+        if cfg!(feature = "camloss") {
+            self.keep_camloss(&mut made);
         }
         self.originate(made, &mut out);
         if self.me == LOGGER {
@@ -1934,7 +1998,7 @@ mod tests {
 
     #[test]
     fn the_program_assembles_and_fits_a_timer() {
-        let customers: Vec<Customer> = (0..20)
+        let customers: Vec<Customer> = (0..MAX_CUSTOMERS as u32 + 5)
             .map(|k| Customer { prefix_addr: 0x0a00_0000 + (k << 8), prefix_len: 24, cca: Cca::Withheld, ask_bps: None })
             .collect();
         let (me, setup) = OurLogger::new(1, vec![0, 1, 100], &customers);
@@ -2243,5 +2307,105 @@ mod tests {
             (0..20).map(|k| Customer { prefix_addr: 0x0a00_0000 + (k << 8), prefix_len: 24, cca: Cca::Withheld, ask_bps: None }).collect();
         let ranges = counted_ranges(&contract);
         assert_eq!((ranges.len(), ranges[0], ranges[1]), (MAX_CUSTOMERS, TRAFFIC_PINNED[0], (0x0a00_0000, 24)));
+    }
+
+    /// A switch with switch ports 0-2 and a host port, hearing S7 on port
+    /// 0, S6 on port 1 and S2 on port 2, that knows its ports' speeds.
+    #[cfg(feature = "camloss")]
+    fn camloss_switch(switch: u32) -> OurLogger {
+        let mut me = OurLogger::new(switch, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], 2, APP_PORT], &[]).0;
+        me.capacity_kbps = vec![10_000, 10_000, 10_000, 10_000];
+        me.heard.insert(SWITCH_PORTS[0], (7, 0));
+        me.heard.insert(SWITCH_PORTS[1], (6, 0));
+        me.heard.insert(2, (2, 0));
+        me
+    }
+
+    /// Counters with customer 9 (row 8) at 123 TCP packets, 3 of them
+    /// unnumbered, 5 UDP and 40 acks; and 1 MB in on each switch port.
+    #[cfg(feature = "camloss")]
+    fn camloss_counters() -> Vec<CounterSnapshot> {
+        let mut c = counters([1_000_000, 1_000_000]);
+        let base = 9 * CLASSES as usize;
+        for (slot, n) in [(base + 1, 120), (UNNUMBERED_OFFSET as usize + base + 1, 3), (base + 2, 5), (base + CLASS_ACK as usize, 40)] {
+            c.iter_mut().find(|c| c.id.0 == C_PKTS).unwrap().values[slot] = n;
+            c.iter_mut().find(|c| c.id.0 == C_BYTES).unwrap().values[slot] = n * 1_000;
+        }
+        c
+    }
+
+    #[test]
+    #[cfg(feature = "camloss")]
+    fn camloss_s6_sends_only_tcp_cells_and_its_port_toward_s7() {
+        let mut me = camloss_switch(6);
+        let drops = vec![PortDrops { port: 0, dropped: 84, policy: 0, queues: vec![84, 0] }, PortDrops { port: 2, dropped: 7, policy: 0, queues: vec![7, 0] }];
+        let sent = sent_at(&mut me, SECOND_NS, camloss_counters(), drops);
+        let cells = vec![Cell { cust: 9, class: 1, pkts: 120, bytes: 120_000 }, Cell { cust: 9, class: 1 | UNNUMBERED_BIT, pkts: 3, bytes: 3_000 }];
+        assert_eq!(
+            sent,
+            [
+                Record::Traffic { switch: 6, sec: 0, cells },
+                Record::Drops { switch: 6, sec: 0, ports: vec![Dropped { port: 0, customer: 84, report: 0 }] },
+                Record::Links { switch: 6, sec: 0, ports: vec![(0, 1_000_000)] },
+                Record::Latency { switch: 6, end_s: 1, ports: vec![PortLatency { port: 0, neighbour: 7, count: 0, p1: 0, p50: 0, p99: 0 }] },
+            ]
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "camloss")]
+    fn camloss_s7_sends_only_ack_cells_and_its_port_toward_s6() {
+        let mut me = camloss_switch(7);
+        let sent = sent_at(&mut me, SECOND_NS, camloss_counters(), vec![]);
+        let cells = vec![Cell { cust: 9, class: CLASS_ACK, pkts: 40, bytes: 40_000 }];
+        let latency = Record::Latency { switch: 7, end_s: 1, ports: vec![PortLatency { port: 1, neighbour: 6, count: 0, p1: 0, p50: 0, p99: 0 }] };
+        assert_eq!(sent, [Record::Traffic { switch: 7, sec: 0, cells }, Record::Links { switch: 7, sec: 0, ports: vec![(1, 1_000_000)] }, latency]);
+    }
+
+    #[test]
+    #[cfg(feature = "camloss")]
+    fn camloss_ends_send_traffic_every_second_capacity_once_and_latency_toward_each_other() {
+        for (switch, port) in [(6, 0), (7, 1)] {
+            let mut me = camloss_switch(switch);
+            let sent: Vec<Record> = (1..=20).flat_map(|t| sent_at(&mut me, t * TICK_NS, counters([0, 0]), vec![])).collect();
+            let secs: Vec<u16> = sent.iter().filter_map(|r| if let Record::Traffic { sec, .. } = r { Some(*sec) } else { None }).collect();
+            assert_eq!(secs, [0, 1], "S{switch}");
+            assert_eq!(sent.iter().filter(|r| matches!(r, Record::Capacity { .. })).count(), 1, "S{switch}");
+            for r in &sent {
+                match r {
+                    Record::Latency { ports, .. } => assert!(ports.iter().all(|p| p.port == port), "S{switch}: {r:?}"),
+                    Record::Traffic { .. } | Record::Links { .. } | Record::Capacity { .. } => {}
+                    _ => panic!("S{switch} sent {r:?}"),
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "camloss")]
+    fn camloss_a_switch_off_6_7_sends_nothing() {
+        for switch in [0, 1, 2, 5, 8, 11, 12, 14] {
+            let mut me = camloss_switch(switch);
+            let sent: Vec<Record> = (1..=20).flat_map(|t| sent_at(&mut me, t * TICK_NS, camloss_counters(), vec![])).collect();
+            assert_eq!(sent, vec![], "S{switch}");
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "camloss")]
+    fn camloss_s11_logs_the_whole_contract_never_punts_and_stops_at_24_kb() {
+        assert_eq!((LOGGER, LOG_LIMIT_BYTES), (CAMLOSS_LOGGER, 24 * 1024 - 1));
+        let contract: Vec<Customer> =
+            (0..40).map(|k| Customer { prefix_addr: 0x0a00_0000 + (k << 8), prefix_len: 24, cca: Cca::Withheld, ask_bps: None }).collect();
+        let (mut me, setup) = OurLogger::new(CAMLOSS_LOGGER, vec![SWITCH_PORTS[0]], &contract);
+        assert_eq!(me.customers.len(), 40);
+        let program = format!("{:?}", setup.into_wire().program);
+        assert!(!program.contains(&format!("Custom({PUNT_NEW_PAIR})")), "a new-pair punt: {program}");
+        me.heard.insert(SWITCH_PORTS[0], (6, 0));
+        let actions: Vec<Action> = (0..30).flat_map(|t| me.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
+        let written: Vec<Record> =
+            actions.iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(Record::decode(bytes)) } else { None }).flatten().collect();
+        assert!(matches!(&written[..], [Record::Customers(rows)] if rows.len() == 40), "{written:?}");
+        assert!(!actions.iter().any(|a| matches!(a, Action::InjectPacket { .. })), "{actions:?}");
     }
 }

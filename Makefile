@@ -143,6 +143,16 @@ DETECTOR_31 := egg31_udp_flood_s2
 check-31: logger-traffic detectors
 	scripts/practice-check.py --worlds worlds/traffic --switch $(TRAFFIC_WASM) --detect $(DETECT_OUT)/$(DETECTOR_31).wasm --egg 31 --jobs 3
 
+# The claim for egg 33 (Cam-B losing 2/3 on S6 -> S7): `camloss` feature,
+# S11 logs, every contract range counted (48), only S6 (TCP data in) and
+# S7 (acks in) send TRAFFIC, plus LINKS, DROPS and LATENCY for the 6-7
+# port, and CAPACITY (24 KB).
+CAMLOSS_WASM := $(LOGGER_DIR)/target/camloss/wasm32-unknown-unknown/release/our_logger.wasm
+.PHONY: logger-camloss
+logger-camloss:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,camloss --target-dir target/camloss
+
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --features practice --target-dir target/practice
@@ -223,7 +233,18 @@ test:
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,linkfail linkfail_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,portstats portstats_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traffic traffic_
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,camloss -- camloss_ the_program_assembles
 	cd $(DETECT_DIR) && cargo test
 
 clean:
 	rm -rf $(RUNDIR) $(LOGGER_DIR)/target $(DETECT_DIR)/target
+
+# Egg 33 (Cam-B losing 2/3 on S6 -> S7) on worlds/camloss, with
+# logger-camloss. Needs the simulator built (make sim); not a prerequisite,
+# so a worktree can use a symlinked one.
+DETECTOR_33 := egg33_cam_loss
+.PHONY: check-33
+check-33: logger-camloss detectors
+	@mkdir -p $(RUNDIR)/tmp
+	TMPDIR=$(CURDIR)/$(RUNDIR)/tmp scripts/practice-check.py --jobs 3 --worlds worlds/camloss \
+	    --switch $(CAMLOSS_WASM) --detect $(DETECT_OUT)/$(DETECTOR_33).wasm --egg 33
