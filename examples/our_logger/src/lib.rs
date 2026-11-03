@@ -17,7 +17,9 @@
 //! with no sequence number is counted apart, in a second copy of the
 //! slots. The controller diffs the counters every second and reports the
 //! slots that moved. Every timer carries the counters, and a timer's input
-//! must fit in 4096 bytes, so the arrays stay small: 128 slots each.
+//! must fit in 4096 bytes: 4 slots per customer per copy, for at most
+//! `MAX_CUSTOMERS`, and a zero slot costs one byte, so it fits while most
+//! slots stay zero (see `the_program_assembles_and_fits_a_timer`).
 //!
 //! **New connections, per customer, per second.** A data packet from a host
 //! whose (source, destination) pair this switch has never seen is a new
@@ -47,20 +49,25 @@
 //! ```text
 //! 1 SILENT / 2 HEARD  [tag][switch u8][neighbour u8][port u16][at_ms u32]
 //! 3 CUSTOMERS         [tag][n u8] n x [prefix u32][len u8]
-//! 4 TRAFFIC           [tag][switch u8][sec u16][n u8] n x [cust u8][class u8][pkts u16][bytes u32]
+//! 13 TRAFFIC          [tag][switch u8][sec u16][n u8] n x [cust u8][class u8][pkts u16][bytes u24]
 //!                     (class | 0x80: packets with no sequence number;
 //!                      class 4: new connections, pkts the count, bytes 0)
+//! 4 TRAFFIC (old)     the same with [bytes u32]
 //! 6 PAIRS             [tag][switch u8][sec u16][n u8] n x [src u32][dst u32]
 //! 5 LATENCY (old)     [tag][switch u8][end_s u16][n u8] n x [port u16][neighbour u8][count u16][p1 u32][p50 u32][p99 u32]
 //! 12 LATENCY          [tag][switch u8][end_s u16][n u8] n x [port u8][neighbour u8][count u8][p1 u16][p50 u16][p99 u16]
 //!                     (delays in 10 us; port, count and delays saturate)
 //! 7 CAPACITY          [tag][switch u8][n u8] n x [port u16][kbps u32]
 //! 8 DROPS             [tag][switch u8][sec u16][n u8] n x [port u16][customer u32][report u32]
-//! 9 LINKS             [tag][switch u8][sec u16][n u8] n x [port u16][bytes u32]
+//! 14 LINKS            [tag][switch u8][sec u16][n u8] n x [port u8][bytes u24]
+//! 9 LINKS (old)       [tag][switch u8][sec u16][n u8] n x [port u16][bytes u32]
 //! 10 ROUTES           [tag][switch u8][sec u16][n u8] n x [cust u8][dir u8][ports u8]
 //!                     (on change, and every route every 10 s; see `Route`)
-//! 11 MINTTL           [tag][switch u8][end_s u16][n u8] n x [port u16][ttl u8]
+//! 15 MINTTL           [tag][switch u8][end_s u16][n u8] n x [port u8][ttl u8]
 //!                     (every 5 s; port 100 = any host port)
+//! 11 MINTTL (old)     the same with [port u16]
+//!                     (13-15: bytes and ports saturate; a 10 Mbps port moves
+//!                      1.25 MB a second, 7% of a u24)
 //! ```
 //!
 //! TRAFFIC cells with `class | 0x40` count packets leaving the network
@@ -158,8 +165,11 @@ const TICK_NS: u64 = 100_000_000; // 100 ms
 /// Hosts attach at port 100 and up; switch-to-switch ports are below.
 pub const APP_PORT: u16 = 100;
 /// Customers the counters have room for; block 0 is kept for sources in
-/// no range.
-pub const MAX_CUSTOMERS: usize = 15;
+/// no range. The truth build (`routes`) has room for 40: truth run 1's
+/// contract was 32, and a timer's counters must fit in 4096 B (see
+/// `the_program_assembles_and_fits_a_timer`). Claim builds keep 15, so
+/// their logs stay as sized for the claim cap.
+pub const MAX_CUSTOMERS: usize = if cfg!(feature = "routes") { 40 } else { 15 };
 /// What a packet is counted as: anything else, TCP, UDP, or an ack (kind
 /// 4, credited to the customer it acknowledges).
 pub const CLASSES: u32 = 4;
@@ -263,6 +273,13 @@ pub const TAG_DROPS: u8 = 8;
 pub const TAG_LINKS: u8 = 9;
 pub const TAG_ROUTES: u8 = 10;
 pub const TAG_MIN_TTL: u8 = 11;
+/// TRAFFIC, LINKS and MINTTL as written now: a cell's bytes in 3 B, a
+/// port in 1 (see the format table). The old tags are still decoded.
+pub const TAG_TRAFFIC_SHORT: u8 = 13;
+pub const TAG_LINKS_SHORT: u8 = 14;
+pub const TAG_MIN_TTL_SHORT: u8 = 15;
+/// The most a short record's 3-byte byte count holds; more saturates.
+const U24_MAX: u32 = (1 << 24) - 1;
 /// The timer CAPACITY goes out on: after the logger's CUSTOMERS (timer 1).
 const CAPACITY_TICK: u64 = 2;
 /// The class of a traffic cell that counts new connections.
@@ -373,13 +390,13 @@ impl Record {
                 }
             }
             Record::Traffic { switch, sec, cells } => {
-                b.extend_from_slice(&[TAG_TRAFFIC, *switch]);
+                b.extend_from_slice(&[TAG_TRAFFIC_SHORT, *switch]);
                 b.extend_from_slice(&sec.to_le_bytes());
                 b.push(cells.len() as u8);
                 for c in cells {
                     b.extend_from_slice(&[c.cust, c.class]);
                     b.extend_from_slice(&c.pkts.to_le_bytes());
-                    b.extend_from_slice(&c.bytes.to_le_bytes());
+                    b.extend_from_slice(&u24(c.bytes));
                 }
             }
             Record::Latency { switch, end_s, ports } => {
@@ -420,12 +437,12 @@ impl Record {
                 }
             }
             Record::Links { switch, sec, ports } => {
-                b.extend_from_slice(&[TAG_LINKS, *switch]);
+                b.extend_from_slice(&[TAG_LINKS_SHORT, *switch]);
                 b.extend_from_slice(&sec.to_le_bytes());
                 b.push(ports.len() as u8);
                 for (port, bytes) in ports {
-                    b.extend_from_slice(&port.to_le_bytes());
-                    b.extend_from_slice(&bytes.to_le_bytes());
+                    b.push(port_u8(*port));
+                    b.extend_from_slice(&u24(*bytes));
                 }
             }
             Record::Routes { switch, sec, routes } => {
@@ -437,12 +454,11 @@ impl Record {
                 }
             }
             Record::MinTtl { switch, end_s, ports } => {
-                b.extend_from_slice(&[TAG_MIN_TTL, *switch]);
+                b.extend_from_slice(&[TAG_MIN_TTL_SHORT, *switch]);
                 b.extend_from_slice(&end_s.to_le_bytes());
                 b.push(ports.len() as u8);
                 for (port, ttl) in ports {
-                    b.extend_from_slice(&port.to_le_bytes());
-                    b.push(*ttl);
+                    b.extend_from_slice(&[port_u8(*port), *ttl]);
                 }
             }
         }
@@ -459,6 +475,17 @@ impl Record {
         }
         out
     }
+}
+
+/// `v` in 3 bytes, little-endian, saturating.
+fn u24(v: u32) -> [u8; 3] {
+    let [a, b, c, _] = v.min(U24_MAX).to_le_bytes();
+    [a, b, c]
+}
+
+/// A port in 1 byte, saturating: ports are 0-3 or 100 and up.
+fn port_u8(port: u16) -> u8 {
+    port.min(u8::MAX as u16) as u8
 }
 
 struct Reader<'a> {
@@ -481,6 +508,9 @@ impl Reader<'_> {
     fn u32(&mut self) -> Option<u32> {
         self.take().map(u32::from_le_bytes)
     }
+    fn u24(&mut self) -> Option<u32> {
+        self.take::<3>().map(|[a, b, c]| u32::from_le_bytes([a, b, c, 0]))
+    }
 
     fn record(&mut self) -> Option<Record> {
         let tag = self.u8()?;
@@ -501,6 +531,13 @@ impl Reader<'_> {
                 let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
                 let cells = (0..n)
                     .map(|_| Some(Cell { cust: self.u8()?, class: self.u8()?, pkts: self.u16()?, bytes: self.u32()? }))
+                    .collect::<Option<_>>()?;
+                Record::Traffic { switch, sec, cells }
+            }
+            TAG_TRAFFIC_SHORT => {
+                let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
+                let cells = (0..n)
+                    .map(|_| Some(Cell { cust: self.u8()?, class: self.u8()?, pkts: self.u16()?, bytes: self.u24()? }))
                     .collect::<Option<_>>()?;
                 Record::Traffic { switch, sec, cells }
             }
@@ -553,6 +590,11 @@ impl Reader<'_> {
                 let ports = (0..n).map(|_| Some((self.u16()?, self.u32()?))).collect::<Option<_>>()?;
                 Record::Links { switch, sec, ports }
             }
+            TAG_LINKS_SHORT => {
+                let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
+                let ports = (0..n).map(|_| Some((self.u8()? as u16, self.u24()?))).collect::<Option<_>>()?;
+                Record::Links { switch, sec, ports }
+            }
             TAG_ROUTES => {
                 let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
                 let routes = (0..n).map(|_| Some(Route { cust: self.u8()?, dir: self.u8()?, ports: self.u8()? })).collect::<Option<_>>()?;
@@ -561,6 +603,11 @@ impl Reader<'_> {
             TAG_MIN_TTL => {
                 let (switch, end_s, n) = (self.u8()?, self.u16()?, self.u8()?);
                 let ports = (0..n).map(|_| Some((self.u16()?, self.u8()?))).collect::<Option<_>>()?;
+                Record::MinTtl { switch, end_s, ports }
+            }
+            TAG_MIN_TTL_SHORT => {
+                let (switch, end_s, n) = (self.u8()?, self.u16()?, self.u8()?);
+                let ports = (0..n).map(|_| Some((self.u8()? as u16, self.u8()?))).collect::<Option<_>>()?;
                 Record::MinTtl { switch, end_s, ports }
             }
             _ => return None,
@@ -1844,6 +1891,42 @@ mod tests {
     }
 
     #[test]
+    fn traffic_links_and_min_ttl_are_written_short_and_old_ones_still_read() {
+        let traffic = Record::Traffic { switch: 7, sec: 38, cells: vec![Cell { cust: 33, class: 1 | EGRESS_BIT, pkts: 1_250, bytes: 1_250_000 }] };
+        let links = Record::Links { switch: 7, sec: 38, ports: vec![(3, 1_250_000)] };
+        let min_ttl = Record::MinTtl { switch: 7, end_s: 38, ports: vec![(APP_PORT, 63)] };
+        let short: Vec<(u8, usize)> = [&traffic, &links, &min_ttl].map(|r| r.encode()).iter().map(|b| (b[0], b.len())).collect();
+        assert_eq!(short, [(TAG_TRAFFIC_SHORT, 5 + 7), (TAG_LINKS_SHORT, 5 + 4), (TAG_MIN_TTL_SHORT, 5 + 2)]);
+        let log: Vec<u8> = [&traffic, &links, &min_ttl].iter().flat_map(|r| r.encode()).collect();
+        assert_eq!(Record::decode(&log), [traffic.clone(), links.clone(), min_ttl.clone()]);
+        // A log written before: 8 B a cell, 6 B a link port, 3 B a TTL port.
+        let mut old = vec![TAG_TRAFFIC, 7, 38, 0, 1, 33, 1 | EGRESS_BIT];
+        old.extend_from_slice(&1_250u16.to_le_bytes());
+        old.extend_from_slice(&1_250_000u32.to_le_bytes());
+        old.extend_from_slice(&[TAG_LINKS, 7, 38, 0, 1, 3, 0]);
+        old.extend_from_slice(&1_250_000u32.to_le_bytes());
+        old.extend_from_slice(&[TAG_MIN_TTL, 7, 38, 0, 1, APP_PORT as u8, 0, 63]);
+        assert_eq!(Record::decode(&old), [traffic, links, min_ttl]);
+    }
+
+    #[test]
+    fn short_byte_counts_and_ports_saturate_rather_than_wrap() {
+        let max = (1 << 24) - 1;
+        let traffic = Record::Traffic { switch: 1, sec: 2, cells: vec![Cell { cust: 1, class: 1, pkts: 9, bytes: u32::MAX }] };
+        let links = Record::Links { switch: 1, sec: 2, ports: vec![(300, 20_000_000)] };
+        let min_ttl = Record::MinTtl { switch: 1, end_s: 2, ports: vec![(300, 5)] };
+        let log: Vec<u8> = [traffic, links, min_ttl].iter().flat_map(Record::encode).collect();
+        assert_eq!(
+            Record::decode(&log),
+            [
+                Record::Traffic { switch: 1, sec: 2, cells: vec![Cell { cust: 1, class: 1, pkts: 9, bytes: max }] },
+                Record::Links { switch: 1, sec: 2, ports: vec![(255, max)] },
+                Record::MinTtl { switch: 1, end_s: 2, ports: vec![(255, 5)] },
+            ]
+        );
+    }
+
+    #[test]
     fn the_logging_switch_never_writes_past_the_limit_and_keeps_what_still_fits() {
         let mut logger = OurLogger::new(LOGGER, vec![0, 1], &[]).0;
         let big = Record::Pairs { switch: 3, sec: 1, pairs: vec![(1, 2); 100] };
@@ -1895,7 +1978,7 @@ mod tests {
         let drops = vec![PortDrops { port: 1, dropped: 1, policy: 0, queues: vec![1, 0] }];
         let out = me.on_timer(timer(SECOND_NS, counters([800, 0]), drops));
         let kinds: Vec<Vec<u8>> = reports(&out).iter().map(|rs| rs.iter().map(|r| r.encode()[0]).collect()).collect();
-        let expected: Vec<u8> = [TAG_TRAFFIC, TAG_DROPS].into_iter().chain(cfg!(feature = "links").then_some(TAG_LINKS)).collect();
+        let expected: Vec<u8> = [TAG_TRAFFIC_SHORT, TAG_DROPS].into_iter().chain(cfg!(feature = "links").then_some(TAG_LINKS_SHORT)).collect();
         assert_eq!(kinds, vec![expected]);
     }
 
@@ -1932,12 +2015,29 @@ mod tests {
         assert_eq!(Record::decode(&[TAG_TRAFFIC, 1, 0]), []);
     }
 
+    /// `n` contract ranges, 10.0.k.0/24.
+    fn contract(n: usize) -> Vec<Customer> {
+        (0..n as u32).map(|k| Customer { prefix_addr: 0x0a00_0000 + (k << 8), prefix_len: 24, cca: Cca::Withheld, ask_bps: None }).collect()
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn the_truth_build_counts_every_customer_of_a_run_one_sized_contract() {
+        // Truth run 1's contract had 32 ranges, and only the first 15 were counted.
+        assert_eq!(counted_ranges(&contract(40)).len(), 40);
+        // Past the limit the rest are counted with sources in no range.
+        assert_eq!(counted_ranges(&contract(MAX_CUSTOMERS + 5)).len(), MAX_CUSTOMERS);
+    }
+
+    #[test]
+    #[cfg(not(feature = "routes"))]
+    fn claim_builds_keep_fifteen_customers_so_their_logs_keep_their_size() {
+        assert_eq!(counted_ranges(&contract(40)).len(), 15);
+    }
+
     #[test]
     fn the_program_assembles_and_fits_a_timer() {
-        let customers: Vec<Customer> = (0..20)
-            .map(|k| Customer { prefix_addr: 0x0a00_0000 + (k << 8), prefix_len: 24, cca: Cca::Withheld, ask_bps: None })
-            .collect();
-        let (me, setup) = OurLogger::new(1, vec![0, 1, 100], &customers);
+        let (me, setup) = OurLogger::new(1, vec![0, 1, 100], &contract(MAX_CUSTOMERS + 5));
         assert_eq!(me.customers.len(), MAX_CUSTOMERS);
         let setup = setup.into_wire();
         assert_eq!(setup.program.stages.len(), 6 + cfg!(feature = "links") as usize + cfg!(feature = "routes") as usize);
@@ -1945,18 +2045,33 @@ mod tests {
         // A timer carries every counter; at its fullest it must fit in 4096
         // bytes. In a 40 s run on 10 Mbit/s links no packet counter passes
         // 2^21 (40-byte acks back to back are 1.25 M) and no byte counter
-        // 2^28 (50 MB), so a slot is at most 3 or 4 bytes on the wire.
-        let (pkts, bytes) = ((1 << 21) - 1, (1 << 28) - 1);
-        let array = |id, n, v| CounterSnapshot { id: wire::CounterArrayIdW(id), values: vec![v; n as usize] };
-        let mut full = vec![array(C_PKTS, SLOTS, pkts), array(C_BYTES, SLOTS, bytes), array(C_NEW, UNNUMBERED_OFFSET, pkts)];
+        // 2^28 (50 MB), so a slot is at most 3 or 4 bytes on the wire, and
+        // an unused one 1. A new pair is counted once per R_SEEN slot, so a
+        // C_NEW slot stays under 4096 (2 bytes).
+        //
+        // Not every slot moves. On worlds/truth-like/run1.toml at load 1.5,
+        // with all 32 customers counted, the busiest switch (S7) ends the
+        // run with 59 traffic and 28 route slots in use: allow over twice
+        // that at full width, and every TTL on two of the five port classes.
+        let (pkts, bytes, pairs) = ((1 << 21) - 1, (1 << 28) - 1, SEEN_MASK as u64);
+        let (hot_traffic, hot_route, hot_ttl) = (128, 64, 2 * (TTL_CAP + 1));
+        let array = |id, n: u32, hot: u32, v| CounterSnapshot {
+            id: wire::CounterArrayIdW(id),
+            values: (0..n).map(|i| if i < hot { v } else { 0 }).collect(),
+        };
+        let mut full = vec![
+            array(C_PKTS, SLOTS, hot_traffic, pkts),
+            array(C_BYTES, SLOTS, hot_traffic, bytes),
+            array(C_NEW, UNNUMBERED_OFFSET, UNNUMBERED_OFFSET, pairs),
+        ];
         if cfg!(feature = "links") {
-            full.push(array(C_LINK, LINK_SLOTS, bytes));
+            full.push(array(C_LINK, LINK_SLOTS, LINK_SLOTS, bytes));
         }
         if cfg!(feature = "routes") {
-            full.push(array(C_ROUTE, ROUTE_SLOTS, pkts));
+            full.push(array(C_ROUTE, ROUTE_SLOTS, hot_route, pkts));
         }
         if cfg!(feature = "ttl") {
-            full.push(array(C_TTL, TTL_SLOTS, pkts));
+            full.push(array(C_TTL, TTL_SLOTS, hot_ttl, pkts));
         }
         // Leave 512 B for the rest of the event: its time and each port's
         // drops, a few bytes a port.

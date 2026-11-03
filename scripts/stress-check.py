@@ -2,7 +2,7 @@
 """Check a long, loaded truth run of our_logger for anything that overflowed.
 
     scripts/stress-check.py --team runs/stress.team --dump runs/stress.dump \
-        --out runs/stress.out [--cap 65536] [--run-ms 50000]
+        --out runs/stress.out [--cap 65536] [--run-ms 50000] [--expect-gap 5:30-34]
 
 Reads the team log (the record format in examples/our_logger/src/lib.rs),
 the simulator's trace as `simlog_dump` prints it, and the simulator's own
@@ -11,12 +11,14 @@ stdout and stderr. Checks:
 - the log against its cap, and every write the cap refused;
 - every switch's program still running (a timer whose input passes 4096 B
   stops the switch, on stderr), and how near the counters a timer carries
-  came to the widths the timer-size test assumes;
+  came to the widths the timer-size test assumes, and how many slots the
+  busiest switch used against the number it assumes;
 - every counter field that saturates in the log format (TRAFFIC pkts u16 and
-  bytes u32, LINKS bytes u32, DROPS u32, LATENCY count u8 and delays u16
+  bytes u24, LINKS bytes u24, DROPS u32, LATENCY count u8 and delays u16
   in 10 us);
 - reports and punts lost: export and event budgets, reports refused at a
-  port (DROPS `report`), and seconds whose TRAFFIC never arrived;
+  port (DROPS `report`), and seconds whose TRAFFIC never arrived (but for
+  those a plant cuts a switch off for, given as `--expect-gap`);
 - the last second each record kind covers, against the run's length.
 
 Exit 0 when nothing overflowed, 1 when something did.
@@ -32,22 +34,33 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 NAMES = {1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
-         7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency"}
+         7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency",
+         13: "traffic", 14: "links", 15: "min_ttl"}
+# The short tags, read back as the old ones: their 3-byte byte counts are
+# unpacked as a u16 and a u8 and joined.
+SHORT = {13: (4, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
+         14: (9, lambda c: (c[0], c[1] | c[2] << 16)),
+         15: (11, lambda c: c)}
 # Per tag: the head after the tag (struct format), whether it ends in a count
 # of cells, and each cell's format.
 HEAD = {1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<BBHI"),
         5: ("<BHB", "<HBHIII"), 6: ("<BHB", "<II"), 7: ("<BB", "<HI"), 8: ("<BHB", "<HII"),
         9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB"),
-        12: ("<BHB", "<BBBHHH")}
-U8, U16, U32 = 0xFF, 0xFFFF, 0xFFFF_FFFF
+        12: ("<BHB", "<BBBHHH"), 13: ("<BHB", "<BBHHB"), 14: ("<BHB", "<BHB"), 15: ("<BHB", "<BB")}
+U8, U16, U24, U32 = 0xFF, 0xFFFF, 0xFF_FFFF, 0xFFFF_FFFF
 # The widths lib.rs's timer-size test assumes for a counter on the wire.
 PKTS_BOUND, BYTES_BOUND = 1 << 21, 1 << 28
-CLASSES, OFFSET = 4, 16 * 4  # slots per customer; one copy of the slots
+# Slots per customer; one copy of the slots (MAX_CUSTOMERS + 1 blocks, 40
+# customers in the truth build).
+CLASSES, OFFSET = 4, 41 * 4
+# The slots in use at one switch the timer-size test assumes at most.
+HOT_TRAFFIC, HOT_ROUTE = 128, 64
 
 
-def decode(log: bytes) -> tuple[list, int]:
-    """Every record as (tag, head, cells), and the bytes they cover."""
-    out, i = [], 0
+def decode(log: bytes) -> tuple[list, int, Counter]:
+    """Every record as (tag, head, cells), a short tag read as its old one;
+    the bytes they cover; and the bytes of each kind."""
+    out, i, by_bytes = [], 0, Counter()
     while i < len(log):
         tag = log[i]
         if tag not in HEAD:
@@ -64,9 +77,21 @@ def decode(log: bytes) -> tuple[list, int]:
                 break
             cells = [struct.unpack_from(cell_fmt, log, j + k * cs) for k in range(head[-1])]
             j += head[-1] * cs
+        by_bytes[NAMES[tag]] += j - i
+        if tag in SHORT:
+            tag, widen = SHORT[tag]
+            cells = [widen(c) for c in cells]
         out.append((tag, head, cells))
         i = j
-    return out, i
+    return out, i, by_bytes
+
+
+def expected_gap(arg: str) -> tuple[int, set[int]]:
+    """`S:FROM-TO` as (switch, the seconds FROM to TO)."""
+    m = re.fullmatch(r"(\d+):(\d+)-(\d+)", arg)
+    if not m or int(m[2]) > int(m[3]):
+        raise argparse.ArgumentTypeError(f"{arg!r} is not SWITCH:FROM-TO, e.g. 5:30-34")
+    return int(m[1]), set(range(int(m[2]), int(m[3]) + 1))
 
 
 def main() -> int:
@@ -76,9 +101,11 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True, help="the simulator's stdout and stderr")
     ap.add_argument("--cap", type=int, default=65536, help="the team log cap, B (default 65536, a truth run)")
     ap.add_argument("--run-ms", type=int, default=50000, help="the run's duration_ms")
+    ap.add_argument("--expect-gap", type=expected_gap, action="append", default=[], metavar="S:FROM-TO",
+                    help="seconds a plant cuts switch S off for, whose TRAFFIC can't arrive (repeatable)")
     args = ap.parse_args()
     log, dump, out = args.team.read_bytes(), args.dump.read_text(), args.out.read_text()
-    records, used = decode(log)
+    records, used, by_bytes = decode(log)
     fail = []
 
     def check(ok: bool, line: str) -> None:
@@ -89,9 +116,6 @@ def main() -> int:
     # The log against its cap.
     full = [int(m.group(1)) for m in re.finditer(r"^\s*(\d+) ns\s+S\d+\s+log write.*LOST \(log full\)", dump, re.M)]
     kinds = Counter(NAMES[t] for t, _, _ in records)
-    by_bytes = Counter()
-    for t, head, cells in records:
-        by_bytes[NAMES[t]] += 1 + struct.calcsize(HEAD[t][0]) + len(cells) * (struct.calcsize(HEAD[t][1]) if HEAD[t][1] else 0)
     print(f"log: {len(log)} of {args.cap} B ({100 * len(log) / args.cap:.1f}%), {args.cap - len(log)} B spare, "
           f"{len(records)} records")
     print("  by kind: " + ", ".join(f"{k} {kinds[k]} ({by_bytes[k]} B)" for k, _ in by_bytes.most_common()))
@@ -129,6 +153,18 @@ def main() -> int:
     check(max(top(bytes_), top(link)) < BYTES_BOUND,
           f"largest byte counter {max(top(bytes_), top(link)):,} of {BYTES_BOUND:,}")
     print(f"  info  packets in from hosts at one switch (bounds a C_TTL host slot): {top(host_in):,}")
+    routes = defaultdict(set)
+    for t, (switch, *_), cells in records:
+        if t == 10:
+            for cust, d, ports in cells:
+                routes[switch] |= {(cust, d, i) for i in range(8) if ports >> i & 1}
+    used_slots = Counter(s for s, _ in pkts)
+    busiest = max(used_slots, key=used_slots.get, default=None)
+    check(used_slots[busiest] <= HOT_TRAFFIC, f"traffic slots in use at the busiest switch (S{busiest}): "
+          f"{used_slots[busiest]} of the {HOT_TRAFFIC} the timer-size test assumes")
+    top_route = max(routes, key=lambda s: len(routes[s]), default=None)
+    check(len(routes.get(top_route, ())) <= HOT_ROUTE, f"route slots in use at the busiest switch (S{top_route}): "
+          f"{len(routes.get(top_route, ()))} of {HOT_ROUTE}")
 
     # Fields that saturate in the log format.
     traffic = [c for t, _, cells in records if t == 4 for c in cells]
@@ -136,8 +172,8 @@ def main() -> int:
     drops = [c for t, _, cells in records if t == 8 for c in cells]
     lat = [c for t, _, cells in records if t == 12 for c in cells]
     for name, values, cap in [("TRAFFIC pkts (u16)", [c[2] for c in traffic], U16),
-                              ("TRAFFIC bytes (u32)", [c[3] for c in traffic], U32),
-                              ("LINKS bytes (u32)", [c[1] for c in links], U32),
+                              ("TRAFFIC bytes (u24)", [c[3] for c in traffic], U24),
+                              ("LINKS bytes (u24)", [c[1] for c in links], U24),
                               ("DROPS customer (u32)", [c[1] for c in drops], U32),
                               ("DROPS report (u32)", [c[2] for c in drops], U32),
                               ("LATENCY count (u8)", [c[2] for c in lat], U8),
@@ -160,7 +196,13 @@ def main() -> int:
         seconds[switch].add(sec)
     last = max((s for ss in seconds.values() for s in ss), default=0)
     switches = sorted({h[0] for t, h, _ in records if t in (4, 5, 7, 9)})
-    gaps = {s: sorted(set(range(last + 1)) - seconds[s]) for s in switches}
+    expected = defaultdict(set)
+    for switch, secs in args.expect_gap:
+        expected[switch] |= secs
+    for switch, secs in sorted(expected.items()):
+        print(f"  info  TRAFFIC S{switch} expected lost (a plant cuts it off): "
+              f"{sorted(secs)}, lost {sorted(secs - seconds[switch])}")
+    gaps = {s: sorted(set(range(last + 1)) - seconds[s] - expected[s]) for s in switches}
     gaps = {s: g for s, g in gaps.items() if g}
     check(not gaps, f"TRAFFIC from {len(switches)} switches, every second 0 to {last}: "
           + ("; ".join(f"S{s} lost {g}" for s, g in gaps.items()) if gaps else "all arrived"))

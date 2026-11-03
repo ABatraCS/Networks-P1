@@ -54,8 +54,15 @@ while building; change freely).
   pair is new once per run; two pairs can share a slot by chance, which
   makes the second look old. Punts cost one per connection, never one per
   packet. **[claude]** This is where the scanner shows, not in `seq`.
-- **[claude]** At most 15 customers, the 16th block being "unknown". Any
-  more count as unknown, and the CUSTOMERS record lists only the first 15.
+- **[user]** Every customer of a truth run is counted. Run 1's contract
+  had 32, and with room for 15 the other 17 (1.6 of its 3.3 MB/s) were
+  one "unknown". **[claude]** The truth build (`routes`) has room for 40
+  (`MAX_CUSTOMERS`); any more count as unknown and are left out of
+  CUSTOMERS. The limit is the timer, not the log: every timer carries
+  every counter in at most 4096 B, and each customer adds ~48 B to the
+  test's model of a full one. At 40 the model is 3,371 B of the 3,584 B
+  the test allows (`the_program_assembles_and_fits_a_timer`), so about
+  44 is the most. Claim builds keep 15, so their logs keep their size.
 - **[user]** Latency is summarised per 1 s window (was 5 s; `WINDOW_NS`).
   A port hears about 10 keepalives a second, so p1 and p99 are close to
   that second's minimum and maximum. Windows end at 1, 2 ... **39 s**,
@@ -220,6 +227,13 @@ while building; change freely).
 - The format is in the `lib.rs` header. Records are led by their tag and
   have variable length. `Record::decode` stops at an unknown tag or a
   record cut short.
+- **[claude]** TRAFFIC, LINKS and MINTTL are written short (tags 13, 14
+  and 15): a byte count in 3 bytes, a port in 1. A 10 Mbit/s port moves
+  1.25 MB a second, 7% of a u24, and ports are 0-3 or 100 and up, so it
+  loses nothing; both saturate rather than wrap. On run 1's world it
+  saves ~8.7 KB of 64, which goes to LATENCY. The old tags still decode.
+  Real-network analogue: IPFIX reduced-size encoding (RFC 7011, 6.2),
+  which sends a 64-bit octet counter in as few bytes as its values need.
 
 ## The `delay` build: the claim for egg 24 (S1-S2 asymmetric delay)
 
@@ -365,6 +379,39 @@ Run-c on the grid, and egg 21 run 04 on the grid with the 64 KB cap
   run-c), Amazon's on/off, the scanner's 50 destinations in 5 s, link 1-2
   SILENT at both ends, drops, and the worst delay. All three detectors
   answer the same.
+
+## Measured on truth run 1's world (`make truth-like`)
+
+`worlds/truth-like/run1.toml` has run 1's 53 ranges, its 32-customer
+contract and its plants. At load 1.0 its traffic is run 1's: 0.99x into
+the network and 1.14x on the links (`scripts/traffic-vs-run1.py`). 1.25
+and 1.5 are scaled from that; **[user]** 2.0 and 3.0 are padding, so
+nothing is tuned to the edge. Truth build, room for 40, S7 logging:
+
+| load | log | all but LATENCY | LATENCY windows, even / odd | largest timer | customers named |
+|---|---|---|---|---|---|
+| run 1 (real, room for 15) | 64,509 B | 57,224 B | 16 / 0 of 19 | | 15 |
+| 1.0 | 64,153 B | 52,076 B | 19 / 7 | 2,305 B | 32 |
+| 1.25 | 63,470 B | 51,265 B | 19 / 8 | 2,313 B | 32 |
+| 1.5 | 63,473 B | 52,036 B | 19 / 6 | 2,319 B | 32 |
+| 2.0 | 63,475 B | 52,212 B | 19 / 6 | 2,328 B | 32 |
+| 3.0 | 63,473 B | 52,818 B | 19 / 4 | 2,329 B | 32 |
+
+- Load hardly moves the log: all but LATENCY grows 0.7 KB from 1.0 to
+  3.0. A cell is one (switch, second, customer, class), and at 1.0 every
+  one that will appear already does; more load makes the counts bigger,
+  not the records longer. LATENCY takes what is left, even windows
+  first, and every even window fits at 3.0.
+- At every load: no write lost to the cap, no switch stopped, the
+  largest timer 2,329 B of 4096, the busiest switch (S7) using 51 of the
+  128 traffic slots and 28 of the 64 route slots the timer test assumes,
+  and the largest byte count 7.45% of a u24. The timer sizes come from a
+  simulator that prints each timer's input; `make truth-like` checks
+  only that none passed 4096 B.
+- Plants cut S5 off from 30.95 s to 36 s, and its TRAFFIC for 30-34 never
+  arrives, as in run 1. At some loads one switch's second 0 or 3 is lost
+  too (S3, S2, S4); run 1 lost S12's 3 s and S10's 38 s. A report lost
+  on the way, not to the cap.
 
 ## Reading it
 

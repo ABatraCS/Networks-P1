@@ -37,6 +37,11 @@
 #                     log's counter widths, lost reports. STRESS_WORLD (run-c),
 #                     STRESS_LOAD (1.6) and DURATION_MS (50000) can be set; RUN=stress
 #                     then prints its log
+#   make truth-like   truth run 1's world (worlds/truth-like/run1.toml: its ranges,
+#                     32-customer contract and plants) with logger, at each of
+#                     TRUTH_LIKE_LOADS (1.0 1.25 1.5, and 2.0 3.0 as padding),
+#                     checked as `stress` is; then its 1.0 traffic against run 1's
+#   make truth-like-1.5  one load (any in TRUTH_LIKE_LOADS)
 #
 #   Each run writes $(RUNDIR)/run-X.team (our log), run-X.simlog (the full
 #   trace) and names-X.txt (the trace's customer lines, standing in for the
@@ -81,6 +86,10 @@ STRESS_WORLD ?= worlds/practice/truth/run-c.toml
 STRESS_LOAD  ?= 1.6
 DURATION_MS  ?= 50000
 
+TRUTH_LIKE       := worlds/truth-like/run1.toml
+TRUTH_LIKE_LOADS ?= 1.0 1.25 1.5 2.0 3.0
+TRUTH_LIKE_RUNS  := $(sort truth-like-1.0 $(TRUTH_LIKE_LOADS:%=truth-like-%))
+
 LOAD_a := 1.0
 LOAD_b := 1.25
 LOAD_c := 1.5
@@ -95,6 +104,7 @@ DETECTOR_28 := egg28_cap_12_13
 DETECTOR_26 := egg26_flap_1_6
 
 .PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
+        truth-like $(TRUTH_LIKE_RUNS) \
         check check-21 check-22 check-23 check-24 check-30 practice-check test clean \
         logger-linkfail check-25 check-26 \
         logger-portstats check-28
@@ -182,6 +192,21 @@ stress: sim logger print-tool
 	scripts/stress-check.py --team $(RUNDIR)/run-stress.team --dump $(RUNDIR)/stress.dump \
 	    --out $(RUNDIR)/stress.out --run-ms $(DURATION_MS) \
 	    --cap $$(sed -n 's/^log_cap_bytes = //p' $(RUNDIR)/stress.toml)
+
+# Plants cut S5 off from 30.95 s to 36 s, as in run 1, so its TRAFFIC for
+# 30-34 can't arrive. A check's FAIL is printed but doesn't stop the rest.
+truth-like: $(TRUTH_LIKE_RUNS)
+	scripts/traffic-vs-run1.py submissions/run1/team.log $(RUNDIR)/truth-like/1.0.team
+
+$(TRUTH_LIKE_RUNS): truth-like-%: sim logger
+	@mkdir -p $(RUNDIR)/truth-like
+	$(SIM) run-world $(TRUTH_LIKE) --load-scale $* --program $(WASM) \
+	    --team-log $(RUNDIR)/truth-like/$*.team --log $(RUNDIR)/truth-like/$*.simlog \
+	    > $(RUNDIR)/truth-like/$*.out 2>&1 || { cat $(RUNDIR)/truth-like/$*.out; false; }
+	$(DUMP) $(RUNDIR)/truth-like/$*.simlog > $(RUNDIR)/truth-like/$*.dump
+	-scripts/stress-check.py --team $(RUNDIR)/truth-like/$*.team --dump $(RUNDIR)/truth-like/$*.dump \
+	    --out $(RUNDIR)/truth-like/$*.out --expect-gap 5:30-34 \
+	    --run-ms $$(sed -n 's/^duration_ms = //p' $(TRUTH_LIKE))
 
 print: print-tool
 	$(PRINT) $(RUNDIR)/run-$(RUN).team --names $(RUNDIR)/names-$(RUN).txt
