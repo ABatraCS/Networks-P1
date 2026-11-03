@@ -1,0 +1,19 @@
+Claim 7 of 30: no new egg won.
+
+Eggs won:
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+56 of 200 points (the grade shows them out of 150).
+
+Sent as switch5.wasm / detect5.wasm, built from 7603941 (merged as #20).
+The reply never says why. In run 1 the flood is exactly 2,000 UDP packets
+of 64 B a second, 15.0-30.0 s, into S2 and out to a host at S7: a planted
+side flow (most likely Home users -> Fastly, inferred). The detector sums
+all UDP entering S2, so it can't tell which S2 customer floods. A likely
+cause: a near-miss run where another customer floods (at S2 or with the
+same shape), a weaker or shorter flood than the 2x / 5 s thresholds allow,
+or the flood isn't an egg at all.

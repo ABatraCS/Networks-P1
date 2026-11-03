@@ -556,3 +556,44 @@ them; `make logger-portstats` builds their one switch.
 - Real-network analogue: SNMP IF-MIB polling of two links' interfaces
   (ifOutDiscards, ifInOctets, ifSpeed), or RMON history samples, as an
   NMS graphs a link's utilisation beside its discards.
+
+## The `traffic` build: the claims for eggs 31 (UDP flood at S2) and 32 (Login stops at S8)
+
+Truth run 1 had untracked UDP entering at S2 jump from ~275 to ~2,275
+pkt/s for 15 s (15-29 s), at ~79 B a packet against ~190 B; and the
+second Login (10.11.92.0/24 at S8, untracked) send TCP at 25 pkt/s of
+100 B, then stop for good at 18 s. Both show only in ingress TRAFFIC.
+`examples/our_detectors/egg31_udp_flood_s2` and `egg32_login_stops` read
+it; `make logger-traffic` builds the switch for both.
+
+- **[user]** One feature for both eggs: ingress TRAFFIC per class, from
+  S2 and S8 only (`TRAFFIC_SWITCHES`). Every other record and every
+  other switch is dropped before it is sent (the same `retain` as
+  `delay`).
+- **[claude]** S3 logs (`TRAFFIC_LOGGER`): it is one hop from both S2
+  and S8 on the grid, and quiet (no port above 0.62 Mbit/s in, truth
+  run 1). S7, the default, is the busiest switch on the grid.
+- **[user]** Login is counted by prefix, not by the lowest-15 rule.
+  **[claude]** The second Login is not in the contract at all (the
+  contract lists only apps with a preset, and 10.11.92.0/24 is missing
+  from run 1's CUSTOMERS though it sorts 6th), so the program can't learn
+  it: `TRAFFIC_PINNED` puts 10.11.92.0/24 ahead of the contract, as
+  customer 1. It is a counter configured per customer prefix, as an
+  operator would set up an ACL counter or a NetFlow/IPFIX aggregation
+  for a prefix they care about.
+  - **Risk:** practice claim runs deal ranges out afresh every run. If
+    the hidden runs do, the pin counts nothing, and egg 32's detector
+    falls back to S8's "unknown" bucket, where run 1 had Login (and no
+    other sender at S8).
+- **[claude]** The CUSTOMERS record is kept (80 B), so the egg 32
+  detector finds the pinned range's customer number from the log.
+- **[claude]** No new-connection punts (as `delay`): nothing reads
+  PAIRS, and S2 (155 Home users hosts) would spend its event budget on
+  them.
+- Log: 1,555 B on practice truth runs a-c on the grid at 1.0-1.5
+  (S2 and S8 hold few customers there). On worlds/traffic (run 1's
+  background) 3,099 to 3,475 B; the biggest is run10 and run12 at 1.5,
+  14% of the 24 KB cap. All 39 seconds of both switches arrive.
+- Real-network analogue: per-interface, per-prefix ingress counters at
+  the access switch (SNMP ifInUcastPkts by protocol, or IPFIX
+  aggregated by source prefix), polled every second.

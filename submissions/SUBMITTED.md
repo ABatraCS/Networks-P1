@@ -13,8 +13,10 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 | C4 | claim 4 | 0-1 and 10-11 down together (local egg 25, #22) | `runs/submit/claim-egg25/` | **Won egg 19 · Failure · The shared risk link group (SRLG)**. 32 points |
 | C5 | claim 5 | 12-13 periodic capacity drop (local egg 28, #24) | `runs/submit/claim-egg28/` | **Won egg 15 · Link · The breathing link**. 48 points |
 | C6 | claim 6 | Link 1-6 flapping (local egg 26, #23) | `runs/submit/claim-egg26/` | **Won egg 18 · Failure · The flapping link**. 56 points |
+| C7 | claim 7 | UDP flood into S2 (local egg 31, #20) | `runs/submit/claim-egg31/` | No egg. 56 points |
 
-Won: eggs 14, 15, 18, 19 and 20, 56 of 200 points. Claims used: 6 of 30.
+Won: eggs 14, 15, 18, 19 and 20, 56 of 200 points. Claims used: 7 of 30.
 
-Ready, not sent (local egg, PR): 31 UDP flood into S2 (#20), 32 Login
-stops (#21), 27 13-14 slow both ways (#19), 29 S6->S7 lossy hop (#25).
+Ready, not sent (local egg, PR): 32 S8 flow stops (#21; its detector is
+being reworked: the S8 flow is unnumbered TCP, which the worlds don't
+reproduce), 27 13-14 slow both ways (#19), 29 S6->S7 lossy hop (#25).

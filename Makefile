@@ -16,6 +16,9 @@
 #   make logger-portstats the claim for eggs 28 and 29 (12-13 capacity drop, 6-7 lossy hop):
 #                     `portstats` feature, S12 logs, only the ends of 12-13 and 6-7 send
 #                     LINKS, DROPS and LATENCY for that link's port, and CAPACITY (24 KB)
+#   make logger-traffic the claim for eggs 31 (UDP flood at S2) and 32 (Login stops at
+#                     S8): `traffic` feature, S3 logs, only S2 and S8 send TRAFFIC (24 KB)
+#   make check-31     egg 31 on worlds/traffic (grid worlds), with logger-traffic
 #   make logger-practice, make logger-claim-practice
 #                     the two above with the `practice` feature, for the 6-switch
 #                     practice network (S1 logs; a practice claim stops at 16 KB).
@@ -126,6 +129,19 @@ logger-linkfail:
 logger-portstats:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch,portstats --target-dir target/portstats
+TRAFFIC_WASM := $(LOGGER_DIR)/target/traffic/wasm32-unknown-unknown/release/our_logger.wasm
+.PHONY: logger-traffic
+logger-traffic:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,traffic --target-dir target/traffic
+
+# Egg 31 (UDP flood into S2) on worlds/traffic, with logger-traffic. Needs
+# the simulator built (make sim); it is not a prerequisite here, so a
+# worktree can use a symlinked one.
+DETECTOR_31 := egg31_udp_flood_s2
+.PHONY: check-31
+check-31: logger-traffic detectors
+	scripts/practice-check.py --worlds worlds/traffic --switch $(TRAFFIC_WASM) --detect $(DETECT_OUT)/$(DETECTOR_31).wasm --egg 31 --jobs 3
 
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
@@ -206,6 +222,7 @@ test:
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traceroute -- traceroute_ the_program_assembles
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,linkfail linkfail_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,portstats portstats_
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traffic traffic_
 	cd $(DETECT_DIR) && cargo test
 
 clean:
