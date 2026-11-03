@@ -13,6 +13,9 @@
 #   make logger-linkfail the claim for eggs 25 and 26 (links down together; link 1-6
 #                     flapping): `linkfail` feature, S1 logs, only the ends of 0-1,
 #                     10-11 and 1-6 send, and only those links' SILENT/HEARD
+#   make logger-portstats the claim for eggs 28 and 29 (12-13 capacity drop, 6-7 lossy hop):
+#                     `portstats` feature, S12 logs, only the ends of 12-13 and 6-7 send
+#                     LINKS, DROPS and LATENCY for that link's port, and CAPACITY (24 KB)
 #   make logger-practice, make logger-claim-practice
 #                     the two above with the `practice` feature, for the 6-switch
 #                     practice network (S1 logs; a practice claim stops at 16 KB).
@@ -42,6 +45,7 @@
 #   make check-24     egg 24 on worlds/asym12 (grid worlds), with logger-delay
 #   make check-30     egg 30 on worlds/traceroute (grid worlds), with logger-traceroute
 #   make check-25     egg 25 on worlds/linkfail (grid worlds), with logger-linkfail
+#   make check-28     egg 28 on worlds/lossy (grid worlds), with logger-portstats
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
 #
@@ -57,6 +61,7 @@ LOGGER_DIR := examples/our_logger
 WASM       := $(LOGGER_DIR)/target/wasm32-unknown-unknown/release/our_logger.wasm
 CLAIM_WASM := $(LOGGER_DIR)/target/claim/wasm32-unknown-unknown/release/our_logger.wasm
 DELAY_WASM := $(LOGGER_DIR)/target/delay/wasm32-unknown-unknown/release/our_logger.wasm
+PORTSTATS_WASM := $(LOGGER_DIR)/target/portstats/wasm32-unknown-unknown/release/our_logger.wasm
 PRACTICE_WASM       := $(LOGGER_DIR)/target/practice/wasm32-unknown-unknown/release/our_logger.wasm
 PRACTICE_CLAIM_WASM := $(LOGGER_DIR)/target/claim-practice/wasm32-unknown-unknown/release/our_logger.wasm
 LINKFAIL_WASM := $(LOGGER_DIR)/target/linkfail/wasm32-unknown-unknown/release/our_logger.wasm
@@ -82,10 +87,12 @@ DETECTOR_23 := egg23_scanner
 DETECTOR_24 := egg24_asym_delay
 DETECTOR_30 := egg30_traceroute
 DETECTOR_25 := egg25_two_links_down
+DETECTOR_28 := egg28_cap_12_13
 
 .PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
         check check-21 check-22 check-23 check-24 check-30 practice-check test clean \
-        logger-linkfail check-25
+        logger-linkfail check-25 \
+        logger-portstats check-28
 
 all: sim logger logger-claim logger-practice logger-claim-practice print-tool detectors
 
@@ -114,6 +121,9 @@ logger-traceroute:
 logger-linkfail:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch,linkfail --target-dir target/linkfail
+logger-portstats:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,portstats --target-dir target/portstats
 
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
@@ -174,6 +184,8 @@ check-30: sim logger-traceroute detectors
 	    --switch $(TRACEROUTE_WASM) --detect $(DETECT_OUT)/$(DETECTOR_30).wasm --egg 30
 check-25: sim logger-linkfail detectors
 	scripts/practice-check.py --worlds worlds/linkfail --switch $(LINKFAIL_WASM) --detect $(DETECT_OUT)/$(DETECTOR_25).wasm --egg 25 --jobs 3
+check-28: sim logger-portstats detectors
+	scripts/practice-check.py --worlds worlds/lossy --switch $(PORTSTATS_WASM) --detect $(DETECT_OUT)/$(DETECTOR_28).wasm --egg 28 --jobs 3
 
 check-21 check-22 check-23: check-%: sim logger-claim-practice detectors
 	scripts/practice-check.py --switch $(PRACTICE_CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
@@ -188,6 +200,7 @@ test:
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,delay delay_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traceroute -- traceroute_ the_program_assembles
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,linkfail linkfail_
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,portstats portstats_
 	cd $(DETECT_DIR) && cargo test
 
 clean:

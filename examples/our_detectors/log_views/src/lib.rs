@@ -16,3 +16,4 @@ pub mod links;
 pub mod load;
 pub mod traffic;
 pub mod ttl;
+pub mod ifcounters;

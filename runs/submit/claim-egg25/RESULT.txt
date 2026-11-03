@@ -1,7 +1,10 @@
-Won: Egg 19 · Failure · The shared risk link group (SRLG)
-Submitted 2026-11-02 as switch2.wasm / detect2.wasm, built from 5c75f3d.
-Only the egg line of the server's reply was saved.
+Claim 4 of 30: you won 1 new egg.
 
-Eggs won so far: 14 (The one-way slow link), 19 (The shared risk link
-group), 20 (The rebooting switch). Egg 30's claim (Mapper's traceroute)
-won nothing.
+Eggs won:
+Egg 14 · Link · The one-way slow link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+32 of 200 points (the grade shows them out of 150).
+
+Sent as switch2.wasm / detect2.wasm, built from 5c75f3d (merged as #22).

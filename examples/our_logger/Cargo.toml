@@ -31,6 +31,11 @@ practice = []
 # the ends of links 0-1, 10-11 and 1-6 send, and only those links' SILENT
 # and HEARD, sent again every 2 s. A few hundred bytes.
 linkfail = []
+# The claim for eggs 28 and 29 (12-13's periodic capacity drop, 6-7's
+# lossy hop): S12 logs, and only the ends of 12-13 and 6-7 send, only
+# LINKS, DROPS and LATENCY for the port facing the other end, and
+# CAPACITY. The interface counters of two links, under the claim cap.
+portstats = ["links"]
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }
