@@ -1,0 +1,8 @@
+Failed: no new egg. Submitted 2026-11-02, built from ac0b550 (merged as #26).
+The server's reply text was not saved.
+
+Most likely, Mapper's traceroute is Mapper's normal behaviour, not an egg.
+In that case it runs in all 10 test runs of every egg, and the detector says
+true on every "off" run too. Less likely: Mapper isn't always at S4 on the
+hidden runs, or the S4-logging switch build misbehaves on the hidden grid.
+The reply never says which.
