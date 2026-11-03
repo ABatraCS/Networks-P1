@@ -765,6 +765,16 @@ fn main() {
         let worst = if *worst > 0 { format!(" (worst {worst} at {at} s)") } else { String::new() };
         println!("  S{switch:<2} p{port}->{:<4} {secs:>2} s  customer {customer:>7}{worst}  report {report}", toward(*switch, *port));
     }
+    if detail {
+        println!("\n== packets refused at egress, every port and second: customer / report ==");
+        for r in &records {
+            if let Record::Drops { switch, sec, ports } = r {
+                for d in ports {
+                    println!("  {sec:>3} s  S{switch:<2} p{}->{:<4} {:>6} / {}", d.port, toward(*switch, d.port), d.customer, d.report);
+                }
+            }
+        }
+    }
 
     // ---- routes ----
     let routes = route_history(&records);

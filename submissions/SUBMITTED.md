@@ -1,0 +1,19 @@
+# What went to the server
+
+Every truth run and claim we sent, in order, and what came back. Each
+claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
+`SHA256SUMS`, `COMMIT`, and `RESULT.txt` with the reply).
+
+| # | Sent | What | Files | Result |
+|---|---|---|---|---|
+| T1 | truth run 1 | S7 logs everything, 15 customers | `submissions/run1/` | 64,509 B log; read in `submissions/run1/FINDINGS.md` |
+| C1 | claim 1 | S5 goes down and comes back | `runs/submit/claim-s5/` | **Won egg 20 · Failure · The rebooting switch** |
+| C2 | claim 2 | S1-S2 asymmetric delay (local egg 24) | `runs/submit/claim-asym12/` | **Won egg 14 · Link · The one-way slow link** |
+| C3 | claim 3 | Mapper's traceroute from S4 (local egg 30, #26) | `runs/submit/claim-egg30/` | No egg. Mapper probing is most likely its normal behaviour |
+| C4 | claim 4 | 0-1 and 10-11 down together (local egg 25, #22) | `runs/submit/claim-egg25/` | **Won egg 19 · Failure · The shared risk link group (SRLG)** |
+
+Won: eggs 14, 19 and 20. Claims used: 4 of 30.
+
+Ready, not sent (local egg, PR): 26 1-6 flapping (#23), 28 12-13
+periodic capacity drop (#24), 31 UDP flood into S2 (#20), 32 Login stops
+(#21), 27 13-14 slow both ways (#19), 29 S6->S7 lossy hop (#25).

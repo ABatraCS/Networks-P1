@@ -46,6 +46,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "egg25_two_links_down"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
 name = "egg30_traceroute"
 version = "0.1.0"
 dependencies = [
