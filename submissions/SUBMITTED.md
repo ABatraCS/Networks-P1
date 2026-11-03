@@ -12,9 +12,9 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 | C3 | claim 3 | Mapper's traceroute from S4 (local egg 30, #26) | `runs/submit/claim-egg30/` | No egg. Mapper probing is most likely its normal behaviour. 24 points |
 | C4 | claim 4 | 0-1 and 10-11 down together (local egg 25, #22) | `runs/submit/claim-egg25/` | **Won egg 19 · Failure · The shared risk link group (SRLG)**. 32 points |
 | C5 | claim 5 | 12-13 periodic capacity drop (local egg 28, #24) | `runs/submit/claim-egg28/` | **Won egg 15 · Link · The breathing link**. 48 points |
+| C6 | claim 6 | Link 1-6 flapping (local egg 26, #23) | `runs/submit/claim-egg26/` | **Won egg 18 · Failure · The flapping link**. 56 points |
 
-Won: eggs 14, 15, 19 and 20, 48 of 200 points. Claims used: 5 of 30.
+Won: eggs 14, 15, 18, 19 and 20, 56 of 200 points. Claims used: 6 of 30.
 
-Ready, not sent (local egg, PR): 26 1-6 flapping (#23), 31 UDP flood into
-S2 (#20), 32 Login stops (#21), 27 13-14 slow both ways (#19), 29 S6->S7
-lossy hop (#25).
+Ready, not sent (local egg, PR): 31 UDP flood into S2 (#20), 32 Login
+stops (#21), 27 13-14 slow both ways (#19), 29 S6->S7 lossy hop (#25).
