@@ -10,7 +10,8 @@ second, summed. Acks are left out: run 1 credits one to the customer it
 acknowledges, a per-port log to the port that sent it. Run 1 named only 15
 customers; the rest are its `cust0`, so the totals over every customer are the
 comparison that counts. A per-port log (PORT_TRAFFIC) names each port as
-src/resolve.rs does: the contract range holding its host, else its /24.
+src/resolve.rs does: the contract range holding its host, else its /24,
+and holds each cell to the seconds that did not resend it, as src/held.rs.
 
 Exit 0 when both logs decode, 1 when either holds no TRAFFIC.
 """
@@ -25,7 +26,8 @@ from collections import defaultdict
 from pathlib import Path
 
 TAG_CUSTOMERS, TAG_TRAFFIC, TAG_LINKS, TAG_PORT_TRAFFIC, TAG_HOSTS = 3, 4, 9, 16, 17
-EGRESS_BIT, CLASS_MASK, CLASS_ACK = 0x40, 0x3F, 3
+EGRESS_BIT, CLASS_MASK, CLASS_ACK, CLASS_NEW = 0x40, 0x3F, 3, 4
+TRAFFIC_REFRESH_S = 10
 
 
 def stress_check():
@@ -56,12 +58,40 @@ def port_names(records: list) -> dict[tuple[int, int], str]:
     return {key: name(addr) for key, addr in hosts.items()}
 
 
+def filled(records: list) -> list:
+    """PORT_TRAFFIC with each held cell repeated, as src/held.rs `filled`."""
+    sent = defaultdict(set)
+    for tag, head, cells in records:
+        if tag == TAG_PORT_TRAFFIC:
+            sent[(head[0], head[1])].update((c[0], c[1]) for c in cells)
+    held, begun, out = defaultdict(dict), set(), []
+    for tag, head, cells in records:
+        if tag != TAG_PORT_TRAFFIC:
+            out.append((tag, head, cells))
+            continue
+        switch, sec = head[0], head[1]
+        first = (switch, sec) not in begun
+        begun.add((switch, sec))
+        if first and sec % TRAFFIC_REFRESH_S == 0:
+            held[switch].clear()
+        carried = [c for key, c in held[switch].items() if key not in sent[(switch, sec)]] if first else []
+        for c in cells:
+            if c[1] != CLASS_NEW:
+                if c[2] == 0:
+                    held[switch].pop((c[0], c[1]), None)
+                else:
+                    held[switch][(c[0], c[1])] = c
+        out.append((tag, head, [c for c in cells if c[2] > 0] + carried))
+    return out
+
+
 def rates(records: list) -> tuple[dict[str, float], float]:
     """Mean ingress data bytes a second per customer prefix, and LINKS bytes a second."""
     names = {k + 1: f"{ipaddress.IPv4Address(prefix)}/{length}"
              for tag, _, cells in records if tag == TAG_CUSTOMERS
              for k, (prefix, length) in enumerate(cells)}
     ports = port_names(records)
+    records = filled(records)
     traffic = [(tag, head, cells) for tag, head, cells in records if tag in (TAG_TRAFFIC, TAG_PORT_TRAFFIC)]
     links = [(head, cells) for tag, head, cells in records if tag == TAG_LINKS]
     seconds = max(len({head[1] for _, head, _ in traffic}), 1)

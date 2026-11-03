@@ -88,6 +88,20 @@ while building; change freely).
   - **[claude]** ROUTES still number customers from the table, so the
     truth build keeps room for 40 there (`MAX_CUSTOMERS`); a customer
     past 40 has no routes. CUSTOMERS lists the whole contract.
+  - **[claude]** A port's cell is sent only when it moves: it starts or
+    stops (a zero cell), or its packets or bytes change by more than
+    10% (`HOLD_PCT`) and a packet. Each move is sent again the second
+    after, and every cell every 10 s (`TRAFFIC_REFRESH_S`), so a lost
+    report costs only its own second. `src/held.rs` repeats a held cell
+    to the seconds between, so a reader sees every cell every second, to
+    within 10%. New-connection cells are always sent. Reports cross the
+    network and some never arrive (see below), so sending only changes
+    once, as gNMI ON_CHANGE does over TCP, would lose a port until the
+    next refresh. The repeat and the refresh stand in for TCP: a
+    gNMI ON_CHANGE subscription with a heartbeat, or an RMON alarm that
+    fires on a threshold crossing. With 72 customers TRAFFIC filled the
+    log at 25 s of 40; it now lasts the run. Logs from before this
+    change have no zero cells, so this reader holds their stopped cells.
   - **[claude]** A stage may touch one memory resource, so the port
     count (`R_HOSTS`) has the last stage, and the new-pair punt (reason
     3) moved there with it (as a P4 target places one register per
@@ -417,24 +431,25 @@ contract and its plants. At load 1.0 its traffic is run 1's: 1.00x of its
 data into the network and 1.14x on the links (`scripts/traffic-vs-run1.py`).
 1.25 and 1.5 are scaled from that; **[user]** 2.0 and 3.0 are padding, so
 nothing is tuned to the edge. Truth build, by host port, S7 logging;
-unknown is cust 0 after `src/resolve.rs`, and in brackets the build with
-room for 40 customers:
+unknown is cust 0 after `src/resolve.rs`:
 
-| load | log | all but LATENCY | LATENCY windows, even / odd | unknown |
-|---|---|---|---|---|
-| run 1 (real, room for 15) | 64,509 B | 57,224 B | 16 / 0 of 19 | 1,546,077 B/s |
-| 1.0 | 64,429 B | 52,288 B | 19 / 8 (19 / 7) | 0 (1,154 B/s) |
-| 1.25 | 63,485 B | 52,583 B | 19 / 6 (19 / 8) | 0 (1,444 B/s) |
-| 1.5 | 63,483 B | 52,860 B | 19 / 4 (19 / 6) | 0 (1,731 B/s) |
-| 2.0 | 63,475 B | 53,177 B | 19 / 3 (19 / 6) | 0 (2,308 B/s) |
-| 3.0 | 63,479 B | 53,862 B | 19 / 2 (19 / 4) | 0 (3,464 B/s) |
+| load | log | all but LATENCY | PORT_TRAFFIC | LATENCY windows, even / odd | unknown |
+|---|---|---|---|---|---|
+| run 1 (real, room for 15) | 64,509 B | 57,224 B | - | 16 / 0 of 19 | 1,546,077 B/s |
+| 1.0 | 57,555 B | 39,433 B | 14,771 B | 19 / 20, all | 0 |
+| 1.25 | 57,790 B | 39,668 B | 14,799 B | 19 / 20, all | 0 |
+| 1.5 | 58,247 B | 40,102 B | 15,117 B | 19 / 20, all | 0 |
+| 2.0 | 58,701 B | 40,492 B | 15,465 B | 19 / 20, all | 0 |
+| 3.0 | 59,992 B | 41,783 B | 16,186 B | 19 / 20, all | 0 |
 
 - No traffic is unknown at any load. Hosts outside the contract (the
   receivers, and senders in none of its ranges) show as their /24.
-- PORT_TRAFFIC is the size TRAFFIC was (27.7 KB at 1.0). HOSTS costs
-  ~1.2 KB, and LATENCY, which takes what is left, gives it up: up to 2
-  odd windows fewer, and every even window still fits at 3.0.
-- Load hardly moves the log: all but LATENCY grows 1.6 KB from 1.0 to
+- Holding cells (above) halves PORT_TRAFFIC: 14.8 KB at 1.0, against
+  27.7 KB when every cell went every second. Every LATENCY window now
+  fits, with 5.5 KB to spare at 3.0. HOSTS costs ~1.2 KB.
+- What a reader sees is still run 1's traffic: every customer's sum is
+  1.00x run 1's, and a held customer's within 3%.
+- Load hardly moves the log: all but LATENCY grows 2.4 KB from 1.0 to
   3.0. A cell is one (switch, second, port, class), and at 1.0 every one
   that will appear already does; more load makes the counts bigger, not
   the records longer.
@@ -448,7 +463,29 @@ room for 40 customers:
 - Plants cut S5 off from 30.95 s to 36 s, and its TRAFFIC for 30-34 never
   arrives, as in run 1. At some loads one switch's second 0 or 3 is lost
   too (S2, S3, S4, S9); run 1 lost S12's 3 s and S10's 38 s. A report
-  lost on the way, not to the cap.
+  lost on the way, not to the cap; the build before holding lost the
+  same seconds.
+
+### With many customers
+
+Run 1's world with N more customers, each a 0.05 Mbit/s app in its own
+/24, at most 16 apps a switch (a scratch generator, not in the repo):
+
+| customers | load | log lasts | PORT_TRAFFIC | LATENCY records | over the export budget | unknown |
+|---|---|---|---|---|---|---|
+| 72 | 1.0 | 40 s (25 s before holding) | 29,629 B | 138 | 24 | 0 |
+| 72 | 1.5 | 40 s | 30,796 B | 139 | 25 | 0 |
+| 132 | 1.0 | 33 s (14 s before holding) | 38,343 B | 0 | 162 | 0 |
+| 132 | 1.5 | 31 s | 39,648 B | 0 | 181 | 0 |
+
+- Every added customer is named, and none is unknown.
+- 72 customers fit the run; LATENCY gives up its odd windows and more.
+  At 132 the log fills before the end. These small apps jitter by more
+  than a packet in 10%, so most of their seconds count as moves.
+- Reports over the export budget: with 72 customers all at 1-2 s, the
+  reports of second 0, when every port starts at once. With 132 also at
+  11, 21 and 31 s, after each refresh. Without holding the counts were
+  21 and 189.
 
 ## Reading it
 

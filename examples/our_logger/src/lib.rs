@@ -30,7 +30,8 @@
 //! address seen through it, from its first packet (punted, reason 4) and
 //! then every 65,536th, in HOSTS. `src/resolve.rs` turns the two back into
 //! TRAFFIC by contract range, so a customer past `MAX_CUSTOMERS` is never
-//! cust 0.
+//! cust 0. A port's cell is sent only when it moves (`HOLD_PCT`), and
+//! `src/held.rs` repeats it to the seconds between.
 //!
 //! **New connections, per customer, per second.** A data packet from a host
 //! whose (source, destination) pair this switch has never seen is a new
@@ -75,6 +76,8 @@
 //! 10 ROUTES           [tag][switch u8][sec u16][n u8] n x [cust u8][dir u8][ports u8]
 //!                     (on change, and every route every 10 s; see `Route`)
 //! 16 PORT_TRAFFIC     as 13, with `cust` a host port (`BY_PORT`)
+//!                     (a cell on change and the second after, and every
+//!                     cell every 10 s; see `HOLD_PCT`)
 //! 17 HOSTS            [tag][switch u8][n u8] n x [port u8][addr u32]
 //!                     (when a port is first named, and every 10 s)
 //! 15 MINTTL           [tag][switch u8][end_s u16][n u8] n x [port u8][ttl u8]
@@ -91,6 +94,7 @@
 //! CUSTOMERS, which the logging switch writes first; latencies are in
 //! microseconds. `src/bin/print.rs` reads it back.
 
+pub mod held;
 pub mod resolve;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -242,6 +246,14 @@ const HOST_IDX_SHIFT: u32 = APP_PORT as u32 + 1 - Route::FIRST_HOST_IDX as u32;
 /// Every ROUTES_REFRESH_S seconds a switch repeats its whole route table,
 /// so a lost report hides a change for at most that long.
 const ROUTES_REFRESH_S: u64 = 10;
+/// With BY_PORT a slot's cell is sent only when its second moved from the
+/// one last sent by more than HOLD_PCT percent (and a packet), as 0 when it
+/// stops, and again every TRAFFIC_REFRESH_S seconds; `src/held.rs` carries
+/// it to the seconds between. A move is sent again the second after, so one
+/// lost report loses only its own second. New-connection cells are always
+/// sent.
+pub const HOLD_PCT: u64 = 10;
+pub const TRAFFIC_REFRESH_S: u16 = 10;
 /// Every (source, destination) pair seen, one slot each (or shared, by
 /// chance). Never cleared: a pair is new once per run.
 const R_SEEN: u32 = 1;
@@ -769,6 +781,14 @@ fn counted_ranges(customers: &[Customer]) -> Vec<(u32, u8)> {
 /// Counter blocks for a switch with these ports: with BY_PORT, one per host
 /// port up to the highest (at least one), and past MAX_HOST_PORTS one more
 /// they all share; else one per counted customer and unknown.
+/// Whether a slot's second moved from the one last sent: it started or
+/// stopped, or its packets or bytes changed by more than HOLD_PCT percent
+/// and by more than a packet.
+fn moved((was_pkts, was_bytes): (u64, u64), (pkts, bytes): (u64, u64)) -> bool {
+    let packet = was_bytes / was_pkts.max(1);
+    (was_pkts == 0) != (pkts == 0) || was_pkts.abs_diff(pkts) > (was_pkts * HOLD_PCT / 100).max(1) || was_bytes.abs_diff(bytes) > (was_bytes * HOLD_PCT / 100).max(packet)
+}
+
 fn blocks(local_ports: &[u16]) -> u32 {
     if !BY_PORT {
         return MAX_CUSTOMERS as u32 + 1;
@@ -807,6 +827,10 @@ pub struct OurLogger {
     last_pkts: Vec<u64>,
     last_bytes: Vec<u64>,
     last_sec: u64,
+    /// With BY_PORT, each slot's (pkts, bytes) as last sent, and whether it
+    /// moved last second.
+    sent: Vec<(u64, u64)>,
+    moved_last: Vec<bool>,
     /// port -> keepalive delays (us) this window, and when it closes.
     delays: HashMap<u16, Vec<u32>>,
     /// New connections at the last second boundary, per block, and the
@@ -856,6 +880,8 @@ impl OurLogger {
             last_pkts: Vec::new(),
             last_bytes: Vec::new(),
             last_sec: 0,
+            sent: Vec::new(),
+            moved_last: Vec::new(),
             delays: HashMap::new(),
             last_new: Vec::new(),
             new_pairs: Vec::new(),
@@ -874,6 +900,8 @@ impl OurLogger {
         };
         me.last_pkts = vec![0; me.slots() as usize];
         me.last_bytes = vec![0; me.slots() as usize];
+        me.sent = vec![(0, 0); me.slots() as usize];
+        me.moved_last = vec![false; me.slots() as usize];
         me.last_new = vec![0; me.unnumbered() as usize];
         let mut setup = ProgramSetup::new();
         setup.declare_table(T_CUST, MatchKind::Lpm, MAX_CUSTOMERS as u32);
@@ -1424,21 +1452,30 @@ impl OurLogger {
             return;
         };
         let (unnumbered, slots) = (self.unnumbered(), self.slots() as usize);
+        let refresh = self.last_sec % TRAFFIC_REFRESH_S as u64 == 0;
         let mut cells = Vec::new();
         for i in 0..slots.min(pkts.values.len()).min(bytes.values.len()) {
             let dp = pkts.values[i] - self.last_pkts[i];
-            if dp == 0 {
+            let db = bytes.values[i] - self.last_bytes[i];
+            self.last_pkts[i] = pkts.values[i];
+            self.last_bytes[i] = bytes.values[i];
+            let moves = moved(self.sent[i], (dp, db));
+            let send = if BY_PORT && !refresh { moves || self.moved_last[i] } else { dp != 0 };
+            self.moved_last[i] = moves;
+            // A refresh sends every slot that moved; the rest read as 0.
+            if refresh {
+                self.sent[i] = (0, 0);
+            }
+            if !send {
                 continue;
             }
-            let db = bytes.values[i] - self.last_bytes[i];
+            self.sent[i] = (dp, db);
             let (j, flag) = match i as u32 {
                 i if i >= 2 * unnumbered => (i - 2 * unnumbered, EGRESS_BIT),
                 i if i >= unnumbered => (i - unnumbered, UNNUMBERED_BIT),
                 i => (i, 0),
             };
             cells.push(Cell { cust: self.block_name(j / CLASSES), class: (j % CLASSES) as u8 | flag, pkts: dp.min(u16::MAX as u64) as u16, bytes: db.min(u32::MAX as u64) as u32 });
-            self.last_pkts[i] = pkts.values[i];
-            self.last_bytes[i] = bytes.values[i];
         }
         let new = bytes.values.get(slots..).unwrap_or_default();
         for i in 0..self.last_new.len().min(new.len()) {
@@ -1929,6 +1966,88 @@ mod tests {
         set(&mut c, C_BYTES, me.slots() + CLASSES, 5);
         let sent = sent_at(&mut me, SECOND_NS, c, vec![]);
         assert!(sent.contains(&Record::PortTraffic { switch: 3, sec: 0, cells: vec![Cell { cust: 101, class: CLASS_NEW, pkts: 5, bytes: 0 }] }), "{sent:?}");
+    }
+
+    /// The cells port 101's TCP slot sends, second by second, given its
+    /// (pkts, bytes) each second.
+    #[cfg(feature = "routes")]
+    fn port_101_tcp_cells(per_second: &[(u64, u64)]) -> Vec<Vec<Cell>> {
+        let mut me = with_hosts(3, &[]);
+        let mut total = (0, 0);
+        let mut seconds = Vec::new();
+        for (k, &(pkts, bytes)) in per_second.iter().enumerate() {
+            total = (total.0 + pkts, total.1 + bytes);
+            let mut c = counters_for(&me, [0, 0]);
+            set(&mut c, C_PKTS, slot(&me, 0, 1, 1), total.0);
+            set(&mut c, C_BYTES, slot(&me, 0, 1, 1), total.1);
+            let sent = sent_at(&mut me, (k as u64 + 1) * SECOND_NS, c, vec![]);
+            seconds.push(sent.into_iter().filter_map(|r| if let Record::PortTraffic { cells, .. } = r { Some(cells) } else { None }).flatten().collect());
+        }
+        seconds
+    }
+
+    #[cfg(feature = "routes")]
+    fn tcp_101(pkts: u16, bytes: u32) -> Vec<Cell> {
+        vec![Cell { cust: 101, class: 1, pkts, bytes }]
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn a_port_steady_within_a_tenth_is_sent_twice_then_held() {
+        let sent = port_101_tcp_cells(&[(100, 100_000), (105, 105_000), (95, 95_000), (100, 100_000)]);
+        assert_eq!(sent, vec![tcp_101(100, 100_000), tcp_101(105, 105_000), vec![], vec![]]);
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn a_port_that_moves_more_than_a_tenth_is_sent_again() {
+        let sent = port_101_tcp_cells(&[(100, 100_000), (111, 111_000), (99, 99_000)]);
+        assert_eq!(sent, vec![tcp_101(100, 100_000), tcp_101(111, 111_000), tcp_101(99, 99_000)]);
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn a_port_that_stops_is_sent_as_a_zero_cell_twice() {
+        let sent = port_101_tcp_cells(&[(100, 100_000), (0, 0), (0, 0), (0, 0)]);
+        assert_eq!(sent, vec![tcp_101(100, 100_000), tcp_101(0, 0), tcp_101(0, 0), vec![]]);
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn a_start_is_sent_twice_but_one_packet_more_is_held() {
+        let sent = port_101_tcp_cells(&[(0, 0), (1, 1_000), (2, 2_000), (2, 2_000)]);
+        assert_eq!(sent, vec![vec![], tcp_101(1, 1_000), tcp_101(2, 2_000), vec![]]);
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn bigger_packets_at_the_same_count_are_sent() {
+        let sent = port_101_tcp_cells(&[(10, 10_000), (10, 15_000)]);
+        assert_eq!(sent, vec![tcp_101(10, 10_000), tcp_101(10, 15_000)]);
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn every_moving_cell_is_sent_again_every_refresh() {
+        let sent = port_101_tcp_cells(&[(100, 100_000); 12]);
+        let at: Vec<usize> = sent.iter().enumerate().filter(|(_, cells)| !cells.is_empty()).map(|(k, _)| k).collect();
+        assert_eq!(at, vec![0, 1, TRAFFIC_REFRESH_S as usize]);
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn new_connections_are_sent_every_second_they_move() {
+        let mut me = with_hosts(3, &[]);
+        let news: Vec<Record> = (1..=2u64)
+            .flat_map(|k| {
+                let mut c = counters_for(&me, [0, 0]);
+                set(&mut c, C_BYTES, me.slots() + CLASSES, 5 * k);
+                sent_at(&mut me, k * SECOND_NS, c, vec![])
+            })
+            .filter(|r| matches!(r, Record::PortTraffic { .. }))
+            .collect();
+        let new = |sec| Record::PortTraffic { switch: 3, sec, cells: vec![Cell { cust: 101, class: CLASS_NEW, pkts: 5, bytes: 0 }] };
+        assert_eq!(news, vec![new(0), new(1)]);
     }
 
     #[test]

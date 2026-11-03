@@ -14,11 +14,13 @@ use std::collections::BTreeMap;
 
 const SLASH_24: u32 = 0xFFFF_FF00;
 
-/// `records` with every PORT_TRAFFIC as TRAFFIC and CUSTOMERS extended to
-/// name every host port in them (listed first if the log had none). A log
-/// with no PORT_TRAFFIC is returned as it is. Err when there are more
-/// customers than a cell can number.
+/// `records` with every PORT_TRAFFIC, its held cells filled in
+/// (`held::filled`), as TRAFFIC and CUSTOMERS extended to name every host
+/// port in them (listed first if the log had none). A log with no
+/// PORT_TRAFFIC is returned as it is. Err when there are more customers
+/// than a cell can number.
 pub fn by_customer(records: Vec<Record>) -> Result<Vec<Record>, String> {
+    let records = crate::held::filled(records);
     if !records.iter().any(|r| matches!(r, Record::PortTraffic { .. })) {
         return Ok(records);
     }
@@ -185,6 +187,17 @@ mod tests {
         let contract = (0..250u32).map(|k| (0x0a00_0000 + (k << 8), 24)).collect();
         let unnamed = (100..110).map(|p| cell(p, 1, 1, 100)).collect();
         assert!(by_customer(vec![Record::Customers(contract), port_traffic(1, unnamed)]).is_err());
+    }
+
+    #[test]
+    fn a_held_port_cell_is_resolved_in_every_second_it_holds() {
+        let log = vec![
+            Record::Customers(vec![SPOTIFY]),
+            Record::Hosts { switch: 1, hosts: vec![(100, 0x0a00_1e05)] },
+            Record::PortTraffic { switch: 1, sec: 1, cells: vec![cell(100, 1, 3, 300)] },
+            Record::PortTraffic { switch: 1, sec: 2, cells: vec![] },
+        ];
+        assert_eq!(by_customer(log).unwrap()[3], Record::Traffic { switch: 1, sec: 2, cells: vec![cell(1, 1, 3, 300)] });
     }
 
     #[test]
