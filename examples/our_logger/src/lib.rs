@@ -21,11 +21,22 @@
 //! `MAX_CUSTOMERS`, and a zero slot costs one byte, so it fits while most
 //! slots stay zero (see `the_program_assembles_and_fits_a_timer`).
 //!
+//! The truth build (`routes`, so `BY_PORT`) counts by host port instead,
+//! so no contract is too big: a packet takes the block of the host port it
+//! enters by (an ack too), and in the egress copy the block of the one it
+//! leaves by, `4 * (port - 100)`, for up to `MAX_HOST_PORTS` ports with the
+//! rest sharing one more (logged as `OVERFLOW_PORT`). It is logged as
+//! PORT_TRAFFIC, `cust` the port, and each port is named by the first
+//! address seen through it, from its first packet (punted, reason 4) and
+//! then every 65,536th, in HOSTS. `src/resolve.rs` turns the two back into
+//! TRAFFIC by contract range, so a customer past `MAX_CUSTOMERS` is never
+//! cust 0.
+//!
 //! **New connections, per customer, per second.** A data packet from a host
 //! whose (source, destination) pair this switch has never seen is a new
 //! connection. A register of 4096 slots, indexed by a mix of the two
 //! addresses, remembers the pairs seen; a new one bumps a counter for its
-//! customer and is punted, so the controller learns both addresses. It
+//! customer (its host port, with `BY_PORT`) and is punted, so the controller learns both addresses. It
 //! costs one punt per connection, never one per packet. A scanner opens
 //! one per address it reaches; a stream to its peer, one in all.
 //!
@@ -63,6 +74,9 @@
 //! 9 LINKS (old)       [tag][switch u8][sec u16][n u8] n x [port u16][bytes u32]
 //! 10 ROUTES           [tag][switch u8][sec u16][n u8] n x [cust u8][dir u8][ports u8]
 //!                     (on change, and every route every 10 s; see `Route`)
+//! 16 PORT_TRAFFIC     as 13, with `cust` a host port (`BY_PORT`)
+//! 17 HOSTS            [tag][switch u8][n u8] n x [port u8][addr u32]
+//!                     (when a port is first named, and every 10 s)
 //! 15 MINTTL           [tag][switch u8][end_s u16][n u8] n x [port u8][ttl u8]
 //!                     (every 5 s; port 100 = any host port)
 //! 11 MINTTL (old)     the same with [port u16]
@@ -76,6 +90,8 @@
 //! `cust` is 0 for a source in no range and `k + 1` for row `k` of
 //! CUSTOMERS, which the logging switch writes first; latencies are in
 //! microseconds. `src/bin/print.rs` reads it back.
+
+pub mod resolve;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use switch_program_sdk::*;
@@ -164,12 +180,23 @@ const TICK_NS: u64 = 100_000_000; // 100 ms
 
 /// Hosts attach at port 100 and up; switch-to-switch ports are below.
 pub const APP_PORT: u16 = 100;
-/// Customers the counters have room for; block 0 is kept for sources in
-/// no range. The truth build (`routes`) has room for 40: truth run 1's
-/// contract was 32, and a timer's counters must fit in 4096 B (see
+/// The truth build (`routes`) counts traffic by host port, not by
+/// customer (PORTTRAFFIC), and names each port by its host's address
+/// (HOSTS), so no customer is ever lumped in with another; `resolve`
+/// turns ports back into customers. Claim builds count by customer.
+pub const BY_PORT: bool = cfg!(feature = "routes");
+/// Customers the counters have room for (with BY_PORT, only the route
+/// counters); block 0 is kept for sources in no range. The truth build
+/// (`routes`) has room for 40: truth run 1's contract was 32, and a
+/// timer's counters must fit in 4096 B (see
 /// `the_program_assembles_and_fits_a_timer`). Claim builds keep 15, so
 /// their logs stay as sized for the claim cap.
 pub const MAX_CUSTOMERS: usize = if cfg!(feature = "routes") { 40 } else { 15 };
+/// With BY_PORT, the host ports a switch counts each on its own, from 100
+/// up; any higher share one more block, logged as port OVERFLOW_PORT.
+/// Truth run 1 had at most 12 at a switch; the timer's 4096 B set this.
+pub const MAX_HOST_PORTS: u32 = 16;
+pub const OVERFLOW_PORT: u8 = 255;
 /// What a packet is counted as: anything else, TCP, UDP, or an ack (kind
 /// 4, credited to the customer it acknowledges).
 pub const CLASSES: u32 = 4;
@@ -177,21 +204,19 @@ pub const CLASS_NAMES: [&str; CLASSES as usize] = ["other", "tcp", "udp", "ack"]
 pub const CLASS_ACK: u8 = 3;
 const KIND_ACK: u64 = 4;
 /// A packet with no sequence number (`seq` reads 0) is counted in a second
-/// copy of the slots, this far up, and its cells carry this bit in `class`.
-/// Customers number every packet, TCP and UDP, from 0, so a flow's first
-/// packet lands here too; planted traffic is never numbered.
-const UNNUMBERED_OFFSET: u32 = (MAX_CUSTOMERS as u32 + 1) * CLASSES;
+/// copy of the slots (see `OurLogger::unnumbered`), and its cells carry
+/// this bit in `class`. Customers number every packet, TCP and UDP, from
+/// 0, so a flow's first packet lands here too; planted traffic is never
+/// numbered.
 pub const UNNUMBERED_BIT: u8 = 0x80;
 /// A packet leaving the network, to a host, is counted in a third copy of
-/// the slots, this far up, and its cells carry this bit in `class`.
-const EGRESS_OFFSET: u32 = 2 * UNNUMBERED_OFFSET;
+/// the slots, and its cells carry this bit in `class`.
 pub const EGRESS_BIT: u8 = 0x40;
-const SLOTS: u32 = if cfg!(feature = "routes") { 3 * UNNUMBERED_OFFSET } else { 2 * UNNUMBERED_OFFSET };
 const T_CUST: u32 = 1;
 const C_PKTS: u32 = 1;
+/// Bytes per slot, then new connections per block, at the block's base
+/// (see `OurLogger::byte_slots`).
 const C_BYTES: u32 = 2;
-/// New connections per customer, indexed by the customer's base.
-const C_NEW: u32 = 3;
 /// Bytes in on each switch port, indexed by port; reports are left out.
 /// A grid switch has at most 4 switch ports; a higher one is not counted
 /// (a counter index past the end is a no-op).
@@ -224,6 +249,14 @@ const SEEN_MASK: u32 = 0xFFF;
 /// Mixed into the destination before the add, so A->B and B->A differ.
 const PAIR_MIX: u32 = 0xA5A;
 const PUNT_NEW_PAIR: u32 = 3;
+/// With BY_PORT, packets through each host port, in either direction, at
+/// its base; the first, and every 65,536th after, is punted (reason 4) so
+/// the controller learns the port's host. A new pair is punted anyway.
+/// Punts share the 80 events a second with keepalives, so the resample is
+/// rare: a port at 1 Gbit/s of full packets costs ~1.3 a second.
+const R_HOSTS: u32 = 2;
+const HOST_SAMPLE_MASK: u32 = 0xFFFF;
+const PUNT_HOST: u32 = 4;
 /// Packet metadata shared between stages.
 const M_BASE: u32 = 10;
 const M_EDGE: u32 = 11;
@@ -233,6 +266,10 @@ const M_ACK: u32 = 14;
 const M_NEW: u32 = 15;
 const M_OUT: u32 = 16;
 const M_OIDX: u32 = 17;
+/// With BY_PORT, the bases of the host port a packet came in on and the
+/// one it leaves by.
+const M_IBASE: u32 = 18;
+const M_OBASE: u32 = 19;
 
 const SECOND_NS: u64 = 1_000_000_000;
 const WINDOW_NS: u64 = SECOND_NS;
@@ -278,6 +315,9 @@ pub const TAG_MIN_TTL: u8 = 11;
 pub const TAG_TRAFFIC_SHORT: u8 = 13;
 pub const TAG_LINKS_SHORT: u8 = 14;
 pub const TAG_MIN_TTL_SHORT: u8 = 15;
+/// TRAFFIC with `cust` a host port (see BY_PORT), and each port's host.
+pub const TAG_PORT_TRAFFIC: u8 = 16;
+pub const TAG_HOSTS: u8 = 17;
 /// The most a short record's 3-byte byte count holds; more saturates.
 const U24_MAX: u32 = (1 << 24) - 1;
 /// The timer CAPACITY goes out on: after the logger's CUSTOMERS (timer 1).
@@ -353,6 +393,11 @@ pub enum Record {
     Customers(Vec<(u32, u8)>),
     /// What entered the network at `switch` during second `sec`.
     Traffic { switch: u8, sec: u16, cells: Vec<Cell> },
+    /// TRAFFIC with each cell's `cust` the host port it was counted at,
+    /// or OVERFLOW_PORT (see BY_PORT).
+    PortTraffic { switch: u8, sec: u16, cells: Vec<Cell> },
+    /// The address first heard from or to each host port of `switch`.
+    Hosts { switch: u8, hosts: Vec<(u8, u32)> },
     /// Keepalive delay on each port of `switch`, in the window ending at `end_s`.
     Latency { switch: u8, end_s: u16, ports: Vec<PortLatency> },
     /// New connections (source, destination) punted at `switch` during `sec`.
@@ -389,14 +434,22 @@ impl Record {
                     b.push(*len);
                 }
             }
-            Record::Traffic { switch, sec, cells } => {
-                b.extend_from_slice(&[TAG_TRAFFIC_SHORT, *switch]);
+            Record::Traffic { switch, sec, cells } | Record::PortTraffic { switch, sec, cells } => {
+                let tag = if matches!(self, Record::Traffic { .. }) { TAG_TRAFFIC_SHORT } else { TAG_PORT_TRAFFIC };
+                b.extend_from_slice(&[tag, *switch]);
                 b.extend_from_slice(&sec.to_le_bytes());
                 b.push(cells.len() as u8);
                 for c in cells {
                     b.extend_from_slice(&[c.cust, c.class]);
                     b.extend_from_slice(&c.pkts.to_le_bytes());
                     b.extend_from_slice(&u24(c.bytes));
+                }
+            }
+            Record::Hosts { switch, hosts } => {
+                b.extend_from_slice(&[TAG_HOSTS, *switch, hosts.len() as u8]);
+                for (port, addr) in hosts {
+                    b.push(*port);
+                    b.extend_from_slice(&addr.to_le_bytes());
                 }
             }
             Record::Latency { switch, end_s, ports } => {
@@ -534,12 +587,17 @@ impl Reader<'_> {
                     .collect::<Option<_>>()?;
                 Record::Traffic { switch, sec, cells }
             }
-            TAG_TRAFFIC_SHORT => {
+            TAG_TRAFFIC_SHORT | TAG_PORT_TRAFFIC => {
                 let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
                 let cells = (0..n)
                     .map(|_| Some(Cell { cust: self.u8()?, class: self.u8()?, pkts: self.u16()?, bytes: self.u24()? }))
                     .collect::<Option<_>>()?;
-                Record::Traffic { switch, sec, cells }
+                if tag == TAG_PORT_TRAFFIC { Record::PortTraffic { switch, sec, cells } } else { Record::Traffic { switch, sec, cells } }
+            }
+            TAG_HOSTS => {
+                let (switch, n) = (self.u8()?, self.u8()?);
+                let hosts = (0..n).map(|_| Some((self.u8()?, self.u32()?))).collect::<Option<_>>()?;
+                Record::Hosts { switch, hosts }
             }
             TAG_LATENCY => {
                 let (switch, end_s, n) = (self.u8()?, self.u16()?, self.u8()?);
@@ -708,6 +766,20 @@ fn counted_ranges(customers: &[Customer]) -> Vec<(u32, u8)> {
     pinned.iter().copied().chain(contract).take(MAX_CUSTOMERS).collect()
 }
 
+/// Counter blocks for a switch with these ports: with BY_PORT, one per host
+/// port up to the highest (at least one), and past MAX_HOST_PORTS one more
+/// they all share; else one per counted customer and unknown.
+fn blocks(local_ports: &[u16]) -> u32 {
+    if !BY_PORT {
+        return MAX_CUSTOMERS as u32 + 1;
+    }
+    match local_ports.iter().map(|p| (*p as u32).saturating_sub(APP_PORT as u32 - 1)).max().unwrap_or(0) {
+        0 => 1,
+        n if n > MAX_HOST_PORTS => MAX_HOST_PORTS + 1,
+        n => n,
+    }
+}
+
 pub struct OurLogger {
     me: u32,
     local_ports: Vec<u16>,
@@ -716,6 +788,13 @@ pub struct OurLogger {
     capacity_kbps: Vec<u32>,
     period_ns: u64,
     customers: Vec<(u32, u8)>,
+    /// Counter blocks per copy: one per host port with BY_PORT (the last
+    /// shared past MAX_HOST_PORTS), else one per customer and unknown.
+    blocks: u32,
+    /// port -> the first address punted through it, and whether one is
+    /// new since the last HOSTS.
+    hosts: BTreeMap<u16, u32>,
+    hosts_news: bool,
     /// port -> (the switch on the other end, when we last heard it).
     heard: HashMap<u16, (u32, u64)>,
     silent: HashSet<u16>,
@@ -730,8 +809,8 @@ pub struct OurLogger {
     last_sec: u64,
     /// port -> keepalive delays (us) this window, and when it closes.
     delays: HashMap<u16, Vec<u32>>,
-    /// New connections at the last second boundary, per counter slot, and
-    /// the pairs punted since.
+    /// New connections at the last second boundary, per block, and the
+    /// pairs punted since.
     last_new: Vec<u64>,
     new_pairs: Vec<(u32, u32)>,
     window_end_ns: u64,
@@ -758,10 +837,47 @@ pub struct OurLogger {
 
 impl OurLogger {
     fn new(switch_id: u32, local_ports: Vec<u16>, customers: &[Customer]) -> (Self, ProgramSetup) {
-        let customers = counted_ranges(customers);
+        // With BY_PORT, CUSTOMERS lists the whole contract (a record holds
+        // 255); the table, for ROUTES, its first MAX_CUSTOMERS.
+        let customers = if BY_PORT { customers.iter().map(|c| (c.prefix_addr, c.prefix_len)).take(u8::MAX as usize).collect() } else { counted_ranges(customers) };
+        let blocks = blocks(&local_ports);
+        let mut me = Self {
+            me: switch_id,
+            local_ports,
+            capacity_kbps: Vec::new(),
+            period_ns: TICK_NS,
+            customers,
+            blocks,
+            heard: HashMap::new(),
+            silent: HashSet::new(),
+            ticks: 0,
+            seq: 0,
+            seen: HashSet::new(),
+            last_pkts: Vec::new(),
+            last_bytes: Vec::new(),
+            last_sec: 0,
+            delays: HashMap::new(),
+            last_new: Vec::new(),
+            new_pairs: Vec::new(),
+            hosts: BTreeMap::new(),
+            hosts_news: false,
+            window_end_ns: WINDOW_NS,
+            last_link: vec![0; LINK_SLOTS as usize],
+            drops: BTreeMap::new(),
+            last_route: vec![0; ROUTE_SLOTS as usize],
+            routes: BTreeMap::new(),
+            last_ttl: vec![0; TTL_SLOTS as usize],
+            logged: 0,
+            held_latency: Vec::new(),
+            link_history: Vec::new(),
+            links_written: HashSet::new(),
+        };
+        me.last_pkts = vec![0; me.slots() as usize];
+        me.last_bytes = vec![0; me.slots() as usize];
+        me.last_new = vec![0; me.unnumbered() as usize];
         let mut setup = ProgramSetup::new();
         setup.declare_table(T_CUST, MatchKind::Lpm, MAX_CUSTOMERS as u32);
-        for (k, (addr, len)) in customers.iter().enumerate() {
+        for (k, (addr, len)) in me.customers.iter().take(MAX_CUSTOMERS).enumerate() {
             setup.add_entry(
                 T_CUST,
                 TableEntry {
@@ -773,9 +889,8 @@ impl OurLogger {
                 },
             );
         }
-        setup.declare_counter_array(C_PKTS, SLOTS);
-        setup.declare_counter_array(C_BYTES, SLOTS);
-        setup.declare_counter_array(C_NEW, UNNUMBERED_OFFSET);
+        setup.declare_counter_array(C_PKTS, me.slots());
+        setup.declare_counter_array(C_BYTES, me.byte_slots());
         if cfg!(feature = "links") {
             setup.declare_counter_array(C_LINK, LINK_SLOTS);
         }
@@ -786,23 +901,64 @@ impl OurLogger {
             setup.declare_counter_array(C_TTL, TTL_SLOTS);
         }
         setup.declare_register_array(R_SEEN, SEEN_MASK + 1);
+        if BY_PORT {
+            setup.declare_register_array(R_HOSTS, me.unnumbered());
+        }
         // Stage 1 marks a packet from a host (`edge`) and one the harness
         // sends to a host here (`out`; not an app's announcement to its own
         // switch, which leaves by the port it came in on), and looks up
         // every packet's source, or an ack's destination (a miss leaves
-        // the base at 0). Stage 2 counts an edge packet at base + class,
-        // the class being 3 for an ack and tcp + 2 * udp otherwise, and an
-        // `out` one at the same slot in the egress copy; stage 3 adds
-        // their sizes there. Stage 4 marks a data packet whose address
-        // pair is new, and stage 5 counts it for its customer and punts it
-        // (reason 3; not with `delay`). Stage 6 punts keepalives (reason 1) and reports
-        // (reason 2). With `links`, a stage adds the size of anything but
-        // a report, in on a switch port, at that port. With `routes`, the
-        // last counts every packet the harness sends on, at its customer,
-        // direction and port. The harness forwards everything.
+        // the base at 0). With BY_PORT it also takes the bases of the host
+        // ports in and out, `4 * (port - 100)`, the last block for any
+        // higher. Stage 2 counts an edge packet at its key's base + class
+        // (the customer's base, or with BY_PORT the port in's), the class
+        // being 3 for an ack and tcp + 2 * udp otherwise, and an `out` one
+        // at its key's base + class in the egress copy (the port out's
+        // with BY_PORT). Stage 3 marks a data packet whose address pair is
+        // new; stage 4 adds sizes where stage 2 counted, and counts a new
+        // pair at its key's base past the byte slots. Stage 5 punts
+        // keepalives (reason 1) and reports (reason 2). With `links`, a
+        // stage adds the size of anything but a report, in on a switch
+        // port, at that port. With `routes`, the next counts every packet
+        // the harness sends on, at its customer, direction and port. The
+        // last punts a new pair (reason 3; not with `delay`), and with
+        // BY_PORT, a host port's first packet and every 65,536th (reason
+        // 4), counted in R_HOSTS. The harness forwards everything.
+        let (ikey, okey) = if BY_PORT { (M_IBASE, M_OBASE) } else { (M_BASE, M_BASE) };
+        let port_bases = if BY_PORT {
+            format!(
+                "
+                    const   r20, {app_port}
+                    sub     r21, r0, r20
+                    const   r22, {first_out}
+                    sub     r23, r10, r22
+                    const   r24, {last_block}
+                    lt      r25, r24, r21
+                    xor     r26, r25, r3
+                    bif     r26 -> 31
+                    const   r21, {last_block}
+                    lt      r25, r24, r23
+                    xor     r26, r25, r3
+                    bif     r26 -> 35
+                    const   r23, {last_block}
+                    add     r21, r21, r21
+                    add     r21, r21, r21
+                    storem  m{ibase}, r21
+                    add     r23, r23, r23
+                    add     r23, r23, r23
+                    storem  m{obase}, r23",
+                app_port = APP_PORT,
+                first_out = APP_PORT + 1,
+                last_block = me.blocks - 1,
+                ibase = M_IBASE,
+                obase = M_OBASE,
+            )
+        } else {
+            String::new()
+        };
         let mut program = format!(
             "
-                stage alu=12 mem=1
+                stage alu={stage1_alu} mem=1
                     load    r0, ingress_port
                     const   r1, {last_switch_port}
                     lt      r2, r1, r0
@@ -824,16 +980,16 @@ impl OurLogger {
                     load    r5, ip_src
                     bif     r9 -> 21
                     load    r5, ip_dst
-                    table   t{t_cust}, r5 -> m{hit}
+                    table   t{t_cust}, r5 -> m{hit}{port_bases}
                     noop
-                stage alu=21 mem=2
+                stage alu=24 mem=2
                     loadm   r0, m{edge}
                     loadm   r15, m{out}
                     or      r2, r0, r15
                     const   r1, 1
                     xor     r2, r2, r1
-                    bif     r2 -> 37
-                    loadm   r3, m{base}
+                    bif     r2 -> 41
+                    const   r3, 0
                     loadm   r8, m{is_ack}
                     bif     r8 -> 18
                     load    r4, ip_proto
@@ -848,36 +1004,26 @@ impl OurLogger {
                     const   r9, {class_ack}
                     add     r3, r3, r9
                     xor     r16, r15, r1
-                    bif     r16 -> 26
+                    bif     r16 -> 28
                     const   r17, {egress}
                     add     r18, r3, r17
+                    loadm   r19, m{okey}
+                    add     r18, r18, r19
                     storem  m{oidx}, r18
                     counter c{c_pkts}[r18], r1
                     xor     r2, r0, r1
-                    bif     r2 -> 37
+                    bif     r2 -> 41
+                    loadm   r20, m{ikey}
+                    add     r3, r3, r20
                     load    r10, seq
                     const   r11, 0
                     eq      r12, r10, r11
                     xor     r13, r12, r1
-                    bif     r13 -> 35
+                    bif     r13 -> 39
                     const   r14, {unnumbered}
                     add     r3, r3, r14
                     storem  m{idx}, r3
                     counter c{c_pkts}[r3], r1
-                    noop
-                stage alu=3 mem=2
-                    loadm   r0, m{edge}
-                    loadm   r15, m{out}
-                    load    r4, size
-                    const   r1, 1
-                    xor     r2, r15, r1
-                    bif     r2 -> 8
-                    loadm   r18, m{oidx}
-                    counter c{c_bytes}[r18], r4
-                    xor     r2, r0, r1
-                    bif     r2 -> 12
-                    loadm   r3, m{idx}
-                    counter c{c_bytes}[r3], r4
                     noop
                 stage alu=9 mem=2
                     loadm   r0, m{edge}
@@ -898,43 +1044,53 @@ impl OurLogger {
                     rwrite  a{seen}[r8], r1
                     storem  m{new}, r1
                     noop
-                stage alu=3 mem=1
-                    loadm   r0, m{new}
+                stage alu=6 mem=3
+                    loadm   r0, m{edge}
+                    loadm   r15, m{out}
+                    load    r4, size
                     const   r1, 1
+                    xor     r2, r15, r1
+                    bif     r2 -> 8
+                    loadm   r18, m{oidx}
+                    counter c{c_bytes}[r18], r4
                     xor     r2, r0, r1
-                    bif     r2 -> 7
-                    loadm   r3, m{base}
-                    counter c{c_new}[r3], r1
-                    {punt_new}
+                    bif     r2 -> 12
+                    loadm   r3, m{idx}
+                    counter c{c_bytes}[r3], r4
+                    loadm   r5, m{new}
+                    xor     r6, r5, r1
+                    bif     r6 -> 19
+                    loadm   r7, m{ikey}
+                    const   r8, {new_offset}
+                    add     r7, r7, r8
+                    counter c{c_bytes}[r7], r1
                     noop
 {punt_stage}
             ",
             punt_stage = punt_stage(),
+            stage1_alu = if BY_PORT { 27 } else { 12 },
+            port_bases = port_bases,
             last_switch_port = APP_PORT - 1,
             edge = M_EDGE,
             hit = M_HIT,
             is_ack = M_ACK,
             ack = KIND_ACK,
             class_ack = CLASS_ACK,
-            unnumbered = UNNUMBERED_OFFSET,
-            egress = EGRESS_OFFSET,
+            unnumbered = me.unnumbered(),
+            egress = 2 * me.unnumbered(),
+            new_offset = me.slots(),
             out = M_OUT,
             oidx = M_OIDX,
             store_out = if cfg!(feature = "routes") { format!("storem  m{M_OUT}, r12") } else { "noop".into() },
-            base = M_BASE,
             idx = M_IDX,
             t_cust = T_CUST,
             c_pkts = C_PKTS,
             c_bytes = C_BYTES,
-            c_new = C_NEW,
             app_port = APP_PORT,
             seen = R_SEEN,
             mask = SEEN_MASK,
             mix = PAIR_MIX,
             new = M_NEW,
-            // `delay` never reads the pairs, and S1 and S2 need their
-            // events for keepalives.
-            punt_new = if NO_PAIRS || cfg!(feature = "traffic") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") },
         );
         if cfg!(feature = "links") {
             program += &format!(
@@ -1013,36 +1169,104 @@ impl OurLogger {
                 c_route = C_ROUTE,
             );
         }
-        setup.set_program(text::parse_tiny_program(&program).expect("our_logger program"));
-        let me = Self {
-            me: switch_id,
-            local_ports,
-            capacity_kbps: Vec::new(),
-            period_ns: TICK_NS,
-            customers,
-            heard: HashMap::new(),
-            silent: HashSet::new(),
-            ticks: 0,
-            seq: 0,
-            seen: HashSet::new(),
-            last_pkts: vec![0; SLOTS as usize],
-            last_bytes: vec![0; SLOTS as usize],
-            last_sec: 0,
-            delays: HashMap::new(),
-            last_new: vec![0; UNNUMBERED_OFFSET as usize],
-            new_pairs: Vec::new(),
-            window_end_ns: WINDOW_NS,
-            last_link: vec![0; LINK_SLOTS as usize],
-            drops: BTreeMap::new(),
-            last_route: vec![0; ROUTE_SLOTS as usize],
-            routes: BTreeMap::new(),
-            last_ttl: vec![0; TTL_SLOTS as usize],
-            logged: 0,
-            held_latency: Vec::new(),
-            link_history: Vec::new(),
-            links_written: HashSet::new(),
+        // `delay` never reads the pairs, and S1 and S2 need their events
+        // for keepalives.
+        let punt_new = if NO_PAIRS || cfg!(feature = "traffic") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") };
+        program += &if BY_PORT {
+            // A host port's packets in by its base, out by the other's.
+            format!(
+                "
+                stage alu=5 mem=2
+                    loadm   r0, m{new}
+                    bif     r0 -> 17
+                    const   r4, 1
+                    loadm   r2, m{ibase}
+                    loadm   r1, m{edge}
+                    bif     r1 -> 10
+                    loadm   r2, m{obase}
+                    loadm   r3, m{out}
+                    xor     r5, r3, r4
+                    bif     r5 -> 18
+                    rread   a{hosts}[r2] -> r6
+                    add     r7, r6, r4
+                    rwrite  a{hosts}[r2], r7
+                    const   r8, {sample}
+                    and     r9, r6, r8
+                    bif     r9 -> 18
+                    punt    {punt_host}
+                    {punt_new}
+                    noop
+                ",
+                new = M_NEW,
+                ibase = M_IBASE,
+                obase = M_OBASE,
+                edge = M_EDGE,
+                out = M_OUT,
+                hosts = R_HOSTS,
+                sample = HOST_SAMPLE_MASK,
+                punt_host = PUNT_HOST,
+            )
+        } else {
+            format!(
+                "
+                stage alu=2 mem=0
+                    loadm   r0, m{new}
+                    const   r1, 1
+                    xor     r2, r0, r1
+                    bif     r2 -> 5
+                    {punt_new}
+                    noop
+                ",
+                new = M_NEW,
+            )
         };
+        setup.set_program(text::parse_tiny_program(&program).expect("our_logger program"));
         (me, setup)
+    }
+
+    /// Slots in one copy of the counters: CLASSES per block.
+    fn unnumbered(&self) -> u32 {
+        self.blocks * CLASSES
+    }
+
+    /// C_PKTS slots: copies in numbered and in unnumbered, and with
+    /// `routes` (which marks `out`), out to a host.
+    fn slots(&self) -> u32 {
+        (if cfg!(feature = "routes") { 3 } else { 2 }) * self.unnumbered()
+    }
+
+    /// C_BYTES slots: `slots`, then new connections per block.
+    fn byte_slots(&self) -> u32 {
+        self.slots() + self.unnumbered()
+    }
+
+    /// A cell's `cust` for `block`: with BY_PORT its host port (the shared
+    /// last block OVERFLOW_PORT), else the customer.
+    fn block_name(&self, block: u32) -> u8 {
+        match block {
+            b if !BY_PORT => b as u8,
+            MAX_HOST_PORTS => OVERFLOW_PORT,
+            b => (APP_PORT as u32 + b) as u8,
+        }
+    }
+
+    /// With BY_PORT, names each host port a punted packet came in or leaves
+    /// by, if not yet named: by its source in, its destination out. A port
+    /// past MAX_HOST_PORTS is not named; its block is shared.
+    fn name_hosts(&mut self, ev: &PuntEvent) {
+        if !BY_PORT {
+            return;
+        }
+        let egress = ev.harness_egress.filter(|&p| p != ev.ingress_port);
+        for (port, addr) in [(Some(ev.ingress_port), ev.ip_src), (egress, ev.ip_dst)] {
+            let Some(port) = port.filter(|&p| p >= APP_PORT && ((p - APP_PORT) as u32) < MAX_HOST_PORTS) else {
+                continue;
+            };
+            if !self.hosts.contains_key(&port) {
+                self.hosts.insert(port, addr);
+                self.hosts_news = true;
+            }
+        }
     }
 
     /// The records this switch made in one timer: logged here, or packed
@@ -1196,30 +1420,32 @@ impl OurLogger {
             return;
         }
         let find = |id| counters.iter().find(|c| c.id.0 == id);
-        let (Some(pkts), Some(bytes), Some(new)) = (find(C_PKTS), find(C_BYTES), find(C_NEW)) else {
+        let (Some(pkts), Some(bytes)) = (find(C_PKTS), find(C_BYTES)) else {
             return;
         };
+        let (unnumbered, slots) = (self.unnumbered(), self.slots() as usize);
         let mut cells = Vec::new();
-        for i in 0..(SLOTS as usize).min(pkts.values.len()).min(bytes.values.len()) {
+        for i in 0..slots.min(pkts.values.len()).min(bytes.values.len()) {
             let dp = pkts.values[i] - self.last_pkts[i];
             if dp == 0 {
                 continue;
             }
             let db = bytes.values[i] - self.last_bytes[i];
             let (j, flag) = match i as u32 {
-                i if i >= EGRESS_OFFSET => (i - EGRESS_OFFSET, EGRESS_BIT),
-                i if i >= UNNUMBERED_OFFSET => (i - UNNUMBERED_OFFSET, UNNUMBERED_BIT),
+                i if i >= 2 * unnumbered => (i - 2 * unnumbered, EGRESS_BIT),
+                i if i >= unnumbered => (i - unnumbered, UNNUMBERED_BIT),
                 i => (i, 0),
             };
-            cells.push(Cell { cust: (j / CLASSES) as u8, class: (j % CLASSES) as u8 | flag, pkts: dp.min(u16::MAX as u64) as u16, bytes: db.min(u32::MAX as u64) as u32 });
+            cells.push(Cell { cust: self.block_name(j / CLASSES), class: (j % CLASSES) as u8 | flag, pkts: dp.min(u16::MAX as u64) as u16, bytes: db.min(u32::MAX as u64) as u32 });
             self.last_pkts[i] = pkts.values[i];
             self.last_bytes[i] = bytes.values[i];
         }
-        for i in 0..self.last_new.len().min(new.values.len()) {
-            let dn = new.values[i] - self.last_new[i];
+        let new = bytes.values.get(slots..).unwrap_or_default();
+        for i in 0..self.last_new.len().min(new.len()) {
+            let dn = new[i] - self.last_new[i];
             if dn > 0 {
-                cells.push(Cell { cust: (i as u32 / CLASSES) as u8, class: CLASS_NEW, pkts: dn.min(u16::MAX as u64) as u16, bytes: 0 });
-                self.last_new[i] = new.values[i];
+                cells.push(Cell { cust: self.block_name(i as u32 / CLASSES), class: CLASS_NEW, pkts: dn.min(u16::MAX as u64) as u16, bytes: 0 });
+                self.last_new[i] = new[i];
             }
         }
         // Labelled with the second that just ended.
@@ -1228,7 +1454,13 @@ impl OurLogger {
         let switch = self.me as u8;
         // `chunks` of nothing is nothing; a quiet second still gets one.
         let traffic = if cells.is_empty() { vec![Vec::new()] } else { cells.chunks(MAX_CELLS).map(<[Cell]>::to_vec).collect() };
-        made.extend(traffic.into_iter().map(|cells| Record::Traffic { switch, sec: ended, cells }));
+        let record = |cells| if BY_PORT { Record::PortTraffic { switch, sec: ended, cells } } else { Record::Traffic { switch, sec: ended, cells } };
+        made.extend(traffic.into_iter().map(record));
+        // Again every ROUTES_REFRESH_S seconds, as ROUTES, in case one is lost.
+        let news = std::mem::take(&mut self.hosts_news);
+        if (news || (ended > 0 && ended as u64 % ROUTES_REFRESH_S == 0)) && !self.hosts.is_empty() {
+            made.push(Record::Hosts { switch, hosts: self.hosts.iter().map(|(&port, &addr)| (port_u8(port), addr)).collect() });
+        }
         let pairs = std::mem::take(&mut self.new_pairs);
         made.extend(pairs.chunks(MAX_PAIRS).map(|chunk| Record::Pairs { switch, sec: ended, pairs: chunk.to_vec() }));
         let drops = std::mem::take(&mut self.drops);
@@ -1407,7 +1639,10 @@ impl SwitchProgram for OurLogger {
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
         let mut out = Vec::new();
         if ev.reason == PuntReason::Custom(PUNT_NEW_PAIR) {
+            self.name_hosts(&ev);
             self.new_pairs.push((ev.ip_src, ev.ip_dst));
+        } else if ev.reason == PuntReason::Custom(PUNT_HOST) {
+            self.name_hosts(&ev);
         } else if ev.ip_proto == PROTO_REPORT {
             self.on_report(&ev.payload, ev.ingress_port, &mut out);
         } else if let Some(k) = keepalive(&ev.payload) {
@@ -1542,6 +1777,8 @@ mod tests {
             Record::Links { switch: 2, sec: 17, ports: vec![(0, 1_250_000), (1, 400)] },
             Record::Link { silent: false, switch: 1, neighbour: 2, port: 3, at_ms: 20_000 },
             Record::Routes { switch: 7, sec: 17, routes: vec![Route { cust: 2, dir: 0, ports: 0b10 }, Route { cust: 0, dir: 1, ports: 0b1010_0000 }] },
+            Record::PortTraffic { switch: 7, sec: 17, cells: vec![Cell { cust: 101, class: 1, pkts: 40, bytes: 60_000 }, Cell { cust: 102, class: CLASS_ACK | EGRESS_BIT, pkts: 40, bytes: 1_600 }] },
+            Record::Hosts { switch: 7, hosts: vec![(101, 0x0a00_1e05), (102, 0x0a2f_2701)] },
             Record::MinTtl { switch: 7, end_s: 20, ports: vec![(1, 3), (100, 63)] },
         ]
     }
@@ -1553,12 +1790,23 @@ mod tests {
         OurLogger::new(3, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0
     }
 
-    /// Every counter array this build declares, all zero but the bytes in
+    /// A switch that is not the logger, with host ports 100 to 100 + n - 1.
+    #[cfg(feature = "routes")]
+    fn with_hosts(n: u16, customers: &[Customer]) -> OurLogger {
+        OurLogger::new(3, SWITCH_PORTS.into_iter().chain((0..n).map(|h| APP_PORT + h)).collect(), customers).0
+    }
+
+    /// Every counter array the reporter declares, all zero but the bytes in
     /// on each switch port.
     fn counters(link_bytes: [u64; 2]) -> Vec<CounterSnapshot> {
+        counters_for(&reporter(), link_bytes)
+    }
+
+    /// `counters`, sized for `me`.
+    fn counters_for(me: &OurLogger, link_bytes: [u64; 2]) -> Vec<CounterSnapshot> {
         let mut link = vec![0; LINK_SLOTS as usize];
         link[..2].copy_from_slice(&link_bytes);
-        let mut arrays = vec![(C_PKTS, vec![0; SLOTS as usize]), (C_BYTES, vec![0; SLOTS as usize]), (C_NEW, vec![0; UNNUMBERED_OFFSET as usize])];
+        let mut arrays = vec![(C_PKTS, vec![0; me.slots() as usize]), (C_BYTES, vec![0; me.byte_slots() as usize])];
         if cfg!(feature = "links") {
             arrays.push((C_LINK, link));
         }
@@ -1569,6 +1817,11 @@ mod tests {
             arrays.push((C_TTL, vec![0; TTL_SLOTS as usize]));
         }
         arrays.into_iter().map(|(id, values)| CounterSnapshot { id: wire::CounterArrayIdW(id), values }).collect()
+    }
+
+    /// Slot `slot` of counter array `id` in `c`, set to `n`.
+    fn set(c: &mut [CounterSnapshot], id: u32, slot: u32, n: u64) {
+        c.iter_mut().find(|c| c.id.0 == id).unwrap().values[slot as usize] = n;
     }
 
     /// `counters`, with route slot `cust * 16 + dir * 8 + idx` at `n` packets
@@ -1610,7 +1863,135 @@ mod tests {
     fn a_second_with_nothing_entering_still_reports_its_traffic() {
         let mut me = reporter();
         let sent = sent_at(&mut me, SECOND_NS, counters([0, 0]), vec![]);
-        assert!(sent.contains(&Record::Traffic { switch: 3, sec: 0, cells: vec![] }), "{sent:?}");
+        let quiet = if BY_PORT { Record::PortTraffic { switch: 3, sec: 0, cells: vec![] } } else { Record::Traffic { switch: 3, sec: 0, cells: vec![] } };
+        assert!(sent.contains(&quiet), "{sent:?}");
+    }
+
+    /// The counter slot of `class` in `block`, in copy `copy`: 0 in and
+    /// numbered, 1 in and unnumbered, 2 out to a host.
+    #[cfg(feature = "routes")]
+    fn slot(me: &OurLogger, copy: u32, block: u32, class: u8) -> u32 {
+        copy * me.unnumbered() + block * CLASSES + class as u32
+    }
+
+    /// A punt of `reason` in on `ingress_port`, from `ip_src` to `ip_dst`,
+    /// that the harness sends out of `egress`.
+    #[cfg(feature = "routes")]
+    fn punted(reason: u32, ingress_port: u16, ip_src: u32, ip_dst: u32, egress: Option<u16>) -> PuntEvent {
+        PuntEvent {
+            now_ns: 0,
+            switch_id: 3,
+            ingress_port,
+            reason: PuntReason::Custom(reason),
+            packet_size: 1_000,
+            ip_src,
+            ip_dst,
+            ip_proto: 6,
+            ip_ttl: 63,
+            payload: vec![],
+            seq: 1,
+            harness_egress: egress,
+            arrived_ns: 0,
+        }
+    }
+
+    #[test]
+    #[cfg(not(feature = "routes"))]
+    fn claim_builds_count_new_connections_by_customer() {
+        let mut me = reporter();
+        let mut c = counters([0, 0]);
+        // Contract row 1 (cust 2) opened 5 connections.
+        set(&mut c, C_BYTES, me.slots() + 2 * CLASSES, 5);
+        let sent = sent_at(&mut me, SECOND_NS, c, vec![]);
+        assert!(sent.contains(&Record::Traffic { switch: 3, sec: 0, cells: vec![Cell { cust: 2, class: CLASS_NEW, pkts: 5, bytes: 0 }] }), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn the_truth_build_counts_traffic_by_host_port_in_and_out() {
+        let mut me = with_hosts(3, &[]);
+        let mut c = counters_for(&me, [0, 0]);
+        // Port 101's host sends 40 TCP packets; port 102's gets 40 acks.
+        set(&mut c, C_PKTS, slot(&me, 0, 1, 1), 40);
+        set(&mut c, C_BYTES, slot(&me, 0, 1, 1), 60_000);
+        set(&mut c, C_PKTS, slot(&me, 2, 2, CLASS_ACK), 40);
+        set(&mut c, C_BYTES, slot(&me, 2, 2, CLASS_ACK), 1_600);
+        let sent = sent_at(&mut me, SECOND_NS, c, vec![]);
+        let cells = vec![Cell { cust: 101, class: 1, pkts: 40, bytes: 60_000 }, Cell { cust: 102, class: CLASS_ACK | EGRESS_BIT, pkts: 40, bytes: 1_600 }];
+        assert!(sent.contains(&Record::PortTraffic { switch: 3, sec: 0, cells }), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn the_truth_build_counts_new_connections_by_host_port() {
+        let mut me = with_hosts(3, &[]);
+        let mut c = counters_for(&me, [0, 0]);
+        set(&mut c, C_BYTES, me.slots() + CLASSES, 5);
+        let sent = sent_at(&mut me, SECOND_NS, c, vec![]);
+        assert!(sent.contains(&Record::PortTraffic { switch: 3, sec: 0, cells: vec![Cell { cust: 101, class: CLASS_NEW, pkts: 5, bytes: 0 }] }), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn a_switch_counts_only_its_own_host_ports_and_shares_one_block_past_the_limit() {
+        assert_eq!(with_hosts(3, &[]).slots(), 3 * 3 * CLASSES);
+        assert_eq!(with_hosts(0, &[]).slots(), 3 * CLASSES);
+        let mut me = with_hosts(MAX_HOST_PORTS as u16 + 5, &[]);
+        let mut c = counters_for(&me, [0, 0]);
+        let last_named = MAX_HOST_PORTS - 1;
+        set(&mut c, C_PKTS, slot(&me, 0, last_named, 2), 7);
+        set(&mut c, C_PKTS, slot(&me, 0, MAX_HOST_PORTS, 2), 9);
+        let sent = sent_at(&mut me, SECOND_NS, c, vec![]);
+        let cells = vec![Cell { cust: (APP_PORT as u32 + last_named) as u8, class: 2, pkts: 7, bytes: 0 }, Cell { cust: OVERFLOW_PORT, class: 2, pkts: 9, bytes: 0 }];
+        assert!(sent.contains(&Record::PortTraffic { switch: 3, sec: 0, cells }), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn host_ports_are_named_by_the_first_address_punted_through_them() {
+        let mut me = with_hosts(3, &[]);
+        let (a, b, c, d) = (0x0a00_1e05, 0x0a00_1e06, 0x0a2c_4901, 0x0a2f_2701);
+        me.on_punt(punted(PUNT_HOST, 101, a, d, Some(0)));
+        // A later source does not rename 101.
+        me.on_punt(punted(PUNT_HOST, 101, b, d, Some(0)));
+        // A new pair names 100 by its source and 102 by its destination.
+        me.on_punt(punted(PUNT_NEW_PAIR, 100, c, d, Some(102)));
+        // In on a switch port: names only the host port it leaves by.
+        me.on_punt(punted(PUNT_HOST, 0, b, a, Some(101)));
+        me.on_punt(punted(PUNT_HOST, 0, b, a, Some(1)));
+        let counters = counters_for(&me, [0, 0]);
+        let sent = sent_at(&mut me, SECOND_NS, counters, vec![]);
+        assert!(sent.contains(&Record::Hosts { switch: 3, hosts: vec![(100, c), (101, a), (102, d)] }), "{sent:?}");
+        assert!(sent.contains(&Record::Pairs { switch: 3, sec: 0, pairs: vec![(c, d)] }), "{sent:?}");
+    }
+
+    /// The HOSTS records `me` sends on the timer at `secs` seconds.
+    #[cfg(feature = "routes")]
+    fn hosts_at(me: &mut OurLogger, secs: u64) -> Vec<Record> {
+        let c = counters_for(me, [0, 0]);
+        sent_at(me, secs * SECOND_NS, c, vec![]).into_iter().filter(|r| matches!(r, Record::Hosts { .. })).collect()
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn hosts_go_out_when_a_port_is_named_and_again_on_a_refresh() {
+        let mut me = with_hosts(1, &[]);
+        let named = Record::Hosts { switch: 3, hosts: vec![(100, 0x0a00_1e05)] };
+        me.on_punt(punted(PUNT_HOST, 100, 0x0a00_1e05, 0x0a2f_2701, Some(0)));
+        assert_eq!(hosts_at(&mut me, 1), [named.clone()]);
+        // The same name again is no news.
+        me.on_punt(punted(PUNT_HOST, 100, 0x0a00_1e05, 0x0a2f_2701, Some(0)));
+        for s in 2..=ROUTES_REFRESH_S {
+            assert_eq!(hosts_at(&mut me, s), [], "second {s}");
+        }
+        assert_eq!(hosts_at(&mut me, ROUTES_REFRESH_S + 1), [named]);
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn a_switch_with_no_host_named_sends_no_hosts() {
+        let mut me = with_hosts(2, &[]);
+        assert_eq!(hosts_at(&mut me, ROUTES_REFRESH_S + 1), []);
     }
 
     #[test]
@@ -1772,19 +2153,6 @@ mod tests {
         }
         let sent = sent_at(&mut me, (ROUTES_REFRESH_S + 1) * SECOND_NS, with_routes(&[(1, 0, 1, 5)]), vec![]);
         assert!(sent.contains(&Record::Routes { switch: 3, sec: ROUTES_REFRESH_S as u16, routes: vec![Route { cust: 1, dir: 0, ports: 0b10 }] }), "{sent:?}");
-    }
-
-    #[test]
-    #[cfg(feature = "routes")]
-    fn a_packet_leaving_to_a_host_is_an_egress_cell() {
-        let mut me = reporter();
-        let mut c = counters([0, 0]);
-        let slot = (EGRESS_OFFSET + 2 * CLASSES + 1) as usize;
-        c.iter_mut().find(|c| c.id.0 == C_PKTS).unwrap().values[slot] = 3;
-        c.iter_mut().find(|c| c.id.0 == C_BYTES).unwrap().values[slot] = 3_000;
-        let sent = sent_at(&mut me, SECOND_NS, c, vec![]);
-        let cells = vec![Cell { cust: 2, class: 1 | EGRESS_BIT, pkts: 3, bytes: 3_000 }];
-        assert!(sent.contains(&Record::Traffic { switch: 3, sec: 0, cells }), "{sent:?}");
     }
 
     #[test]
@@ -1978,7 +2346,7 @@ mod tests {
         let drops = vec![PortDrops { port: 1, dropped: 1, policy: 0, queues: vec![1, 0] }];
         let out = me.on_timer(timer(SECOND_NS, counters([800, 0]), drops));
         let kinds: Vec<Vec<u8>> = reports(&out).iter().map(|rs| rs.iter().map(|r| r.encode()[0]).collect()).collect();
-        let expected: Vec<u8> = [TAG_TRAFFIC_SHORT, TAG_DROPS].into_iter().chain(cfg!(feature = "links").then_some(TAG_LINKS_SHORT)).collect();
+        let expected: Vec<u8> = [if BY_PORT { TAG_PORT_TRAFFIC } else { TAG_TRAFFIC_SHORT }, TAG_DROPS].into_iter().chain(cfg!(feature = "links").then_some(TAG_LINKS_SHORT)).collect();
         assert_eq!(kinds, vec![expected]);
     }
 
@@ -2022,11 +2390,60 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
-    fn the_truth_build_counts_every_customer_of_a_run_one_sized_contract() {
-        // Truth run 1's contract had 32 ranges, and only the first 15 were counted.
-        assert_eq!(counted_ranges(&contract(40)).len(), 40);
-        // Past the limit the rest are counted with sources in no range.
-        assert_eq!(counted_ranges(&contract(MAX_CUSTOMERS + 5)).len(), MAX_CUSTOMERS);
+    fn the_truth_build_logs_the_whole_contract_and_routes_its_first_forty() {
+        let ranges: Vec<(u32, u8)> = contract(100).iter().map(|c| (c.prefix_addr, c.prefix_len)).collect();
+        let (me, setup) = OurLogger::new(3, vec![0, 100], &contract(100));
+        assert_eq!(me.customers, ranges);
+        let tables = setup.into_wire().tables;
+        let entries: Vec<u64> = tables.iter().find(|t| t.id.0 == T_CUST).unwrap().initial_entries.iter().map(|e| e.key).collect();
+        assert_eq!(entries, ranges[..MAX_CUSTOMERS].iter().map(|r| r.0 as u64).collect::<Vec<_>>());
+    }
+
+    #[test]
+    #[cfg(feature = "routes")]
+    fn the_logger_writes_the_whole_contract_first() {
+        let mut me = OurLogger::new(LOGGER, vec![0, 100], &contract(100)).0;
+        let actions: Vec<Action> = (0..2).flat_map(|t| me.on_timer(timer(t * TICK_NS, vec![], vec![]))).collect();
+        let written: Vec<Record> = actions.iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(Record::decode(bytes)) } else { None }).flatten().collect();
+        assert!(matches!(&written[..], [Record::Customers(rows)] if rows.len() == 100), "{written:?}");
+    }
+
+    /// The TinyVM rules (`validate` in src/tinyvm.rs), which the simulator
+    /// does not check at load: each stage within its declared ALU and
+    /// memory budgets, on one memory resource, in 64 instructions, with
+    /// every branch forward; at most 8 stages.
+    #[test]
+    fn the_program_keeps_the_tinyvm_rules() {
+        use wire::InstrW as I;
+        let stages = OurLogger::new(1, vec![0, 1, 100, 101], &contract(3)).1.into_wire().program.stages;
+        assert!(stages.len() <= 8, "{} stages", stages.len());
+        for (s, stage) in stages.iter().enumerate() {
+            let alu = stage
+                .instrs
+                .iter()
+                .filter(|i| matches!(i, I::Add { .. } | I::Sub { .. } | I::And { .. } | I::Or { .. } | I::Xor { .. } | I::Eq { .. } | I::Lt { .. } | I::Const { .. }))
+                .count();
+            let memory: Vec<(u8, u32)> = stage
+                .instrs
+                .iter()
+                .filter_map(|i| match i {
+                    I::TableLookup { table_id, .. } => Some((0, table_id.0)),
+                    I::RegisterRead { array, .. } | I::RegisterWrite { array, .. } => Some((1, array.0)),
+                    I::CounterAdd { counter, .. } => Some((2, counter.0)),
+                    _ => None,
+                })
+                .collect();
+            let resources: HashSet<&(u8, u32)> = memory.iter().collect();
+            assert!(alu <= stage.max_alu_ops as usize, "stage {s}: {alu} ALU ops, {} declared", stage.max_alu_ops);
+            assert!(memory.len() <= stage.max_memory_accesses as usize, "stage {s}: {} memory ops, {} declared", memory.len(), stage.max_memory_accesses);
+            assert!(resources.len() <= 1, "stage {s} touches {resources:?}");
+            assert!(stage.instrs.len() <= 64, "stage {s}: {} instructions", stage.instrs.len());
+            for (at, i) in stage.instrs.iter().enumerate() {
+                if let I::BranchIf { target, .. } = i {
+                    assert!(*target as usize > at && (*target as usize) < stage.instrs.len(), "stage {s}: branch at {at} to {target}");
+                }
+            }
+        }
     }
 
     #[test]
@@ -2037,8 +2454,13 @@ mod tests {
 
     #[test]
     fn the_program_assembles_and_fits_a_timer() {
-        let (me, setup) = OurLogger::new(1, vec![0, 1, 100], &contract(MAX_CUSTOMERS + 5));
-        assert_eq!(me.customers.len(), MAX_CUSTOMERS);
+        // The most blocks a switch counts: MAX_HOST_PORTS and the overflow
+        // in the truth build, a block per customer and one for no range in
+        // a claim.
+        let host_ports = if BY_PORT { MAX_HOST_PORTS as u16 + 5 } else { 1 };
+        let ports = SWITCH_PORTS.into_iter().chain((0..host_ports).map(|h| APP_PORT + h)).collect();
+        let (me, setup) = OurLogger::new(1, ports, &contract(MAX_CUSTOMERS + 5));
+        assert_eq!(me.customers.len(), if BY_PORT { MAX_CUSTOMERS + 5 } else { MAX_CUSTOMERS });
         let setup = setup.into_wire();
         assert_eq!(setup.program.stages.len(), 6 + cfg!(feature = "links") as usize + cfg!(feature = "routes") as usize);
         assert!(setup.program.stages.len() <= 8);
@@ -2047,23 +2469,20 @@ mod tests {
         // 2^21 (40-byte acks back to back are 1.25 M) and no byte counter
         // 2^28 (50 MB), so a slot is at most 3 or 4 bytes on the wire, and
         // an unused one 1. A new pair is counted once per R_SEEN slot, so a
-        // C_NEW slot stays under 4096 (2 bytes).
+        // new-connection slot stays under 4096 (2 bytes).
         //
-        // Not every slot moves. On worlds/truth-like/run1.toml at load 1.5,
-        // with all 32 customers counted, the busiest switch (S7) ends the
-        // run with 59 traffic and 28 route slots in use: allow over twice
-        // that at full width, and every TTL on two of the five port classes.
+        // Every traffic slot of every block is taken to move. On
+        // worlds/truth-like/run1.toml at load 1.5 the busiest switch (S7)
+        // ends the run with 28 route slots in use: allow over twice that,
+        // and every TTL on two of the five port classes.
         let (pkts, bytes, pairs) = ((1 << 21) - 1, (1 << 28) - 1, SEEN_MASK as u64);
-        let (hot_traffic, hot_route, hot_ttl) = (128, 64, 2 * (TTL_CAP + 1));
+        let (hot_route, hot_ttl) = (64, 2 * (TTL_CAP + 1));
         let array = |id, n: u32, hot: u32, v| CounterSnapshot {
             id: wire::CounterArrayIdW(id),
             values: (0..n).map(|i| if i < hot { v } else { 0 }).collect(),
         };
-        let mut full = vec![
-            array(C_PKTS, SLOTS, hot_traffic, pkts),
-            array(C_BYTES, SLOTS, hot_traffic, bytes),
-            array(C_NEW, UNNUMBERED_OFFSET, UNNUMBERED_OFFSET, pairs),
-        ];
+        let byte_values = (0..me.byte_slots()).map(|i| if i < me.slots() { bytes } else { pairs }).collect();
+        let mut full = vec![array(C_PKTS, me.slots(), me.slots(), pkts), CounterSnapshot { id: wire::CounterArrayIdW(C_BYTES), values: byte_values }];
         if cfg!(feature = "links") {
             full.push(array(C_LINK, LINK_SLOTS, LINK_SLOTS, bytes));
         }
@@ -2073,9 +2492,11 @@ mod tests {
         if cfg!(feature = "ttl") {
             full.push(array(C_TTL, TTL_SLOTS, hot_ttl, pkts));
         }
-        // Leave 512 B for the rest of the event: its time and each port's
-        // drops, a few bytes a port.
-        let size = switch_program_sdk::__export::postcard::to_allocvec(&full).unwrap().len();
+        // Every port drops, in both queues, and 512 B to spare.
+        let most = u32::MAX / 2;
+        let port_drops = me.local_ports.iter().map(|&port| PortDrops { port, dropped: most, policy: most, queues: vec![most, most] }).collect();
+        let event = TimerEvent { now_ns: RUN_NS, port_drops, counters: full };
+        let size = switch_program_sdk::__export::postcard::to_allocvec(&event).unwrap().len();
         assert!(size < 4096 - 512, "{size} B");
     }
 

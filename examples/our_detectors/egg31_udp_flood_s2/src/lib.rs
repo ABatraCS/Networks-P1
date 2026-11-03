@@ -88,7 +88,7 @@ fn flood(now: (u64, u64), base: (u64, u64)) -> bool {
 }
 
 fn detect(log: &[u8]) -> bool {
-    let udp = s2_udp(&Record::decode(log));
+    let udp = s2_udp(&log_views::decode(log));
     if udp.len() < MIN_SECONDS {
         return false;
     }

@@ -18,7 +18,7 @@
 //! the per-customer tables above can be trusted to say which customer
 //! loaded which link.
 
-use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, CLASS_NEW, Cell, EGRESS_BIT, PortLatency, Record, UNNUMBERED_BIT};
+use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, CLASS_NEW, Cell, EGRESS_BIT, PortLatency, Record, UNNUMBERED_BIT, resolve};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn ip(a: u32) -> String {
@@ -373,8 +373,10 @@ fn main() {
     };
     let log = std::fs::read(&log_path).unwrap_or_else(|e| panic!("{log_path}: {e}"));
     let names = names_path.map(|p| read_names(&std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p}: {e}"))));
-    let records = Record::decode(&log);
-    let used: usize = records.iter().map(|r| r.encode().len()).sum();
+    let decoded = Record::decode(&log);
+    let used: usize = decoded.iter().map(|r| r.encode().len()).sum();
+    let kinds = record_kinds(&decoded);
+    let records = resolve::by_customer(decoded).unwrap_or_else(|e| panic!("{log_path}: {e}"));
 
     // ---- customers ----
     let customers: Vec<(u32, u8)> = records
@@ -1028,8 +1030,16 @@ fn main() {
     }
 
     // ---- footer ----
-    let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
-    for r in &records {
+    println!("\n== log: {} bytes, {} decoded, {} records {:?} ==", log.len(), used, kinds.values().sum::<usize>(), kinds);
+    if used != log.len() {
+        println!("!! {} trailing bytes did not decode", log.len() - used);
+    }
+}
+
+/// How many records of each kind the log holds, as written.
+fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
+    let mut kinds = BTreeMap::new();
+    for r in records {
         *kinds.entry(match r {
             Record::Link { .. } => "link",
             Record::Customers(_) => "customers",
@@ -1041,13 +1051,12 @@ fn main() {
             Record::Links { .. } => "links",
             Record::Routes { .. } => "routes",
             Record::MinTtl { .. } => "min_ttl",
+            Record::PortTraffic { .. } => "port_traffic",
+            Record::Hosts { .. } => "hosts",
         })
         .or_default() += 1;
     }
-    println!("\n== log: {} bytes, {} decoded, {} records {:?} ==", log.len(), used, records.len(), kinds);
-    if used != log.len() {
-        println!("!! {} trailing bytes did not decode", log.len() - used);
-    }
+    kinds
 }
 
 #[cfg(test)]

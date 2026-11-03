@@ -4,10 +4,13 @@
     scripts/traffic-vs-run1.py submissions/run1/team.log runs/truth-like/1.0.team
 
 Both are team logs of our_logger (the format in examples/our_logger/src/lib.rs).
-Prints each customer's mean bytes a second entering the network (TRAFFIC,
-ingress cells, classes 0-3), matched by prefix, and every port's LINKS bytes a
-second, summed. Run 1 named only 15 customers; the rest are its `cust0`, so
-the totals over every customer are the comparison that counts.
+Prints each customer's mean data bytes a second entering the network (TRAFFIC,
+ingress cells, classes 0-2), matched by prefix, and every port's LINKS bytes a
+second, summed. Acks are left out: run 1 credits one to the customer it
+acknowledges, a per-port log to the port that sent it. Run 1 named only 15
+customers; the rest are its `cust0`, so the totals over every customer are the
+comparison that counts. A per-port log (PORT_TRAFFIC) names each port as
+src/resolve.rs does: the contract range holding its host, else its /24.
 
 Exit 0 when both logs decode, 1 when either holds no TRAFFIC.
 """
@@ -21,8 +24,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-TAG_CUSTOMERS, TAG_TRAFFIC, TAG_LINKS = 3, 4, 9
-EGRESS_BIT, CLASS_MASK, NEW_CONNECTIONS = 0x40, 0x3F, 4
+TAG_CUSTOMERS, TAG_TRAFFIC, TAG_LINKS, TAG_PORT_TRAFFIC, TAG_HOSTS = 3, 4, 9, 16, 17
+EGRESS_BIT, CLASS_MASK, CLASS_ACK = 0x40, 0x3F, 3
 
 
 def stress_check():
@@ -33,19 +36,42 @@ def stress_check():
     return module
 
 
+def port_names(records: list) -> dict[tuple[int, int], str]:
+    """(switch, host port) -> the longest contract range holding the port's
+    first host (the first of equals), else the host's /24."""
+    contract = next((cells for tag, _, cells in records if tag == TAG_CUSTOMERS), [])
+    hosts = {}
+    for tag, (switch, *_), cells in records:
+        if tag == TAG_HOSTS:
+            for port, addr in cells:
+                hosts.setdefault((switch, port), addr)
+
+    def name(addr: int) -> str:
+        host = ipaddress.IPv4Address(addr)
+        held = [(length, -k, prefix) for k, (prefix, length) in enumerate(contract)
+                if host in ipaddress.IPv4Network((prefix, length), strict=False)]
+        length, _, prefix = max(held, default=(24, 0, addr & 0xFFFF_FF00))
+        return f"{ipaddress.IPv4Address(prefix)}/{length}"
+
+    return {key: name(addr) for key, addr in hosts.items()}
+
+
 def rates(records: list) -> tuple[dict[str, float], float]:
-    """Mean ingress bytes a second per customer prefix, and LINKS bytes a second."""
+    """Mean ingress data bytes a second per customer prefix, and LINKS bytes a second."""
     names = {k + 1: f"{ipaddress.IPv4Address(prefix)}/{length}"
              for tag, _, cells in records if tag == TAG_CUSTOMERS
              for k, (prefix, length) in enumerate(cells)}
-    traffic = [(head, cells) for tag, head, cells in records if tag == TAG_TRAFFIC]
+    ports = port_names(records)
+    traffic = [(tag, head, cells) for tag, head, cells in records if tag in (TAG_TRAFFIC, TAG_PORT_TRAFFIC)]
     links = [(head, cells) for tag, head, cells in records if tag == TAG_LINKS]
-    seconds = max(len({head[1] for head, _ in traffic}), 1)
+    seconds = max(len({head[1] for _, head, _ in traffic}), 1)
     by_customer = defaultdict(int)
-    for _, cells in traffic:
+    for tag, (switch, *_), cells in traffic:
         for customer, cls, _, nbytes in cells:
-            if not cls & EGRESS_BIT and cls & CLASS_MASK != NEW_CONNECTIONS:
-                by_customer[names.get(customer, f"cust{customer}")] += nbytes
+            if not cls & EGRESS_BIT and cls & CLASS_MASK < CLASS_ACK:
+                name = (ports.get((switch, customer), f"S{switch} port {customer}") if tag == TAG_PORT_TRAFFIC
+                        else names.get(customer, f"cust{customer}"))
+                by_customer[name] += nbytes
     link_seconds = max(len({head[1] for head, _ in links}), 1)
     link_bytes = sum(nbytes for _, cells in links for _, nbytes in cells)
     return {name: b / seconds for name, b in by_customer.items()}, link_bytes / link_seconds

@@ -35,10 +35,12 @@ from pathlib import Path
 
 NAMES = {1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
          7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency",
-         13: "traffic", 14: "links", 15: "min_ttl"}
+         13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts"}
 # The short tags, read back as the old ones: their 3-byte byte counts are
-# unpacked as a u16 and a u8 and joined.
+# unpacked as a u16 and a u8 and joined. PORT_TRAFFIC is laid out as short
+# TRAFFIC, `cust` a host port; it keeps its tag.
 SHORT = {13: (4, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
+         16: (16, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
          14: (9, lambda c: (c[0], c[1] | c[2] << 16)),
          15: (11, lambda c: c)}
 # Per tag: the head after the tag (struct format), whether it ends in a count
@@ -46,15 +48,17 @@ SHORT = {13: (4, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
 HEAD = {1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<BBHI"),
         5: ("<BHB", "<HBHIII"), 6: ("<BHB", "<II"), 7: ("<BB", "<HI"), 8: ("<BHB", "<HII"),
         9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB"),
-        12: ("<BHB", "<BBBHHH"), 13: ("<BHB", "<BBHHB"), 14: ("<BHB", "<BHB"), 15: ("<BHB", "<BB")}
+        12: ("<BHB", "<BBBHHH"), 13: ("<BHB", "<BBHHB"), 14: ("<BHB", "<BHB"), 15: ("<BHB", "<BB"),
+        16: ("<BHB", "<BBHHB"), 17: ("<BB", "<BI")}
+# TRAFFIC per customer (claim builds) or per host port (the truth build).
+TRAFFIC = (4, 16)
 U8, U16, U24, U32 = 0xFF, 0xFFFF, 0xFF_FFFF, 0xFFFF_FFFF
 # The widths lib.rs's timer-size test assumes for a counter on the wire.
 PKTS_BOUND, BYTES_BOUND = 1 << 21, 1 << 28
-# Slots per customer; one copy of the slots (MAX_CUSTOMERS + 1 blocks, 40
-# customers in the truth build).
-CLASSES, OFFSET = 4, 41 * 4
-# The slots in use at one switch the timer-size test assumes at most.
-HOT_TRAFFIC, HOT_ROUTE = 128, 64
+# The slots in use at one switch the timer-size test assumes at most: in the
+# truth build every class of three copies (in, in unnumbered, out) of
+# MAX_HOST_PORTS (16) blocks and the overflow block.
+HOT_TRAFFIC, HOT_ROUTE = 3 * 4 * 17, 64
 
 
 def decode(log: bytes) -> tuple[list, int, Counter]:
@@ -134,12 +138,13 @@ def main() -> int:
     # bytes < 2^28; past that a slot takes one byte more on the wire.
     pkts, bytes_, new, link, host_in = (defaultdict(int) for _ in range(5))
     for t, (switch, *_), cells in records:
-        if t == 4:
+        if t in TRAFFIC:
             for cust, cls, p, b in cells:
                 if cls == 4:
                     new[switch, cust] += p
                     continue
-                slot = (2 * OFFSET if cls & 0x40 else OFFSET if cls & 0x80 else 0) + cust * CLASSES + (cls & 3)
+                # Copy (the egress and unnumbered bits), block, class.
+                slot = (cls & 0xC0, cust, cls & 3)
                 pkts[switch, slot] += p
                 bytes_[switch, slot] += b
                 if not cls & 0x40:
@@ -167,7 +172,7 @@ def main() -> int:
           f"{len(routes.get(top_route, ()))} of {HOT_ROUTE}")
 
     # Fields that saturate in the log format.
-    traffic = [c for t, _, cells in records if t == 4 for c in cells]
+    traffic = [c for t, _, cells in records if t in TRAFFIC for c in cells]
     links = [c for t, _, cells in records if t == 9 for c in cells]
     drops = [c for t, _, cells in records if t == 8 for c in cells]
     lat = [c for t, _, cells in records if t == 12 for c in cells]
@@ -192,10 +197,10 @@ def main() -> int:
     print(f"  info  reports refused at a port (DROPS report): {sum(c[2] for c in drops):,}; "
           f"customer packets refused: {sum(c[1] for c in drops):,}")
     seconds = defaultdict(set)
-    for t, (switch, sec, _), _ in (r for r in records if r[0] == 4):
+    for t, (switch, sec, _), _ in (r for r in records if r[0] in TRAFFIC):
         seconds[switch].add(sec)
     last = max((s for ss in seconds.values() for s in ss), default=0)
-    switches = sorted({h[0] for t, h, _ in records if t in (4, 5, 7, 9)})
+    switches = sorted({h[0] for t, h, _ in records if t in (*TRAFFIC, 5, 7, 9)})
     expected = defaultdict(set)
     for switch, secs in args.expect_gap:
         expected[switch] |= secs
@@ -211,7 +216,7 @@ def main() -> int:
     run_s = args.run_ms // 1000
     reach = {}
     for t, head, _ in records:
-        if t in (4, 5, 6, 8, 9, 10, 11, 12):
+        if t in (*TRAFFIC, 5, 6, 8, 9, 10, 11, 12):
             reach[NAMES[t]] = max(reach.get(NAMES[t], 0), head[1])
     print(f"last second each kind covers (the run is {run_s} s; the last full second is {run_s - 1}):")
     print("  " + ", ".join(f"{k} {v}" for k, v in sorted(reach.items())))

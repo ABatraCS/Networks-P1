@@ -10,7 +10,7 @@ while building; change freely).
 
 | What | Where | How | Real-network analogue |
 |---|---|---|---|
-| Packets and bytes per customer per class (TCP / UDP / other / ack) per second | data plane at the switch a packet enters | LPM on `ip_src` (an ack: `ip_dst`) + counters | sFlow/IPFIX edge counters |
+| Packets and bytes per customer per class (TCP / UDP / other / ack) per second | data plane at the switch a packet enters | LPM on `ip_src` (an ack: `ip_dst`) + counters; truth build: per host port, mapped to customers offline | sFlow/IPFIX edge counters; truth build: per-access-port IF-MIB `ifInOctets` / `ifOutOctets` |
 | New connections (first packet of a source -> destination pair) per customer per second, and each pair's addresses | data plane at the switch a packet enters | a 4096-slot register of pairs seen, a counter, and a punt per new pair | NetFlow/IPFIX new-flow records; fan-out scan detection |
 | One-way delay per port, p1/p50/p99 per second | controller | punted harness keepalives, `arrived_ns - sent_ns` | BFD/TWAMP probes |
 | Link silence and recovery | controller | no keepalive for 10 periods | BFD down/up |
@@ -54,15 +54,45 @@ while building; change freely).
   pair is new once per run; two pairs can share a slot by chance, which
   makes the second look old. Punts cost one per connection, never one per
   packet. **[claude]** This is where the scanner shows, not in `seq`.
-- **[user]** Every customer of a truth run is counted. Run 1's contract
-  had 32, and with room for 15 the other 17 (1.6 of its 3.3 MB/s) were
-  one "unknown". **[claude]** The truth build (`routes`) has room for 40
-  (`MAX_CUSTOMERS`); any more count as unknown and are left out of
-  CUSTOMERS. The limit is the timer, not the log: every timer carries
-  every counter in at most 4096 B, and each customer adds ~48 B to the
-  test's model of a full one. At 40 the model is 3,371 B of the 3,584 B
-  the test allows (`the_program_assembles_and_fits_a_timer`), so about
-  44 is the most. Claim builds keep 15, so their logs keep their size.
+- **[user]** Every customer of a truth run is counted, however many
+  there are. Run 1's contract had 32, and with room for 15 the other 17
+  (1.6 of its 3.3 MB/s) were one "unknown"; none may be. **[claude]** So
+  the truth build (`routes`, `BY_PORT`) counts TRAFFIC and new
+  connections by host port, not by customer, as a switch keeps interface
+  counters per access port (IF-MIB). A packet takes the block
+  `4 * (port - 100)` of the host port it enters by, and in the egress
+  copy that of the one it leaves by. Each port is named by the first
+  address seen through it (HOSTS), as a switch learns its hosts
+  (ARP / LLDP). `src/resolve.rs` gives a port the longest contract range
+  holding its host, else the host's /24, else `0.0.S.P/32`, and turns
+  PORT_TRAFFIC back into TRAFFIC; print and `log_views::decode` read it
+  that way. Up to 255 customers and hosts, the most a cell numbers.
+  Claim builds keep 15 customers by LPM, so their logs keep their size.
+  - **[claude]** The limit is now host ports at one switch:
+    `MAX_HOST_PORTS` is 16, and any higher share one more block, logged
+    as port 255 (`OVERFLOW_PORT`). Run 1 had at most 12 at a switch (S7).
+    The timer set it: the test's model of a full one is 3,493 B at 16 of
+    the 3,584 B it allows, and 3,607 B at 17.
+  - **[claude]** A port is named from its first packet, then every
+    65,536th (`HOST_SAMPLE_MASK`, punt reason 4), not every packet:
+    punts share the 80 events a second with keepalives (BFD and sampled
+    flow export share a CPU budget the same way). A port at 1 Gbit/s of
+    full packets costs ~1.3 a second. HOSTS goes out when a port is first
+    named and every 10 s, as ROUTES does, so a lost report does not leave
+    a port unnamed.
+  - **[claude]** A per-port count cannot credit an ack to the customer it
+    acknowledges: it lands on the port it enters by, the receiver's, so
+    the receiver's /24 shows its acks and the sender's customer none.
+    Claim builds keep the **[user]** rule above. Egress cells are keyed
+    by the port a packet leaves by, the receiver's too.
+  - **[claude]** ROUTES still number customers from the table, so the
+    truth build keeps room for 40 there (`MAX_CUSTOMERS`); a customer
+    past 40 has no routes. CUSTOMERS lists the whole contract.
+  - **[claude]** A stage may touch one memory resource, so the port
+    count (`R_HOSTS`) has the last stage, and the new-pair punt (reason
+    3) moved there with it (as a P4 target places one register per
+    stage). A new pair's first packet is now counted in TTL, LINKS and
+    ROUTES too; the early punt used to stop it before them.
 - **[user]** Latency is summarised per 1 s window (was 5 s; `WINDOW_NS`).
   A port hears about 10 keepalives a second, so p1 and p99 are close to
   that second's minimum and maximum. Windows end at 1, 2 ... **39 s**,
@@ -383,35 +413,42 @@ Run-c on the grid, and egg 21 run 04 on the grid with the 64 KB cap
 ## Measured on truth run 1's world (`make truth-like`)
 
 `worlds/truth-like/run1.toml` has run 1's 53 ranges, its 32-customer
-contract and its plants. At load 1.0 its traffic is run 1's: 0.99x into
-the network and 1.14x on the links (`scripts/traffic-vs-run1.py`). 1.25
-and 1.5 are scaled from that; **[user]** 2.0 and 3.0 are padding, so
-nothing is tuned to the edge. Truth build, room for 40, S7 logging:
+contract and its plants. At load 1.0 its traffic is run 1's: 1.00x of its
+data into the network and 1.14x on the links (`scripts/traffic-vs-run1.py`).
+1.25 and 1.5 are scaled from that; **[user]** 2.0 and 3.0 are padding, so
+nothing is tuned to the edge. Truth build, by host port, S7 logging;
+unknown is cust 0 after `src/resolve.rs`, and in brackets the build with
+room for 40 customers:
 
-| load | log | all but LATENCY | LATENCY windows, even / odd | largest timer | customers named |
-|---|---|---|---|---|---|
-| run 1 (real, room for 15) | 64,509 B | 57,224 B | 16 / 0 of 19 | | 15 |
-| 1.0 | 64,153 B | 52,076 B | 19 / 7 | 2,305 B | 32 |
-| 1.25 | 63,470 B | 51,265 B | 19 / 8 | 2,313 B | 32 |
-| 1.5 | 63,473 B | 52,036 B | 19 / 6 | 2,319 B | 32 |
-| 2.0 | 63,475 B | 52,212 B | 19 / 6 | 2,328 B | 32 |
-| 3.0 | 63,473 B | 52,818 B | 19 / 4 | 2,329 B | 32 |
+| load | log | all but LATENCY | LATENCY windows, even / odd | unknown |
+|---|---|---|---|---|
+| run 1 (real, room for 15) | 64,509 B | 57,224 B | 16 / 0 of 19 | 1,546,077 B/s |
+| 1.0 | 64,429 B | 52,288 B | 19 / 8 (19 / 7) | 0 (1,154 B/s) |
+| 1.25 | 63,485 B | 52,583 B | 19 / 6 (19 / 8) | 0 (1,444 B/s) |
+| 1.5 | 63,483 B | 52,860 B | 19 / 4 (19 / 6) | 0 (1,731 B/s) |
+| 2.0 | 63,475 B | 53,177 B | 19 / 3 (19 / 6) | 0 (2,308 B/s) |
+| 3.0 | 63,479 B | 53,862 B | 19 / 2 (19 / 4) | 0 (3,464 B/s) |
 
-- Load hardly moves the log: all but LATENCY grows 0.7 KB from 1.0 to
-  3.0. A cell is one (switch, second, customer, class), and at 1.0 every
-  one that will appear already does; more load makes the counts bigger,
-  not the records longer. LATENCY takes what is left, even windows
-  first, and every even window fits at 3.0.
-- At every load: no write lost to the cap, no switch stopped, the
-  largest timer 2,329 B of 4096, the busiest switch (S7) using 51 of the
-  128 traffic slots and 28 of the 64 route slots the timer test assumes,
-  and the largest byte count 7.45% of a u24. The timer sizes come from a
-  simulator that prints each timer's input; `make truth-like` checks
-  only that none passed 4096 B.
+- No traffic is unknown at any load. Hosts outside the contract (the
+  receivers, and senders in none of its ranges) show as their /24.
+- PORT_TRAFFIC is the size TRAFFIC was (27.7 KB at 1.0). HOSTS costs
+  ~1.2 KB, and LATENCY, which takes what is left, gives it up: up to 2
+  odd windows fewer, and every even window still fits at 3.0.
+- Load hardly moves the log: all but LATENCY grows 1.6 KB from 1.0 to
+  3.0. A cell is one (switch, second, port, class), and at 1.0 every one
+  that will appear already does; more load makes the counts bigger, not
+  the records longer.
+- At every load: no write lost to the cap, no switch stopped, no event
+  over the 4096 B input, the busiest switch (S7) using 54 of the 204
+  traffic slots and 28 of the 64 route slots the timer test assumes, and
+  the largest byte count 7.45% of a u24.
+- Events lost to the 80/s budget: 397 at 1.0 and 298 at 3.0, against
+  373 and 283 with room for 40. The difference is the reason-4 punts,
+  about one per host port and one per 65,536 packets.
 - Plants cut S5 off from 30.95 s to 36 s, and its TRAFFIC for 30-34 never
   arrives, as in run 1. At some loads one switch's second 0 or 3 is lost
-  too (S3, S2, S4); run 1 lost S12's 3 s and S10's 38 s. A report lost
-  on the way, not to the cap.
+  too (S2, S3, S4, S9); run 1 lost S12's 3 s and S10's 38 s. A report
+  lost on the way, not to the cap.
 
 ## Reading it
 
