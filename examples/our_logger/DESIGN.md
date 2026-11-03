@@ -395,3 +395,46 @@ cargo run --release --bin print -- run.team --names customers.txt
 On the practice network, `simlog_dump run.simlog | grep ' customer '`
 stands in for `customers.txt`. `--names` takes any line holding a range
 and a name, and the tool warns if a logged range has no name.
+
+## The `traceroute` build: the claim for egg 30 (Mapper's TTL ladder)
+
+Truth run 1 had Mapper (at S4) send 20 UDP packets a second of 64 B with
+starting TTLs 1, 2, 3 ...: MINTTL read 0 at S4 from its host, at S3 from
+S4, S2 from S3 and S7 from S2, every window. A forwarding loop after a
+link failure also makes TTL-0 arrivals, but only on the looping pair's
+switch ports. `examples/our_detectors/egg30_traceroute` reads it; `make
+logger-traceroute` builds its switch.
+
+- **[claude]** Log MINTTL only (one record kind; it was already in the
+  truth build, so `print`, the decoder and `stress-check.py` know it).
+  `traceroute` turns on `ttl` and keeps the 24 KB claim cap.
+- **[claude]** Only rows at TTL 8 or under (`TRACE_LOW_TTL`), from every
+  switch. An ordinary customer packet reads 63 at its own switch and one
+  less a hop, and no grid path is 8 hops, so a quiet network sends
+  nothing at all. Keeping the switch ports' low rows (not only host
+  ports) costs ~7 B a second a port and shows the ladder's further rungs
+  and any loop, so a log can be read by eye.
+- **[claude]** S4 logs (`TRACE_LOGGER`): Mapper's own switch, so the row
+  the detector needs never travels, and a grid corner with two links,
+  so few report copies reach it.
+- **[claude]** No new-pair punts and no CUSTOMERS record (`NO_PAIRS`, shared
+  with `delay`): nothing reads them, and prefixes are dealt afresh every
+  run, so the detector keys on the place, not the range.
+- Real-network analogue: per-interface "TTL expired in transit" counters
+  (ICMP Time Exceeded, `icmpOutTimeExcds`) and IP TTL histograms on edge
+  interfaces, as sFlow/IPFIX collectors keep them.
+- Measured: practice truth runs a, b and c moved onto the grid, at loads
+  1.0, 1.25 and 1.5: **704 B**, 88 MINTTL records, every one a loop row
+  (S1 port 2 at 0, S2 port 2 at 1, S6 port 0 at 1, S7 port 0 at 0, from
+  18 s, after link 1-2 fails); the detector says false on all nine. No crash, S4
+  named itself the logging switch in all nine, no write lost.
+- Measured on `worlds/traceroute` (`make check-30`, 13 worlds at 3 loads):
+  39 of 39 right. Logs are **393-2279 B**, so the 24 KB cap is never
+  near. The largest is run05 (a ladder to S10 on top of the S0/S1/S5
+  outage loops); run12 (another switch's ladder) is 2037 B. S4's host
+  port is at TTL 8 or under in 39/39 windows on every positive, run03's
+  ladder 16 at half rate included (its lowest per window is at most 7).
+  It is 2/39 on run11 (the 1 s TTL-2 burst, across a window edge) and 0
+  on every other negative.
+- **[claude]** On those numbers the detector's `MIN_WINDOWS` went from 5
+  to 15: 13 windows above the burst, 24 below every positive.
