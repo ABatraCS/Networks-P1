@@ -141,11 +141,17 @@ pub(crate) mod tests {
     // Execute the actual generated instructions in the simulator VM, rather
     // than testing a separate Rust implementation of the limiter.
     pub(crate) fn decode_stage(source: &str) -> StageProgram {
-        use wire::InstrW as W;
         let program = text::parse_tiny_program(source).unwrap();
-        let instructions = program.stages[0].instrs.iter().map(|i| match *i {
+        decode_wire_stage(&program.stages[0])
+    }
+    pub(crate) fn decode_wire_stage(stage: &wire::StageProgramW) -> StageProgram {
+        use wire::InstrW as W;
+        let instructions = stage.instrs.iter().map(|i| match *i {
             W::Const { dst, value } => Instr::Const { dst: Reg::new(dst.0), value },
             W::LoadField { dst, field } => Instr::LoadField { dst: Reg::new(dst.0), field: match field {
+                wire::PacketFieldW::IngressPort => PacketField::IngressPort,
+                wire::PacketFieldW::HarnessEgress => PacketField::HarnessEgress,
+                wire::PacketFieldW::Seq => PacketField::Seq,
                 wire::PacketFieldW::IpTtl => PacketField::IpTtl, wire::PacketFieldW::Size => PacketField::Size,
                 wire::PacketFieldW::IpSrc => PacketField::IpSrc, wire::PacketFieldW::IpDst => PacketField::IpDst,
                 wire::PacketFieldW::Kind => PacketField::Kind, wire::PacketFieldW::IpProto => PacketField::IpProto,
@@ -166,10 +172,11 @@ pub(crate) mod tests {
             W::Lt { dst, a, b } => Instr::Lt { dst: Reg::new(dst.0), a: Reg::new(a.0), b: Reg::new(b.0) },
             W::BranchIf { cond, target } => Instr::BranchIf { cond: Reg::new(cond.0), target: InstrIndex::new(target) },
             W::Punt { reason: wire::PuntReasonW::Custom(n) } => Instr::Punt { reason: competitive_net_sim::PuntReason::Custom(n) },
+            W::CounterAdd { counter, index, value } => Instr::CounterAdd { counter: competitive_net_sim::CounterArrayId::new(counter.0), index: Reg::new(index.0), value: Reg::new(value.0) },
             W::Noop => Instr::Noop,
             _ => panic!("unhandled test instruction {i:?}"),
         }).collect();
-        StageProgram { instrs: instructions, max_alu_ops: 40, max_memory_accesses: 8 }
+        StageProgram { instrs: instructions, max_alu_ops: stage.max_alu_ops, max_memory_accesses: stage.max_memory_accesses }
     }
     fn stage_and_state() -> (StageProgram, TinyVmState) {
         let stage = decode_stage(&event_stage());

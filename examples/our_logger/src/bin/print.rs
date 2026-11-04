@@ -397,6 +397,8 @@ fn main() {
     let kinds = record_kinds(&decoded);
     let records = resolve::by_customer(decoded).unwrap_or_else(|e| panic!("{log_path}: {e}"));
 
+    print_bursts(&records);
+
     // ---- customers ----
     let customers: Vec<(u32, u8)> = records
         .iter()
@@ -1119,6 +1121,7 @@ fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
     let mut kinds = BTreeMap::new();
     for r in records {
         *kinds.entry(match r {
+            Record::Bursts(_) => "bursts",
             Record::Link { .. } => "link",
             Record::Customers(_) => "customers",
             Record::Traffic { .. } => "traffic",
@@ -1310,5 +1313,43 @@ mod tests {
         let log = [Record::Traffic { switch: 1, sec: 5, cells }];
         assert_eq!(ingress(&log), BTreeMap::from([((5, 1, 1, 0), (3.0, 260.0)), ((5, 1, 1, 1), (2.0, 120.0))]));
         assert_eq!(egress(&log), BTreeMap::from([((1, 0, 5), 300.0), ((1, 1, 5), 60.0)]));
+    }
+}
+
+fn print_bursts(records: &[Record]) {
+    use our_logger::bursts::{range, WINDOW_S};
+    for r in records {
+        let Record::Bursts(r) = r else { continue };
+        println!("\n== {} {} [{:.1},{:.1}) s: {} reporting switches; flags={} ==",
+            if r.candidates { "local candidates" } else { "top 5 among received reports" },
+            if r.links { "dropping outgoing links" } else { "customer peaks (ranked by 100 ms bytes)" },
+            r.window as f64 * WINDOW_S as f64, r.window as f64 * WINDOW_S as f64 + r.bins as f64 / 10.0, r.sources, r.flags);
+        println!("   Counts are logarithmic ranges. Flags: 1=incomplete sampling, 2=partial window. Missing reports may change ranking.");
+        for row in &r.rows {
+            let t=&row.traffic;
+            let at=|bin:u8| if bin==255 { "none".to_owned() } else {format!("[{:.1},{:.1})s", r.window as f64*WINDOW_S as f64+bin as f64/10.0,r.window as f64*WINDOW_S as f64+(bin as f64+1.0)/10.0)};
+            println!("  S{} {}{} packets={} bytes={} peak_packets={} @{} peak_bytes={} @{} active_bins={}",
+                row.switch,if r.links {"p"} else {"c"},row.id,range(t[0]),range(t[1]),range(t[2]),at(t[4]),range(t[3]),at(t[5]),t[6]);
+            if r.links {println!("      drops={} peak_drops={} @{} drop_bins={}",range(row.drops[0]),range(row.drops[1]),at(row.drops[2]),row.drops[3]);}
+        }
+        if r.links {
+            for customer in records.iter().filter_map(|other| match other {
+                Record::Bursts(c) if !c.links && c.candidates == r.candidates && c.window == r.window => Some(c),
+                _ => None,
+            }).flat_map(|c| &c.rows) {
+                let peak = customer.traffic[5];
+                if peak == 255 { continue; }
+                for link in &r.rows {
+                    let offered = peak == link.traffic[5];
+                    let dropped = peak == link.drops[2];
+                    if offered || dropped {
+                        println!("   timing match: S{} c{} byte peak, S{} p{} {} at bin {}",
+                            customer.switch, customer.id, link.switch, link.id,
+                            match (offered, dropped) { (true,true) => "offered-byte and drop peaks", (true,false) => "offered-byte peak", _ => "drop peak" }, peak);
+                    }
+                }
+            }
+            println!("   Timing matches alone do not establish a route or assign drops to a customer.");
+        }
     }
 }

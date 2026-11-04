@@ -103,6 +103,7 @@
 //! CUSTOMERS, which the logging switch writes first; latencies are in
 //! microseconds. `src/bin/print.rs` reads it back.
 
+pub mod bursts;
 pub mod held;
 mod low_ttl;
 mod size_quintiles;
@@ -442,6 +443,7 @@ pub struct SizeQuartile {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Record {
+    Bursts(bursts::Report),
     SizeQuartiles { switch: u8, window: u8, rows: Vec<SizeQuartile> },
     SizeQuintiles { switch: u8, start_s: u16, end_s: u16, rows: Vec<SizeQuintile> },
     /// Low-TTL event with fixed-width exact endpoints for /24 and /32 ranges.
@@ -487,6 +489,7 @@ impl Record {
     pub fn encode(&self) -> Vec<u8> {
         let mut b = Vec::new();
         match self {
+            Record::Bursts(r) => return r.encode(),
             Record::SizeQuartiles { switch, window, rows } => {
                 b.extend_from_slice(&[TAG_SIZE_QUARTILES_LOG, *switch, *window, rows.len() as u8]);
                 for row in rows {
@@ -696,6 +699,7 @@ impl Reader<'_> {
     fn record(&mut self) -> Option<Record> {
         let tag = self.u8()?;
         Some(match tag {
+            26..=29 => Record::Bursts(bursts::Report::read(tag, self)?),
             TAG_SILENT | TAG_HEARD => Record::Link {
                 silent: tag == TAG_SILENT,
                 switch: self.u8()?,
@@ -983,6 +987,8 @@ pub struct OurLogger {
     last_ttl: Vec<u64>,
     ttl_epoch: u64,
     size_window: u64,
+    burst_state: bursts::State,
+    burst_collector: bursts::Collector,
     low_ttl_events: Vec<Record>,
     /// Bytes this switch has written to the log (the logging switch only).
     logged: usize,
@@ -1031,6 +1037,8 @@ impl OurLogger {
             last_ttl: vec![0; TTL_SLOTS as usize],
             ttl_epoch: 1,
             size_window: 0,
+            burst_state: bursts::State::default(),
+            burst_collector: bursts::Collector::default(),
             low_ttl_events: Vec::new(),
             logged: 0,
             held_latency: Vec::new(),
@@ -1056,10 +1064,10 @@ impl OurLogger {
                 },
             );
         }
-        setup.declare_counter_array(C_PKTS, me.slots());
-        setup.declare_counter_array(C_BYTES, me.byte_slots());
+        setup.declare_counter_array(C_PKTS, me.slots() + if bursts::ENABLED { blocks } else { 0 });
+        setup.declare_counter_array(C_BYTES, me.byte_slots() + if bursts::ENABLED { blocks } else { 0 });
         if cfg!(feature = "links") {
-            setup.declare_counter_array(C_LINK, LINK_SLOTS);
+            setup.declare_counter_array(C_LINK, if bursts::ENABLED { bursts::LINK_COUNTERS } else { LINK_SLOTS });
         }
         if cfg!(feature = "routes") {
             setup.declare_counter_array(C_ROUTE, me.blocks * ROUTE_BLOCK);
@@ -1245,6 +1253,36 @@ impl OurLogger {
                     noop", size_quintiles::INDEX_META, me.slots() + me.blocks, size_quintiles::DELTA_META, C_BYTES)));
             program = low_ttl::epoch_stage() + &program;
         }
+        if bursts::ENABLED {
+            // Preserve the existing ACK-destination attribution; a second lookup
+            // supplies actual source attribution solely for burst counters.
+            let end = program.find("stage alu=24 mem=2").unwrap();
+            let start = program[..end].rfind("stage ").unwrap();
+            let first = program[start..end].replace("noop", &format!("
+                loadm r21, m{M_CUSTOMER}
+                const r22, 0
+                storem m{M_CUSTOMER}, r22
+                load r22, ip_src
+                table t{T_CUST}, r22 -> m{M_HIT}
+                loadm r22, m{M_CUSTOMER}
+                storem m26, r22
+                storem m{M_CUSTOMER}, r21
+                noop"))
+                .replace("mem=1", "mem=2").replace("alu=20", "alu=25").replace("alu=14", "alu=18");
+            program.replace_range(start..end, &first);
+            // Append after existing instructions to preserve numeric branch targets.
+            program = program.replace("stage alu=24 mem=2", "stage alu=24 mem=3");
+            let a = program.find("stage alu=24 mem=3").unwrap();
+            let b = a + program[a+1..].find("stage ").unwrap() + 1;
+            let stage = program[a..b].replace("noop", &format!("loadm r20, m{M_EDGE}\n bif r20 -> @source\n const r20, 1\n bif r20 -> @end\n source:\n load r20, harness_egress\n load r21, ingress_port\n const r1, 1\n add r21, r21, r1\n eq r20, r20, r21\n bif r20 -> @end\n loadm r20, m26\n const r21, {}\n add r20, r20, r21\n counter c{C_PKTS}[r20], r1\n end:\n noop", me.slots()));
+            let body = stage.lines().skip(1).collect::<Vec<_>>().join("\n");
+            program.replace_range(a..b, &low_ttl::stage(&body));
+            let a = program.find(if size_quintiles::ENABLED { "stage alu=8 mem=4" } else { "stage alu=6 mem=3" }).unwrap();
+            let b = program[a+1..].find("stage ").map(|i| a+1+i).unwrap_or(program.len());
+            let stage = program[a..b].replace("noop", &format!("loadm r20, m{M_EDGE}\n bif r20 -> @source\n const r20, 1\n bif r20 -> @end\n source:\n load r20, harness_egress\n load r21, ingress_port\n const r22, 1\n add r21, r21, r22\n eq r20, r20, r21\n bif r20 -> @end\n loadm r20, m26\n const r21, {}\n add r20, r20, r21\n load r21, size\n counter c{C_BYTES}[r20], r21\n end:\n noop", me.byte_slots()));
+            let body = stage.lines().skip(1).collect::<Vec<_>>().join("\n");
+            program.replace_range(a..b, &low_ttl::stage(&body));
+        }
         if cfg!(feature = "links") {
             program += &format!(
                 "
@@ -1267,6 +1305,30 @@ impl OurLogger {
                 report = PROTO_REPORT,
                 c_link = C_LINK,
             );
+        }
+        if bursts::ENABLED {
+            let a = program.rfind("stage ").unwrap();
+            let stage = program[a..].replace("noop", &format!("
+                load r0, harness_egress
+                const r1, 0
+                eq r2, r0, r1
+                bif r2 -> @end
+                const r2, {LINK_SLOTS}
+                lt r2, r2, r0
+                bif r2 -> @end
+                const r1, 1
+                sub r0, r0, r1
+                add r0, r0, r0
+                const r2, {LINK_SLOTS}
+                add r0, r0, r2
+                counter c{C_LINK}[r0], r1
+                add r0, r0, r1
+                load r2, size
+                counter c{C_LINK}[r0], r2
+                end:
+                noop"));
+            let body = stage.lines().skip(1).collect::<Vec<_>>().join("\n");
+            program.replace_range(a.., &low_ttl::stage(&body));
         }
         // The harness's port reads as port + 1, 0 for none (a keepalive, a
         // report), and the host port it came in on for an announcement;
@@ -1390,6 +1452,10 @@ impl OurLogger {
     /// Write `r` to the log, if it fits under LOG_LIMIT_BYTES; otherwise
     /// skip it. Only the logging switch calls this.
     fn log(&mut self, r: &Record, out: &mut Vec<Action>) {
+        if let Record::Bursts(report) = r {
+            self.burst_collector.accept(report.clone());
+            return;
+        }
         // `linkfail` sends its link records again and again: write each once.
         if cfg!(feature = "linkfail") && matches!(r, Record::Link { .. }) && !self.links_written.insert(r.encode()) {
             return;
@@ -1405,7 +1471,8 @@ impl OurLogger {
     /// if it was skipped.
     fn write(&mut self, r: &Record, out: &mut Vec<Action>) -> usize {
         let bytes = r.encode();
-        if self.logged + bytes.len() > LOG_LIMIT_BYTES {
+        let reserve = if bursts::ENABLED && !self.burst_collector.finished && !matches!(r, Record::Bursts(_)) { bursts::LOG_BUDGET } else { 0 };
+        if self.logged + bytes.len() + reserve > LOG_LIMIT_BYTES {
             return 0;
         }
         let n = bytes.len();
@@ -1783,6 +1850,9 @@ impl SwitchProgram for OurLogger {
         }
         self.ticks += 1;
         self.watch_links(ev.now_ns, &mut made);
+        if bursts::ENABLED {
+            made.extend(self.burst_state.tick(self.me as u8, self.slots() as usize, self.byte_slots() as usize, self.blocks as usize, &ev));
+        }
         self.count_drops(&ev.port_drops);
         self.count_traffic(ev.now_ns, &ev.counters, &mut made);
         self.report_latency(ev.now_ns, &mut made);
@@ -1868,7 +1938,16 @@ impl SwitchProgram for OurLogger {
         }
         self.originate(made, &mut out);
         if self.me == LOGGER {
-            self.flush_latency(ev.now_ns, &mut out);
+            let summaries = if bursts::ENABLED && ev.now_ns >= bursts::FINALIZE_NS {
+                self.burst_collector.finish()
+            } else { vec![] };
+            // Both batches fit individually, but together can exceed the
+            // controller's 4096-byte action-output limit. Delay latency one tick.
+            if summaries.is_empty() {
+                self.flush_latency(ev.now_ns, &mut out);
+            } else {
+                for r in summaries { self.write(&Record::Bursts(r), &mut out); }
+            }
         }
         // Aim at the next 100 ms mark: an action lands a control delay
         // after the call, so a plain TICK_NS drifts and a second would
@@ -2313,6 +2392,8 @@ mod tests {
     /// its timers to past the flush; every LogWrite it returned, in order.
     fn run_logger(latency_per_s: usize, traffic_cells: usize) -> (OurLogger, Vec<Vec<u8>>) {
         let mut logger = OurLogger::new(LOGGER, vec![0, 1], &[]).0;
+        // Isolate the latency fixture: it has no 100 ms burst samples.
+        logger.burst_collector.finished = true;
         let mut writes = Vec::new();
         let mut keep = |out: Vec<Action>| {
             writes.extend(out.into_iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(bytes) } else { None }));
@@ -2427,7 +2508,7 @@ mod tests {
         let big = Record::Pairs { switch: 3, sec: 1, pairs: vec![(1, 2); 100] };
         let small = Record::Link { silent: true, switch: 1, neighbour: 2, port: 1, at_ms: 17_100 };
         let mut out = Vec::new();
-        while logger.logged + big.encode().len() <= LOG_LIMIT_BYTES {
+        while logger.logged + big.encode().len() + if bursts::ENABLED { bursts::LOG_BUDGET } else { 0 } <= LOG_LIMIT_BYTES {
             logger.log(&big, &mut out);
         }
         // The big one no longer fits; the small one still does, once room allows.
@@ -2659,10 +2740,14 @@ mod tests {
             id: wire::CounterArrayIdW(id),
             values: (0..n).map(|i| if i < hot { v } else { 0 }).collect(),
         };
-        let byte_values = (0..me.byte_slots()).map(|i| if i < hot_traffic { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else if size_quintiles::ENABLED && i >= me.slots() + me.blocks { size_quintiles::epoch_base(0) + 65535 } else { 0 }).collect();
-        let mut full = vec![array(C_PKTS, me.slots(), hot_traffic, pkts), CounterSnapshot { id: wire::CounterArrayIdW(C_BYTES), values: byte_values }];
+        let byte_values = (0..me.byte_slots() + if bursts::ENABLED {me.blocks} else {0}).map(|i| if i < hot_traffic || (bursts::ENABLED && i >= me.byte_slots() && i < me.byte_slots() + host_ports as u32) { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else if size_quintiles::ENABLED && i >= me.slots() + me.blocks && i < me.byte_slots() { size_quintiles::epoch_base(0) + 65535 } else { 0 }).collect();
+        let mut packet_array = array(C_PKTS, me.slots() + if bursts::ENABLED {me.blocks} else {0}, hot_traffic, pkts);
+        if bursts::ENABLED {
+            for value in packet_array.values.iter_mut().skip(me.slots() as usize).take(host_ports as usize) { *value = pkts; }
+        }
+        let mut full = vec![packet_array, CounterSnapshot { id: wire::CounterArrayIdW(C_BYTES), values: byte_values }];
         if cfg!(feature = "links") {
-            full.push(array(C_LINK, LINK_SLOTS, LINK_SLOTS, bytes));
+            full.push(array(C_LINK, if bursts::ENABLED {bursts::LINK_COUNTERS} else {LINK_SLOTS}, LINK_SLOTS + if bursts::ENABLED {8} else {0}, bytes));
         }
         if cfg!(feature = "routes") {
             full.push(array(C_ROUTE, me.blocks * ROUTE_BLOCK, hot_route, pkts));
