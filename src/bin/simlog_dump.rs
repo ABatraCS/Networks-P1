@@ -5,6 +5,7 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     let path = args.get(1).cloned().unwrap_or_else(|| "/tmp/routing.simlog".into());
     let switch_filter: Option<u32> = args.get(2).and_then(|s| s.parse().ok());
+    let host_traffic = args.iter().any(|s| s == "--host-traffic");
     let bytes = std::fs::read(&path).expect("read log");
     let frames = sim_log::writer::decode_all(&bytes).expect("decode");
     println!("# {} frames in {}", frames.len(), path);
@@ -98,7 +99,14 @@ fn main() {
                 let p = prefix.to_be_bytes();
                 println!("{:>10} ns  customer  {}.{}.{}.{}/{}  is {}  (app {})", f.at_ns, p[0], p[1], p[2], p[3], len, name, app);
             }
-            LogEvent::PacketIngress { packet, .. } => {
+            LogEvent::PacketIngress { switch, port, packet } => {
+                // Optional ground truth for logger audits; keep ordinary dumps compact.
+                if host_traffic && *port >= 100 && matches!(packet.kind, 0 | 4) {
+                    println!("{} ns  HOST S{} p{} src={} dst={} proto={} bytes={} seq={}",
+                        f.at_ns, switch, port, packet.ip_src, packet.ip_dst,
+                        packet.ip_proto, packet.size_bytes,
+                        packet.seq.map_or("none".into(), |n| n.to_string()));
+                }
                 if packet.ip_proto == 254 {
                     let dst = packet.ip_dst;
                     let stale_dst = (dst >> 16) & 0xff;

@@ -90,6 +90,14 @@ TRUTH_LIKE       := worlds/truth-like/run1.toml
 TRUTH_LIKE_LOADS ?= 1.0 1.25 1.5 2.0 3.0
 TRUTH_LIKE_RUNS  := $(sort truth-like-1.0 $(TRUTH_LIKE_LOADS:%=truth-like-%))
 
+# make truth-suite: build and audit all controlled truth-like cases.
+# make truth-suite SUITE_CASES="baseline cam-wire-loss" SUITE_LOAD=1.5
+# make truth-suite-generate: generate worlds only, without building/running.
+SUITE_CASES   ?= all
+SUITE_LOAD    ?= 1.0
+SUITE_TIMEOUT ?= 180
+SUITE_OUT     ?= $(RUNDIR)/truth-suite
+
 LOAD_a := 1.0
 LOAD_b := 1.25
 LOAD_c := 1.5
@@ -104,7 +112,7 @@ DETECTOR_28 := egg28_cap_12_13
 DETECTOR_26 := egg26_flap_1_6
 
 .PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
-        truth-like $(TRUTH_LIKE_RUNS) \
+        truth-like $(TRUTH_LIKE_RUNS) truth-suite truth-suite-generate \
         check check-21 check-22 check-23 check-24 check-30 practice-check test clean \
         logger-linkfail check-25 check-26 \
         logger-portstats check-28
@@ -207,6 +215,14 @@ $(TRUTH_LIKE_RUNS): truth-like-%: sim logger
 	-scripts/stress-check.py --team $(RUNDIR)/truth-like/$*.team --dump $(RUNDIR)/truth-like/$*.dump \
 	    --out $(RUNDIR)/truth-like/$*.out --expect-gap 5:30-34 \
 	    --run-ms $$(sed -n 's/^duration_ms = //p' $(TRUTH_LIKE))
+
+truth-suite-generate:
+	python3 scripts/truth-suite.py --output "$(SUITE_OUT)"
+
+# Audit failures propagate after the script finishes all selected cases.
+truth-suite: sim logger
+	python3 scripts/truth-suite.py --output "$(SUITE_OUT)" --program "$(WASM)" \
+	    --run $(SUITE_CASES) --load $(SUITE_LOAD) --timeout $(SUITE_TIMEOUT)
 
 print: print-tool
 	$(PRINT) $(RUNDIR)/run-$(RUN).team --names $(RUNDIR)/names-$(RUN).txt
