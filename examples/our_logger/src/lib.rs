@@ -78,6 +78,10 @@
 //!                     (when a port is first named, and every 10 s)
 //! 15 MINTTL           [tag][switch u8][end_s u16][n u8] n x [port u8][ttl u8]
 //!                     (every 5 s; port 100 = any host port)
+//! 22 LOW_TTL_HOSTS    [tag][arrival_ms u16][switch u8][port u16][ttl u8][src_customer u8][src_host u8][dst_customer u8][dst_host u8]
+//!                     /24: host suffix; /32: zero padding. ID 0: unknown.
+//! 21 LOW_TTL (legacy)          [tag][arrival_ms u16][switch u8][port u16][ttl u8][src_customer u8][dst_customer u8]
+//!                     truth builds: new minima below 59, 5-token cap, +1 token/s
 //! 11 MINTTL (old)     the same with [port u16]
 //!                     (13-15: bytes and ports saturate; a 10 Mbps port moves
 //!                      1.25 MB a second, 7% of a u24)
@@ -91,6 +95,7 @@
 //! microseconds. `src/bin/print.rs` reads it back.
 
 pub mod held;
+mod low_ttl;
 pub mod resolve;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -305,6 +310,8 @@ pub const TAG_PORT_TRAFFIC: u8 = 16;
 pub const TAG_HOSTS: u8 = 17;
 /// Customer deltas: byte-sized IDs in both reports and the final log.
 pub const TAG_CUSTOMER_DELTA: u8 = 18;
+pub const TAG_LOW_TTL: u8 = 21; // legacy customer-only events
+pub const TAG_LOW_TTL_HOSTS: u8 = 22;
 /// The most a short record's 3-byte byte count holds; more saturates.
 const U24_MAX: u32 = (1 << 24) - 1;
 /// The timer CAPACITY goes out on: after the logger's CUSTOMERS (timer 1).
@@ -371,8 +378,39 @@ pub struct PortLatency {
     pub p99: u32,
 }
 
+/// Fixed two-byte endpoint: customer ID followed by host suffix.
+/// /24 uses the low IP byte; /32 uses zero padding. Customer 0 is unknown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CustomerHost {
+    pub customer: u8,
+    pub host: u8,
+}
+impl CustomerHost {
+    pub fn from_ip(addr: u32, customers: &[(u32, u8)]) -> Self {
+        let customer = low_ttl::customer(addr, customers);
+        let host = match customer.checked_sub(1).and_then(|i| customers.get(i as usize)) {
+            Some((_, 24)) => addr as u8,
+            _ => 0,
+        };
+        Self { customer, host }
+    }
+    /// None means unknown, missing map, unsupported prefix, or invalid /32 padding.
+    pub fn ip(self, customers: &[(u32, u8)]) -> Option<u32> {
+        let &(prefix, len) = customers.get(self.customer.checked_sub(1)? as usize)?;
+        match len {
+            24 => Some((prefix & 0xffff_ff00) | self.host as u32),
+            32 if self.host == 0 => Some(prefix),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Record {
+    /// Low-TTL event with fixed-width exact endpoints for /24 and /32 ranges.
+    LowTtlHosts { at_ms: u16, switch: u8, port: u16, ttl: u8, src: CustomerHost, dst: CustomerHost },
+    /// A rate-limited packet observation, using arrival time and actual IP endpoints.
+    LowTtl { at_ms: u16, switch: u8, port: u16, ttl: u8, src_customer: u8, dst_customer: u8 },
     /// A port of `switch` toward `neighbour` went quiet (`silent`) or spoke
     /// again, at `at_ms`.
     Link { silent: bool, switch: u8, neighbour: u8, port: u16, at_ms: u32 },
@@ -412,6 +450,20 @@ impl Record {
     pub fn encode(&self) -> Vec<u8> {
         let mut b = Vec::new();
         match self {
+            Record::LowTtlHosts { at_ms, switch, port, ttl, src, dst } => {
+                b.push(TAG_LOW_TTL_HOSTS);
+                b.extend_from_slice(&at_ms.to_le_bytes());
+                b.push(*switch);
+                b.extend_from_slice(&port.to_le_bytes());
+                b.extend_from_slice(&[*ttl, src.customer, src.host, dst.customer, dst.host]);
+            }
+            Record::LowTtl { at_ms, switch, port, ttl, src_customer, dst_customer } => {
+                b.push(TAG_LOW_TTL);
+                b.extend_from_slice(&at_ms.to_le_bytes());
+                b.push(*switch);
+                b.extend_from_slice(&port.to_le_bytes());
+                b.extend_from_slice(&[*ttl, *src_customer, *dst_customer]);
+            }
             Record::Link { silent, switch, neighbour, port, at_ms } => {
                 b.extend_from_slice(&[if *silent { TAG_SILENT } else { TAG_HEARD }, *switch, *neighbour]);
                 b.extend_from_slice(&port.to_le_bytes());
@@ -578,6 +630,11 @@ impl Reader<'_> {
                 port: self.u16()?,
                 at_ms: self.u32()?,
             },
+            TAG_LOW_TTL_HOSTS => Record::LowTtlHosts { at_ms: self.u16()?, switch: self.u8()?, port: self.u16()?,
+                ttl: self.u8()?, src: CustomerHost { customer: self.u8()?, host: self.u8()? },
+                dst: CustomerHost { customer: self.u8()?, host: self.u8()? } },
+            TAG_LOW_TTL => Record::LowTtl { at_ms: self.u16()?, switch: self.u8()?, port: self.u16()?,
+                ttl: self.u8()?, src_customer: self.u8()?, dst_customer: self.u8()? },
             TAG_CUSTOMERS => {
                 let n = self.u8()?;
                 let rows = (0..n).map(|_| Some((self.u32()?, self.u8()?))).collect::<Option<_>>()?;
@@ -679,6 +736,7 @@ impl Reader<'_> {
 /// Stage 6: punt keepalives (reason 1) and reports (reason 2), and with
 /// `ttl` count each customer packet by TTL and port.
 fn punt_stage() -> String {
+    if low_ttl::ENABLED { return low_ttl::epoch_stage(); }
     if !cfg!(feature = "ttl") {
         return format!(
             "
@@ -820,6 +878,8 @@ pub struct OurLogger {
     routes: BTreeMap<(u8, u8), u8>,
     /// Packets per TTL slot at the last MINTTL window's end.
     last_ttl: Vec<u64>,
+    ttl_epoch: u64,
+    low_ttl_events: Vec<Record>,
     /// Bytes this switch has written to the log (the logging switch only).
     logged: usize,
     /// LATENCY held back to go in last.
@@ -865,6 +925,8 @@ impl OurLogger {
             last_route: vec![0; (blocks * ROUTE_BLOCK) as usize],
             routes: BTreeMap::new(),
             last_ttl: vec![0; TTL_SLOTS as usize],
+            ttl_epoch: 1,
+            low_ttl_events: Vec::new(),
             logged: 0,
             held_latency: Vec::new(),
             link_history: Vec::new(),
@@ -897,7 +959,8 @@ impl OurLogger {
         if cfg!(feature = "routes") {
             setup.declare_counter_array(C_ROUTE, me.blocks * ROUTE_BLOCK);
         }
-        if cfg!(feature = "ttl") {
+        if low_ttl::ENABLED { low_ttl::setup(&mut setup); }
+        if cfg!(feature = "ttl") && !low_ttl::ENABLED {
             setup.declare_counter_array(C_TTL, TTL_SLOTS);
         }
         setup.declare_register_array(R_SEEN, SEEN_MASK + 1);
@@ -1124,6 +1187,7 @@ impl OurLogger {
         // `delay` never reads the pairs, and S1 and S2 need their events
         // for keepalives.
         let punt_new = if NO_PAIRS || cfg!(feature = "traffic") { "noop".into() } else { format!("punt    {PUNT_NEW_PAIR}") };
+        if low_ttl::ENABLED { program += &low_ttl::event_stage(); } else {
         program += &format!(
                 "
                 stage alu=2 mem=0
@@ -1136,6 +1200,7 @@ impl OurLogger {
                 ",
                 new = M_NEW,
             );
+        }
         setup.set_program(text::parse_tiny_program(&program).expect("our_logger program"));
         (me, setup)
     }
@@ -1532,7 +1597,16 @@ impl SwitchProgram for OurLogger {
 
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
         let mut out = Vec::new();
-        if ev.reason == PuntReason::Custom(PUNT_NEW_PAIR) {
+        if low_ttl::ENABLED && matches!(ev.reason, PuntReason::Custom(low_ttl::PUNT | low_ttl::PUNT_NEW)) {
+            // The log timestamp is packet arrival, not delayed controller delivery.
+            if let Ok(at_ms) = u16::try_from(ev.arrived_ns / 1_000_000) {
+                self.low_ttl_events.push(Record::LowTtlHosts { at_ms, switch: self.me as u8,
+                    port: ev.ingress_port, ttl: ev.ip_ttl,
+                    src: CustomerHost::from_ip(ev.ip_src, &self.customers),
+                    dst: CustomerHost::from_ip(ev.ip_dst, &self.customers) });
+            }
+            if ev.reason == PuntReason::Custom(low_ttl::PUNT_NEW) { self.new_pairs.push((ev.ip_src, ev.ip_dst)); }
+        } else if ev.reason == PuntReason::Custom(PUNT_NEW_PAIR) {
             self.new_pairs.push((ev.ip_src, ev.ip_dst));
         } else if ev.ip_proto == PROTO_REPORT {
             self.on_report(&ev.payload, ev.ingress_port, &mut out);
@@ -1557,7 +1631,14 @@ impl SwitchProgram for OurLogger {
                 _ => {}
             }
         }
-        let mut made = Vec::new();
+        if low_ttl::ENABLED {
+            let epoch = ev.now_ns / SECOND_NS + 1;
+            if epoch != self.ttl_epoch {
+                out.push(low_ttl::advance(epoch));
+                self.ttl_epoch = epoch;
+            }
+        }
+        let mut made = std::mem::take(&mut self.low_ttl_events);
         if self.ticks == CAPACITY_TICK && !self.capacity_kbps.is_empty() {
             let ports = self.local_ports.iter().copied().zip(self.capacity_kbps.iter().copied()).collect();
             made.push(Record::Capacity { switch: self.me as u8, ports });

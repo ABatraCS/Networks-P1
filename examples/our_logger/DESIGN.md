@@ -753,3 +753,35 @@ This supersedes the host-port truth counters described above.
 
 Real-network analogue: ingress/egress IPFIX customer-prefix classification,
 with a dictionary of customer IDs and periodic counter updates.
+
+## Rate-limited low-TTL events (2026-11-03)
+
+- **[user]** Truth builds record arrival milliseconds, switch, ingress port,
+  TTL, source customer and destination customer. Both customers describe the
+  actual IP endpoints, including ACKs. Unknown addresses use customer 0.
+- **[user]** One minimum per switch resets to 59 each one-second interval.
+  Only strictly lower TTLs qualify. One token replenishes per second, capped
+  at five; the bucket starts full. An admitted event consumes a token and
+  lowers the minimum. Rejected events do not lower it. Normal packets never
+  raise it. Thus a reset and an event can happen on the same packet.
+- **[codex]** TinyVM has no clock field or controller register-write action.
+  A one-entry table publishes the controller interval. A register stage
+  lazily resets/refills on the next packet, before punting. Interval boundaries
+  follow installation of that table update and can lag simulated wall time
+  by the configuration delay. Accumulated refill is capped at five.
+- **[codex]** LOW_TTL_HOSTS, tag 22, is eleven bytes: tag, arrival_ms u16,
+  switch u8, port u16, TTL u8, source (customer u8, host u8), destination
+  (customer u8, host u8). Each endpoint is fixed at two bytes. A /24 uses
+  the low IP byte; a /32 uses zero padding. Longest-prefix matching selects
+  /32 exceptions inside /24 ranges. Customer 0 means unknown, encoded (0, 0).
+  Other prefix lengths retain their customer ID with zero host but cannot
+  reconstruct an exact IP; readers explicitly report IP unavailable. Legacy
+  customer-only tag 21 is still decoded. Events are batched at the
+  next controller timer. Arrival timestamps retain millisecond precision;
+  events beyond u16 milliseconds are omitted (the assignment runs for 40 s).
+  At most 44 event punts per switch fit the 40-second run (5 initial + 39
+  refills); shared controller and report budgets can still drop observations.
+- **[codex]** This replaces truth-build MINTTL polling; existing traceroute
+  claim builds retain their legacy MINTTL format and behavior. Exact IPs are recoverable for /24 and /32 customers using the startup
+  customer map; packet identity is not recorded, so matching events across
+  switches remains ambiguous for simultaneous packets with the same endpoints.

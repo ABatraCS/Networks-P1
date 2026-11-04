@@ -1065,6 +1065,20 @@ fn main() {
         }
     }
 
+    if records.iter().any(|r| matches!(r, Record::LowTtl { .. } | Record::LowTtlHosts { .. })) {
+        println!("\n== low-TTL packet observations (arrival ms) ==");
+        for r in &records {
+            if let Record::LowTtlHosts { at_ms, switch, port, ttl, src, dst } = r {
+                let endpoint = |ep: &our_logger::CustomerHost| ep.ip(&customers)
+                    .map(|ip| format!("{} (c{})", std::net::Ipv4Addr::from(ip), ep.customer))
+                    .unwrap_or_else(|| format!("c{} (IP unavailable)", ep.customer));
+                println!("  {at_ms:5} ms  S{switch} p{port}  TTL {ttl}  {} -> {}", endpoint(src), endpoint(dst));
+            }
+            if let Record::LowTtl { at_ms, switch, port, ttl, src_customer, dst_customer } = r {
+                println!("  {at_ms:5} ms  S{switch} p{port}  TTL {ttl}  c{src_customer} -> c{dst_customer}");
+            }
+        }
+    }
     // ---- footer ----
     println!("\n== log: {} bytes, {} decoded, {} records {:?} ==", log.len(), used, kinds.values().sum::<usize>(), kinds);
     if used != log.len() {
@@ -1087,6 +1101,8 @@ fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
             Record::Links { .. } => "links",
             Record::Routes { .. } => "routes",
             Record::MinTtl { .. } => "min_ttl",
+            Record::LowTtl { .. } => "low_ttl",
+            Record::LowTtlHosts { .. } => "low_ttl_hosts",
             Record::PortTraffic { .. } => "port_traffic",
             Record::CustomerDelta { .. } => "customer_delta",
             Record::Hosts { .. } => "hosts",

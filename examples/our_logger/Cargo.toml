@@ -48,3 +48,6 @@ switch_program_sdk = { path = "../../switch_program_sdk" }
 opt-level = "s"
 lto = true
 strip = true
+
+[dev-dependencies]
+competitive_net_sim = { path = "../..", default-features = false }
