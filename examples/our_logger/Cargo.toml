@@ -40,6 +40,9 @@ portstats = ["links"]
 # only S2 and S8 send, and only TRAFFIC; Login's 10.11.92.0/24 is counted
 # on its own. Under the claim cap.
 traffic = []
+# Egg 27's claim (13-14 slow both ways): `delay`, moved to link 13-14.
+# S14 logs, and only S13 and S14 send LATENCY, LINKS and CAPACITY.
+delay1314 = ["delay"]
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }

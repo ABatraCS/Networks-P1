@@ -83,8 +83,11 @@ use switch_program_sdk::*;
 /// three links that build watches (0-1, 1-6), and one or two hops from the
 /// third (10-11). With `portstats` it is S12: one end of 12-13, so S13's
 /// records travel one hop, S7's one and S6's two; and not S7, which in
-/// truth run 1 ran past its 80 events a second.
-pub const LOGGER: u32 = if cfg!(feature = "portstats") {
+/// truth run 1 ran past its 80 events a second. With `delay1314`, S14 logs:
+/// the quieter end of link 13-14, with two switch ports and no hosts.
+pub const LOGGER: u32 = if cfg!(feature = "delay1314") {
+    14
+} else if cfg!(feature = "portstats") {
     12
 } else if cfg!(feature = "practice") || cfg!(feature = "delay") || cfg!(feature = "linkfail") {
     1
@@ -96,8 +99,8 @@ pub const LOGGER: u32 = if cfg!(feature = "portstats") {
     7
 };
 /// With `delay`, the only switches that make records: the two ends of
-/// link 1-2.
-pub const DELAY_SWITCHES: [u32; 2] = [1, 2];
+/// link 1-2, or link 13-14 with `delay1314` (S14 logs).
+pub const DELAY_SWITCHES: [u32; 2] = if cfg!(feature = "delay1314") { [13, 14] } else { [1, 2] };
 /// With `traffic`, the logging switch: S3, one hop from both S2 and S8 on
 /// the grid, and quiet (under 0.7 Mbit/s in on any port in truth run 1).
 pub const TRAFFIC_LOGGER: u32 = 3;
@@ -2243,5 +2246,43 @@ mod tests {
             (0..20).map(|k| Customer { prefix_addr: 0x0a00_0000 + (k << 8), prefix_len: 24, cca: Cca::Withheld, ask_bps: None }).collect();
         let ranges = counted_ranges(&contract);
         assert_eq!((ranges.len(), ranges[0], ranges[1]), (MAX_CUSTOMERS, TRAFFIC_PINNED[0], (0x0a00_0000, 24)));
+    }
+
+    #[test]
+    #[cfg(feature = "delay1314")]
+    fn delay1314_s14_logs_and_only_s13_and_s14_send() {
+        assert_eq!(LOGGER, 14);
+        assert_eq!(DELAY_SWITCHES, [13, 14]);
+        assert_eq!(LOG_LIMIT_BYTES, 24 * 1024 - 1);
+        // S1 and S2 too: egg 24's ends are not this build's.
+        for off in [1, 2, 3, 7, 8, 9, 12] {
+            let mut me = OurLogger::new(off, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+            me.capacity_kbps = vec![10_000, 10_000, 1_000_000];
+            me.heard.insert(SWITCH_PORTS[0], (off + 1, 0));
+            assert_eq!(sent_over(&mut me, 3), vec![], "S{off}");
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "delay1314")]
+    fn delay1314_s13_sends_only_latency_links_and_capacity() {
+        let mut me = OurLogger::new(13, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
+        me.capacity_kbps = vec![10_000, 10_000, 1_000_000];
+        me.heard.insert(SWITCH_PORTS[0], (14, 0));
+        let sent = sent_over(&mut me, 3);
+        let has = |f: fn(&Record) -> bool| sent.iter().any(f);
+        assert!(has(|r| matches!(r, Record::Latency { switch: 13, .. })), "{sent:?}");
+        assert!(has(|r| matches!(r, Record::Links { switch: 13, .. })), "{sent:?}");
+        assert!(has(|r| matches!(r, Record::Capacity { switch: 13, .. })), "{sent:?}");
+        assert!(sent.iter().all(|r| matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. })), "{sent:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "delay1314")]
+    fn delay1314_the_logging_switch_writes_no_customer_list() {
+        let cust = Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None };
+        let mut me = OurLogger::new(14, vec![SWITCH_PORTS[0]], &[cust]).0;
+        let writes: Vec<Action> = (1..=3).flat_map(|t| me.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
+        assert!(!writes.iter().any(|a| matches!(a, Action::LogWrite { .. })), "{writes:?}");
     }
 }

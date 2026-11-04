@@ -62,6 +62,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "egg27_slow_13_14"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
 name = "egg28_cap_12_13"
 version = "0.1.0"
 dependencies = [

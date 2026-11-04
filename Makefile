@@ -19,6 +19,9 @@
 #   make logger-traffic the claim for eggs 31 (UDP flood at S2) and 32 (Login stops at
 #                     S8): `traffic` feature, S3 logs, only S2 and S8 send TRAFFIC (24 KB)
 #   make check-31     egg 31 on worlds/traffic (grid worlds), with logger-traffic
+#   make logger-delay1314
+#                     the claim for egg 27 (13-14 slow both ways): `delay1314` feature,
+#                     S14 logs, only S13 and S14 send LATENCY, LINKS and CAPACITY (24 KB)
 #   make logger-practice, make logger-claim-practice
 #                     the two above with the `practice` feature, for the 6-switch
 #                     practice network (S1 logs; a practice claim stops at 16 KB).
@@ -50,6 +53,7 @@
 #   make check-25     egg 25 on worlds/linkfail (grid worlds), with logger-linkfail
 #   make check-28     egg 28 on worlds/lossy (grid worlds), with logger-portstats
 #   make check-26     egg 26 on worlds/linkfail (grid worlds), with logger-linkfail
+#   make check-27     egg 27 on worlds/slow1314 (grid worlds), with logger-delay1314
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
 #
@@ -66,6 +70,7 @@ WASM       := $(LOGGER_DIR)/target/wasm32-unknown-unknown/release/our_logger.was
 CLAIM_WASM := $(LOGGER_DIR)/target/claim/wasm32-unknown-unknown/release/our_logger.wasm
 DELAY_WASM := $(LOGGER_DIR)/target/delay/wasm32-unknown-unknown/release/our_logger.wasm
 PORTSTATS_WASM := $(LOGGER_DIR)/target/portstats/wasm32-unknown-unknown/release/our_logger.wasm
+DELAY1314_WASM := $(LOGGER_DIR)/target/delay1314/wasm32-unknown-unknown/release/our_logger.wasm
 PRACTICE_WASM       := $(LOGGER_DIR)/target/practice/wasm32-unknown-unknown/release/our_logger.wasm
 PRACTICE_CLAIM_WASM := $(LOGGER_DIR)/target/claim-practice/wasm32-unknown-unknown/release/our_logger.wasm
 LINKFAIL_WASM := $(LOGGER_DIR)/target/linkfail/wasm32-unknown-unknown/release/our_logger.wasm
@@ -98,6 +103,9 @@ DETECTOR_26 := egg26_flap_1_6
         check check-21 check-22 check-23 check-24 check-30 practice-check test clean \
         logger-linkfail check-25 check-26 \
         logger-portstats check-28
+DETECTOR_27 := egg27_slow_13_14
+
+.PHONY: logger-delay1314 check-27
 
 all: sim logger logger-claim logger-practice logger-claim-practice print-tool detectors
 
@@ -142,6 +150,9 @@ DETECTOR_31 := egg31_udp_flood_s2
 .PHONY: check-31
 check-31: logger-traffic detectors
 	scripts/practice-check.py --worlds worlds/traffic --switch $(TRAFFIC_WASM) --detect $(DETECT_OUT)/$(DETECTOR_31).wasm --egg 31 --jobs 3
+logger-delay1314:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,delay1314 --target-dir target/delay1314
 
 logger-practice:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
@@ -207,6 +218,8 @@ check-28: sim logger-portstats detectors
 
 check-26: sim logger-linkfail detectors
 	scripts/practice-check.py --worlds worlds/linkfail --switch $(LINKFAIL_WASM) --detect $(DETECT_OUT)/$(DETECTOR_26).wasm --egg 26 --jobs 3
+check-27: sim logger-delay1314 detectors
+	scripts/practice-check.py --worlds worlds/slow1314 --switch $(DELAY1314_WASM) --detect $(DETECT_OUT)/$(DETECTOR_27).wasm --egg 27
 
 check-21 check-22 check-23: check-%: sim logger-claim-practice detectors
 	scripts/practice-check.py --switch $(PRACTICE_CLAIM_WASM) --detect $(DETECT_OUT)/$(DETECTOR_$*).wasm --egg $*
@@ -223,6 +236,7 @@ test:
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,linkfail linkfail_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,portstats portstats_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traffic traffic_
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,delay1314 delay1314_
 	cd $(DETECT_DIR) && cargo test
 
 clean:
