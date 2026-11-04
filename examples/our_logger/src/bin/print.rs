@@ -16,7 +16,9 @@
 //! way (DROPS), and check it against what each switch measured coming in
 //! (LINKS) and going out to hosts (TRAFFIC's egress cells). If they agree,
 //! the per-customer tables above can be trusted to say which customer
-//! loaded which link.
+//! loaded which link. Port-based logs instead report local-host sent/received
+//! counters: their peer identity is unavailable, so sender-based ACK paths
+//! and flow reconstruction are not derived from them.
 
 use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, CLASS_NEW, Cell, EGRESS_BIT, PortLatency, Record, UNNUMBERED_BIT, resolve};
 use std::collections::{BTreeMap, BTreeSet};
@@ -155,6 +157,23 @@ fn egress(records: &[Record]) -> BTreeMap<(u8, u8, u16), f64> {
         }
     }
     m
+}
+
+/// Local-host bytes: data sent, data received, ACKs sent, ACKs received.
+/// No peer association is inferred, including when a host serves many senders.
+fn host_totals(records: &[Record]) -> BTreeMap<u8, [u64; 4]> {
+    let mut totals = BTreeMap::<u8, [u64; 4]>::new();
+    for r in records {
+        if let Record::Traffic { cells, .. } = r {
+            for c in cells {
+                let class = c.class & CLASS_MASK;
+                if class >= CLASSES as u8 { continue; }
+                let column = 2 * usize::from(class == CLASS_ACK) + usize::from(c.class & EGRESS_BIT != 0);
+                totals.entry(c.cust).or_default()[column] += c.bytes as u64;
+            }
+        }
+    }
+    totals
 }
 
 /// What the walk along the routes found.
@@ -374,6 +393,7 @@ fn main() {
     let log = std::fs::read(&log_path).unwrap_or_else(|e| panic!("{log_path}: {e}"));
     let names = names_path.map(|p| read_names(&std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p}: {e}"))));
     let (decoded, used) = Record::decode_with_bytes_read(&log);
+    let by_host = decoded.iter().any(|r| matches!(r, Record::PortTraffic { .. }));
     let kinds = record_kinds(&decoded);
     let records = resolve::by_customer(decoded).unwrap_or_else(|e| panic!("{log_path}: {e}"));
 
@@ -455,7 +475,7 @@ fn main() {
         }
     }
     let custs: Vec<u8> = per_class.keys().copied().collect();
-    let secs: BTreeSet<u16> = per_sec.keys().map(|(s, _)| *s).collect();
+    let secs: BTreeSet<u16> = pkts_sec.keys().map(|(s, _)| *s).collect();
     println!("\n== data entering the network, kbit/s (acks left out) ==");
     print!("{:>5}", "sec");
     for c in &custs {
@@ -472,7 +492,7 @@ fn main() {
         }
         println!();
     }
-    println!("\n== packets per second: sent / acks back ==");
+    println!("\n== packets per second: {} ==", if by_host { "data sent / ACKs sent by local host" } else { "sent / acks back" });
     print!("{:>5}", "sec");
     for c in &custs {
         print!(" {:>13.13}", label(*c));
@@ -529,9 +549,9 @@ fn main() {
     let at = |m: &BTreeMap<u8, BTreeSet<u8>>, c: &u8| -> String {
         m.get(c).map_or("-".into(), |s| s.iter().map(|s| format!("S{s}")).collect::<Vec<_>>().join(","))
     };
-    println!("\n== per customer: where it sends from, where its acks come back, and by class ==");
+    println!("\n== per customer: {} ==", if by_host { "where the local host sends data and ACKs, and by class" } else { "where it sends from, where its acks come back, and by class" });
     for c in &custs {
-        print!("  {:<22} sends at {:<8} acked at {:<8}", label(*c), at(&sends_at, c), at(&acked_at, c));
+        print!("  {:<22} sends at {:<8} {} {:<8}", label(*c), at(&sends_at, c), if by_host { "ACKs sent at" } else { "acked at" }, at(&acked_at, c));
         for (k, (p, b)) in per_class[c].iter().enumerate() {
             if *p > 0 {
                 print!("  {}: {} pkts, {} KB, {} B/pkt", CLASS_NAMES[k], p, b / 1000, b / p);
@@ -557,7 +577,11 @@ fn main() {
             }
         }
         println!("\n== per customer, class and second: pkts / kbit/s / B per pkt ==");
-        println!("   in = entering at the switch it was sent from, out = leaving to a host (egress); acks are credited to the customer they ack");
+        println!("   {}", if by_host {
+            "in = sent by this local host, out = received by it; ACKs follow the same local-host identity"
+        } else {
+            "in = entering at the switch it was sent from, out = leaving to a host (egress); acks are credited to the customer they ack"
+        });
         let bc_custs: BTreeSet<u8> = by_class.keys().map(|k| k.0).collect();
         for c in bc_custs {
             let cols: BTreeSet<(bool, u8)> = by_class.keys().filter(|k| k.0 == c).map(|k| (k.2, k.3)).collect();
@@ -777,11 +801,24 @@ fn main() {
         }
     }
 
+    if by_host {
+        println!("\n== local-host traffic, KB over the run ==");
+        println!("   Each range identifies the local host; received data and sent ACKs do not identify the original data sender.");
+        println!("  {:<22} {:>12} {:>12} {:>12} {:>12}", "customer", "data sent", "data received", "ACKs sent", "ACKs received");
+        for (cust, totals) in host_totals(&records) {
+            println!("  {:<22.22} {:>12.1} {:>12.1} {:>12.1} {:>12.1}", label(cust),
+                totals[0] as f64 / 1000.0, totals[1] as f64 / 1000.0,
+                totals[2] as f64 / 1000.0, totals[3] as f64 / 1000.0);
+        }
+        println!("   Sender-based ACK paths, link-load reconstruction and delivery comparisons are unavailable: PORT_TRAFFIC omits peer identities. Measured LINKS and host counters remain available.");
+    }
+
     // ---- routes ----
     let routes = route_history(&records);
     let dir_name = |dir: u8| if dir == 0 { "data" } else { "acks" };
     println!("\n== routes: each customer's path from where it enters, and the second it changed ==");
-    println!("   data: its packets, from the switch they enter at; acks: the acks credited to it, from its receiver's switch");
+    println!("   {}", if by_host { "data paths only, from the sending host; raw ROUTES entries remain sender-keyed" }
+        else { "data: its packets, from the switch they enter at; acks: the acks credited to it, from its receiver's switch" });
     println!("   a path holds from the second shown; '|' = a split, '?' = no route there (yet)");
     if routes.is_empty() {
         println!("!! the log has no ROUTES record: no paths, and the link load below cannot be rebuilt");
@@ -797,7 +834,7 @@ fn main() {
             .collect();
         let rcusts: BTreeSet<u8> = routes.keys().map(|(_, c, _)| *c).chain(sends_at.keys().copied()).chain(acked_at.keys().copied()).collect();
         for c in &rcusts {
-            for dir in 0..2u8 {
+            for dir in 0..(if by_host { 1 } else { 2 }) {
                 let starts = if dir == 0 { sends_at.get(c) } else { acked_at.get(c) };
                 for start in starts.into_iter().flatten() {
                     let mut last: Option<String> = None;
@@ -826,7 +863,7 @@ fn main() {
     }
 
     // ---- link load, rebuilt and checked ----
-    if !routes.is_empty() {
+    if !routes.is_empty() && !by_host {
         let rebuilt = rebuild(&records);
         let checks = check_links(&records, &rebuilt);
         println!("\n== link load rebuilt from TRAFFIC, ROUTES and DROPS, against LINKS, Mbit/s ==");
@@ -1051,6 +1088,7 @@ fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
             Record::Routes { .. } => "routes",
             Record::MinTtl { .. } => "min_ttl",
             Record::PortTraffic { .. } => "port_traffic",
+            Record::CustomerDelta { .. } => "customer_delta",
             Record::Hosts { .. } => "hosts",
         })
         .or_default() += 1;

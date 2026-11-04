@@ -35,11 +35,12 @@ from pathlib import Path
 
 NAMES = {1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
          7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency",
-         13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts"}
+         13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts", 18: "customer_delta"}
 # The short tags, read back as the old ones: their 3-byte byte counts are
 # unpacked as a u16 and a u8 and joined. PORT_TRAFFIC is laid out as short
 # TRAFFIC, `cust` a host port; it keeps its tag.
-SHORT = {13: (4, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
+SHORT = {18: (18, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
+         13: (4, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
          16: (16, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
          14: (9, lambda c: (c[0], c[1] | c[2] << 16)),
          15: (11, lambda c: c)}
@@ -49,16 +50,15 @@ HEAD = {1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<
         5: ("<BHB", "<HBHIII"), 6: ("<BHB", "<II"), 7: ("<BB", "<HI"), 8: ("<BHB", "<HII"),
         9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB"),
         12: ("<BHB", "<BBBHHH"), 13: ("<BHB", "<BBHHB"), 14: ("<BHB", "<BHB"), 15: ("<BHB", "<BB"),
-        16: ("<BHB", "<BBHHB"), 17: ("<BB", "<BI")}
-# TRAFFIC per customer (claim builds) or per host port (the truth build).
-TRAFFIC = (4, 16)
+        16: ("<BHB", "<BBHHB"), 17: ("<BB", "<BI"), 18: ("<BHB", "<BBHHB")}
+# Absolute customer counters, legacy host-port deltas, and customer deltas.
+TRAFFIC = (4, 16, 18)
 U8, U16, U24, U32 = 0xFF, 0xFFFF, 0xFF_FFFF, 0xFFFF_FFFF
 # The widths lib.rs's timer-size test assumes for a counter on the wire.
 PKTS_BOUND, BYTES_BOUND = 1 << 21, 1 << 28
-# The slots in use at one switch the timer-size test assumes at most: in the
-# truth build every class of three copies (in, in unnumbered, out) of
-# MAX_HOST_PORTS (16) blocks and the overflow block.
-HOT_TRAFFIC, HOT_ROUTE = 3 * 4 * 17, 64
+# Sparse active-slot envelope used by the timer-size regression test.
+# Actual array lengths depend on the startup customer contract.
+HOT_TRAFFIC, HOT_ROUTE = 64, 64
 
 
 def decode(log: bytes) -> tuple[list, int, Counter]:
@@ -91,13 +91,13 @@ def decode(log: bytes) -> tuple[list, int, Counter]:
 
 
 def filled(records: list) -> list:
-    """Legacy port deltas expanded chronologically, as held.rs."""
+    """Customer/legacy port deltas expanded chronologically, as held.rs."""
     sent = defaultdict(set)
     for tag, head, cells in records:
-        if tag in (16,):
+        if tag in (16, 18):
             sent[(head[0], head[1])].update((c[0], c[1]) for c in cells)
     held, begun, out = defaultdict(dict), set(), list(records)
-    order = sorted((i for i, (tag, _, _) in enumerate(records) if tag in (16,)),
+    order = sorted((i for i, (tag, _, _) in enumerate(records) if tag in (16, 18)),
                    key=lambda i: (records[i][1][0], records[i][1][1]))
     for i in order:
         tag, head, cells = records[i]

@@ -718,3 +718,38 @@ it; `make logger-traffic` builds the switch for both.
 - Real-network analogue: per-interface, per-prefix ingress counters at
   the access switch (SNMP ifInUcastPkts by protocol, or IPFIX
   aggregated by source prefix), polled every second.
+
+
+## Customer IDs and chronological deltas (2026-11-03)
+
+This supersedes the host-port truth counters described above.
+
+- **[user]** Encode the startup customer map and count by IP customer. Data
+  uses its source IP; ACKs use their destination IP, so ingress data, received
+  data and ACKs all refer to the original data sender. Use the contract's
+  longest-prefix match. ID 0 means no matching range; IDs 1..255 index the
+  emitted CUSTOMERS record. A larger contract is rejected instead of truncated.
+- **[user]** IDs are a whole byte internally, in network reports and in the
+  final log. No 6-bit packing and no gzip. Existing short byte-count encodings
+  are unchanged.
+- **[codex]** Truth counter arrays are sized to the actual contract. New-pair
+  counts use one slot per customer instead of four. Claim builds retain their
+  existing 15-customer selection. The byte ID space is not a guarantee that
+  255 customers' snapshots fit the harness's 4096-byte timer input: fit depends
+  on contract size, active slots, counter values and port-drop metadata.
+- **[codex]** CUSTOMER_DELTA (tag 18) has the same byte layout as short TRAFFIC
+  (tag 13), but holds cells between updates. Keep the prior 10% change rule,
+  repeat changes the next second, and refresh every 10 seconds. A zero cell
+  stops a counter; new-connection counts are never held. The map is written
+  first by the logging switch. Claim TRAFFIC stays absolute, not held.
+- **[codex]** Expand deltas per switch in timestamp order, stably within a
+  second. Multiple chunks for a second share one carry-forward step. Preserve
+  the original log positions. This prevents a late active report from
+  overwriting a newer stop. Rust and Python readers implement this ordering.
+- **[codex]** Legacy port logs remain readable and are explicitly labelled as
+  host-based in `print`; sender-based reconstruction is disabled only for those
+  old logs. New customer logs retain sender-based ACK and delivery analysis.
+  Decode byte counts use the input cursor, not re-encoded record sizes.
+
+Real-network analogue: ingress/egress IPFIX customer-prefix classification,
+with a dictionary of customer IDs and periodic counter updates.

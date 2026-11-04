@@ -1,7 +1,7 @@
 //! # log_views — what an `our_logger` log says, one module per characteristic
 //!
 //! Every detector in this workspace decodes its log once, with `decode`
-//! (a truth build's per-port TRAFFIC comes back per customer), and hands
+//! (customer deltas are expanded; old port logs are resolved), and hands
 //! the records to these views. Each view reads
 //! `&[Record]` and returns plain maps and vectors, so a detector is a short
 //! rule over them and its tests can build records directly.
@@ -19,9 +19,12 @@ pub mod traffic;
 pub mod ttl;
 pub mod ifcounters;
 
-/// A log's records, a truth build's per-port TRAFFIC as per-customer
+/// A log's records with CUSTOMER_DELTA reconstructed as per-customer
 /// TRAFFIC (`our_logger::resolve`). Panics on a log naming more customers
-/// than a cell numbers.
+/// than a cell numbers. For legacy port-based truth logs, customer means the local
+/// host: ingress ACKs are ACKs sent by that host, and egress data is data
+/// received by it. Only ingress data/new-connection cells retain the old
+/// sender identity; do not use ingress ACKs as its delivery ratio.
 pub fn decode(log: &[u8]) -> Vec<Record> {
     our_logger::resolve::by_customer(Record::decode(log)).unwrap_or_else(|e| panic!("our_logger log: {e}"))
 }

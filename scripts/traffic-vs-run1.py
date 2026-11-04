@@ -59,7 +59,7 @@ def port_names(records: list) -> dict[tuple[int, int], str]:
 
 
 def filled(records: list) -> list:
-    """Reconstruct legacy port deltas in timestamp order."""
+    """Reconstruct customer and legacy port deltas in timestamp order."""
     return stress_check().filled(records)
 
 
@@ -70,7 +70,7 @@ def rates(records: list) -> tuple[dict[str, float], float]:
              for k, (prefix, length) in enumerate(cells)}
     ports = port_names(records)
     records = filled(records)
-    traffic = [(tag, head, cells) for tag, head, cells in records if tag in (TAG_TRAFFIC, TAG_PORT_TRAFFIC)]
+    traffic = [(tag, head, cells) for tag, head, cells in records if tag in (TAG_TRAFFIC, TAG_PORT_TRAFFIC, 18)]
     links = [(head, cells) for tag, head, cells in records if tag == TAG_LINKS]
     seconds = max(len({head[1] for _, head, _ in traffic}), 1)
     by_customer = defaultdict(int)

@@ -1,6 +1,6 @@
-//! A truth build's per-port TRAFFIC, as per-customer TRAFFIC.
+//! Expand customer deltas and resolve legacy host-port logs.
 //!
-//! With BY_PORT a switch counts traffic by host port (PORT_TRAFFIC, `cust`
+//! Older truth builds counted traffic by host port (PORT_TRAFFIC, `cust`
 //! the port) and names each port by the first address seen through it
 //! (HOSTS). `by_customer` gives each (switch, port) the number of the
 //! contract range holding its host, the longest if several do, as a claim
@@ -8,6 +8,15 @@
 //! contract; a port never named (or the shared OVERFLOW_PORT) gets
 //! 0.0.S.P/32. So no traffic is left unknown. Cells of one record that
 //! land on the same (customer, class) are summed.
+//!
+//! Legacy PORT_TRAFFIC has local-host identities, not flow identities. Ingress
+//! ACKs belong to the host sending the ACK; egress data belongs to the host
+//! receiving it. PORT_TRAFFIC does not record the peer, so neither can be
+//! reassigned to the original data sender. Consumers must retain whether
+//! the input was port-based before converting, and must not join those cells
+//! to sender-keyed ROUTES or interpret ingress ACKs as acknowledgements for
+//! the same customer's sent data. Ingress data/new-connection identities
+//! remain compatible with the old customer-based counters.
 
 use crate::{Cell, Record};
 use std::collections::BTreeMap;
@@ -17,7 +26,8 @@ const SLASH_24: u32 = 0xFFFF_FF00;
 /// `records` with every PORT_TRAFFIC, its held cells filled in
 /// (`held::filled`), as TRAFFIC and CUSTOMERS extended to name every host
 /// port in them (listed first if the log had none). A log with no
-/// PORT_TRAFFIC is returned as it is. Err when there are more customers
+/// PORT_TRAFFIC retains its customer identities after delta expansion.
+/// Err when there are more customers
 /// than a cell can number.
 pub fn by_customer(records: Vec<Record>) -> Result<Vec<Record>, String> {
     let records = crate::held::filled(records);

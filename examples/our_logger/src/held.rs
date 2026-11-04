@@ -1,4 +1,4 @@
-//! Expand PORT_TRAFFIC in chronological order.
+//! Expand CUSTOMER_DELTA and legacy PORT_TRAFFIC in chronological order.
 //!
 //! A truth switch sends a slot's cell only when it moves (see
 //! `HOLD_PCT`), a zero cell when it stops, and every cell that moved again
@@ -12,11 +12,12 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// `records` with every delta record holding each cell sent before it, back
 /// to its switch's last refresh, that its second did not send again.
-/// The original record order is retained.
+/// Customer deltas become ordinary Traffic; legacy port deltas remain
+/// PortTraffic for resolve::by_customer. The original record order is retained.
 pub fn filled(mut records: Vec<Record>) -> Vec<Record> {
     let sent: HashMap<(u8, u16), HashSet<(u8, u8)>> = records
         .iter()
-        .filter_map(|r| if let Record::PortTraffic { switch, sec, cells } = r { Some(((*switch, *sec), cells)) } else { None })
+        .filter_map(|r| if let Record::PortTraffic { switch, sec, cells } | Record::CustomerDelta { switch, sec, cells } = r { Some(((*switch, *sec), cells)) } else { None })
         .fold(HashMap::new(), |mut sent, (key, cells)| {
             sent.entry(key).or_insert_with(HashSet::new).extend(cells.iter().map(|c| (c.cust, c.class)));
             sent
@@ -27,14 +28,14 @@ pub fn filled(mut records: Vec<Record>) -> Vec<Record> {
     // chronologically, preserving chunk order within a second and the log's
     // original record positions in the returned vector.
     let mut order: Vec<usize> = records.iter().enumerate()
-        .filter_map(|(i, r)| matches!(r, Record::PortTraffic { .. }).then_some(i))
+        .filter_map(|(i, r)| matches!(r, Record::PortTraffic { .. } | Record::CustomerDelta { .. }).then_some(i))
         .collect();
     order.sort_by_key(|&i| match &records[i] {
-        Record::PortTraffic { switch, sec, .. } => (*switch, *sec),
+        Record::PortTraffic { switch, sec, .. } | Record::CustomerDelta { switch, sec, .. } => (*switch, *sec),
         _ => unreachable!(),
     });
     for i in order {
-        let Record::PortTraffic { switch, sec, cells } = &mut records[i] else { unreachable!() };
+        let (Record::PortTraffic { switch, sec, cells } | Record::CustomerDelta { switch, sec, cells }) = &mut records[i] else { unreachable!() };
         let at_switch = held.entry(*switch).or_default();
         let first = begun.insert((*switch, *sec));
         if first && *sec % TRAFFIC_REFRESH_S == 0 {
@@ -52,7 +53,10 @@ pub fn filled(mut records: Vec<Record>) -> Vec<Record> {
         cells.retain(|c| c.pkts > 0);
         cells.extend(carried);
     }
-    records
+    records.into_iter().map(|r| match r {
+        Record::CustomerDelta { switch, sec, cells } => Record::Traffic { switch, sec, cells },
+        r => r,
+    }).collect()
 }
 
 #[cfg(test)]
@@ -65,6 +69,30 @@ mod tests {
 
     fn port_traffic(switch: u8, sec: u16, cells: Vec<Cell>) -> Record {
         Record::PortTraffic { switch, sec, cells }
+    }
+
+    #[test]
+    fn late_active_report_does_not_resurrect_stopped_traffic() {
+        for customer_delta in [false, true] {
+            let record = |switch, sec, cells| if customer_delta {
+                Record::CustomerDelta { switch, sec, cells }
+            } else { port_traffic(switch, sec, cells) };
+            let log = vec![
+                record(1, 3, vec![cell(100, 1, 0)]),
+                record(2, 2, vec![cell(101, 1, 7)]),
+                record(1, 2, vec![cell(100, 1, 50)]),
+                record(1, 4, vec![]),
+                record(2, 4, vec![]),
+            ];
+            let result = filled(log);
+            let expected = |switch, sec, cells| if customer_delta {
+                Record::Traffic { switch, sec, cells }
+            } else { port_traffic(switch, sec, cells) };
+            assert_eq!(result[0], expected(1, 3, vec![]));
+            assert_eq!(result[2], expected(1, 2, vec![cell(100, 1, 50)]));
+            assert_eq!(result[3], expected(1, 4, vec![]));
+            assert_eq!(result[4], expected(2, 4, vec![cell(101, 1, 7)]));
+        }
     }
 
     #[test]
@@ -116,6 +144,19 @@ mod tests {
         assert_eq!(filled(log.clone()), log);
     }
     #[test]
+    fn delayed_reports_never_resurrect_stopped_traffic() {
+        for customer in [false, true] {
+            let record = |sec, cells| if customer {
+                Record::CustomerDelta { switch: 1, sec, cells }
+            } else { port_traffic(1, sec, cells) };
+            let log = vec![record(1, vec![cell(1, 1, 100)]), record(3, vec![cell(1, 1, 0)]),
+                record(2, vec![cell(1, 1, 100)]), record(4, vec![])];
+            let result = filled(log);
+            assert!(matches!(&result[3], Record::Traffic { sec: 4, cells, .. } | Record::PortTraffic { sec: 4, cells, .. } if cells.is_empty()));
+        }
+    }
+
+    #[test]
     fn reordered_refresh_chunks_clear_old_cells_and_hold_new_ones_once() {
         let log = vec![
             port_traffic(1, 11, vec![]),
@@ -130,10 +171,4 @@ mod tests {
         assert_eq!(result[5], port_traffic(2, 11, vec![cell(3, 1, 7)]));
     }
 
-    #[test]
-    fn late_active_report_does_not_resurrect_stopped_traffic() {
-        let log = vec![port_traffic(1, 3, vec![cell(1, 1, 0)]),
-            port_traffic(1, 2, vec![cell(1, 1, 50)]), port_traffic(1, 4, vec![])];
-        assert_eq!(filled(log)[2], port_traffic(1, 4, vec![]));
-    }
 }
