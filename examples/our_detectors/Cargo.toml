@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["log_views", "egg21_broken_link", "egg22_long_pause", "egg23_scanner", "egg24_asym_delay", "egg30_traceroute", "egg25_two_links_down", "egg28_cap_12_13", "egg26_flap_1_6", "egg31_udp_flood_s2", "egg27_slow_13_14"]
+members = ["log_views", "egg21_broken_link", "egg22_long_pause", "egg23_scanner", "egg24_asym_delay", "egg30_traceroute", "egg25_two_links_down", "egg28_cap_12_13", "egg26_flap_1_6", "egg31_udp_flood_s2", "egg27_slow_13_14", "egg32_login_stop"]
 
 [profile.release]
 opt-level = "s"
