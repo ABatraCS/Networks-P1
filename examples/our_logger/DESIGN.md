@@ -785,3 +785,74 @@ with a dictionary of customer IDs and periodic counter updates.
   claim builds retain their legacy MINTTL format and behavior. Exact IPs are recoverable for /24 and /32 customers using the startup
   customer map; packet identity is not recorded, so matching events across
   switches remains ambiguous for simultaneous packets with the same endpoints.
+
+## Sampled packet-size quintiles (2026-11-03)
+
+- **[user]** Estimate per-customer ingress data packet-size quintiles every
+  five seconds, retain whole-byte resolution, and record sample counts.
+  ACKs, reports, keepalives and transit observations are excluded.
+- **[codex]** SIZE_QUINTILES (tag 23): tag u8, switch u8, start_s u16,
+  end_s u16, row count u8; each row is customer u8, samples u8, and five
+  u16 sizes (p20, p40, p60, p80, p100). Quantiles use nearest rank. p100
+  is the sample maximum, not a guaranteed maximum of all traffic.
+  The original exact-byte format excluded sizes above 65535; the logarithmic
+  format below retains those packets as overflow.
+- **[codex]** The dataplane keeps one highest-priority packet per sample
+  bucket, using a deterministic 16-bit feedback generator independent of
+  packet size. Each customer has 8 buckets when the contract plus unknown
+  has at most 40 entries, 4 through 56 entries, otherwise 2. The reduced
+  capacity keeps the existing tested 63-customer counter snapshot envelope
+  below 4096 bytes. This is a small approximate, stratified sample; it is
+  not a statistical accuracy guarantee. Quiet customers produce no row.
+- **[codex]** Samples are held in registers and exported through reserved
+  C_BYTES counter slots, using wrapping deltas to replace a stored value.
+  Each value includes its five-second epoch; old samples never count in a
+  new window. No extra packet punts or controller events are needed.
+  Source customer IDs use the existing longest-prefix map, with 0 unknown.
+- **[codex]** The existing 4096 connection-hash flags are packed two per
+  register, preserving the same collision behavior while making room for
+  samples within the 4096-slot register-array limit. Pipeline tests execute
+  the generated sampling instructions and check both flags in a slot.
+- **[codex]** Windows are [0,5), [5,10), etc. The 40-second harness has no
+  final timer at 40, so [35,39) is emitted explicitly as a partial window.
+  Epoch changes are installed through the configuration pipe and boundaries
+  can lag by that installation delay. Reports can still be lost in transit.
+- **[codex]** Table lookup results now use a separate scratch metadata key:
+  TinyVM writes the matching entry ID after executing its action. Sharing
+  that key with the published epoch overwrote it and prevented the earlier
+  low-TTL token bucket from refilling. A native VM regression test covers
+  both epoch values after the actual table lookups. Table installs append
+  rather than upsert, so epoch changes install a higher-priority entry first
+  and then delete the previous entry. Tests cover repeated updates, skipped
+  epochs, table capacity and uninterrupted lookups.
+
+- **[user, 2026-11-04]** Use a window ID for quintile headers. Tag 24 has
+  tag u8, switch u8, window u8, row count u8, followed by unchanged 12-byte
+  rows. Windows 0..6 denote [5*w,5*w+5); window 7 denotes [35,39).
+  Other intervals retain tag 23 with explicit endpoints. Readers accept
+  both tags and normalize them to the same record type. All five quintiles
+  are present even with fewer than five samples; the sample count remains
+  explicit because repeated quantiles do not identify the sample count.
+
+## Fixed logarithmic quartiles (2026-11-04)
+
+This supersedes the emitted quintile rows; tags 23 and 24 remain readable.
+
+- **[user]** Use logarithmic one-byte values and three quartile boundaries,
+  retaining fixed-width records. Tag 25 has the four-byte header
+  [tag, switch, window, row_count]. Each row is exactly five bytes:
+  [customer, sample_count, p25_code, p50_code, p75_code]. Window IDs retain
+  the mapping above, including the partial [35,39) window.
+- **[codex]** Select nearest-rank p25/p50/p75 from the sampled sizes, then
+  encode round(16 * log2(bytes)) + 1. Zero bytes has code 0; rounded steps
+  requiring code 255 or above use overflow code 255. Codes 1..254 decode to
+  2^((code-1)/16) bytes. The first overflowing integer size is 58,810 bytes.
+  Non-overflow quantization error is below 2.2%, separately from sampling
+  error. Print uses approximate sizes and an explicit >=58810 overflow.
+- **[codex]** The dataplane saturates sample sizes at 65535 instead of
+  discarding larger packets: they still participate in the quartile ranks
+  and encode as overflow. This keeps all sample-counter storage bounded
+  while supporting the simulator's wider packet-size field.
+- **[codex]** Tests exhaust all u16 inputs for monotonicity, relative error,
+  zero and overflow boundaries, plus fixed row width, quartile ranks,
+  truncated records, and legacy decoding.

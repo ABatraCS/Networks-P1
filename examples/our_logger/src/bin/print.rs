@@ -1079,6 +1079,34 @@ fn main() {
             }
         }
     }
+    if records.iter().any(|r| matches!(r, Record::SizeQuintiles { .. })) {
+        println!("\n== sampled ingress data packet sizes (bytes; estimated quintiles) ==");
+        println!("  switch  window [s)  customer  samples   p20   p40   p60   p80  sample max");
+        for record in &records {
+            if let Record::SizeQuintiles { switch, start_s, end_s, rows } = record {
+                for row in rows {
+                    println!("  S{switch:<5} {start_s:>2}..{end_s:<2}       c{:<3}      {:>2}    {:>5} {:>5} {:>5} {:>5} {:>5}",
+                        row.customer, row.samples, row.bytes[0], row.bytes[1], row.bytes[2], row.bytes[3], row.bytes[4]);
+                }
+            }
+        }
+    }
+    if records.iter().any(|r| matches!(r, Record::SizeQuartiles { .. })) {
+        println!("\n== sampled ingress packet sizes (approximate bytes; logarithmic quartiles) ==");
+        println!("  switch  window [s)  customer  samples      p25      p50      p75");
+        let size = |code| our_logger::decode_log_size(code).map(|n| format!("~{n:.1}"))
+            .unwrap_or_else(|| format!(">={}", our_logger::LOG_SIZE_OVERFLOW_BYTES));
+        for record in &records {
+            if let Record::SizeQuartiles { switch, window, rows } = record {
+                let start = *window as u16 * 5;
+                let end = if *window == 7 { 39 } else { start + 5 };
+                for row in rows {
+                    println!("  S{switch:<5} {start:>2}..{end:<2}       c{:<3}      {:>2}    {:>8} {:>8} {:>8}",
+                        row.customer, row.samples, size(row.codes[0]), size(row.codes[1]), size(row.codes[2]));
+                }
+            }
+        }
+    }
     // ---- footer ----
     println!("\n== log: {} bytes, {} decoded, {} records {:?} ==", log.len(), used, kinds.values().sum::<usize>(), kinds);
     if used != log.len() {
@@ -1106,6 +1134,8 @@ fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
             Record::PortTraffic { .. } => "port_traffic",
             Record::CustomerDelta { .. } => "customer_delta",
             Record::Hosts { .. } => "hosts",
+            Record::SizeQuintiles { .. } => "size_quintiles",
+            Record::SizeQuartiles { .. } => "size_quartiles_log",
         })
         .or_default() += 1;
     }

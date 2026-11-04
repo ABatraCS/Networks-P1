@@ -35,11 +35,11 @@ from pathlib import Path
 
 NAMES = {1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
          7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency",
-         13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts", 18: "customer_delta", 19: "silent", 20: "heard", 21: "low_ttl", 22: "low_ttl_hosts",
-         23: "latency"}
-# Written deltas: LATENCY_DELTA (23) as the rows that moved since the last
+         13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts", 18: "customer_delta", 19: "silent", 20: "heard", 21: "low_ttl", 22: "low_ttl_hosts", 23: "size_quintiles", 24: "size_quintiles", 25: "size_quartiles_log",
+         26: "latency"}
+# Written deltas: LATENCY_DELTA (26) as the rows that moved since the last
 # LATENCY (12) read for the switch, read back as a 12.
-LATENCY_DELTA, LATENCY_SHORT = 23, 12
+LATENCY_DELTA, LATENCY_SHORT = 26, 12
 FLAG_NEIGHBOUR, FLAG_COUNT, FLAG_FLAT, FLAG_DELAYS = 1, 2, 4, 8
 # The short tags, read back as the old ones: their 3-byte byte counts are
 # unpacked as a u16 and a u8 and joined. PORT_TRAFFIC is laid out as short
@@ -55,7 +55,7 @@ HEAD = {1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<
         5: ("<BHB", "<HBHIII"), 6: ("<BHB", "<II"), 7: ("<BB", "<HI"), 8: ("<BHB", "<HII"),
         9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB"),
         12: ("<BHB", "<BBBHHH"), 13: ("<BHB", "<BBHHB"), 14: ("<BHB", "<BHB"), 15: ("<BHB", "<BB"),
-        16: ("<BHB", "<BBHHB"), 17: ("<BB", "<BI"), 18: ("<BHB", "<BBHHB"), 19: ("<BBHH", None), 20: ("<BBHH", None), 21: ("<HBHBBB", None), 22: ("<HBHBBBBB", None)}
+        16: ("<BHB", "<BBHHB"), 17: ("<BB", "<BI"), 18: ("<BHB", "<BBHHB"), 19: ("<BBHH", None), 20: ("<BBHH", None), 21: ("<HBHBBB", None), 22: ("<HBHBBBBB", None), 23: ("<BHHB", "<BBHHHHH"), 24: ("<BBB", "<BBHHHHH"), 25: ("<BBB", "<BBBBB")}
 # Absolute customer counters, legacy host-port deltas, and customer deltas.
 TRAFFIC = (4, 16, 18)
 U8, U16, U24, U32 = 0xFF, 0xFFFF, 0xFF_FFFF, 0xFFFF_FFFF
@@ -119,6 +119,14 @@ def decode(log: bytes) -> tuple[list, int, Counter]:
                     break
                 cells = [struct.unpack_from(cell_fmt, log, j + k * cs) for k in range(head[-1])]
                 j += head[-1] * cs
+            if tag == 25 and head[1] > 7:
+                break
+            if tag == 24:
+                switch, window, count = head
+                if window > 7:
+                    break
+                head = (switch, window * 5, 39 if window == 7 else (window + 1) * 5, count)
+                tag = 23
             by_bytes[NAMES[tag]] += j - i
         if tag == LATENCY_SHORT:
             last[head[0]] = cells

@@ -3,25 +3,41 @@
 use super::*;
 
 pub const ENABLED: bool = cfg!(all(feature = "ttl", feature = "routes"));
-const TABLE: u32 = 2;
+pub(crate) const TABLE: u32 = 2;
 const STATE: u32 = 2;
 const EPOCH_META: u32 = 19;
 pub const PUNT: u32 = 5;
 pub const PUNT_NEW: u32 = 6;
 
 pub fn epoch_entry(epoch: u64) -> TableEntry {
-    TableEntry { id: wire::EntryIdW(1), key: 0, prefix_len: 0, priority: 0,
+    TableEntry { id: wire::EntryIdW(epoch + 10), key: 0, prefix_len: 0, priority: epoch as i32,
         action: TableAction::SetMeta { key: wire::MetaKeyW(EPOCH_META), value: epoch } }
 }
 pub fn setup(setup: &mut ProgramSetup) {
-    setup.declare_table(TABLE, MatchKind::Exact, 1);
+    setup.declare_table(TABLE, MatchKind::Exact, 3);
+    if size_quintiles::ENABLED { setup.add_entry(TABLE, size_epoch_entry(size_quintiles::epoch_base(0))); }
     setup.add_entry(TABLE, epoch_entry(1));
     setup.declare_register_array(STATE, 3);
 }
-pub fn advance(epoch: u64) -> Action { actions::install_entry(TABLE, epoch_entry(epoch)) }
+pub fn size_epoch_entry(base: u64) -> TableEntry {
+    TableEntry { id: wire::EntryIdW(base / 65536 + 1000), key: 1, prefix_len: 0, priority: base as i32,
+        action: TableAction::SetMeta { key: wire::MetaKeyW(size_quintiles::WINDOW_META), value: base } }
+}
+// Install the higher-priority replacement before deleting the old entry.
+// TinyVM install appends; it does not update an existing entry ID.
+pub fn advance(epoch: u64, old_epoch: u64) -> Vec<Action> {
+    let entry = epoch_entry(epoch);
+    let old = epoch_entry(old_epoch).id.0;
+    vec![actions::install_entry(TABLE, entry), actions::delete_entry(TABLE, old)]
+}
+pub fn advance_size(base: u64, old_base: u64) -> Vec<Action> {
+    let entry = size_epoch_entry(base);
+    let old = size_epoch_entry(old_base).id.0;
+    vec![actions::install_entry(TABLE, entry), actions::delete_entry(TABLE, old)]
+}
 
 // Resolve symbolic forward labels so changes cannot silently move a branch.
-fn stage(body: &str) -> String {
+pub(crate) fn stage(body: &str) -> String {
     let lines: Vec<_> = body.lines().map(str::trim).filter(|s| !s.is_empty()).collect();
     let mut labels = HashMap::new();
     let mut at = 0;
@@ -46,8 +62,9 @@ pub fn epoch_stage() -> String {
         eq r2, r3, r4
         bif r2 -> @report
         const r0, 0
-        lookup t{TABLE}, r0 -> m{EPOCH_META}
+        lookup t{TABLE}, r0 -> m{M_HIT}
         const r1, 1
+        table t{TABLE}, r1 -> m{M_HIT}
         bif r1 -> @end
         keepalive:
         punt 1
@@ -117,18 +134,29 @@ pub fn customer(addr: u32, customers: &[(u32, u8)]) -> u8 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use competitive_net_sim::{tinyvm as vm, StageProgram, TinyVmState, Instr, Reg, PacketField, MetaKey, RegisterArrayId, InstrIndex, RegisterArray, TinyProgram, Packet, PacketId};
 
     // Execute the actual generated instructions in the simulator VM, rather
     // than testing a separate Rust implementation of the limiter.
-    fn stage_and_state() -> (StageProgram, TinyVmState) {
+    pub(crate) fn decode_stage(source: &str) -> StageProgram {
         use wire::InstrW as W;
-        let program = text::parse_tiny_program(&event_stage()).unwrap();
+        let program = text::parse_tiny_program(source).unwrap();
         let instructions = program.stages[0].instrs.iter().map(|i| match *i {
             W::Const { dst, value } => Instr::Const { dst: Reg::new(dst.0), value },
-            W::LoadField { dst, field: wire::PacketFieldW::IpTtl } => Instr::LoadField { dst: Reg::new(dst.0), field: PacketField::IpTtl },
+            W::LoadField { dst, field } => Instr::LoadField { dst: Reg::new(dst.0), field: match field {
+                wire::PacketFieldW::IpTtl => PacketField::IpTtl, wire::PacketFieldW::Size => PacketField::Size,
+                wire::PacketFieldW::IpSrc => PacketField::IpSrc, wire::PacketFieldW::IpDst => PacketField::IpDst,
+                wire::PacketFieldW::Kind => PacketField::Kind, wire::PacketFieldW::IpProto => PacketField::IpProto,
+                _ => panic!("unexpected field {field:?}"),
+            } },
+            W::TableLookup { table_id, key_reg, result_meta } => Instr::TableLookup {
+                table_id: competitive_net_sim::TableId::new(table_id.0), key_reg: Reg::new(key_reg.0), result_meta: MetaKey::new(result_meta.0) },
+            W::StoreMeta { key, src } => Instr::StoreMeta { key: MetaKey::new(key.0), src: Reg::new(src.0) },
+            W::And { dst, a, b } => Instr::And { dst: Reg::new(dst.0), a: Reg::new(a.0), b: Reg::new(b.0) },
+            W::Or { dst, a, b } => Instr::Or { dst: Reg::new(dst.0), a: Reg::new(a.0), b: Reg::new(b.0) },
+            W::Xor { dst, a, b } => Instr::Xor { dst: Reg::new(dst.0), a: Reg::new(a.0), b: Reg::new(b.0) },
             W::LoadMeta { dst, key } => Instr::LoadMeta { dst: Reg::new(dst.0), key: MetaKey::new(key.0) },
             W::RegisterRead { array, index, dst } => Instr::RegisterRead { array: RegisterArrayId::new(array.0), index: Reg::new(index.0), dst: Reg::new(dst.0) },
             W::RegisterWrite { array, index, src } => Instr::RegisterWrite { array: RegisterArrayId::new(array.0), index: Reg::new(index.0), src: Reg::new(src.0) },
@@ -141,7 +169,10 @@ mod tests {
             W::Noop => Instr::Noop,
             _ => panic!("unhandled test instruction {i:?}"),
         }).collect();
-        let stage = StageProgram { instrs: instructions, max_alu_ops: 40, max_memory_accesses: 8 };
+        StageProgram { instrs: instructions, max_alu_ops: 40, max_memory_accesses: 8 }
+    }
+    fn stage_and_state() -> (StageProgram, TinyVmState) {
+        let stage = decode_stage(&event_stage());
         let mut state = TinyVmState::default();
         state.registers.push(RegisterArray::new(RegisterArrayId::new(STATE), 3));
         vm::validate(&TinyProgram { stages: vec![stage.clone()] }, &state, &vm::ValidatorLimits::default()).unwrap();
@@ -243,5 +274,68 @@ mod endpoint_tests {
         let mut writes = vec![];
         logger.write(&new, &mut writes);
         assert!(matches!(&writes[0], Action::LogWrite { bytes: logged } if *logged == bytes));
+    }
+}
+
+#[cfg(test)]
+mod epoch_tests {
+    use super::*;
+    use competitive_net_sim::{tinyvm as vm, Packet, PacketId, MetaKey, TableId, EntryId, MatchActionTable, TinyVmState};
+    #[test]
+    fn lookup_preserves_published_epoch_values_instead_of_entry_ids() {
+        let stage = tests::decode_stage(&epoch_stage());
+        let mut state = TinyVmState::default();
+        let mut table = MatchActionTable::new(TableId::new(TABLE), competitive_net_sim::MatchKind::Exact, 2);
+        for (entry, key, meta, value) in [(1, 0, EPOCH_META, 17), (2, 1, size_quintiles::WINDOW_META, 4 * 65536)] {
+            table.install(competitive_net_sim::TableEntry { id: EntryId::new(entry), key, prefix_len: 0, priority: 0,
+                action: competitive_net_sim::TableAction::SetMeta { key: MetaKey::new(meta), value } }).unwrap();
+        }
+        state.tables.push(table);
+        let mut packet = Packet::new(PacketId::new(0), std::time::Duration::ZERO, 100);
+        assert_eq!(vm::run_stage(&stage, &mut packet, &mut state, &mut vm::PipelineResult::default()), vm::StageDecision::Continue);
+        assert_eq!(packet.metadata[&MetaKey::new(EPOCH_META)], 17);
+        assert_eq!(packet.metadata[&MetaKey::new(size_quintiles::WINDOW_META)], 4 * 65536);
+    }
+}
+
+#[cfg(test)]
+mod replacement_tests {
+    use super::*;
+    use competitive_net_sim::{MatchActionTable, TableId, EntryId, MetaKey};
+    fn install(table: &mut MatchActionTable, entry: TableEntry) {
+        let TableAction::SetMeta { key, value } = entry.action else { panic!() };
+        table.install(competitive_net_sim::TableEntry { id: EntryId::new(entry.id.0), key: entry.key,
+            prefix_len: entry.prefix_len, priority: entry.priority,
+            action: competitive_net_sim::TableAction::SetMeta { key: MetaKey::new(key.0), value } }).unwrap();
+    }
+    #[test]
+    fn repeated_and_skipped_epoch_updates_replace_without_table_full_or_lookup_gap() {
+        let mut table = MatchActionTable::new(TableId::new(TABLE), competitive_net_sim::MatchKind::Exact, 3);
+        install(&mut table, epoch_entry(1));
+        install(&mut table, size_epoch_entry(65536));
+        let mut previous = 1;
+        for epoch in [2, 3, 6, 7, 17, 18, 39, 40] {
+            for action in advance(epoch, previous) {
+                match action {
+                    Action::InstallTableEntry { entry, .. } => install(&mut table, entry),
+                    Action::DeleteTableEntry { entry_id, .. } => { assert!(table.delete(EntryId::new(entry_id.0))); }
+                    _ => panic!(),
+                }
+                assert!(table.lookup(0).is_some());
+                assert!(table.lookup(1).is_some());
+            }
+            assert!(matches!(table.lookup(0).unwrap().action,
+                competitive_net_sim::TableAction::SetMeta { value, .. } if value == epoch));
+            previous = epoch;
+        }
+        for action in advance_size(2 * 65536, 65536) {
+            match action {
+                Action::InstallTableEntry { entry, .. } => install(&mut table, entry),
+                Action::DeleteTableEntry { entry_id, .. } => { assert!(table.delete(EntryId::new(entry_id.0))); }
+                _ => panic!(),
+            }
+        }
+        assert!(matches!(table.lookup(1).unwrap().action,
+            competitive_net_sim::TableAction::SetMeta { value, .. } if value == 2 * 65536));
     }
 }
