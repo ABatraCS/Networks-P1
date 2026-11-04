@@ -33,6 +33,7 @@ the facts behind it. The source paths below are in the simulator crate
 | `routes` | ROUTES records (each customer's ports at every switch, on change), and TRAFFIC egress cells (class 0x40). Stage 8, `C_ROUTE` |
 | `ttl` | MINTTL records (lowest TTL in on each port every 1 s). `C_TTL`, counted in stage 6 |
 | `practice` | Logging switch S1 (else S7), and a 16 KB limit for a claim build (else 24 KB) |
+| `traceroute` | Egg 30's claim: turns on `ttl`, S4 logs, every switch sends only MINTTL rows at TTL 8 or under; no PAIRS, no CUSTOMERS |
 
 What each build does:
 

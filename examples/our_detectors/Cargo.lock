@@ -46,6 +46,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "egg25_two_links_down"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg26_flap_1_6"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg27_slow_13_14"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
 name = "egg28_cap_12_13"
 version = "0.1.0"
 dependencies = [
@@ -55,6 +79,30 @@ dependencies = [
 
 [[package]]
 name = "egg29_lossy_6_7"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg30_traceroute"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg31_udp_flood_s2"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg32_login_stop"
 version = "0.1.0"
 dependencies = [
  "log_views",

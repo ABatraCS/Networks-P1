@@ -16,9 +16,11 @@
 //! way (DROPS), and check it against what each switch measured coming in
 //! (LINKS) and going out to hosts (TRAFFIC's egress cells). If they agree,
 //! the per-customer tables above can be trusted to say which customer
-//! loaded which link.
+//! loaded which link. Port-based logs instead report local-host sent/received
+//! counters: their peer identity is unavailable, so sender-based ACK paths
+//! and flow reconstruction are not derived from them.
 
-use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, CLASS_NEW, Cell, EGRESS_BIT, PortLatency, Record, UNNUMBERED_BIT};
+use our_logger::{CLASSES, CLASS_ACK, CLASS_NAMES, CLASS_NEW, Cell, EGRESS_BIT, PortLatency, Record, UNNUMBERED_BIT, resolve};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn ip(a: u32) -> String {
@@ -155,6 +157,40 @@ fn egress(records: &[Record]) -> BTreeMap<(u8, u8, u16), f64> {
         }
     }
     m
+}
+
+/// Local-host bytes: data sent, data received, ACKs sent, ACKs received.
+/// No peer association is inferred, including when a host serves many senders.
+fn host_totals(records: &[Record]) -> BTreeMap<u8, [u64; 4]> {
+    let mut totals = BTreeMap::<u8, [u64; 4]>::new();
+    for r in records {
+        if let Record::Traffic { cells, .. } = r {
+            for c in cells {
+                let class = c.class & CLASS_MASK;
+                if class >= CLASSES as u8 { continue; }
+                let column = 2 * usize::from(class == CLASS_ACK) + usize::from(c.class & EGRESS_BIT != 0);
+                totals.entry(c.cust).or_default()[column] += c.bytes as u64;
+            }
+        }
+    }
+    totals
+}
+
+/// (second, range, protocol) -> sent packets/bytes, received packets/bytes.
+fn endpoint_traffic(records: &[Record]) -> BTreeMap<(u16,u8,u8),[u64;4]> {
+    let mut rows=BTreeMap::<(u16,u8,u8),[u64;4]>::new();
+    for r in records {
+        if let Record::Traffic{sec,cells,..}=r {
+            for c in cells {
+                let class=c.class&CLASS_MASK;
+                if class>=CLASSES as u8 {continue;}
+                let offset=if c.class&EGRESS_BIT!=0 {2} else {0};
+                let row=rows.entry((*sec,c.cust,class)).or_default();
+                row[offset]+=c.pkts as u64;row[offset+1]+=c.bytes as u64;
+            }
+        }
+    }
+    rows
 }
 
 /// What the walk along the routes found.
@@ -373,8 +409,12 @@ fn main() {
     };
     let log = std::fs::read(&log_path).unwrap_or_else(|e| panic!("{log_path}: {e}"));
     let names = names_path.map(|p| read_names(&std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p}: {e}"))));
-    let records = Record::decode(&log);
-    let used: usize = records.iter().map(|r| r.encode().len()).sum();
+    let (decoded, used) = Record::decode_with_bytes_read(&log);
+    let by_host = decoded.iter().any(|r| matches!(r, Record::PortTraffic { .. } | Record::AddressTraffic { .. } | Record::LocalTraffic { .. }));
+    let kinds = record_kinds(&decoded);
+    let records = resolve::by_customer(decoded).unwrap_or_else(|e| panic!("{log_path}: {e}"));
+
+    print_bursts(&records);
 
     // ---- customers ----
     let customers: Vec<(u32, u8)> = records
@@ -454,7 +494,7 @@ fn main() {
         }
     }
     let custs: Vec<u8> = per_class.keys().copied().collect();
-    let secs: BTreeSet<u16> = per_sec.keys().map(|(s, _)| *s).collect();
+    let secs: BTreeSet<u16> = pkts_sec.keys().map(|(s, _)| *s).collect();
     println!("\n== data entering the network, kbit/s (acks left out) ==");
     print!("{:>5}", "sec");
     for c in &custs {
@@ -471,7 +511,7 @@ fn main() {
         }
         println!();
     }
-    println!("\n== packets per second: sent / acks back ==");
+    println!("\n== packets per second: {} ==", if by_host { "data sent / ACKs sent by local host" } else { "sent / acks back" });
     print!("{:>5}", "sec");
     for c in &custs {
         print!(" {:>13.13}", label(*c));
@@ -528,9 +568,9 @@ fn main() {
     let at = |m: &BTreeMap<u8, BTreeSet<u8>>, c: &u8| -> String {
         m.get(c).map_or("-".into(), |s| s.iter().map(|s| format!("S{s}")).collect::<Vec<_>>().join(","))
     };
-    println!("\n== per customer: where it sends from, where its acks come back, and by class ==");
+    println!("\n== per customer: {} ==", if by_host { "where the local host sends data and ACKs, and by class" } else { "where it sends from, where its acks come back, and by class" });
     for c in &custs {
-        print!("  {:<22} sends at {:<8} acked at {:<8}", label(*c), at(&sends_at, c), at(&acked_at, c));
+        print!("  {:<22} sends at {:<8} {} {:<8}", label(*c), at(&sends_at, c), if by_host { "ACKs sent at" } else { "acked at" }, at(&acked_at, c));
         for (k, (p, b)) in per_class[c].iter().enumerate() {
             if *p > 0 {
                 print!("  {}: {} pkts, {} KB, {} B/pkt", CLASS_NAMES[k], p, b / 1000, b / p);
@@ -556,7 +596,11 @@ fn main() {
             }
         }
         println!("\n== per customer, class and second: pkts / kbit/s / B per pkt ==");
-        println!("   in = entering at the switch it was sent from, out = leaving to a host (egress); acks are credited to the customer they ack");
+        println!("   {}", if by_host {
+            "in = sent by this local host, out = received by it; ACKs follow the same local-host identity"
+        } else {
+            "in = entering at the switch it was sent from, out = leaving to a host (egress); acks are credited to the customer they ack"
+        });
         let bc_custs: BTreeSet<u8> = by_class.keys().map(|k| k.0).collect();
         for c in bc_custs {
             let cols: BTreeSet<(bool, u8)> = by_class.keys().filter(|k| k.0 == c).map(|k| (k.2, k.3)).collect();
@@ -765,12 +809,55 @@ fn main() {
         let worst = if *worst > 0 { format!(" (worst {worst} at {at} s)") } else { String::new() };
         println!("  S{switch:<2} p{port}->{:<4} {secs:>2} s  customer {customer:>7}{worst}  report {report}", toward(*switch, *port));
     }
+    if detail {
+        println!("\n== packets refused at egress, every port and second: customer / report ==");
+        for r in &records {
+            if let Record::Drops { switch, sec, ports } = r {
+                for d in ports {
+                    println!("  {sec:>3} s  S{switch:<2} p{}->{:<4} {:>6} / {}", d.port, toward(*switch, d.port), d.customer, d.report);
+                }
+            }
+        }
+    }
+
+    if by_host {
+        println!("\n== local-host traffic, KB over the run ==");
+        println!("   Each range identifies a local endpoint. Receive counts are offered to the host egress queue, before drops.");
+        println!("  {:<22} {:>12} {:>12} {:>12} {:>12}", "customer", "data sent", "data received", "ACKs sent", "ACKs received");
+        for (cust, totals) in host_totals(&records) {
+            println!("  {:<22.22} {:>12.1} {:>12.1} {:>12.1} {:>12.1}", label(cust),
+                totals[0] as f64 / 1000.0, totals[1] as f64 / 1000.0,
+                totals[2] as f64 / 1000.0, totals[3] as f64 / 1000.0);
+        }
+        if host_totals(&records).get(&0).is_some_and(|totals| totals.iter().any(|n| *n > 0)) {
+            println!("!! Unknown totals include exact-key table collisions: their addresses could not be retained; no subnet is inferred.");
+        }
+        let rows=endpoint_traffic(&records);
+        let mut totals=BTreeMap::<(u8,u8),[u64;4]>::new();
+        for ((_,cust,class),row) in &rows {
+            for (dst,value) in totals.entry((*cust,*class)).or_default().iter_mut().zip(row) {*dst+=value;}
+        }
+        println!("\n== endpoint traffic by protocol, full-run totals ==");
+        println!("  {:<22} {:<5} {:>12} {:>12} {:>12} {:>12}","range","proto","send pkts","send bytes","recv pkts","recv bytes");
+        for ((cust,class),r) in totals {
+            println!("  {:<22} {:<5} {:>12} {:>12} {:>12} {:>12}",label(cust),["other","TCP","UDP","ACK"][class as usize],r[0],r[1],r[2],r[3]);
+        }
+        if detail {
+            println!("\n== endpoint traffic by second and protocol (held estimates) ==");
+            println!("  sec range proto send_pkts send_bytes recv_pkts recv_bytes");
+            for ((sec,cust,class),r) in rows {
+                println!("  {sec:>3} {} {} {} {} {} {}",label(cust),["other","TCP","UDP","ACK"][class as usize],r[0],r[1],r[2],r[3]);
+            }
+        }
+        println!("   These are endpoint totals, not source-destination pairs; correlating them does not prove a flow. Measured LINKS remain available.");
+    }
 
     // ---- routes ----
     let routes = route_history(&records);
     let dir_name = |dir: u8| if dir == 0 { "data" } else { "acks" };
     println!("\n== routes: each customer's path from where it enters, and the second it changed ==");
-    println!("   data: its packets, from the switch they enter at; acks: the acks credited to it, from its receiver's switch");
+    println!("   {}", if by_host { "data paths only, from the sending host; raw ROUTES entries remain sender-keyed" }
+        else { "data: its packets, from the switch they enter at; acks: the acks credited to it, from its receiver's switch" });
     println!("   a path holds from the second shown; '|' = a split, '?' = no route there (yet)");
     if routes.is_empty() {
         println!("!! the log has no ROUTES record: no paths, and the link load below cannot be rebuilt");
@@ -786,7 +873,7 @@ fn main() {
             .collect();
         let rcusts: BTreeSet<u8> = routes.keys().map(|(_, c, _)| *c).chain(sends_at.keys().copied()).chain(acked_at.keys().copied()).collect();
         for c in &rcusts {
-            for dir in 0..2u8 {
+            for dir in 0..(if by_host { 1 } else { 2 }) {
                 let starts = if dir == 0 { sends_at.get(c) } else { acked_at.get(c) };
                 for start in starts.into_iter().flatten() {
                     let mut last: Option<String> = None;
@@ -815,7 +902,7 @@ fn main() {
     }
 
     // ---- link load, rebuilt and checked ----
-    if !routes.is_empty() {
+    if !routes.is_empty() && !by_host {
         let rebuilt = rebuild(&records);
         let checks = check_links(&records, &rebuilt);
         println!("\n== link load rebuilt from TRAFFIC, ROUTES and DROPS, against LINKS, Mbit/s ==");
@@ -1017,12 +1104,69 @@ fn main() {
         }
     }
 
+    if records.iter().any(|r| matches!(r, Record::LowTtl { .. } | Record::LowTtlHosts { .. })) {
+        println!("\n== low-TTL packet observations (arrival ms) ==");
+        for r in &records {
+            if let Record::LowTtlHosts { at_ms, switch, port, ttl, src, dst } = r {
+                let endpoint = |ep: &our_logger::CustomerHost| ep.ip(&customers)
+                    .map(|ip| format!("{} (c{})", std::net::Ipv4Addr::from(ip), ep.customer))
+                    .unwrap_or_else(|| format!("c{} (IP unavailable)", ep.customer));
+                println!("  {at_ms:5} ms  S{switch} p{port}  TTL {ttl}  {} -> {}", endpoint(src), endpoint(dst));
+            }
+            if let Record::LowTtl { at_ms, switch, port, ttl, src_customer, dst_customer } = r {
+                println!("  {at_ms:5} ms  S{switch} p{port}  TTL {ttl}  c{src_customer} -> c{dst_customer}");
+            }
+        }
+    }
+    if records.iter().any(|r| matches!(r, Record::SizeQuintiles { .. })) {
+        println!("\n== sampled ingress data packet sizes (bytes; estimated quintiles) ==");
+        println!("  switch  window [s)  customer  samples   p20   p40   p60   p80  sample max");
+        for record in &records {
+            if let Record::SizeQuintiles { switch, start_s, end_s, rows } = record {
+                for row in rows {
+                    println!("  S{switch:<5} {start_s:>2}..{end_s:<2}       c{:<3}      {:>2}    {:>5} {:>5} {:>5} {:>5} {:>5}",
+                        row.customer, row.samples, row.bytes[0], row.bytes[1], row.bytes[2], row.bytes[3], row.bytes[4]);
+                }
+            }
+        }
+    }
+    if records.iter().any(|r| matches!(r, Record::SizeQuartiles { .. })) {
+        println!("\n== sampled ingress packet sizes (approximate bytes; logarithmic quartiles) ==");
+        println!("  switch  window [s)  customer  samples      p25      p50      p75");
+        let size = |code| our_logger::decode_log_size(code).map(|n| format!("~{n:.1}"))
+            .unwrap_or_else(|| format!(">={}", our_logger::LOG_SIZE_OVERFLOW_BYTES));
+        for record in &records {
+            if let Record::SizeQuartiles { switch, window, rows } = record {
+                let start = *window as u16 * 5;
+                let end = if *window == 7 { 39 } else { start + 5 };
+                for row in rows {
+                    println!("  S{switch:<5} {start:>2}..{end:<2}       c{:<3}      {:>2}    {:>8} {:>8} {:>8}",
+                        row.customer, row.samples, size(row.codes[0]), size(row.codes[1]), size(row.codes[2]));
+                }
+            }
+        }
+    }
     // ---- footer ----
-    let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
-    for r in &records {
+    println!("\n== log: {} bytes, {} decoded, {} records {:?} ==", log.len(), used, kinds.values().sum::<usize>(), kinds);
+    if used != log.len() {
+        println!("!! {} trailing bytes did not decode", log.len() - used);
+    }
+}
+
+/// How many records of each kind the log holds, as written.
+fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
+    let mut kinds = BTreeMap::new();
+    for r in records {
         *kinds.entry(match r {
+            Record::AddressTraffic {..} => "address_traffic",
+            Record::AddressMap {..} => "address_map",
+            Record::LocalTraffic {..} => "local_traffic",
+            Record::Bursts(_) => "bursts",
             Record::Link { .. } => "link",
             Record::Customers(_) => "customers",
+            Record::AddressMap {..} => "address_map",
+            Record::AddressTraffic {..} => "address_traffic",
+            Record::LocalTraffic {..} => "local_traffic",
             Record::Traffic { .. } => "traffic",
             Record::Latency { .. } => "latency",
             Record::Pairs { .. } => "pairs",
@@ -1031,19 +1175,38 @@ fn main() {
             Record::Links { .. } => "links",
             Record::Routes { .. } => "routes",
             Record::MinTtl { .. } => "min_ttl",
+            Record::LowTtl { .. } => "low_ttl",
+            Record::LowTtlHosts { .. } => "low_ttl_hosts",
+            Record::PortTraffic { .. } => "port_traffic",
+            Record::CustomerDelta { .. } => "customer_delta",
+            Record::Hosts { .. } => "hosts",
+            Record::SizeQuintiles { .. } => "size_quintiles",
+            Record::SizeQuartiles { .. } => "size_quartiles_log",
         })
         .or_default() += 1;
     }
-    println!("\n== log: {} bytes, {} decoded, {} records {:?} ==", log.len(), used, records.len(), kinds);
-    if used != log.len() {
-        println!("!! {} trailing bytes did not decode", log.len() - used);
-    }
+    kinds
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use our_logger::{Dropped, Route};
+
+    #[test]
+    fn endpoint_protocol_rows_combine_unnumbered_sends_and_keep_receive_separate() {
+        let records=vec![Record::Traffic{switch:1,sec:2,cells:vec![
+            Cell{cust:1,class:1,pkts:2,bytes:200},
+            Cell{cust:1,class:1|UNNUMBERED_BIT,pkts:1,bytes:100},
+            Cell{cust:1,class:1|EGRESS_BIT,pkts:4,bytes:400},
+            Cell{cust:1,class:CLASS_NEW,pkts:9,bytes:0},
+            Cell{cust:1,class:CLASS_ACK|EGRESS_BIT,pkts:2,bytes:80},
+        ]}];
+        let rows=endpoint_traffic(&records);
+        assert_eq!(rows.len(),2);
+        assert_eq!(rows[&(2,1,1)],[3,300,4,400]);
+        assert_eq!(rows[&(2,1,CLASS_ACK)],[0,0,2,80]);
+    }
 
     // Four switches in a ring: S1 p0 - p0 S2 p1 - p0 S3 p1 - p1 S4 p0 - p1 S1.
     // So S1 -> S3 goes by S2 (p0) or by S4 (p1). Hosts sit on port 100.
@@ -1208,5 +1371,43 @@ mod tests {
         let log = [Record::Traffic { switch: 1, sec: 5, cells }];
         assert_eq!(ingress(&log), BTreeMap::from([((5, 1, 1, 0), (3.0, 260.0)), ((5, 1, 1, 1), (2.0, 120.0))]));
         assert_eq!(egress(&log), BTreeMap::from([((1, 0, 5), 300.0), ((1, 1, 5), 60.0)]));
+    }
+}
+
+fn print_bursts(records: &[Record]) {
+    use our_logger::bursts::{range, WINDOW_S};
+    for r in records {
+        let Record::Bursts(r) = r else { continue };
+        println!("\n== {} {} [{:.1},{:.1}) s: {} reporting switches; flags={} ==",
+            if r.candidates { "local candidates" } else { "top 5 among received reports" },
+            if r.links { "dropping outgoing links" } else { "customer peaks (ranked by 100 ms bytes)" },
+            r.window as f64 * WINDOW_S as f64, r.window as f64 * WINDOW_S as f64 + r.bins as f64 / 10.0, r.sources, r.flags);
+        println!("   Counts are logarithmic ranges. Flags: 1=incomplete sampling, 2=partial window. Missing reports may change ranking.");
+        for row in &r.rows {
+            let t=&row.traffic;
+            let at=|bin:u8| if bin==255 { "none".to_owned() } else {format!("[{:.1},{:.1})s", r.window as f64*WINDOW_S as f64+bin as f64/10.0,r.window as f64*WINDOW_S as f64+(bin as f64+1.0)/10.0)};
+            println!("  S{} {}{} packets={} bytes={} peak_packets={} @{} peak_bytes={} @{} active_bins={}",
+                row.switch,if r.links {"p"} else {"c"},row.id,range(t[0]),range(t[1]),range(t[2]),at(t[4]),range(t[3]),at(t[5]),t[6]);
+            if r.links {println!("      drops={} peak_drops={} @{} drop_bins={}",range(row.drops[0]),range(row.drops[1]),at(row.drops[2]),row.drops[3]);}
+        }
+        if r.links {
+            for customer in records.iter().filter_map(|other| match other {
+                Record::Bursts(c) if !c.links && c.candidates == r.candidates && c.window == r.window => Some(c),
+                _ => None,
+            }).flat_map(|c| &c.rows) {
+                let peak = customer.traffic[5];
+                if peak == 255 { continue; }
+                for link in &r.rows {
+                    let offered = peak == link.traffic[5];
+                    let dropped = peak == link.drops[2];
+                    if offered || dropped {
+                        println!("   timing match: S{} c{} byte peak, S{} p{} {} at bin {}",
+                            customer.switch, customer.id, link.switch, link.id,
+                            match (offered, dropped) { (true,true) => "offered-byte and drop peaks", (true,false) => "offered-byte peak", _ => "drop peak" }, peak);
+                    }
+                }
+            }
+            println!("   Timing matches alone do not establish a route or assign drops to a customer.");
+        }
     }
 }

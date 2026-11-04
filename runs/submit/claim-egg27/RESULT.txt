@@ -1,0 +1,19 @@
+Ritul Satish at Tue Nov 3, 2026 10:29pm
+Claim 8 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+64 of 200 points (the grade shows them out of 150).
+
+Transcribed from the user's Canvas screenshot.
+Sent as switch8.wasm / detect8.wasm: both SHA-256 hashes match this
+folder's SHA256SUMS. Built at 1a461ce; packaged in 31cab5d (PR #19).
+Local egg 27 detects symmetric low-load delay on link 13-14. The server
+awarded egg 10, Traffic, The shuffle; the name alone does not identify
+the hidden mechanism.

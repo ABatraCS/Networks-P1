@@ -109,7 +109,7 @@ fn longest_silence(records: &[Record], per_second: &BTreeMap<u8, BTreeMap<u16, U
 }
 
 fn detect(log: &[u8]) -> bool {
-    let records = Record::decode(log);
+    let records = log_views::decode(log);
     let per_second = traffic::per_second(&records);
     let Some(last_sec) = traffic::reported(&records).values().filter_map(|s| s.last().copied()).max() else {
         return false;
