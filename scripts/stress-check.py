@@ -35,7 +35,7 @@ from pathlib import Path
 
 NAMES = {1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
          7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency",
-         13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts", 18: "customer_delta", 21: "low_ttl", 22: "low_ttl_hosts"}
+         13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts", 18: "customer_delta", 19: "silent", 20: "heard", 21: "low_ttl", 22: "low_ttl_hosts"}
 # The short tags, read back as the old ones: their 3-byte byte counts are
 # unpacked as a u16 and a u8 and joined. PORT_TRAFFIC is laid out as short
 # TRAFFIC, `cust` a host port; it keeps its tag.
@@ -50,7 +50,7 @@ HEAD = {1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<
         5: ("<BHB", "<HBHIII"), 6: ("<BHB", "<II"), 7: ("<BB", "<HI"), 8: ("<BHB", "<HII"),
         9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB"),
         12: ("<BHB", "<BBBHHH"), 13: ("<BHB", "<BBHHB"), 14: ("<BHB", "<BHB"), 15: ("<BHB", "<BB"),
-        16: ("<BHB", "<BBHHB"), 17: ("<BB", "<BI"), 18: ("<BHB", "<BBHHB"), 21: ("<HBHBBB", None), 22: ("<HBHBBBBB", None)}
+        16: ("<BHB", "<BBHHB"), 17: ("<BB", "<BI"), 18: ("<BHB", "<BBHHB"), 19: ("<BBHH", None), 20: ("<BBHH", None), 21: ("<HBHBBB", None), 22: ("<HBHBBBBB", None)}
 # Absolute customer counters, legacy host-port deltas, and customer deltas.
 TRAFFIC = (4, 16, 18)
 U8, U16, U24, U32 = 0xFF, 0xFFFF, 0xFF_FFFF, 0xFFFF_FFFF
@@ -85,6 +85,7 @@ def decode(log: bytes) -> tuple[list, int, Counter]:
         if tag in SHORT:
             tag, widen = SHORT[tag]
             cells = [widen(c) for c in cells]
+        tag = {19: 1, 20: 2}.get(tag, tag)
         out.append((tag, head, cells))
         i = j
     return out, i, by_bytes

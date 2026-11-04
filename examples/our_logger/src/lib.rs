@@ -54,7 +54,8 @@
 //! **The log** is a sequence of records, each led by its tag, little-endian:
 //!
 //! ```text
-//! 1 SILENT / 2 HEARD  [tag][switch u8][neighbour u8][port u16][at_ms u32]
+//! 19 SILENT / 20 HEARD [tag][switch u8][neighbour u8][port u16][at_ms u16]
+//! 1 SILENT / 2 HEARD   legacy/long runs: same, with [at_ms u32]
 //! 3 CUSTOMERS         [tag][n u8] n x [prefix u32][len u8]
 //! 13 TRAFFIC          [tag][switch u8][sec u16][n u8] n x [cust u8][class u8][pkts u16][bytes u24]
 //!                     (class | 0x80: packets with no sequence number;
@@ -286,6 +287,9 @@ const MAX_CELLS: usize = 100;
 
 pub const TAG_SILENT: u8 = 1;
 pub const TAG_HEARD: u8 = 2;
+/// Millisecond timestamps through 65.535 s; older tags retain u32 timestamps.
+pub const TAG_SILENT_SHORT: u8 = 19;
+pub const TAG_HEARD_SHORT: u8 = 20;
 pub const TAG_CUSTOMERS: u8 = 3;
 pub const TAG_TRAFFIC: u8 = 4;
 /// LATENCY as first written: 17 B a port. Still decoded, never written.
@@ -465,9 +469,21 @@ impl Record {
                 b.extend_from_slice(&[*ttl, *src_customer, *dst_customer]);
             }
             Record::Link { silent, switch, neighbour, port, at_ms } => {
-                b.extend_from_slice(&[if *silent { TAG_SILENT } else { TAG_HEARD }, *switch, *neighbour]);
+                let short = *at_ms <= u16::MAX as u32;
+                let tag = match (*silent, short) {
+                    (true, true) => TAG_SILENT_SHORT,
+                    (false, true) => TAG_HEARD_SHORT,
+                    (true, false) => TAG_SILENT,
+                    (false, false) => TAG_HEARD,
+                };
+                b.extend_from_slice(&[tag, *switch, *neighbour]);
                 b.extend_from_slice(&port.to_le_bytes());
-                b.extend_from_slice(&at_ms.to_le_bytes());
+                if short {
+                    b.extend_from_slice(&(*at_ms as u16).to_le_bytes());
+                } else {
+                    // Keep long diagnostic runs exact rather than wrapping time.
+                    b.extend_from_slice(&at_ms.to_le_bytes());
+                }
             }
             Record::Customers(rows) => {
                 b.extend_from_slice(&[TAG_CUSTOMERS, rows.len() as u8]);
@@ -629,6 +645,13 @@ impl Reader<'_> {
                 neighbour: self.u8()?,
                 port: self.u16()?,
                 at_ms: self.u32()?,
+            },
+            TAG_SILENT_SHORT | TAG_HEARD_SHORT => Record::Link {
+                silent: tag == TAG_SILENT_SHORT,
+                switch: self.u8()?,
+                neighbour: self.u8()?,
+                port: self.u16()?,
+                at_ms: self.u16()? as u32,
             },
             TAG_LOW_TTL_HOSTS => Record::LowTtlHosts { at_ms: self.u16()?, switch: self.u8()?, port: self.u16()?,
                 ttl: self.u8()?, src: CustomerHost { customer: self.u8()?, host: self.u8()? },
@@ -2769,6 +2792,26 @@ mod tests {
         let ranges = counted_ranges(&contract);
         assert_eq!((ranges.len(), ranges[0], ranges[1]), (MAX_CUSTOMERS, TRAFFIC_PINNED[0], (0x0a00_0000, 24)));
     }
+    #[test]
+    fn link_timestamps_use_two_bytes_and_legacy_logs_still_decode() {
+        for silent in [false, true] {
+            for at_ms in [0, 40_000, 65_535, 65_536] {
+                let record = Record::Link { silent, switch: 1, neighbour: 2, port: 300, at_ms };
+                let encoded = record.encode();
+                assert_eq!(encoded.len(), if at_ms <= 65_535 { 7 } else { 9 });
+                assert_eq!(Record::decode(&encoded), [record.clone()]);
+                for cut in 0..encoded.len() {
+                    assert_eq!(Record::decode_with_consumed(&encoded[..cut]), (vec![], 0));
+                }
+                let mut old = vec![if silent { TAG_SILENT } else { TAG_HEARD }, 1, 2];
+                old.extend_from_slice(&300u16.to_le_bytes());
+                old.extend_from_slice(&at_ms.to_le_bytes());
+                let mixed = [old, encoded].concat();
+                assert_eq!(Record::decode_with_consumed(&mixed), (vec![record.clone(), record], mixed.len()));
+            }
+        }
+    }
+
     #[test]
     fn customer_delta_ids_are_full_bytes_on_reports_and_in_the_log() {
         let record = Record::CustomerDelta { switch: 7, sec: 1, cells: vec![
