@@ -5,7 +5,7 @@
 //! moves only when a write succeeds, so a record the cap refuses is never
 //! built on. Every other record is written plain.
 
-use crate::{Reader, Record, TAG_LATENCY_DELTA, TAG_LATENCY_SHORT};
+use super::{Reader, Record, TAG_LATENCY_DELTA, TAG_LATENCY_SHORT};
 use std::collections::HashMap;
 
 /// A LATENCY delta row's flags: which fields follow `[row u8][flags u8]`.

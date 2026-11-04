@@ -1,9 +1,9 @@
-//! Up to eight stratified priority samples per ingress customer and five-second window.
+//! Up to four stratified priority samples per ingress customer and five-second window.
 //! Sampled quartiles use fixed logarithmic bytes (16 steps per doubling).
 use super::*;
 pub const ENABLED: bool = cfg!(all(feature = "routes", feature = "ttl"));
 pub fn samples(blocks: u32) -> u32 {
-    if blocks <= 40 { 4 } else { 2 }
+    if blocks <= 40 { 4 } else if blocks <= 56 { 2 } else { 1 }
 }
 pub const WINDOW_META: u32 = 20;
 pub const INDEX_META: u32 = 21;

@@ -681,7 +681,7 @@ mod tests {
             state
                 .counters
                 .iter()
-                .find(|c| c.id.raw() == id)
+                .find(|c| c.id.raw() == if id == C_LINK && DELTA_CUSTOMERS { C_ROUTE } else { id })
                 .unwrap()
                 .data[slot as usize]
         };

@@ -176,6 +176,23 @@ fn host_totals(records: &[Record]) -> BTreeMap<u8, [u64; 4]> {
     totals
 }
 
+/// (second, range, protocol) -> sent packets/bytes, received packets/bytes.
+fn endpoint_traffic(records: &[Record]) -> BTreeMap<(u16,u8,u8),[u64;4]> {
+    let mut rows=BTreeMap::<(u16,u8,u8),[u64;4]>::new();
+    for r in records {
+        if let Record::Traffic{sec,cells,..}=r {
+            for c in cells {
+                let class=c.class&CLASS_MASK;
+                if class>=CLASSES as u8 {continue;}
+                let offset=if c.class&EGRESS_BIT!=0 {2} else {0};
+                let row=rows.entry((*sec,c.cust,class)).or_default();
+                row[offset]+=c.pkts as u64;row[offset+1]+=c.bytes as u64;
+            }
+        }
+    }
+    rows
+}
+
 /// What the walk along the routes found.
 #[derive(Debug, Default)]
 struct Rebuilt {
@@ -393,7 +410,7 @@ fn main() {
     let log = std::fs::read(&log_path).unwrap_or_else(|e| panic!("{log_path}: {e}"));
     let names = names_path.map(|p| read_names(&std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p}: {e}"))));
     let (decoded, used) = Record::decode_with_bytes_read(&log);
-    let by_host = decoded.iter().any(|r| matches!(r, Record::PortTraffic { .. } | Record::LocalTraffic { .. } | Record::AddressTraffic { .. }));
+    let by_host = decoded.iter().any(|r| matches!(r, Record::PortTraffic { .. } | Record::AddressTraffic { .. } | Record::LocalTraffic { .. }));
     let kinds = record_kinds(&decoded);
     let records = resolve::by_customer(decoded).unwrap_or_else(|e| panic!("{log_path}: {e}"));
 
@@ -805,14 +822,34 @@ fn main() {
 
     if by_host {
         println!("\n== local-host traffic, KB over the run ==");
-        println!("   Each range identifies the local host; received data and sent ACKs do not identify the original data sender.");
+        println!("   Each range identifies a local endpoint. Receive counts are offered to the host egress queue, before drops.");
         println!("  {:<22} {:>12} {:>12} {:>12} {:>12}", "customer", "data sent", "data received", "ACKs sent", "ACKs received");
         for (cust, totals) in host_totals(&records) {
             println!("  {:<22.22} {:>12.1} {:>12.1} {:>12.1} {:>12.1}", label(cust),
                 totals[0] as f64 / 1000.0, totals[1] as f64 / 1000.0,
                 totals[2] as f64 / 1000.0, totals[3] as f64 / 1000.0);
         }
-        println!("   Sender-based ACK paths, link-load reconstruction and delivery comparisons are unavailable: PORT_TRAFFIC omits peer identities. Measured LINKS and host counters remain available.");
+        if host_totals(&records).get(&0).is_some_and(|totals| totals.iter().any(|n| *n > 0)) {
+            println!("!! Unknown totals include exact-key table collisions: their addresses could not be retained; no subnet is inferred.");
+        }
+        let rows=endpoint_traffic(&records);
+        let mut totals=BTreeMap::<(u8,u8),[u64;4]>::new();
+        for ((_,cust,class),row) in &rows {
+            for (dst,value) in totals.entry((*cust,*class)).or_default().iter_mut().zip(row) {*dst+=value;}
+        }
+        println!("\n== endpoint traffic by protocol, full-run totals ==");
+        println!("  {:<22} {:<5} {:>12} {:>12} {:>12} {:>12}","range","proto","send pkts","send bytes","recv pkts","recv bytes");
+        for ((cust,class),r) in totals {
+            println!("  {:<22} {:<5} {:>12} {:>12} {:>12} {:>12}",label(cust),["other","TCP","UDP","ACK"][class as usize],r[0],r[1],r[2],r[3]);
+        }
+        if detail {
+            println!("\n== endpoint traffic by second and protocol (held estimates) ==");
+            println!("  sec range proto send_pkts send_bytes recv_pkts recv_bytes");
+            for ((sec,cust,class),r) in rows {
+                println!("  {sec:>3} {} {} {} {} {} {}",label(cust),["other","TCP","UDP","ACK"][class as usize],r[0],r[1],r[2],r[3]);
+            }
+        }
+        println!("   These are endpoint totals, not source-destination pairs; correlating them does not prove a flow. Measured LINKS remain available.");
     }
 
     // ---- routes ----
@@ -1121,6 +1158,9 @@ fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
     let mut kinds = BTreeMap::new();
     for r in records {
         *kinds.entry(match r {
+            Record::AddressTraffic {..} => "address_traffic",
+            Record::AddressMap {..} => "address_map",
+            Record::LocalTraffic {..} => "local_traffic",
             Record::Bursts(_) => "bursts",
             Record::Link { .. } => "link",
             Record::Customers(_) => "customers",
@@ -1152,6 +1192,21 @@ fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
 mod tests {
     use super::*;
     use our_logger::{Dropped, Route};
+
+    #[test]
+    fn endpoint_protocol_rows_combine_unnumbered_sends_and_keep_receive_separate() {
+        let records=vec![Record::Traffic{switch:1,sec:2,cells:vec![
+            Cell{cust:1,class:1,pkts:2,bytes:200},
+            Cell{cust:1,class:1|UNNUMBERED_BIT,pkts:1,bytes:100},
+            Cell{cust:1,class:1|EGRESS_BIT,pkts:4,bytes:400},
+            Cell{cust:1,class:CLASS_NEW,pkts:9,bytes:0},
+            Cell{cust:1,class:CLASS_ACK|EGRESS_BIT,pkts:2,bytes:80},
+        ]}];
+        let rows=endpoint_traffic(&records);
+        assert_eq!(rows.len(),2);
+        assert_eq!(rows[&(2,1,1)],[3,300,4,400]);
+        assert_eq!(rows[&(2,1,CLASS_ACK)],[0,0,2,80]);
+    }
 
     // Four switches in a ring: S1 p0 - p0 S2 p1 - p0 S3 p1 - p1 S4 p0 - p1 S1.
     // So S1 -> S3 goes by S2 (p0) or by S4 (p1). Hosts sit on port 100.

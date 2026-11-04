@@ -33,7 +33,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-NAMES = {30: "address_traffic", 31: "address_map", 32: "local_traffic", 1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
+NAMES = {33: "burst_candidates", 34: "drop_candidates", 35: "bursts", 36: "drop_bursts", 30: "address_traffic", 31: "address_map", 32: "local_traffic", 1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
          7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency",
          13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts", 18: "customer_delta", 19: "silent", 20: "heard", 21: "low_ttl", 22: "low_ttl_hosts", 23: "size_quintiles", 24: "size_quintiles", 25: "size_quartiles_log",
          26: "latency"}
@@ -51,7 +51,7 @@ SHORT = {18: (18, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
          15: (11, lambda c: c)}
 # Per tag: the head after the tag (struct format), whether it ends in a count
 # of cells, and each cell's format.
-HEAD = {30: ("<BHB", "<IBBHHB"), 31: ("<BB", "<IB"), 32: ("<BHB", "<BBHHB"), 1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<BBHI"),
+HEAD = {33: ("<6B", "<9BQ"), 34: ("<6B", "<BH11BQ"), 35: ("<6B", "<9B"), 36: ("<6B", "<BH11B"), 30: ("<BHB", "<IBBHHB"), 31: ("<BB", "<IB"), 32: ("<BHB", "<BBHHB"), 1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<BBHI"),
         5: ("<BHB", "<HBHIII"), 6: ("<BHB", "<II"), 7: ("<BB", "<HI"), 8: ("<BHB", "<HII"),
         9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB"),
         12: ("<BHB", "<BBBHHH"), 13: ("<BHB", "<BBHHB"), 14: ("<BHB", "<BHB"), 15: ("<BHB", "<BB"),
@@ -227,7 +227,7 @@ def main() -> int:
     kinds = Counter(NAMES[t] for t, _, _ in records)
     print(f"log: {len(log)} of {args.cap} B ({100 * len(log) / args.cap:.1f}%), {args.cap - len(log)} B spare, "
           f"{len(records)} records")
-    print("  by kind: " + ", ".join(f"{k} {kinds[k]} ({by_bytes[k]} B)" for k, _ in by_bytes.most_common()))
+    print("  by kind: " + ", ".join(f"{k} ({by_bytes[k]} B)" for k, _ in by_bytes.most_common()))
     check(used == len(log), f"every byte decodes ({used} of {len(log)})")
     check(not full, f"writes lost to the cap: {len(full)}"
           + (f", the first at {full[0] / 1e9:.2f} s" if full else ""))

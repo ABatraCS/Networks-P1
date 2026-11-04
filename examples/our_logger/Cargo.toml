@@ -44,6 +44,9 @@ traffic = []
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }
 
+[build-dependencies]
+switch_program_sdk = { path = "../../switch_program_sdk" }
+
 [profile.release]
 opt-level = "s"
 lto = true

@@ -5,28 +5,17 @@
 //! as a report. What it notices is wider, because a truth run is for
 //! looking around before we know what the eggs are.
 //!
-//! **Traffic, per customer, TCP / UDP / other / ack, per second.** The data
-//! plane counts every customer packet once, at the switch where it enters
-//! the network: a packet on a host port (`ingress_port >= 100`) is looked
-//! up by `ip_src` in a table built from the customer list, which hands back
-//! a base of `(k + 1) * 4` for customer `k`. Base plus the packet's class
-//! (0 other, 1 TCP, 2 UDP, 3 ack) is the slot in two counter arrays,
-//! packets and bytes. An ack is looked up by `ip_dst` instead, so it is
-//! credited to the customer it acknowledges, at the switch its receiver
-//! sits on. A source in no customer's range lands in slots 0..4. A packet
-//! with no sequence number is counted apart, in a second copy of the
-//! slots. The controller diffs the counters every second and reports the
-//! slots that moved. Every timer carries the counters, and a timer's input
-//! must fit in 4096 bytes: 4 slots per customer per copy, for at most
-//! `MAX_CUSTOMERS`, and a zero slot costs one byte, so it fits while most
-//! slots stay zero (see `the_program_assembles_and_fits_a_timer`).
+//! **Traffic, per range, TCP / UDP / other / ACK.** Truth builds count actual
+//! source endpoints at host ingress and destination endpoints before host
+//! egress queues. ACKs belong to their actual local sender/receiver. Receive
+//! counts are offered traffic, not proof of delivery. Known endpoints use the
+//! startup LPM contract; unknown endpoints use bounded exact /32 keys, with
+//! collisions explicitly included in the unresolved bucket.
 //!
-//! The truth build counts the complete startup customer contract by source
-//! IP, or destination IP for ACKs. CUSTOMERS lists the ranges in ID order:
-//! ID 0 is unknown, IDs 1..255 index that map. IDs stay a full byte in
-//! network reports and the final log. Arrays are sized to the actual contract.
-//! CUSTOMER_DELTA sends counters on change, the next second, and every 10 s;
-//! `held::filled` reconstructs them chronologically before analysis.
+//! One-second counts retain the change/repeat/10-second-refresh policy.
+//! Reports carry full IPv4 addresses and prefix lengths; the log introduces
+//! dictionary entries before compact byte IDs. Older tags keep their original
+//! sender-based meanings. See ADDRESS_FORMAT.md for layout and limits.
 //!
 //! **New connections, per customer, per second.** A data packet from a host
 //! whose (source, destination) pair this switch has never seen is a new
@@ -987,6 +976,7 @@ pub struct OurLogger {
     period_ns: u64,
     customers: Vec<(u32, u8)>,
     address_dictionary: Vec<(u32, u8)>,
+    address_sent: BTreeMap<(u32,u8,u8), ((u64,u64),bool)>,
     /// One counter block per customer, plus unknown.
     blocks: u32,
     /// port -> (the switch on the other end, when we last heard it).
@@ -1046,12 +1036,7 @@ pub struct OurLogger {
 }
 
 impl OurLogger {
-    fn new(switch_id: u32, local_ports: Vec<u16>, customers: &[Customer]) -> (Self, ProgramSetup) {
-        Self::new_program::<true>(switch_id, local_ports, customers)
-    }
-
-    fn new_program<const DIRECT: bool>(switch_id: u32, local_ports: Vec<u16>, customers: &[Customer]) -> (Self, ProgramSetup) {
-        let direct = DIRECT && DELTA_CUSTOMERS;
+    pub(crate) fn new(switch_id: u32, local_ports: Vec<u16>, customers: &[Customer]) -> (Self, ProgramSetup) {
         // IDs and the emitted map must cover the same complete contract.
         if DELTA_CUSTOMERS {
             assert!(customers.len() <= 255, "truth logger supports at most 255 customer ranges (byte IDs; 0 is unknown)");
@@ -1064,6 +1049,7 @@ impl OurLogger {
             capacity_kbps: Vec::new(),
             period_ns: TICK_NS,
             address_dictionary: customers.clone(),
+            address_sent: BTreeMap::new(),
             customers,
             blocks,
             heard: HashMap::new(),
@@ -1131,15 +1117,25 @@ impl OurLogger {
             setup.declare_counter_array(C_TTL, TTL_SLOTS);
         }
         setup.declare_register_array(R_SEEN, if size_quintiles::ENABLED { size_quintiles::SEEN_SLOTS + me.blocks * size_quintiles::samples(me.blocks) * 2 + 1 } else { SEEN_MASK + 1 });
+        // Native builds assemble below; WASM loads the identical precompiled
+        // program so parsing does not consume the controller's setup fuel.
+        #[cfg(target_arch = "wasm32")]
+        {
+            if DELTA_CUSTOMERS { setup.declare_register_array(3, addressed::unknown_slots(me.blocks)); }
+            let offsets: [u32; 257] = include!(concat!(env!("OUT_DIR"), "/program_offsets.rs"));
+            let bytes = include_bytes!(concat!(env!("OUT_DIR"), "/programs.bin"));
+            let n = me.customers.len();
+            let program = switch_program_sdk::__export::postcard::from_bytes(&bytes[offsets[n] as usize..offsets[n+1] as usize]).unwrap();
+            setup.set_program(program);
+            return (me, setup);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
         // IP source identifies data; ACK destination identifies its original
         // sender. Both ingress and egress use this same customer table result.
         let (ikey, okey) = (M_BASE, M_BASE);
-        // Addressed accounting replaces these two stages completely. Keep only
-        // resource markers for configure() to locate; never assemble discarded code.
-        let mut program = if direct {
-            format!("stage alu=14 mem=1\n table t{T_CUST}, r0 -> m{M_HIT}\n stage alu=24 mem=2\n counter c{C_PKTS}[r0], r1\n")
-        } else {
-            format!("
+        let mut program = format!(
+            "
                 stage alu=14 mem=1
                     load    r0, ingress_port
                     const   r1, {last_switch_port}
@@ -1211,27 +1207,7 @@ impl OurLogger {
                     storem  m{idx}, r3
                     counter c{c_pkts}[r3], r1
                     noop
-",
-                last_switch_port = APP_PORT - 1,
-                edge = M_EDGE,
-                hit = M_HIT,
-                is_ack = M_ACK,
-                ack = KIND_ACK,
-                class_ack = CLASS_ACK,
-                unnumbered = me.unnumbered(),
-                egress = 2 * me.unnumbered(),
-                customer = M_CUSTOMER,
-                base = M_BASE,
-                out = M_OUT,
-                oidx = M_OIDX,
-                store_out = if cfg!(feature = "routes") { format!("storem  m{M_OUT}, r12") } else { "noop".into() },
-                idx = M_IDX,
-                t_cust = T_CUST,
-                c_pkts = C_PKTS,
-                app_port = APP_PORT,
-            )
-        };
-        program += &format!("                stage alu=9 mem=2
+                stage alu=9 mem=2
                     loadm   r0, m{edge}
                     const   r1, 1
                     xor     r2, r0, r1
@@ -1271,16 +1247,28 @@ impl OurLogger {
                     add     r7, r7, r8
                     counter c{c_bytes}[r7], r1
                     noop
-{punt_stage}",
+{punt_stage}
+            ",
             punt_stage = if size_quintiles::ENABLED { String::new() } else { punt_stage() },
+            last_switch_port = APP_PORT - 1,
             edge = M_EDGE,
+            hit = M_HIT,
             is_ack = M_ACK,
+            ack = KIND_ACK,
+            class_ack = CLASS_ACK,
+            unnumbered = me.unnumbered(),
+            egress = 2 * me.unnumbered(),
             new_offset = me.slots(),
             customer = M_CUSTOMER,
+            base = M_BASE,
             out = M_OUT,
             oidx = M_OIDX,
+            store_out = if cfg!(feature = "routes") { format!("storem  m{M_OUT}, r12") } else { "noop".into() },
             idx = M_IDX,
+            t_cust = T_CUST,
+            c_pkts = C_PKTS,
             c_bytes = C_BYTES,
+            app_port = APP_PORT,
             seen = R_SEEN,
             mask = SEEN_MASK,
             mix = PAIR_MIX,
@@ -1289,25 +1277,23 @@ impl OurLogger {
         if size_quintiles::ENABLED {
             // Compute sample eligibility before the register stage; retain
             // existing new-pair handling while excluding non-data sizes.
-            if !direct {
-                let end = program.find("stage alu=24 mem=2").unwrap();
-                let first = program[..end].replace("stage alu=14 mem=1", "")
-                    .replace("                    noop", &format!("
-                        load r0, size
-                        const r1, 65535
-                        lt r2, r1, r0
-                        bif r2 -> @size_overflow
-                        bif r1 -> @size_ready
-                        size_overflow:
-                        const r0, 65535
-                        size_ready:
-                        storem m{}, r0
-                        load r3, kind
-                        storem m{}, r3
-                        noop", size_quintiles::SIZE_META, size_quintiles::SKIP_META));
-                let first = low_ttl::stage(&first).replace("stage alu=40 mem=8", "stage alu=20 mem=1");
-                program.replace_range(..end, &first);
-            }
+            let end = program.find("stage alu=24 mem=2").unwrap();
+            let first = program[..end].replace("stage alu=14 mem=1", "")
+                .replace("                    noop", &format!("
+                    load r0, size
+                    const r1, 65535
+                    lt r2, r1, r0
+                    bif r2 -> @size_overflow
+                    bif r1 -> @size_ready
+                    size_overflow:
+                    const r0, 65535
+                    size_ready:
+                    storem m{}, r0
+                    load r3, kind
+                    storem m{}, r3
+                    noop", size_quintiles::SIZE_META, size_quintiles::SKIP_META));
+            let first = low_ttl::stage(&first).replace("stage alu=40 mem=8", "stage alu=20 mem=1");
+            program.replace_range(..end, &first);
             let a = program.find("stage alu=9 mem=2").unwrap();
             let b = a + program[a..].find("stage alu=6 mem=3").unwrap();
             program.replace_range(a..b, &size_quintiles::sampling_stage(me.blocks, switch_id));
@@ -1319,35 +1305,32 @@ impl OurLogger {
                     loadm r2, m{}
                     counter c{}[r0], r2
                     noop", size_quintiles::INDEX_META, me.slots() + me.blocks, size_quintiles::DELTA_META, C_BYTES)));
-            program = if direct { "stage alu=0 mem=0\n noop\n".to_owned() }
-                else { low_ttl::epoch_stage() } + &program;
+            program = low_ttl::epoch_stage() + &program;
         }
         if bursts::ENABLED {
-            if !direct {
-                // Preserve the existing ACK-destination attribution; a second lookup
-                // supplies actual source attribution solely for burst counters.
-                let end = program.find("stage alu=24 mem=2").unwrap();
-                let start = program[..end].rfind("stage ").unwrap();
-                let first = program[start..end].replace("noop", &format!("
-                    loadm r21, m{M_CUSTOMER}
-                    const r22, 0
-                    storem m{M_CUSTOMER}, r22
-                    load r22, ip_src
-                    table t{T_CUST}, r22 -> m{M_HIT}
-                    loadm r22, m{M_CUSTOMER}
-                    storem m26, r22
-                    storem m{M_CUSTOMER}, r21
-                    noop"))
-                    .replace("mem=1", "mem=2").replace("alu=20", "alu=25").replace("alu=14", "alu=18");
-                program.replace_range(start..end, &first);
-                // Append after existing instructions to preserve numeric branch targets.
-                program = program.replace("stage alu=24 mem=2", "stage alu=24 mem=3");
-                let a = program.find("stage alu=24 mem=3").unwrap();
-                let b = a + program[a+1..].find("stage ").unwrap() + 1;
-                let stage = program[a..b].replace("noop", &format!("loadm r20, m{M_EDGE}\n bif r20 -> @source\n const r20, 1\n bif r20 -> @end\n source:\n load r20, harness_egress\n load r21, ingress_port\n const r1, 1\n add r21, r21, r1\n eq r20, r20, r21\n bif r20 -> @end\n loadm r20, m26\n const r21, {}\n add r20, r20, r21\n counter c{C_PKTS}[r20], r1\n end:\n noop", me.slots()));
-                let body = stage.lines().skip(1).collect::<Vec<_>>().join("\n");
-                program.replace_range(a..b, &low_ttl::stage(&body));
-            }
+            // Preserve the existing ACK-destination attribution; a second lookup
+            // supplies actual source attribution solely for burst counters.
+            let end = program.find("stage alu=24 mem=2").unwrap();
+            let start = program[..end].rfind("stage ").unwrap();
+            let first = program[start..end].replace("noop", &format!("
+                loadm r21, m{M_CUSTOMER}
+                const r22, 0
+                storem m{M_CUSTOMER}, r22
+                load r22, ip_src
+                table t{T_CUST}, r22 -> m{M_HIT}
+                loadm r22, m{M_CUSTOMER}
+                storem m26, r22
+                storem m{M_CUSTOMER}, r21
+                noop"))
+                .replace("mem=1", "mem=2").replace("alu=20", "alu=25").replace("alu=14", "alu=18");
+            program.replace_range(start..end, &first);
+            // Append after existing instructions to preserve numeric branch targets.
+            program = program.replace("stage alu=24 mem=2", "stage alu=24 mem=3");
+            let a = program.find("stage alu=24 mem=3").unwrap();
+            let b = a + program[a+1..].find("stage ").unwrap() + 1;
+            let stage = program[a..b].replace("noop", &format!("loadm r20, m{M_EDGE}\n bif r20 -> @source\n const r20, 1\n bif r20 -> @end\n source:\n load r20, harness_egress\n load r21, ingress_port\n const r1, 1\n add r21, r21, r1\n eq r20, r20, r21\n bif r20 -> @end\n loadm r20, m26\n const r21, {}\n add r20, r20, r21\n counter c{C_PKTS}[r20], r1\n end:\n noop", me.slots()));
+            let body = stage.lines().skip(1).collect::<Vec<_>>().join("\n");
+            program.replace_range(a..b, &low_ttl::stage(&body));
             let a = program.find(if size_quintiles::ENABLED { "stage alu=8 mem=4" } else { "stage alu=6 mem=3" }).unwrap();
             let b = program[a+1..].find("stage ").map(|i| a+1+i).unwrap_or(program.len());
             let stage = program[a..b].replace("noop", &format!("loadm r20, m{M_EDGE}\n bif r20 -> @source\n const r20, 1\n bif r20 -> @end\n source:\n load r20, harness_egress\n load r21, ingress_port\n const r22, 1\n add r21, r21, r22\n eq r20, r20, r21\n bif r20 -> @end\n loadm r20, m26\n const r21, {}\n add r20, r20, r21\n load r21, size\n counter c{C_BYTES}[r20], r21\n end:\n noop", me.byte_slots()));
@@ -1472,12 +1455,21 @@ impl OurLogger {
                 new = M_NEW,
             );
         }
+        if DELTA_CUSTOMERS {
+            let classifier = if size_quintiles::ENABLED { 1 } else { 0 };
+            program = program.split("stage ").skip(1).enumerate().map(|(i, body)| {
+                if i == classifier { format!("stage alu=1 mem=1\ntable t{T_CUST}, r0 -> m{M_HIT}\n") }
+                else if i == classifier + 1 { format!("stage alu=1 mem=1\ncounter c{C_PKTS}[r0], r1\n") }
+                else { format!("stage {body}") }
+            }).collect();
+        }
         let mut parsed = text::parse_tiny_program(&program).expect("our_logger program");
         if DELTA_CUSTOMERS {
             addressed::configure(&me, &mut setup, &mut parsed);
         }
         setup.set_program(parsed);
         (me, setup)
+        }
     }
 
     /// Slots in one copy of the counters: CLASSES per block.
@@ -1695,11 +1687,18 @@ impl OurLogger {
         let refresh = self.last_sec % TRAFFIC_REFRESH_S as u64 == 0;
         let mut cells = Vec::new();
         let mut address_cells = Vec::new();
+        let mut address_totals = BTreeMap::<(u32,u8,u8),(u64,u64)>::new();
         for i in 0..slots.min(pkts.values.len()).min(bytes.values.len()) {
             let dp = pkts.values[i] - self.last_pkts[i];
             let db = bytes.values[i] - self.last_bytes[i];
             self.last_pkts[i] = pkts.values[i];
             self.last_bytes[i] = bytes.values[i];
+            if DELTA_CUSTOMERS {
+                let c=addressed::cell(self,i as u32,0,0,&bytes.values);
+                let total=address_totals.entry((c.addr,c.prefix,c.class)).or_default();
+                total.0+=dp;total.1+=db;
+                continue;
+            }
             let moves = moved(self.sent[i], (dp, db));
             let send = if DELTA_CUSTOMERS && !refresh { moves || self.moved_last[i] } else { dp != 0 };
             self.moved_last[i] = moves;
@@ -1721,6 +1720,17 @@ impl OurLogger {
                 i => (i, 0),
             };
             cells.push(Cell { cust: (j / CLASSES) as u8, class: (j % CLASSES) as u8 | flag, pkts: dp.min(u16::MAX as u64) as u16, bytes: db.min(u32::MAX as u64) as u32 });
+        }
+        for ((addr,prefix,class),value) in address_totals {
+            let (previous,repeated)=self.address_sent.entry((addr,prefix,class)).or_default();
+            let moves=moved(*previous,value);
+            let send=if refresh {value.0!=0} else {moves||*repeated};
+            *repeated=moves;
+            if refresh {*previous=(0,0);}
+            if send {
+                *previous=value;
+                address_cells.push(addressed::AddressCell {addr,prefix,class,pkts:value.0.min(u16::MAX as u64) as u16,bytes:value.1.min(U24_MAX as u64) as u32});
+            }
         }
         let new = bytes.values.get(slots..).unwrap_or_default();
         for i in 0..self.last_new.len().min(new.len()) {
@@ -2118,20 +2128,6 @@ mod tests {
     }
 
     const SWITCH_PORTS: [u16; 2] = [0, 1];
-
-    #[test]
-    fn direct_startup_preserves_complete_setup() {
-        for n in [0, 15, 53, 63] {
-            let customers = contract(n);
-            for switch in [0, 7] {
-                let ports = vec![0, 1, 100, 101];
-                let (_, direct) = OurLogger::new_program::<true>(switch, ports.clone(), &customers);
-                let (_, legacy) = OurLogger::new_program::<false>(switch, ports, &customers);
-                assert_eq!(format!("{:?}", direct.into_wire()), format!("{:?}", legacy.into_wire()),
-                           "setup differs for S{switch}, {n} customers");
-            }
-        }
-    }
 
     /// A switch that is not the logger: two switch ports and a host port.
     fn reporter() -> OurLogger {
@@ -2897,16 +2893,28 @@ mod tests {
     }
 
     #[test]
+    fn precompiled_programs_match_runtime_contract_sizes() {
+        let offsets:[u32;257]=include!(concat!(env!("OUT_DIR"),"/program_offsets.rs"));
+        let data=include_bytes!(concat!(env!("OUT_DIR"),"/programs.bin"));
+        for count in [0,1,32,63] {
+            let (me,setup)=OurLogger::new(3,vec![0,1,100,101],&contract(count));
+            let n=me.customers.len();
+            let actual=switch_program_sdk::__export::postcard::to_allocvec(&setup.into_wire().program).unwrap();
+            assert_eq!(actual,&data[offsets[n] as usize..offsets[n+1] as usize]);
+        }
+    }
+
+    #[test]
     fn the_program_assembles_and_fits_a_timer() {
-        // Stress up to 55 customers and 16 host ports in truth builds. Array sizes
+        // Stress up to 63 customers and 16 host ports in truth builds. Array sizes
         // depend on the actual contract, not the byte ID space (255).
         let host_ports = 16;
         let ports: Vec<_> = SWITCH_PORTS.into_iter().chain((0..host_ports).map(|h| APP_PORT + h)).collect();
-        for tested_customers in if DELTA_CUSTOMERS { vec![39, 53, 55] } else { vec![MAX_CUSTOMERS] } {
+        for tested_customers in if DELTA_CUSTOMERS { vec![39, 55, 63] } else { vec![MAX_CUSTOMERS] } {
         let (me, setup) = OurLogger::new(1, ports.clone(), &contract(tested_customers));
         assert_eq!(me.customers.len(), tested_customers);
         let setup = setup.into_wire();
-        assert_eq!(setup.program.stages.len(), 6 + cfg!(feature = "links") as usize + cfg!(feature = "routes") as usize);
+        assert_eq!(setup.program.stages.len(), 6 + cfg!(feature = "links") as usize + cfg!(feature = "routes") as usize + (DELTA_CUSTOMERS && !cfg!(feature = "links")) as usize);
         assert!(setup.program.stages.len() <= 8);
         // A timer carries every counter; at its fullest it must fit in 4096
         // bytes. In a 40 s run on 10 Mbit/s links no packet counter passes
@@ -2921,30 +2929,35 @@ mod tests {
         // and every TTL on two of the five port classes.
         let (pkts, bytes, pairs) = ((1 << 21) - 1, (1 << 28) - 1, SEEN_MASK as u64);
         let (hot_traffic, hot_route, hot_ttl) = (64, 64, 2 * (TTL_CAP + 1));
-        // Mirror the actual declarations, including the merged link/route
-        // array and the reserved unknown-endpoint identity slots.
-        let link_slots = if bursts::ENABLED { bursts::LINK_COUNTERS } else { LINK_SLOTS };
-        let full = setup.counters.iter().map(|decl| {
-            let values = (0..decl.size).map(|i| match decl.id.0 {
-                C_PKTS if i < hot_traffic || (bursts::ENABLED && i >= me.slots()
-                    && i < me.slots() + host_ports as u32) => pkts,
-                C_BYTES if i < hot_traffic || (bursts::ENABLED && i >= me.byte_slots()
-                    && i < me.byte_slots() + host_ports as u32) => bytes,
-                C_BYTES if i >= me.slots() && i < me.slots() + 16 => pairs,
-                C_BYTES if size_quintiles::ENABLED && i >= me.slots() + me.blocks
-                    && i < me.byte_slots() => size_quintiles::epoch_base(0) + 65535,
-                C_LINK if i < LINK_SLOTS + if bursts::ENABLED { 8 } else { 0 } => bytes,
-                C_ROUTE => {
-                    let offset = if DELTA_CUSTOMERS && cfg!(feature = "links") { link_slots } else { 0 };
-                    if i < offset {
-                        if i < LINK_SLOTS + if bursts::ENABLED { 8 } else { 0 } { bytes } else { 0 }
-                    } else if i - offset < hot_route { pkts } else { 0 }
-                }
-                C_TTL if i < hot_ttl => pkts,
-                _ => 0,
-            }).collect();
-            CounterSnapshot { id: decl.id, values }
-        }).collect();
+        let array = |id, n: u32, hot: u32, v| CounterSnapshot {
+            id: wire::CounterArrayIdW(id),
+            values: (0..n).map(|i| if i < hot { v } else { 0 }).collect(),
+        };
+        let key_start = me.byte_slots() + if bursts::ENABLED {me.blocks} else {0};
+        let byte_values = (0..key_start + if DELTA_CUSTOMERS {addressed::unknown_slots(me.blocks)} else {0}).map(|i| if DELTA_CUSTOMERS && i >= key_start { (u32::MAX as u64)*16+12 } else if i < hot_traffic || (bursts::ENABLED && i >= me.byte_slots() && i < me.byte_slots() + host_ports as u32) { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else if size_quintiles::ENABLED && i >= me.slots() + me.blocks && i < me.byte_slots() { size_quintiles::epoch_base(0) + 65535 } else { 0 }).collect();
+        let mut packet_array = array(C_PKTS, me.slots() + if bursts::ENABLED {me.blocks} else {0}, hot_traffic, pkts);
+        if bursts::ENABLED {
+            for value in packet_array.values.iter_mut().skip(me.slots() as usize).take(host_ports as usize) { *value = pkts; }
+        }
+        let mut full = vec![packet_array, CounterSnapshot { id: wire::CounterArrayIdW(C_BYTES), values: byte_values }];
+        if cfg!(feature = "links") {
+            full.push(array(C_LINK, if bursts::ENABLED {bursts::LINK_COUNTERS} else {LINK_SLOTS}, LINK_SLOTS + if bursts::ENABLED {8} else {0}, bytes));
+        }
+        if cfg!(feature = "routes") {
+            full.push(array(C_ROUTE, me.blocks * ROUTE_BLOCK, hot_route, pkts));
+        }
+        if cfg!(feature = "ttl") && !low_ttl::ENABLED {
+            full.push(array(C_TTL, TTL_SLOTS, hot_ttl, pkts));
+        }
+        if DELTA_CUSTOMERS && cfg!(feature="links") {
+            let i=full.iter().position(|c|c.id.0==C_LINK).unwrap();
+            let mut links=full.remove(i).values;
+            let route=full.iter_mut().find(|c|c.id.0==C_ROUTE).unwrap();
+            links.append(&mut route.values);route.values=links;
+        }
+        for declaration in &setup.counters {
+            assert_eq!(full.iter().find(|c|c.id==declaration.id).unwrap().values.len(), declaration.size as usize);
+        }
         // Every port drops in both queues, up to the packet-count bound.
         // This is a sparse workload envelope, not a bound for arbitrary load.
         let most = pkts as u32;
