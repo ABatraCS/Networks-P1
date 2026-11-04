@@ -10,7 +10,7 @@ while building; change freely).
 
 | What | Where | How | Real-network analogue |
 |---|---|---|---|
-| Packets and bytes per customer per class (TCP / UDP / other / ack) per second | data plane at the switch a packet enters | LPM on `ip_src` (an ack: `ip_dst`) + counters | sFlow/IPFIX edge counters |
+| Packets and bytes per customer per class (TCP / UDP / other / ack) per second | data plane at the switch a packet enters | LPM on `ip_src` (an ack: `ip_dst`) + counters; truth build: per host port, mapped to customers offline | sFlow/IPFIX edge counters; truth build: per-access-port IF-MIB `ifInOctets` / `ifOutOctets` |
 | New connections (first packet of a source -> destination pair) per customer per second, and each pair's addresses | data plane at the switch a packet enters | a 4096-slot register of pairs seen, a counter, and a punt per new pair | NetFlow/IPFIX new-flow records; fan-out scan detection |
 | One-way delay per port, p1/p50/p99 per second | controller | punted harness keepalives, `arrived_ns - sent_ns` | BFD/TWAMP probes |
 | Link silence and recovery | controller | no keepalive for 10 periods | BFD down/up |
@@ -54,8 +54,59 @@ while building; change freely).
   pair is new once per run; two pairs can share a slot by chance, which
   makes the second look old. Punts cost one per connection, never one per
   packet. **[claude]** This is where the scanner shows, not in `seq`.
-- **[claude]** At most 15 customers, the 16th block being "unknown". Any
-  more count as unknown, and the CUSTOMERS record lists only the first 15.
+- **[user]** Every customer of a truth run is counted, however many
+  there are. Run 1's contract had 32, and with room for 15 the other 17
+  (1.6 of its 3.3 MB/s) were one "unknown"; none may be. **[claude]** So
+  the truth build (`routes`, `BY_PORT`) counts TRAFFIC and new
+  connections by host port, not by customer, as a switch keeps interface
+  counters per access port (IF-MIB). A packet takes the block
+  `4 * (port - 100)` of the host port it enters by, and in the egress
+  copy that of the one it leaves by. Each port is named by the first
+  address seen through it (HOSTS), as a switch learns its hosts
+  (ARP / LLDP). `src/resolve.rs` gives a port the longest contract range
+  holding its host, else the host's /24, else `0.0.S.P/32`, and turns
+  PORT_TRAFFIC back into TRAFFIC; print and `log_views::decode` read it
+  that way. Up to 255 customers and hosts, the most a cell numbers.
+  Claim builds keep 15 customers by LPM, so their logs keep their size.
+  - **[claude]** The limit is now host ports at one switch:
+    `MAX_HOST_PORTS` is 16, and any higher share one more block, logged
+    as port 255 (`OVERFLOW_PORT`). Run 1 had at most 12 at a switch (S7).
+    The timer set it: the test's model of a full one is 3,493 B at 16 of
+    the 3,584 B it allows, and 3,607 B at 17.
+  - **[claude]** A port is named from its first packet, then every
+    65,536th (`HOST_SAMPLE_MASK`, punt reason 4), not every packet:
+    punts share the 80 events a second with keepalives (BFD and sampled
+    flow export share a CPU budget the same way). A port at 1 Gbit/s of
+    full packets costs ~1.3 a second. HOSTS goes out when a port is first
+    named and every 10 s, as ROUTES does, so a lost report does not leave
+    a port unnamed.
+  - **[claude]** A per-port count cannot credit an ack to the customer it
+    acknowledges: it lands on the port it enters by, the receiver's, so
+    the receiver's /24 shows its acks and the sender's customer none.
+    Claim builds keep the **[user]** rule above. Egress cells are keyed
+    by the port a packet leaves by, the receiver's too.
+  - **[claude]** ROUTES still number customers from the table, so the
+    truth build keeps room for 40 there (`MAX_CUSTOMERS`); a customer
+    past 40 has no routes. CUSTOMERS lists the whole contract.
+  - **[claude]** A port's cell is sent only when it moves: it starts or
+    stops (a zero cell), or its packets or bytes change by more than
+    10% (`HOLD_PCT`) and a packet. Each move is sent again the second
+    after, and every cell every 10 s (`TRAFFIC_REFRESH_S`), so a lost
+    report costs only its own second. `src/held.rs` repeats a held cell
+    to the seconds between, so a reader sees every cell every second, to
+    within 10%. New-connection cells are always sent. Reports cross the
+    network and some never arrive (see below), so sending only changes
+    once, as gNMI ON_CHANGE does over TCP, would lose a port until the
+    next refresh. The repeat and the refresh stand in for TCP: a
+    gNMI ON_CHANGE subscription with a heartbeat, or an RMON alarm that
+    fires on a threshold crossing. With 72 customers TRAFFIC filled the
+    log at 25 s of 40; it now lasts the run. Logs from before this
+    change have no zero cells, so this reader holds their stopped cells.
+  - **[claude]** A stage may touch one memory resource, so the port
+    count (`R_HOSTS`) has the last stage, and the new-pair punt (reason
+    3) moved there with it (as a P4 target places one register per
+    stage). A new pair's first packet is now counted in TTL, LINKS and
+    ROUTES too; the early punt used to stop it before them.
 - **[user]** Latency is summarised per 1 s window (was 5 s; `WINDOW_NS`).
   A port hears about 10 keepalives a second, so p1 and p99 are close to
   that second's minimum and maximum. Windows end at 1, 2 ... **39 s**,
@@ -220,6 +271,13 @@ while building; change freely).
 - The format is in the `lib.rs` header. Records are led by their tag and
   have variable length. `Record::decode` stops at an unknown tag or a
   record cut short.
+- **[claude]** TRAFFIC, LINKS and MINTTL are written short (tags 13, 14
+  and 15): a byte count in 3 bytes, a port in 1. A 10 Mbit/s port moves
+  1.25 MB a second, 7% of a u24, and ports are 0-3 or 100 and up, so it
+  loses nothing; both saturate rather than wrap. On run 1's world it
+  saves ~8.7 KB of 64, which goes to LATENCY. The old tags still decode.
+  Real-network analogue: IPFIX reduced-size encoding (RFC 7011, 6.2),
+  which sends a 64-bit octet counter in as few bytes as its values need.
 
 ## The `delay` build: the claim for egg 24 (S1-S2 asymmetric delay)
 
@@ -365,6 +423,69 @@ Run-c on the grid, and egg 21 run 04 on the grid with the 64 KB cap
   run-c), Amazon's on/off, the scanner's 50 destinations in 5 s, link 1-2
   SILENT at both ends, drops, and the worst delay. All three detectors
   answer the same.
+
+## Measured on truth run 1's world (`make truth-like`)
+
+`worlds/truth-like/run1.toml` has run 1's 53 ranges, its 32-customer
+contract and its plants. At load 1.0 its traffic is run 1's: 1.00x of its
+data into the network and 1.14x on the links (`scripts/traffic-vs-run1.py`).
+1.25 and 1.5 are scaled from that; **[user]** 2.0 and 3.0 are padding, so
+nothing is tuned to the edge. Truth build, by host port, S7 logging;
+unknown is cust 0 after `src/resolve.rs`:
+
+| load | log | all but LATENCY | PORT_TRAFFIC | LATENCY windows, even / odd | unknown |
+|---|---|---|---|---|---|
+| run 1 (real, room for 15) | 64,509 B | 57,224 B | - | 16 / 0 of 19 | 1,546,077 B/s |
+| 1.0 | 57,555 B | 39,433 B | 14,771 B | 19 / 20, all | 0 |
+| 1.25 | 57,790 B | 39,668 B | 14,799 B | 19 / 20, all | 0 |
+| 1.5 | 58,247 B | 40,102 B | 15,117 B | 19 / 20, all | 0 |
+| 2.0 | 58,701 B | 40,492 B | 15,465 B | 19 / 20, all | 0 |
+| 3.0 | 59,992 B | 41,783 B | 16,186 B | 19 / 20, all | 0 |
+
+- No traffic is unknown at any load. Hosts outside the contract (the
+  receivers, and senders in none of its ranges) show as their /24.
+- Holding cells (above) halves PORT_TRAFFIC: 14.8 KB at 1.0, against
+  27.7 KB when every cell went every second. Every LATENCY window now
+  fits, with 5.5 KB to spare at 3.0. HOSTS costs ~1.2 KB.
+- What a reader sees is still run 1's traffic: every customer's sum is
+  1.00x run 1's, and a held customer's within 3%.
+- Load hardly moves the log: all but LATENCY grows 2.4 KB from 1.0 to
+  3.0. A cell is one (switch, second, port, class), and at 1.0 every one
+  that will appear already does; more load makes the counts bigger, not
+  the records longer.
+- At every load: no write lost to the cap, no switch stopped, no event
+  over the 4096 B input, the busiest switch (S7) using 54 of the 204
+  traffic slots and 28 of the 64 route slots the timer test assumes, and
+  the largest byte count 7.45% of a u24.
+- Events lost to the 80/s budget: 397 at 1.0 and 298 at 3.0, against
+  373 and 283 with room for 40. The difference is the reason-4 punts,
+  about one per host port and one per 65,536 packets.
+- Plants cut S5 off from 30.95 s to 36 s, and its TRAFFIC for 30-34 never
+  arrives, as in run 1. At some loads one switch's second 0 or 3 is lost
+  too (S2, S3, S4, S9); run 1 lost S12's 3 s and S10's 38 s. A report
+  lost on the way, not to the cap; the build before holding lost the
+  same seconds.
+
+### With many customers
+
+Run 1's world with N more customers, each a 0.05 Mbit/s app in its own
+/24, at most 16 apps a switch (a scratch generator, not in the repo):
+
+| customers | load | log lasts | PORT_TRAFFIC | LATENCY records | over the export budget | unknown |
+|---|---|---|---|---|---|---|
+| 72 | 1.0 | 40 s (25 s before holding) | 29,629 B | 138 | 24 | 0 |
+| 72 | 1.5 | 40 s | 30,796 B | 139 | 25 | 0 |
+| 132 | 1.0 | 33 s (14 s before holding) | 38,343 B | 0 | 162 | 0 |
+| 132 | 1.5 | 31 s | 39,648 B | 0 | 181 | 0 |
+
+- Every added customer is named, and none is unknown.
+- 72 customers fit the run; LATENCY gives up its odd windows and more.
+  At 132 the log fills before the end. These small apps jitter by more
+  than a packet in 10%, so most of their seconds count as moves.
+- Reports over the export budget: with 72 customers all at 1-2 s, the
+  reports of second 0, when every port starts at once. With 132 also at
+  11, 21 and 31 s, after each refresh. Without holding the counts were
+  21 and 189.
 
 ## Reading it
 
@@ -597,6 +718,167 @@ it; `make logger-traffic` builds the switch for both.
 - Real-network analogue: per-interface, per-prefix ingress counters at
   the access switch (SNMP ifInUcastPkts by protocol, or IPFIX
   aggregated by source prefix), polled every second.
+
+
+## Customer IDs and chronological deltas (2026-11-03)
+
+This supersedes the host-port truth counters described above.
+
+- **[user]** Encode the startup customer map and count by IP customer. Data
+  uses its source IP; ACKs use their destination IP, so ingress data, received
+  data and ACKs all refer to the original data sender. Use the contract's
+  longest-prefix match. ID 0 means no matching range; IDs 1..255 index the
+  emitted CUSTOMERS record. A larger contract is rejected instead of truncated.
+- **[user]** IDs are a whole byte internally, in network reports and in the
+  final log. No 6-bit packing and no gzip. Existing short byte-count encodings
+  are unchanged.
+- **[codex]** Truth counter arrays are sized to the actual contract. New-pair
+  counts use one slot per customer instead of four. Claim builds retain their
+  existing 15-customer selection. The byte ID space is not a guarantee that
+  255 customers' snapshots fit the harness's 4096-byte timer input: fit depends
+  on contract size, active slots, counter values and port-drop metadata.
+- **[codex]** CUSTOMER_DELTA (tag 18) has the same byte layout as short TRAFFIC
+  (tag 13), but holds cells between updates. Keep the prior 10% change rule,
+  repeat changes the next second, and refresh every 10 seconds. A zero cell
+  stops a counter; new-connection counts are never held. The map is written
+  first by the logging switch. Claim TRAFFIC stays absolute, not held.
+- **[codex]** Expand deltas per switch in timestamp order, stably within a
+  second. Multiple chunks for a second share one carry-forward step. Preserve
+  the original log positions. This prevents a late active report from
+  overwriting a newer stop. Rust and Python readers implement this ordering.
+- **[codex]** Legacy port logs remain readable and are explicitly labelled as
+  host-based in `print`; sender-based reconstruction is disabled only for those
+  old logs. New customer logs retain sender-based ACK and delivery analysis.
+  Decode byte counts use the input cursor, not re-encoded record sizes.
+
+Real-network analogue: ingress/egress IPFIX customer-prefix classification,
+with a dictionary of customer IDs and periodic counter updates.
+
+## Rate-limited low-TTL events (2026-11-03)
+
+- **[user]** Truth builds record arrival milliseconds, switch, ingress port,
+  TTL, source customer and destination customer. Both customers describe the
+  actual IP endpoints, including ACKs. Unknown addresses use customer 0.
+- **[user]** One minimum per switch resets to 59 each one-second interval.
+  Only strictly lower TTLs qualify. One token replenishes per second, capped
+  at five; the bucket starts full. An admitted event consumes a token and
+  lowers the minimum. Rejected events do not lower it. Normal packets never
+  raise it. Thus a reset and an event can happen on the same packet.
+- **[codex]** TinyVM has no clock field or controller register-write action.
+  A one-entry table publishes the controller interval. A register stage
+  lazily resets/refills on the next packet, before punting. Interval boundaries
+  follow installation of that table update and can lag simulated wall time
+  by the configuration delay. Accumulated refill is capped at five.
+- **[codex]** LOW_TTL_HOSTS, tag 22, is eleven bytes: tag, arrival_ms u16,
+  switch u8, port u16, TTL u8, source (customer u8, host u8), destination
+  (customer u8, host u8). Each endpoint is fixed at two bytes. A /24 uses
+  the low IP byte; a /32 uses zero padding. Longest-prefix matching selects
+  /32 exceptions inside /24 ranges. Customer 0 means unknown, encoded (0, 0).
+  Other prefix lengths retain their customer ID with zero host but cannot
+  reconstruct an exact IP; readers explicitly report IP unavailable. Legacy
+  customer-only tag 21 is still decoded. Events are batched at the
+  next controller timer. Arrival timestamps retain millisecond precision;
+  events beyond u16 milliseconds are omitted (the assignment runs for 40 s).
+  At most 44 event punts per switch fit the 40-second run (5 initial + 39
+  refills); shared controller and report budgets can still drop observations.
+- **[codex]** This replaces truth-build MINTTL polling; existing traceroute
+  claim builds retain their legacy MINTTL format and behavior. Exact IPs are recoverable for /24 and /32 customers using the startup
+  customer map; packet identity is not recorded, so matching events across
+  switches remains ambiguous for simultaneous packets with the same endpoints.
+
+## Sampled packet-size quintiles (2026-11-03)
+
+- **[user]** Estimate per-customer ingress data packet-size quintiles every
+  five seconds, retain whole-byte resolution, and record sample counts.
+  ACKs, reports, keepalives and transit observations are excluded.
+- **[codex]** SIZE_QUINTILES (tag 23): tag u8, switch u8, start_s u16,
+  end_s u16, row count u8; each row is customer u8, samples u8, and five
+  u16 sizes (p20, p40, p60, p80, p100). Quantiles use nearest rank. p100
+  is the sample maximum, not a guaranteed maximum of all traffic.
+  The original exact-byte format excluded sizes above 65535; the logarithmic
+  format below retains those packets as overflow.
+- **[codex]** The dataplane keeps one highest-priority packet per sample
+  bucket, using a deterministic 16-bit feedback generator independent of
+  packet size. Each customer has 8 buckets when the contract plus unknown
+  has at most 40 entries, 4 through 56 entries, otherwise 2. The reduced
+  capacity keeps the existing tested 63-customer counter snapshot envelope
+  below 4096 bytes. This is a small approximate, stratified sample; it is
+  not a statistical accuracy guarantee. Quiet customers produce no row.
+- **[codex]** Samples are held in registers and exported through reserved
+  C_BYTES counter slots, using wrapping deltas to replace a stored value.
+  Each value includes its five-second epoch; old samples never count in a
+  new window. No extra packet punts or controller events are needed.
+  Source customer IDs use the existing longest-prefix map, with 0 unknown.
+- **[codex]** The existing 4096 connection-hash flags are packed two per
+  register, preserving the same collision behavior while making room for
+  samples within the 4096-slot register-array limit. Pipeline tests execute
+  the generated sampling instructions and check both flags in a slot.
+- **[codex]** Windows are [0,5), [5,10), etc. The 40-second harness has no
+  final timer at 40, so [35,39) is emitted explicitly as a partial window.
+  Epoch changes are installed through the configuration pipe and boundaries
+  can lag by that installation delay. Reports can still be lost in transit.
+- **[codex]** Table lookup results now use a separate scratch metadata key:
+  TinyVM writes the matching entry ID after executing its action. Sharing
+  that key with the published epoch overwrote it and prevented the earlier
+  low-TTL token bucket from refilling. A native VM regression test covers
+  both epoch values after the actual table lookups. Table installs append
+  rather than upsert, so epoch changes install a higher-priority entry first
+  and then delete the previous entry. Tests cover repeated updates, skipped
+  epochs, table capacity and uninterrupted lookups.
+
+- **[user, 2026-11-04]** Use a window ID for quintile headers. Tag 24 has
+  tag u8, switch u8, window u8, row count u8, followed by unchanged 12-byte
+  rows. Windows 0..6 denote [5*w,5*w+5); window 7 denotes [35,39).
+  Other intervals retain tag 23 with explicit endpoints. Readers accept
+  both tags and normalize them to the same record type. All five quintiles
+  are present even with fewer than five samples; the sample count remains
+  explicit because repeated quantiles do not identify the sample count.
+
+## Fixed logarithmic quartiles (2026-11-04)
+
+This supersedes the emitted quintile rows; tags 23 and 24 remain readable.
+
+- **[user]** Use logarithmic one-byte values and three quartile boundaries,
+  retaining fixed-width records. Tag 25 has the four-byte header
+  [tag, switch, window, row_count]. Each row is exactly five bytes:
+  [customer, sample_count, p25_code, p50_code, p75_code]. Window IDs retain
+  the mapping above, including the partial [35,39) window.
+- **[codex]** Select nearest-rank p25/p50/p75 from the sampled sizes, then
+  encode round(16 * log2(bytes)) + 1. Zero bytes has code 0; rounded steps
+  requiring code 255 or above use overflow code 255. Codes 1..254 decode to
+  2^((code-1)/16) bytes. The first overflowing integer size is 58,810 bytes.
+  Non-overflow quantization error is below 2.2%, separately from sampling
+  error. Print uses approximate sizes and an explicit >=58810 overflow.
+- **[codex]** The dataplane saturates sample sizes at 65535 instead of
+  discarding larger packets: they still participate in the quartile ranks
+  and encode as overflow. This keeps all sample-counter storage bounded
+  while supporting the simulator's wider packet-size field.
+- **[codex]** Tests exhaust all u16 inputs for monotonicity, relative error,
+  zero and overflow boundaries, plus fixed row width, quartile ranks,
+  truncated records, and legacy decoding.
+
+## Login application-stop claim (local egg 32)
+
+- [user] Detect Login's outgoing application-data pause while inbound TCP and
+  outgoing ACKs remain alive (truth run 2, S8, second 18 onward).
+- [codex] `login` enables the existing local-endpoint address counter pipeline
+  (`routes`), but logs only S8's address traffic and its dictionary. S8 writes
+  locally; no other switch reports. No new-pair punts. No pinned prefix.
+- [codex] Send active cells every second and explicit zeros when they stop;
+  keep the standard local-traffic decoder and ten-second refresh semantics.
+  This avoids deriving claim silence from the truth logger's 10% hold policy.
+  The build retains the 24 KB limit. Source/destination and local ACK identity
+  have the same meaning as the current truth logger.
+- [codex] The detector requires five active seconds, then six terminal silent
+  seconds with reverse data and ACKs. Baseline mean TCP sizes 60..200 bytes in
+  both directions identify Login's small transactions at S8. These boundaries
+  are provisional, tested against local controls; the hidden boundaries and
+  egg name are unknown. Missing seconds break evidence. A periodic app with
+  the same profile and a terminal long off phase is an unresolved lookalike.
+- Real-network analogue: bidirectional per-endpoint IPFIX at an access switch,
+  classifying TCP payload and ACK-only packets. Offered egress traffic alone
+  does not prove delivery; continued locally generated ACKs corroborate life.
+
 ## The `delay1314` build: the claim for egg 27 (13-14 slow both ways)
 
 Truth run 1 had keepalives on link 13-14 take 25.05 ms in both

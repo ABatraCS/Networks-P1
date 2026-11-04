@@ -16,7 +16,9 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 | C7 | claim 7 | UDP flood into S2 (local egg 31, #20) | `runs/submit/claim-egg31/` | No egg. 56 points |
 | C8 | Nov 3, 2026; reply at 10:29pm | 13-14 slow both ways (local egg 27, PR #19) | `runs/submit/claim-egg27/` | **Won egg 10 · Traffic · The shuffle**. 64 points |
 
-Won: eggs 10, 14, 15, 18, 19 and 20, 64 of 200 points. Claims used: 8 of 30; 22 remain.
+| C9 | Nov 4, 2026; reply at 1:23pm | Login at S8 stops sending TCP data but continues receiving and sending ACKs (local egg 32) | `runs/submit/claim-egg32-login/` | **Won egg 17 · Failure · The hung server**. 68 points |
+
+Won: eggs 10, 14, 15, 17, 18, 19 and 20, 68 of 200 points. Claims used: 9 of 30; 21 remain.
 
 Claim 8 is confirmed by the supplied Canvas screenshot. Downloads
 `switch8.wasm` / `detect8.wasm` match the packaged egg 27 files byte for
@@ -24,6 +26,11 @@ byte (SHA256SUMS), built at 1a461ce. The server named the won egg
 **Traffic · The shuffle**; the detector measures symmetric delay on 13-14.
 The reply does not establish the underlying mechanism beyond that win.
 
-Ready, not sent (local egg, PR): 32 S8 flow stops (#21; its detector is
-being reworked: the S8 flow is unnumbered TCP, which the worlds don't
-reproduce), 29 S6->S7 lossy hop (#25).
+Claim 9 is confirmed by the supplied Canvas screenshot and the user's
+identification of this Login claim. Its Downloads pair matches the saved
+SHA256SUMS; the screenshot does not independently display file hashes.
+The older egg-32 PR #21 is superseded by this winning implementation.
+Original uncommitted-build provenance is retained in BASE_COMMIT and
+SOURCE.tar.gz, and the exact reply is in RESULT.txt.
+
+Ready, not sent (local egg, PR): 29 S6->S7 lossy hop (#25).

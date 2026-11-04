@@ -36,7 +36,7 @@ const PUNT_LAG_S: u16 = 1;
 const SCAN_MIN_DESTS: u64 = 45;
 
 fn detect(log: &[u8]) -> bool {
-    let records = Record::decode(log);
+    let records = log_views::decode(log);
     let ranges = customers::ranges(&records);
     let owner = |addr| customers::owner(&ranges, addr).unwrap_or(0);
     let pairs = connections::pairs(&records);

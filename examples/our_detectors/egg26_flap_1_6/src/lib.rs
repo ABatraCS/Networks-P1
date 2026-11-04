@@ -202,9 +202,10 @@ mod tests {
     #[test]
     fn an_empty_or_cut_log_is_not_the_egg() {
         assert!(!detect(&[]));
-        let mut bytes = log(&flaps(1, 6, &[5_900, 9_900, 13_900]));
+        let records = flaps(1, 6, &[5_900, 9_900, 13_900]);
+        let mut bytes = log(&records);
         // Cut inside the third flap's second SILENT: two flaps left.
-        bytes.truncate(9 * 9 + 4);
+        bytes.truncate(log(&records[..9]).len() + 4);
         assert!(!detect(&bytes));
     }
 }

@@ -40,6 +40,11 @@
 #                     log's counter widths, lost reports. STRESS_WORLD (run-c),
 #                     STRESS_LOAD (1.6) and DURATION_MS (50000) can be set; RUN=stress
 #                     then prints its log
+#   make truth-like   truth run 1's world (worlds/truth-like/run1.toml: its ranges,
+#                     32-customer contract and plants) with logger, at each of
+#                     TRUTH_LIKE_LOADS (1.0 1.25 1.5, and 2.0 3.0 as padding),
+#                     checked as `stress` is; then its 1.0 traffic against run 1's
+#   make truth-like-1.5  one load (any in TRUTH_LIKE_LOADS)
 #
 #   Each run writes $(RUNDIR)/run-X.team (our log), run-X.simlog (the full
 #   trace) and names-X.txt (the trace's customer lines, standing in for the
@@ -86,6 +91,18 @@ STRESS_WORLD ?= worlds/practice/truth/run-c.toml
 STRESS_LOAD  ?= 1.6
 DURATION_MS  ?= 50000
 
+TRUTH_LIKE       := worlds/truth-like/run1.toml
+TRUTH_LIKE_LOADS ?= 1.0 1.25 1.5 2.0 3.0
+TRUTH_LIKE_RUNS  := $(sort truth-like-1.0 $(TRUTH_LIKE_LOADS:%=truth-like-%))
+
+# make truth-suite: build and audit all controlled truth-like cases.
+# make truth-suite SUITE_CASES="baseline cam-wire-loss" SUITE_LOAD=1.5
+# make truth-suite-generate: generate worlds only, without building/running.
+SUITE_CASES   ?= all
+SUITE_LOAD    ?= 1.0
+SUITE_TIMEOUT ?= 180
+SUITE_OUT     ?= $(RUNDIR)/truth-suite
+
 LOAD_a := 1.0
 LOAD_b := 1.25
 LOAD_c := 1.5
@@ -100,6 +117,7 @@ DETECTOR_28 := egg28_cap_12_13
 DETECTOR_26 := egg26_flap_1_6
 
 .PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
+        truth-like $(TRUTH_LIKE_RUNS) truth-suite truth-suite-generate \
         check check-21 check-22 check-23 check-24 check-30 practice-check test clean \
         logger-linkfail check-25 check-26 \
         logger-portstats check-28
@@ -194,6 +212,29 @@ stress: sim logger print-tool
 	    --out $(RUNDIR)/stress.out --run-ms $(DURATION_MS) \
 	    --cap $$(sed -n 's/^log_cap_bytes = //p' $(RUNDIR)/stress.toml)
 
+# Plants cut S5 off from 30.95 s to 36 s, as in run 1, so its TRAFFIC for
+# 30-34 can't arrive. A check's FAIL is printed but doesn't stop the rest.
+truth-like: $(TRUTH_LIKE_RUNS)
+	scripts/traffic-vs-run1.py submissions/run1/team.log $(RUNDIR)/truth-like/1.0.team
+
+$(TRUTH_LIKE_RUNS): truth-like-%: sim logger
+	@mkdir -p $(RUNDIR)/truth-like
+	$(SIM) run-world $(TRUTH_LIKE) --load-scale $* --program $(WASM) \
+	    --team-log $(RUNDIR)/truth-like/$*.team --log $(RUNDIR)/truth-like/$*.simlog \
+	    > $(RUNDIR)/truth-like/$*.out 2>&1 || { cat $(RUNDIR)/truth-like/$*.out; false; }
+	$(DUMP) $(RUNDIR)/truth-like/$*.simlog > $(RUNDIR)/truth-like/$*.dump
+	-scripts/stress-check.py --team $(RUNDIR)/truth-like/$*.team --dump $(RUNDIR)/truth-like/$*.dump \
+	    --out $(RUNDIR)/truth-like/$*.out --expect-gap 5:30-34 \
+	    --run-ms $$(sed -n 's/^duration_ms = //p' $(TRUTH_LIKE))
+
+truth-suite-generate:
+	python3 scripts/truth-suite.py --output "$(SUITE_OUT)"
+
+# Audit failures propagate after the script finishes all selected cases.
+truth-suite: sim logger
+	python3 scripts/truth-suite.py --output "$(SUITE_OUT)" --program "$(WASM)" \
+	    --run $(SUITE_CASES) --load $(SUITE_LOAD) --timeout $(SUITE_TIMEOUT)
+
 print: print-tool
 	$(PRINT) $(RUNDIR)/run-$(RUN).team --names $(RUNDIR)/names-$(RUN).txt
 
@@ -237,7 +278,15 @@ test:
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,portstats portstats_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traffic traffic_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,delay1314 delay1314_
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,login -- login_ the_program_assembles
 	cd $(DETECT_DIR) && cargo test
 
 clean:
 	rm -rf $(RUNDIR) $(LOGGER_DIR)/target $(DETECT_DIR)/target
+
+LOGIN_WASM := $(LOGGER_DIR)/target/login/wasm32-unknown-unknown/release/our_logger.wasm
+.PHONY: logger-login check-32
+logger-login:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib --no-default-features --features switch,login --target-dir target/login
+check-32: logger-login detectors
+	python3 scripts/check-login.py
