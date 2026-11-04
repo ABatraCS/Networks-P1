@@ -533,12 +533,20 @@ impl Record {
     /// Every whole record in `log`, in order. Stops at an unknown tag or a
     /// record cut short.
     pub fn decode(log: &[u8]) -> Vec<Record> {
+        Self::decode_with_bytes_read(log).0
+    }
+
+    /// `decode`, and how many bytes of `log` its records took. An old
+    /// record re-encodes shorter, so summing `encode()` undercounts.
+    pub fn decode_with_bytes_read(log: &[u8]) -> (Vec<Record>, usize) {
         let mut out = Vec::new();
         let mut r = Reader { b: log, at: 0 };
+        let mut bytes_read = 0;
         while let Some(rec) = r.record() {
             out.push(rec);
+            bytes_read = r.at;
         }
-        out
+        (out, bytes_read)
     }
 }
 
@@ -2500,6 +2508,26 @@ mod tests {
         assert_eq!(Record::decode(&log[..log.len() - 1]), recs[..recs.len() - 1]);
         assert_eq!(Record::decode(&[]), []);
         assert_eq!(Record::decode(&[TAG_TRAFFIC, 1, 0]), []);
+    }
+
+    #[test]
+    fn bytes_read_are_what_the_log_held_not_what_its_records_re_encode_to() {
+        let mut old = vec![TAG_TRAFFIC, 7, 38, 0, 1, 33, 1];
+        old.extend_from_slice(&1_250u16.to_le_bytes());
+        old.extend_from_slice(&1_250_000u32.to_le_bytes());
+        let (records, bytes_read) = Record::decode_with_bytes_read(&old);
+        assert_eq!(bytes_read, old.len());
+        assert!(records[0].encode().len() < old.len(), "an old TRAFFIC re-encodes shorter");
+    }
+
+    #[test]
+    fn bytes_read_stop_at_the_last_whole_record() {
+        let recs = every_kind();
+        let log: Vec<u8> = recs.iter().flat_map(Record::encode).collect();
+        let last_len = recs.last().unwrap().encode().len();
+        assert_eq!(Record::decode_with_bytes_read(&log).1, log.len());
+        assert_eq!(Record::decode_with_bytes_read(&log[..log.len() - 1]).1, log.len() - last_len);
+        assert_eq!(Record::decode_with_bytes_read(&[TAG_TRAFFIC, 1, 0]).1, 0);
     }
 
     /// `n` contract ranges, 10.0.k.0/24.

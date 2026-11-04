@@ -373,8 +373,7 @@ fn main() {
     };
     let log = std::fs::read(&log_path).unwrap_or_else(|e| panic!("{log_path}: {e}"));
     let names = names_path.map(|p| read_names(&std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p}: {e}"))));
-    let decoded = Record::decode(&log);
-    let used: usize = decoded.iter().map(|r| r.encode().len()).sum();
+    let (decoded, used) = Record::decode_with_bytes_read(&log);
     let kinds = record_kinds(&decoded);
     let records = resolve::by_customer(decoded).unwrap_or_else(|e| panic!("{log_path}: {e}"));
 
