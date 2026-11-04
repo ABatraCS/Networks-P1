@@ -79,6 +79,14 @@
 //!                     (when a port is first named, and every 10 s)
 //! 15 MINTTL           [tag][switch u8][end_s u16][n u8] n x [port u8][ttl u8]
 //!                     (every 5 s; port 100 = any host port)
+//! 25 SIZE_QUARTILES_LOG [tag][switch u8][window u8][n u8]
+//!                     n x [customer u8][samples u8][p25 u8][p50 u8][p75 u8]
+//!                     size code 0=zero, 1..254=2^((code-1)/16) bytes, 255=overflow
+//! 24 SIZE_QUINTILES_WINDOW [tag][switch u8][window u8][n u8]; same rows as 23
+//!                     windows 0..6: [5*w,5*w+5); window 7: [35,39)
+//! 23 SIZE_QUINTILES   [tag][switch u8][start_s u16][end_s u16][n u8]
+//!                     n x [customer u8][samples u8][p20 u16][p40 u16][p60 u16][p80 u16][p100 u16]
+//!                     sampled ingress data sizes, in bytes; five-second windows
 //! 22 LOW_TTL_HOSTS    [tag][arrival_ms u16][switch u8][port u16][ttl u8][src_customer u8][src_host u8][dst_customer u8][dst_host u8]
 //!                     /24: host suffix; /32: zero padding. ID 0: unknown.
 //! 21 LOW_TTL (legacy)          [tag][arrival_ms u16][switch u8][port u16][ttl u8][src_customer u8][dst_customer u8]
@@ -97,6 +105,8 @@
 
 pub mod held;
 mod low_ttl;
+mod size_quintiles;
+pub use size_quintiles::{encode_log_size, decode_log_size, LOG_SIZE_OVERFLOW_BYTES};
 pub mod resolve;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -316,6 +326,9 @@ pub const TAG_HOSTS: u8 = 17;
 pub const TAG_CUSTOMER_DELTA: u8 = 18;
 pub const TAG_LOW_TTL: u8 = 21; // legacy customer-only events
 pub const TAG_LOW_TTL_HOSTS: u8 = 22;
+pub const TAG_SIZE_QUINTILES: u8 = 23;
+pub const TAG_SIZE_QUINTILES_WINDOW: u8 = 24;
+pub const TAG_SIZE_QUARTILES_LOG: u8 = 25;
 /// The most a short record's 3-byte byte count holds; more saturates.
 const U24_MAX: u32 = (1 << 24) - 1;
 /// The timer CAPACITY goes out on: after the logger's CUSTOMERS (timer 1).
@@ -409,8 +422,28 @@ impl CustomerHost {
     }
 }
 
+/// Estimated packet-size quintiles from at most eight ingress samples.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SizeQuintile {
+    pub customer: u8,
+    pub samples: u8,
+    /// p20, p40, p60, p80, p100, nearest rank, in whole bytes.
+    pub bytes: [u16; 5],
+}
+
+/// Fixed five-byte row: customer, sample count, and three logarithmic codes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SizeQuartile {
+    pub customer: u8,
+    pub samples: u8,
+    /// p25, p50, p75; 0 = zero, 1..254 = log sizes, 255 = overflow.
+    pub codes: [u8; 3],
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Record {
+    SizeQuartiles { switch: u8, window: u8, rows: Vec<SizeQuartile> },
+    SizeQuintiles { switch: u8, start_s: u16, end_s: u16, rows: Vec<SizeQuintile> },
     /// Low-TTL event with fixed-width exact endpoints for /24 and /32 ranges.
     LowTtlHosts { at_ms: u16, switch: u8, port: u16, ttl: u8, src: CustomerHost, dst: CustomerHost },
     /// A rate-limited packet observation, using arrival time and actual IP endpoints.
@@ -454,6 +487,30 @@ impl Record {
     pub fn encode(&self) -> Vec<u8> {
         let mut b = Vec::new();
         match self {
+            Record::SizeQuartiles { switch, window, rows } => {
+                b.extend_from_slice(&[TAG_SIZE_QUARTILES_LOG, *switch, *window, rows.len() as u8]);
+                for row in rows {
+                    b.extend_from_slice(&[row.customer, row.samples]);
+                    b.extend_from_slice(&row.codes);
+                }
+            }
+            Record::SizeQuintiles { switch, start_s, end_s, rows } => {
+                let window = if *start_s == 35 && *end_s == 39 { Some(7) }
+                    else if *start_s <= 30 && *start_s % 5 == 0 && *end_s == *start_s + 5 { Some((*start_s / 5) as u8) }
+                    else { None };
+                if let Some(window) = window {
+                    b.extend_from_slice(&[TAG_SIZE_QUINTILES_WINDOW, *switch, window, rows.len() as u8]);
+                } else {
+                    b.extend_from_slice(&[TAG_SIZE_QUINTILES, *switch]);
+                    b.extend_from_slice(&start_s.to_le_bytes());
+                    b.extend_from_slice(&end_s.to_le_bytes());
+                    b.push(rows.len() as u8);
+                }
+                for row in rows {
+                    b.extend_from_slice(&[row.customer, row.samples]);
+                    for value in row.bytes { b.extend_from_slice(&value.to_le_bytes()); }
+                }
+            }
             Record::LowTtlHosts { at_ms, switch, port, ttl, src, dst } => {
                 b.push(TAG_LOW_TTL_HOSTS);
                 b.extend_from_slice(&at_ms.to_le_bytes());
@@ -653,6 +710,29 @@ impl Reader<'_> {
                 port: self.u16()?,
                 at_ms: self.u16()? as u32,
             },
+            TAG_SIZE_QUARTILES_LOG => {
+                let switch = self.u8()?;
+                let window = self.u8()?;
+                if window > 7 { return None; }
+                let n = self.u8()?;
+                let rows = (0..n).map(|_| Some(SizeQuartile { customer: self.u8()?, samples: self.u8()?,
+                    codes: [self.u8()?, self.u8()?, self.u8()?] })).collect::<Option<_>>()?;
+                Record::SizeQuartiles { switch, window, rows }
+            }
+            TAG_SIZE_QUINTILES | TAG_SIZE_QUINTILES_WINDOW => {
+                let switch = self.u8()?;
+                let (start_s, end_s) = if tag == TAG_SIZE_QUINTILES_WINDOW {
+                    match self.u8()? {
+                        window @ 0..=6 => (window as u16 * 5, (window as u16 + 1) * 5),
+                        7 => (35, 39),
+                        _ => return None,
+                    }
+                } else { (self.u16()?, self.u16()?) };
+                let n = self.u8()?;
+                let rows = (0..n).map(|_| Some(SizeQuintile { customer: self.u8()?, samples: self.u8()?,
+                    bytes: [self.u16()?, self.u16()?, self.u16()?, self.u16()?, self.u16()?] })).collect::<Option<_>>()?;
+                Record::SizeQuintiles { switch, start_s, end_s, rows }
+            }
             TAG_LOW_TTL_HOSTS => Record::LowTtlHosts { at_ms: self.u16()?, switch: self.u8()?, port: self.u16()?,
                 ttl: self.u8()?, src: CustomerHost { customer: self.u8()?, host: self.u8()? },
                 dst: CustomerHost { customer: self.u8()?, host: self.u8()? } },
@@ -902,6 +982,7 @@ pub struct OurLogger {
     /// Packets per TTL slot at the last MINTTL window's end.
     last_ttl: Vec<u64>,
     ttl_epoch: u64,
+    size_window: u64,
     low_ttl_events: Vec<Record>,
     /// Bytes this switch has written to the log (the logging switch only).
     logged: usize,
@@ -949,6 +1030,7 @@ impl OurLogger {
             routes: BTreeMap::new(),
             last_ttl: vec![0; TTL_SLOTS as usize],
             ttl_epoch: 1,
+            size_window: 0,
             low_ttl_events: Vec::new(),
             logged: 0,
             held_latency: Vec::new(),
@@ -986,7 +1068,7 @@ impl OurLogger {
         if cfg!(feature = "ttl") && !low_ttl::ENABLED {
             setup.declare_counter_array(C_TTL, TTL_SLOTS);
         }
-        setup.declare_register_array(R_SEEN, SEEN_MASK + 1);
+        setup.declare_register_array(R_SEEN, if size_quintiles::ENABLED { size_quintiles::SEEN_SLOTS + me.blocks * size_quintiles::samples(me.blocks) * 2 + 1 } else { SEEN_MASK + 1 });
         // IP source identifies data; ACK destination identifies its original
         // sender. Both ingress and egress use this same customer table result.
         let (ikey, okey) = (M_BASE, M_BASE);
@@ -1105,7 +1187,7 @@ impl OurLogger {
                     noop
 {punt_stage}
             ",
-            punt_stage = punt_stage(),
+            punt_stage = if size_quintiles::ENABLED { String::new() } else { punt_stage() },
             last_switch_port = APP_PORT - 1,
             edge = M_EDGE,
             hit = M_HIT,
@@ -1130,6 +1212,39 @@ impl OurLogger {
             mix = PAIR_MIX,
             new = M_NEW,
         );
+        if size_quintiles::ENABLED {
+            // Compute sample eligibility before the register stage; retain
+            // existing new-pair handling while excluding non-data sizes.
+            let end = program.find("stage alu=24 mem=2").unwrap();
+            let first = program[..end].replace("stage alu=14 mem=1", "")
+                .replace("                    noop", &format!("
+                    load r0, size
+                    const r1, 65535
+                    lt r2, r1, r0
+                    bif r2 -> @size_overflow
+                    bif r1 -> @size_ready
+                    size_overflow:
+                    const r0, 65535
+                    size_ready:
+                    storem m{}, r0
+                    load r3, kind
+                    storem m{}, r3
+                    noop", size_quintiles::SIZE_META, size_quintiles::SKIP_META));
+            let first = low_ttl::stage(&first).replace("stage alu=40 mem=8", "stage alu=20 mem=1");
+            program.replace_range(..end, &first);
+            let a = program.find("stage alu=9 mem=2").unwrap();
+            let b = a + program[a..].find("stage alu=6 mem=3").unwrap();
+            program.replace_range(a..b, &size_quintiles::sampling_stage(me.blocks, switch_id));
+            let a = program.find("stage alu=6 mem=3").unwrap();
+            program.replace_range(a.., &program[a..].replace("stage alu=6 mem=3", "stage alu=8 mem=4").replace("                    noop", &format!("
+                    loadm r0, m{}
+                    const r1, {}
+                    add r0, r0, r1
+                    loadm r2, m{}
+                    counter c{}[r0], r2
+                    noop", size_quintiles::INDEX_META, me.slots() + me.blocks, size_quintiles::DELTA_META, C_BYTES)));
+            program = low_ttl::epoch_stage() + &program;
+        }
         if cfg!(feature = "links") {
             program += &format!(
                 "
@@ -1239,9 +1354,9 @@ impl OurLogger {
         (if cfg!(feature = "routes") { 3 } else { 2 }) * self.unnumbered()
     }
 
-    /// C_BYTES slots: `slots`, then one new-connection counter per block.
+    /// C_BYTES: traffic, one new-connection counter per block, then size samples.
     fn byte_slots(&self) -> u32 {
-        self.slots() + self.blocks
+        self.slots() + self.blocks + if size_quintiles::ENABLED { self.blocks * size_quintiles::samples(self.blocks) } else { 0 }
     }
 
     /// The records this switch made in one timer: logged here, or packed
@@ -1657,7 +1772,7 @@ impl SwitchProgram for OurLogger {
         if low_ttl::ENABLED {
             let epoch = ev.now_ns / SECOND_NS + 1;
             if epoch != self.ttl_epoch {
-                out.push(low_ttl::advance(epoch));
+                out.extend(low_ttl::advance(epoch, self.ttl_epoch));
                 self.ttl_epoch = epoch;
             }
         }
@@ -1671,6 +1786,27 @@ impl SwitchProgram for OurLogger {
         self.count_drops(&ev.port_drops);
         self.count_traffic(ev.now_ns, &ev.counters, &mut made);
         self.report_latency(ev.now_ns, &mut made);
+        if size_quintiles::ENABLED {
+            let sec = ev.now_ns / SECOND_NS;
+            let window = sec / size_quintiles::WINDOW_S;
+            let partial = sec == LAST_WINDOW_NS / SECOND_NS;
+            if window > self.size_window || (partial && self.size_window == window) {
+                let start_s = (self.size_window * size_quintiles::WINDOW_S) as u16;
+                if let Some(bytes) = ev.counters.iter().find(|c| c.id.0 == C_BYTES) {
+                    let offset = (self.slots() + self.blocks) as usize;
+                    let rows = size_quintiles::rows(bytes.values.get(offset..).unwrap_or_default(),
+                        size_quintiles::epoch_base(start_s as u64 * SECOND_NS), self.blocks);
+                    for chunk in rows.chunks(60) {
+                        made.push(Record::SizeQuartiles { switch: self.me as u8, window: (start_s / 5) as u8, rows: chunk.to_vec() });
+                    }
+                }
+                self.size_window = if partial { window + 1 } else { window };
+                if !partial {
+                    out.extend(low_ttl::advance_size(size_quintiles::epoch_base(ev.now_ns),
+                        size_quintiles::epoch_base(start_s as u64 * SECOND_NS)));
+                }
+            }
+        }
         if cfg!(feature = "delay") {
             // Delay and load on link 1-2, and the port speeds that make
             // the load a fraction; nothing else, from nowhere else.
@@ -2499,9 +2635,9 @@ mod tests {
         // Stress 63 customers and 16 host ports in truth builds. Array sizes
         // depend on the actual contract, not the byte ID space (255).
         let host_ports = 16;
-        let ports = SWITCH_PORTS.into_iter().chain((0..host_ports).map(|h| APP_PORT + h)).collect();
-        let tested_customers = if DELTA_CUSTOMERS { 63 } else { MAX_CUSTOMERS };
-        let (me, setup) = OurLogger::new(1, ports, &contract(tested_customers));
+        let ports: Vec<_> = SWITCH_PORTS.into_iter().chain((0..host_ports).map(|h| APP_PORT + h)).collect();
+        for tested_customers in if DELTA_CUSTOMERS { vec![39, 55, 63] } else { vec![MAX_CUSTOMERS] } {
+        let (me, setup) = OurLogger::new(1, ports.clone(), &contract(tested_customers));
         assert_eq!(me.customers.len(), tested_customers);
         let setup = setup.into_wire();
         assert_eq!(setup.program.stages.len(), 6 + cfg!(feature = "links") as usize + cfg!(feature = "routes") as usize);
@@ -2523,7 +2659,7 @@ mod tests {
             id: wire::CounterArrayIdW(id),
             values: (0..n).map(|i| if i < hot { v } else { 0 }).collect(),
         };
-        let byte_values = (0..me.byte_slots()).map(|i| if i < hot_traffic { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else { 0 }).collect();
+        let byte_values = (0..me.byte_slots()).map(|i| if i < hot_traffic { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else if size_quintiles::ENABLED && i >= me.slots() + me.blocks { size_quintiles::epoch_base(0) + 65535 } else { 0 }).collect();
         let mut full = vec![array(C_PKTS, me.slots(), hot_traffic, pkts), CounterSnapshot { id: wire::CounterArrayIdW(C_BYTES), values: byte_values }];
         if cfg!(feature = "links") {
             full.push(array(C_LINK, LINK_SLOTS, LINK_SLOTS, bytes));
@@ -2531,7 +2667,7 @@ mod tests {
         if cfg!(feature = "routes") {
             full.push(array(C_ROUTE, me.blocks * ROUTE_BLOCK, hot_route, pkts));
         }
-        if cfg!(feature = "ttl") {
+        if cfg!(feature = "ttl") && !low_ttl::ENABLED {
             full.push(array(C_TTL, TTL_SLOTS, hot_ttl, pkts));
         }
         // Every port drops in both queues, up to the packet-count bound.
@@ -2540,7 +2676,8 @@ mod tests {
         let port_drops = me.local_ports.iter().map(|&port| PortDrops { port, dropped: most, policy: most, queues: vec![most, most] }).collect();
         let event = TimerEvent { now_ns: RUN_NS, port_drops, counters: full };
         let size = switch_program_sdk::__export::postcard::to_allocvec(&event).unwrap().len();
-        assert!(size < 4096, "{size} B");
+        assert!(size < 4096, "{tested_customers} customers: {size} B");
+        }
     }
 
     #[test]
