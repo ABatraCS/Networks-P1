@@ -2325,6 +2325,37 @@ mod tests {
     }
 
     #[test]
+    fn reports_log_immediately_across_gaps_and_deduplicate_late_copies() {
+        let mut logger = OurLogger::new(LOGGER, vec![0, 1], &[]).0;
+        let report = |origin: u32, seq: u32| {
+            let r = Record::Traffic { switch: origin as u8, sec: seq as u16, cells: vec![] };
+            let mut p = origin.to_le_bytes().to_vec();
+            p.extend_from_slice(&seq.to_le_bytes());
+            p.extend(r.encode());
+            p
+        };
+        let mut out = Vec::new();
+        logger.on_report(&report(100, 3), 0, &mut out);
+        logger.on_report(&report(100, 2), 0, &mut out);
+        logger.on_report(&report(100, 2), 1, &mut out);
+        assert_eq!(out.len(), 2); // No wait for report 1; duplicate 2 is ignored.
+        logger.on_report(&report(101, 1), 0, &mut out);
+        assert_eq!(out.len(), 3);
+        logger.on_report(&report(100, 1), 0, &mut out);
+        let written: Vec<Record> = out.iter().flat_map(|a| match a {
+            Action::LogWrite { bytes } => Record::decode(bytes),
+            _ => vec![],
+        }).collect();
+        let expected: Vec<Record> = [(100, 3), (100, 2), (101, 1), (100, 1)]
+            .into_iter().map(|(switch, sec)| Record::Traffic { switch, sec, cells: vec![] }).collect();
+        assert_eq!(written, expected);
+        out.clear();
+        logger.on_report(&report(100, 1), 1, &mut out);
+        logger.on_report(&report(100, 3), 1, &mut out);
+        assert!(out.is_empty());
+    }
+
+    #[test]
     fn a_second_without_drops_has_no_drops_record() {
         let mut me = reporter();
         let sent = sent_at(&mut me, SECOND_NS, counters([0, 0]), vec![]);
