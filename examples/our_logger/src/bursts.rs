@@ -80,7 +80,7 @@ pub struct Report {
 }
 impl Report {
     pub fn encode(&self) -> Vec<u8> {
-        let tag = 26 + u8::from(self.links) + 2 * u8::from(!self.candidates);
+        let tag = 33 + u8::from(self.links) + 2 * u8::from(!self.candidates);
         let mut b = vec![
             tag,
             self.switch,
@@ -108,8 +108,8 @@ impl Report {
     }
     pub(super) fn read(tag: u8, r: &mut Reader<'_>) -> Option<Self> {
         let mut out = Self {
-            candidates: tag < 28,
-            links: tag % 2 == 1,
+            candidates: tag < 35,
+            links: (tag - 33) % 2 == 1,
             switch: r.u8()?,
             window: r.u8()?,
             bins: r.u8()?,
