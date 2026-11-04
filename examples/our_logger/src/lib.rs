@@ -2923,18 +2923,18 @@ mod tests {
         // an unused one 1. A new pair is counted once per R_SEEN slot, so a
         // new-connection slot stays under 4096 (2 bytes).
         //
-        // Model 64 active traffic slots (the rest serialize as zero). On
+        // Model 80 active traffic slots (the rest serialize as zero). On
         // worlds/truth-like/run1.toml at load 1.5 the busiest switch (S7)
         // ends the run with 28 route slots in use: allow over twice that,
         // and every TTL on two of the five port classes.
         let (pkts, bytes, pairs) = ((1 << 21) - 1, (1 << 28) - 1, SEEN_MASK as u64);
-        let (hot_traffic, hot_route, hot_ttl) = (64, 64, 2 * (TTL_CAP + 1));
+        let (hot_traffic, hot_route, hot_ttl) = (80, 64, 2 * (TTL_CAP + 1));
         let array = |id, n: u32, hot: u32, v| CounterSnapshot {
             id: wire::CounterArrayIdW(id),
             values: (0..n).map(|i| if i < hot { v } else { 0 }).collect(),
         };
         let key_start = me.byte_slots() + if bursts::ENABLED {me.blocks} else {0};
-        let byte_values = (0..key_start + if DELTA_CUSTOMERS {addressed::unknown_slots(me.blocks)} else {0}).map(|i| if DELTA_CUSTOMERS && i >= key_start { (u32::MAX as u64)*16+12 } else if i < hot_traffic || (bursts::ENABLED && i >= me.byte_slots() && i < me.byte_slots() + host_ports as u32) { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else if size_quintiles::ENABLED && i >= me.slots() + me.blocks && i < me.byte_slots() { size_quintiles::epoch_base(0) + 65535 } else { 0 }).collect();
+        let byte_values = (0..key_start + if DELTA_CUSTOMERS {addressed::unknown_slots(me.blocks)} else {0}).map(|i| if DELTA_CUSTOMERS && i >= key_start { if addressed::usable_unknown_slot(i-key_start) {(u32::MAX as u64)*16+12} else {0} } else if i < hot_traffic || (bursts::ENABLED && i >= me.byte_slots() && i < me.byte_slots() + host_ports as u32) { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else if size_quintiles::ENABLED && i >= me.slots() + me.blocks && i < me.byte_slots() { size_quintiles::epoch_base(0) + 65535 } else { 0 }).collect();
         let mut packet_array = array(C_PKTS, me.slots() + if bursts::ENABLED {me.blocks} else {0}, hot_traffic, pkts);
         if bursts::ENABLED {
             for value in packet_array.values.iter_mut().skip(me.slots() as usize).take(host_ports as usize) { *value = pkts; }

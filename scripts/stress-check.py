@@ -63,7 +63,7 @@ U8, U16, U24, U32 = 0xFF, 0xFFFF, 0xFF_FFFF, 0xFFFF_FFFF
 PKTS_BOUND, BYTES_BOUND = 1 << 21, 1 << 28
 # Sparse active-slot envelope used by the timer-size regression test.
 # Actual array lengths depend on the startup customer contract.
-HOT_TRAFFIC, HOT_ROUTE = 64, 64
+HOT_TRAFFIC, HOT_ROUTE = 80, 64
 
 
 def read_delta(log: bytes, i: int, last: dict) -> tuple[tuple, list, int] | None:

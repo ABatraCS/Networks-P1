@@ -33,10 +33,14 @@ burst records; all older traffic tags retain their old interpretation.
 ## Bounds and tradeoffs
 
 Known addresses use the startup longest-prefix table. Absent addresses use exact
-/32 identities, not guessed /24s. A two-way register table holds 64 unknown
+/32 identities, not guessed /24s. A three-way register table holds 96 unknown
 (IP, protocol, direction/sequence-class) keys per switch with up to 39 startup
-ranges, or 16 keys for larger contracts. Hashing includes the local port; the
+ranges, 24 keys through 55 ranges, or 12 keys above that. Hashing includes the local port; the
 controller combines duplicate endpoint keys before applying compression.
+The lookup uses 63 of the stage's 64 instructions (four ways would use 75).
+Buckets have a four-slot stride; the unused fourth slot keeps indexing cheap.
+Thus arrays reserve 128/32/16 slots, but only 96/24/12 can be occupied. The timer
+budget includes all reserved slots and worst-case keys in all usable slots.
 
 Collisions count in an explicit unresolved bucket (network prefix 255, saved
 ID 0), preserving volume and class without assigning a false address. The
@@ -48,7 +52,7 @@ saved, but the current range-ID printer reports its 255-range limit explicitly.
 To fit the additional identity counters, packet-size sampling uses 4 samples
 per range/window through 39 startup ranges, 2 through 55, and 1 above that.
 The timer regression covers 39/55/63 ranges, 16 host ports, all unknown-key
-exports, and 64 active traffic slots. It is a sparse-workload envelope, not a
+exports, and 80 active traffic slots. It is a sparse-workload envelope, not a
 4096-byte guarantee under arbitrary traffic.
 
 LINK and ROUTE counters share one TinyVM resource to retain the eight-stage
@@ -64,3 +68,8 @@ The coverage audit still detects missing report seconds in this lossy world
 After integration with the branch's latency compression and report batching,
 the load-1 validation log is 45,364 B and fully decodes. The controller
 completes without a failure. The figures above describe the isolated build.
+
+With three-way buckets, the same baseline produces 48,277 B. Unresolved
+receive-data bytes fall from 3,988,900 to 396,200; unresolved sent ACK bytes
+fall from 177,080 to 71,480. The existing final-window/outage gaps remain.
+The 39/55/63-range snapshot tests use 4,029/3,925/4,017 B respectively.

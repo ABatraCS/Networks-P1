@@ -1,5 +1,5 @@
 //! Local-endpoint traffic: full addresses on the network, dictionary IDs on disk.
-//! Unknown endpoints use a bounded, two-way exact-key table. A collision is
+//! Unknown endpoints use a bounded, three-way exact-key table. A collision is
 //! explicitly represented by prefix 255 (unresolved), never by a guessed subnet.
 use super::*;
 
@@ -18,6 +18,10 @@ const II: u32 = 47;
 const IO: u32 = 48;
 const RAW_IN: u32 = 49;
 const RAW_OUT: u32 = 50;
+const SKIP_SRC: u32 = 51;
+const SKIP_DST: u32 = 52;
+const BUCKET_WAYS: u32 = 3;
+const BUCKET_STRIDE: u32 = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AddressCell {
@@ -29,7 +33,13 @@ pub struct AddressCell {
 }
 
 pub fn unknown_slots(blocks: u32) -> u32 {
-    if blocks <= 40 { 64 } else { 16 }
+    if blocks <= 40 {
+        128
+    } else if blocks <= 56 {
+        32
+    } else {
+        16
+    }
 }
 fn key_offset(me: &OurLogger) -> u32 {
     me.byte_slots() + if bursts::ENABLED { me.blocks } else { 0 }
@@ -437,15 +447,20 @@ pub(super) fn configure(
         table t{T_CUST}, r3 -> m{M_HIT}
         loadm r3, m{M_CUSTOMER}
         storem m{SRC}, r3
+        eq r8, r4, r0
+        or r8, r8, r3
+        storem m{SKIP_SRC}, r8
         storem m26, r3
         storem m{M_CUSTOMER}, r0
         load r5, ip_dst
         table t{T_CUST}, r5 -> m{M_HIT}
         loadm r5, m{M_CUSTOMER}
         storem m{DST}, r5
+        eq r8, r6, r0
+        or r8, r8, r5
+        storem m{SKIP_DST}, r8
         storem m{M_CUSTOMER}, r3
         bif r2 -> @ackbase
-        const r1, 1
         bif r1 -> @base
         ackbase:
         add r3, r5, r0
@@ -477,32 +492,9 @@ pub(super) fn configure(
     "
     );
     program.stages[table_stage] = parse(&body);
-    // The same unknown table holds exact (IP, protocol, direction) keys.
-    let mut body = format!(
-        "const r0, 0\nconst r1, 1\nconst r2, {}\n",
-        unknown_slots(me.blocks) / 2 - 1
-    );
-    for (name, cid, edge, _ip, port, km, im, raw) in [
-        ("src", SRC, M_EDGE, "ip_src", "ingress_port", KI, II, RAW_IN),
-        (
-            "dst",
-            DST,
-            M_OUT,
-            "ip_dst",
-            "harness_egress",
-            KO,
-            IO,
-            RAW_OUT,
-        ),
-    ] {
-        // One lookup only on unknown local endpoints; known ranges use the LPM.
-        body += &format!(
-            "loadm r4, m{cid}\nbif r4 -> @{name}_end\nloadm r5, m{edge}\neq r5, r5, r0\nbif r5 -> @{name}_end\nloadm r7, m{raw}\nload r8, {port}\nadd r8, r7, r8\nand r8, r8, r2\nadd r8, r8, r8\nrread a{STATE}[r8] -> r9\neq r10, r9, r7\nbif r10 -> @{name}_found\neq r10, r9, r0\nbif r10 -> @{name}_empty\nadd r8, r8, r1\nrread a{STATE}[r8] -> r9\neq r10, r9, r7\nbif r10 -> @{name}_found\neq r10, r9, r0\nbif r10 -> @{name}_empty\nbif r1 -> @{name}_end\n{name}_empty:\nrwrite a{STATE}[r8], r7\nstorem m{km}, r7\n{name}_found:\nstorem m{im}, r8\nconst r4, {}\nadd r4, r4, r8\nstorem m{cid}, r4\n{name}_end:\n",
-            me.blocks
-        );
-    }
-    body += "noop";
-    program.stages.insert(table_stage + 1, parse(&body));
+    program
+        .stages
+        .insert(table_stage + 1, lookup_stage(me.blocks, BUCKET_WAYS));
     // Replace packet counters; retain the true-source burst counters.
     let pi = program
         .stages
@@ -587,6 +579,44 @@ pub(super) fn configure(
     }
 }
 
+/// Three probes per endpoint fit in 63 instructions. Four would need 75.
+/// Four-slot alignment avoids a multiply in the TinyVM; the fourth slot is
+/// never addressed and its exported key remains zero.
+fn lookup_stage(blocks: u32, ways: u32) -> wire::StageProgramW {
+    let mut body = format!(
+        "const r0, 0\nconst r1, 1\nconst r2, {}\nconst r12, {blocks}\n",
+        (unknown_slots(blocks) - 1) & !(BUCKET_STRIDE - 1)
+    );
+    for (name, cid, skip, port, km, im, raw) in [
+        ("src", SRC, SKIP_SRC, "ingress_port", KI, II, RAW_IN),
+        ("dst", DST, SKIP_DST, "harness_egress", KO, IO, RAW_OUT),
+    ] {
+        body += &format!(
+            "loadm r4, m{skip}\nbif r4 -> @{name}_end\nloadm r7, m{raw}\nload r8, {port}\nadd r8, r7, r8\nand r8, r8, r2\n"
+        );
+        for probe in 0..ways {
+            if probe > 0 {
+                body += "add r8, r8, r1\n";
+            }
+            body += &format!(
+                "rread a{STATE}[r8] -> r9\neq r10, r9, r7\nbif r10 -> @{name}_found\neq r10, r9, r0\nbif r10 -> @{name}_empty\n"
+            );
+        }
+        body += &format!(
+            "bif r1 -> @{name}_end\n{name}_empty:\nrwrite a{STATE}[r8], r7\nstorem m{km}, r7\n{name}_found:\nstorem m{im}, r8\nadd r4, r12, r8\nstorem m{cid}, r4\n{name}_end:\n"
+        );
+    }
+    body += "noop";
+    text::parse_tiny_program(&low_ttl::stage(&body))
+        .unwrap()
+        .stages
+        .remove(0)
+}
+
+pub(super) fn usable_unknown_slot(slot: u32) -> bool {
+    slot % BUCKET_STRIDE < BUCKET_WAYS
+}
+
 fn burst_counter(_me: &OurLogger, counter: u32, offset: u32) -> String {
     format!(
         "loadm r20, m{M_EDGE}\neq r20, r20, r0\nbif r20 -> @burst_end\nload r20, harness_egress\nload r21, ingress_port\nadd r21, r21, r1\neq r20, r20, r21\nbif r20 -> @burst_end\nloadm r20, m26\nconst r21, {offset}\nadd r20, r20, r21\ncounter c{counter}[r20], r1\nburst_end:\n"
@@ -652,6 +682,12 @@ pub(super) fn unpack_counters(_me: &OurLogger, mut ev: TimerEvent) -> TimerEvent
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn three_way_lookup_fills_one_stage_and_four_ways_exceed_it() {
+        assert_eq!(lookup_stage(33, 3).instrs.len(), 63);
+        assert_eq!(lookup_stage(33, 4).instrs.len(), 75);
+    }
 
     #[test]
     fn full_address_wire_and_dictionary_round_trip() {
@@ -807,9 +843,9 @@ mod tests {
         send(0, 0xffffffff, 102, 101, PacketKind::Data, 17, 80);
         // Same endpoint on another local port must aggregate before compression.
         send(0xc0000201, 0x0a000001, 102, 100, PacketKind::Ack, 6, 40);
-        // Three distinct keys with the same bucket exceed its two ways.
-        for ip in [0xc0010001, 0xc0020001, 0xc0030001] {
-            send(ip, 0x0a000001, 105, 100, PacketKind::Data, 17, 50);
+        // Four distinct keys with the same bucket exceed its three ways.
+        for ip in [0xc0010001, 0xc0020001, 0xc0030001, 0xc0040001] {
+            send(ip, 0x0a000001, 109, 100, PacketKind::Data, 17, 50);
         }
         let values = |id: u32| {
             state
@@ -838,7 +874,12 @@ mod tests {
         };
         check(0x0a000000, 24, 1 | UNNUMBERED_BIT, 1000);
         check(0xc0000201, 32, 1 | EGRESS_BIT, 1000);
-        check(0xc0000201, 32, 3 | UNNUMBERED_BIT, 40);
+        let ack_packets: u16 = cells
+            .iter()
+            .filter(|c| c.addr == 0xc0000201 && c.class == 3 | UNNUMBERED_BIT)
+            .map(|c| c.pkts)
+            .sum();
+        assert_eq!(ack_packets, 2);
         assert!(cells.iter().any(|c| c.addr == 0x0a000000
             && c.class == 3 | EGRESS_BIT
             && c.pkts == 2
@@ -853,10 +894,11 @@ mod tests {
         assert!(unresolved >= 1);
         let retained: Vec<_> = cells
             .iter()
-            .filter(|c| [0xc0010001, 0xc0020001, 0xc0030001].contains(&c.addr))
+            .filter(|c| [0xc0010001, 0xc0020001, 0xc0030001, 0xc0040001].contains(&c.addr))
             .collect();
+        assert_eq!(retained.len(), BUCKET_WAYS as usize);
         assert!(retained.iter().all(|c| c.pkts == 1 && c.bytes == 50));
-        assert_eq!(retained.len() as u32 + unresolved, 3);
+        assert_eq!(retained.len() as u32 + unresolved, 4);
         let counters = vec![
             CounterSnapshot {
                 id: wire::CounterArrayIdW(C_PKTS),
