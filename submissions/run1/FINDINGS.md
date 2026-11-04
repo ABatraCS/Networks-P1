@@ -40,7 +40,7 @@ periodic habits of their own.
 | 10 | **Traceroute / TTL probing** (Mapper, S4 to S7) | TTL 0 on arrival all run: from S4's host, then at S3, S2 and S7 along Mapper's path. 40% of Mapper's packets are never delivered | High | **Background, tested:** the egg 30 claim (#26, MINTTL at S4's host port) won nothing. "Mapper" probing is its job | MINTTL (or egress against ingress) | `traceroute` claim feature (S4 logs) |
 | 11 | **Late start / periodic sync** (both Syncs from ~19 s, a 4 s rhythm) | The tracked Sync is silent 1-18 s, then on 2 s / off 2 s. The untracked Sync at S1 matches | High | **Background:** both instances do it | TRAFFIC | Yes |
 | 12 | **On/off senders** (Dropbox and Dropbox-2 2 s on / 4 s off; untracked S11 2/4; S7's 16 s cycle; Netflix live dips every 4 s) | TRAFFIC per second | High | **Background**, as Amazon's 8 s on/off was in practice | TRAFFIC | Yes |
-| 13 | **Long but symmetric delay** (13-14: 25 ms both ways) | p1 25.05 ms both directions, every window | High | Unclear: link delays on the hidden network aren't published, so this may simply be the world | LATENCY p1 | Partly (as #4) |
+| 13 | **Long but symmetric delay** (13-14: 25 ms both ways) | p1 25.05 ms both directions, every window | High | **Won: egg 10, Traffic, The shuffle** (claim 8, claim-egg27, PR #19); the server name differs from our delay-based hypothesis | LATENCY p1 + LINKS + CAPACITY | `delay1314` claim feature (S14 logs) |
 | 14 | **Steady connection churn** (Akamai users and Akamai, ~1 new connection a second, all run) | PAIRS | High | **Probably background** (users moving between 31 servers) | PAIRS | Yes |
 
 ## Artifacts of our logger, not eggs
