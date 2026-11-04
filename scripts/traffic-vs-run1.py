@@ -59,30 +59,8 @@ def port_names(records: list) -> dict[tuple[int, int], str]:
 
 
 def filled(records: list) -> list:
-    """PORT_TRAFFIC with each held cell repeated, as src/held.rs `filled`."""
-    sent = defaultdict(set)
-    for tag, head, cells in records:
-        if tag == TAG_PORT_TRAFFIC:
-            sent[(head[0], head[1])].update((c[0], c[1]) for c in cells)
-    held, begun, out = defaultdict(dict), set(), []
-    for tag, head, cells in records:
-        if tag != TAG_PORT_TRAFFIC:
-            out.append((tag, head, cells))
-            continue
-        switch, sec = head[0], head[1]
-        first = (switch, sec) not in begun
-        begun.add((switch, sec))
-        if first and sec % TRAFFIC_REFRESH_S == 0:
-            held[switch].clear()
-        carried = [c for key, c in held[switch].items() if key not in sent[(switch, sec)]] if first else []
-        for c in cells:
-            if c[1] != CLASS_NEW:
-                if c[2] == 0:
-                    held[switch].pop((c[0], c[1]), None)
-                else:
-                    held[switch][(c[0], c[1])] = c
-        out.append((tag, head, [c for c in cells if c[2] > 0] + carried))
-    return out
+    """Reconstruct legacy port deltas in timestamp order."""
+    return stress_check().filled(records)
 
 
 def rates(records: list) -> tuple[dict[str, float], float]:

@@ -1,6 +1,6 @@
-//! A truth build's PORT_TRAFFIC, every cell in every second.
+//! Expand PORT_TRAFFIC in chronological order.
 //!
-//! With BY_PORT a switch sends a slot's cell only when it moves (see
+//! A truth switch sends a slot's cell only when it moves (see
 //! `HOLD_PCT`), a zero cell when it stops, and every cell that moved again
 //! each TRAFFIC_REFRESH_S seconds. `filled` carries each cell forward to the
 //! seconds between, per switch, and drops the zero cells. A second's cells
@@ -10,9 +10,10 @@
 use crate::{Cell, Record, CLASS_NEW, TRAFFIC_REFRESH_S};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// `records` with every PORT_TRAFFIC holding each cell sent before it, back
+/// `records` with every delta record holding each cell sent before it, back
 /// to its switch's last refresh, that its second did not send again.
-pub fn filled(records: Vec<Record>) -> Vec<Record> {
+/// The original record order is retained.
+pub fn filled(mut records: Vec<Record>) -> Vec<Record> {
     let sent: HashMap<(u8, u16), HashSet<(u8, u8)>> = records
         .iter()
         .filter_map(|r| if let Record::PortTraffic { switch, sec, cells } = r { Some(((*switch, *sec), cells)) } else { None })
@@ -22,28 +23,36 @@ pub fn filled(records: Vec<Record>) -> Vec<Record> {
         });
     let mut held: HashMap<u8, BTreeMap<(u8, u8), Cell>> = HashMap::new();
     let mut begun: HashSet<(u8, u16)> = HashSet::new();
-    records
-        .into_iter()
-        .map(|r| {
-            let Record::PortTraffic { switch, sec, cells } = r else {
-                return r;
+    // Reports can be delayed independently. Process each switch's seconds
+    // chronologically, preserving chunk order within a second and the log's
+    // original record positions in the returned vector.
+    let mut order: Vec<usize> = records.iter().enumerate()
+        .filter_map(|(i, r)| matches!(r, Record::PortTraffic { .. }).then_some(i))
+        .collect();
+    order.sort_by_key(|&i| match &records[i] {
+        Record::PortTraffic { switch, sec, .. } => (*switch, *sec),
+        _ => unreachable!(),
+    });
+    for i in order {
+        let Record::PortTraffic { switch, sec, cells } = &mut records[i] else { unreachable!() };
+        let at_switch = held.entry(*switch).or_default();
+        let first = begun.insert((*switch, *sec));
+        if first && *sec % TRAFFIC_REFRESH_S == 0 {
+            at_switch.clear();
+        }
+        let carried: Vec<Cell> = if first {
+            at_switch.values().filter(|c| !sent[&(*switch, *sec)].contains(&(c.cust, c.class))).copied().collect()
+        } else { Vec::new() };
+        for c in cells.iter().filter(|c| c.class != CLASS_NEW) {
+            match c.pkts {
+                0 => at_switch.remove(&(c.cust, c.class)),
+                _ => at_switch.insert((c.cust, c.class), *c),
             };
-            let at_switch = held.entry(switch).or_default();
-            let first = begun.insert((switch, sec));
-            if first && sec % TRAFFIC_REFRESH_S == 0 {
-                at_switch.clear();
-            }
-            let carried: Vec<Cell> = if first { at_switch.values().filter(|c| !sent[&(switch, sec)].contains(&(c.cust, c.class))).copied().collect() } else { Vec::new() };
-            for c in cells.iter().filter(|c| c.class != CLASS_NEW) {
-                match c.pkts {
-                    0 => at_switch.remove(&(c.cust, c.class)),
-                    _ => at_switch.insert((c.cust, c.class), *c),
-                };
-            }
-            let cells = cells.into_iter().filter(|c| c.pkts > 0).chain(carried).collect();
-            Record::PortTraffic { switch, sec, cells }
-        })
-        .collect()
+        }
+        cells.retain(|c| c.pkts > 0);
+        cells.extend(carried);
+    }
+    records
 }
 
 #[cfg(test)]
@@ -105,5 +114,26 @@ mod tests {
     fn claim_build_traffic_is_left_as_it_is() {
         let log = vec![Record::Traffic { switch: 1, sec: 1, cells: vec![cell(1, 1, 50)] }, Record::Traffic { switch: 1, sec: 2, cells: vec![] }];
         assert_eq!(filled(log.clone()), log);
+    }
+    #[test]
+    fn reordered_refresh_chunks_clear_old_cells_and_hold_new_ones_once() {
+        let log = vec![
+            port_traffic(1, 11, vec![]),
+            port_traffic(1, 10, vec![cell(1, 1, 50)]),
+            port_traffic(2, 9, vec![cell(3, 1, 7)]),
+            port_traffic(1, 9, vec![cell(4, 1, 99)]),
+            port_traffic(1, 10, vec![cell(2, 1, 20)]),
+            port_traffic(2, 11, vec![]),
+        ];
+        let result = filled(log);
+        assert_eq!(result[0], port_traffic(1, 11, vec![cell(1, 1, 50), cell(2, 1, 20)]));
+        assert_eq!(result[5], port_traffic(2, 11, vec![cell(3, 1, 7)]));
+    }
+
+    #[test]
+    fn late_active_report_does_not_resurrect_stopped_traffic() {
+        let log = vec![port_traffic(1, 3, vec![cell(1, 1, 0)]),
+            port_traffic(1, 2, vec![cell(1, 1, 50)]), port_traffic(1, 4, vec![])];
+        assert_eq!(filled(log)[2], port_traffic(1, 4, vec![]));
     }
 }

@@ -90,6 +90,33 @@ def decode(log: bytes) -> tuple[list, int, Counter]:
     return out, i, by_bytes
 
 
+def filled(records: list) -> list:
+    """Legacy port deltas expanded chronologically, as held.rs."""
+    sent = defaultdict(set)
+    for tag, head, cells in records:
+        if tag in (16,):
+            sent[(head[0], head[1])].update((c[0], c[1]) for c in cells)
+    held, begun, out = defaultdict(dict), set(), list(records)
+    order = sorted((i for i, (tag, _, _) in enumerate(records) if tag in (16,)),
+                   key=lambda i: (records[i][1][0], records[i][1][1]))
+    for i in order:
+        tag, head, cells = records[i]
+        switch, sec = head[0], head[1]
+        first = (switch, sec) not in begun
+        begun.add((switch, sec))
+        if first and sec % 10 == 0:
+            held[switch].clear()
+        carried = [c for key, c in held[switch].items() if key not in sent[(switch, sec)]] if first else []
+        for c in cells:
+            if c[1] != 4:
+                if c[2] == 0:
+                    held[switch].pop((c[0], c[1]), None)
+                else:
+                    held[switch][(c[0], c[1])] = c
+        out[i] = (tag, head, [c for c in cells if c[2] > 0] + carried)
+    return out
+
+
 def expected_gap(arg: str) -> tuple[int, set[int]]:
     """`S:FROM-TO` as (switch, the seconds FROM to TO)."""
     m = re.fullmatch(r"(\d+):(\d+)-(\d+)", arg)
@@ -110,6 +137,7 @@ def main() -> int:
     args = ap.parse_args()
     log, dump, out = args.team.read_bytes(), args.dump.read_text(), args.out.read_text()
     records, used, by_bytes = decode(log)
+    records = filled(records)
     fail = []
 
     def check(ok: bool, line: str) -> None:
