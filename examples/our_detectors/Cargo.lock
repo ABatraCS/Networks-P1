@@ -16,6 +16,7 @@ name = "egg21_broken_link"
 version = "0.1.0"
 dependencies = [
  "log_views",
+ "our_logger",
  "switch_program_sdk",
 ]
 
@@ -29,6 +30,71 @@ dependencies = [
 
 [[package]]
 name = "egg23_scanner"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "our_logger",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg24_asym_delay"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg25_two_links_down"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg26_flap_1_6"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg27_slow_13_14"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg28_cap_12_13"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg30_traceroute"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg31_udp_flood_s2"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
+name = "egg32_login_stop"
 version = "0.1.0"
 dependencies = [
  "log_views",

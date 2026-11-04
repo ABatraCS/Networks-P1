@@ -1,0 +1,24 @@
+Ritul Satish — Nov 4, 2026 at 1:23pm (user-supplied Canvas screenshot)
+Claim 9 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+68 of 200 points (the grade shows them out of 150).
+
+Transcribed from the user's screenshot. New win: egg 17, The hung server;
+4 points added, seven eggs won, nine claims used, 21 claims remaining.
+The user identified this reply with the Login application-stop claim.
+Downloads switch-egg32-login.wasm and detect-egg32-login.wasm were verified
+byte-for-byte against this folder's original SHA256SUMS on receipt.
+The screenshot itself does not display uploaded-file hashes.
+
+The original submitted artifacts were built from uncommitted source on
+BASE_COMMIT 3994ac8. SOURCE.tar.gz and SOURCE.patch preserve that source.
+Do not replace these winning binaries with a later integrated rebuild.

@@ -1,0 +1,192 @@
+diff --git a/Makefile b/Makefile
+index c7b49d1..d94ab65 100644
+--- a/Makefile
++++ b/Makefile
+@@ -264,7 +264,15 @@ test:
+ 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,linkfail linkfail_
+ 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,portstats portstats_
+ 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traffic traffic_
++	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,login -- login_ the_program_assembles
+ 	cd $(DETECT_DIR) && cargo test
+ 
+ clean:
+ 	rm -rf $(RUNDIR) $(LOGGER_DIR)/target $(DETECT_DIR)/target
++
++LOGIN_WASM := $(LOGGER_DIR)/target/login/wasm32-unknown-unknown/release/our_logger.wasm
++.PHONY: logger-login check-32
++logger-login:
++	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib --no-default-features --features switch,login --target-dir target/login
++check-32: logger-login detectors
++	python3 scripts/check-login.py
+diff --git a/examples/our_detectors/Cargo.lock b/examples/our_detectors/Cargo.lock
+index 3f68cd7..787be45 100644
+--- a/examples/our_detectors/Cargo.lock
++++ b/examples/our_detectors/Cargo.lock
+@@ -85,6 +85,14 @@ dependencies = [
+  "switch_program_sdk",
+ ]
+ 
++[[package]]
++name = "egg32_login_stop"
++version = "0.1.0"
++dependencies = [
++ "log_views",
++ "switch_program_sdk",
++]
++
+ [[package]]
+ name = "embedded-io"
+ version = "0.4.0"
+diff --git a/examples/our_detectors/Cargo.toml b/examples/our_detectors/Cargo.toml
+index 5e5261e..c39f0b0 100644
+--- a/examples/our_detectors/Cargo.toml
++++ b/examples/our_detectors/Cargo.toml
+@@ -1,6 +1,6 @@
+ [workspace]
+ resolver = "3"
+-members = ["log_views", "egg21_broken_link", "egg22_long_pause", "egg23_scanner", "egg24_asym_delay", "egg30_traceroute", "egg25_two_links_down", "egg28_cap_12_13", "egg26_flap_1_6", "egg31_udp_flood_s2"]
++members = ["log_views", "egg21_broken_link", "egg22_long_pause", "egg23_scanner", "egg24_asym_delay", "egg30_traceroute", "egg25_two_links_down", "egg28_cap_12_13", "egg26_flap_1_6", "egg31_udp_flood_s2", "egg32_login_stop"]
+ 
+ [profile.release]
+ opt-level = "s"
+diff --git a/examples/our_logger/Cargo.toml b/examples/our_logger/Cargo.toml
+index cf29a5e..2b90df0 100644
+--- a/examples/our_logger/Cargo.toml
++++ b/examples/our_logger/Cargo.toml
+@@ -40,6 +40,8 @@ portstats = ["links"]
+ # only S2 and S8 send, and only TRAFFIC; Login's 10.11.92.0/24 is counted
+ # on its own. Under the claim cap.
+ traffic = []
++# Local endpoint counters at S8 only, for the Login application-stop claim.
++login = ["routes"]
+ 
+ [dependencies]
+ switch_program_sdk = { path = "../../switch_program_sdk" }
+diff --git a/examples/our_logger/DESIGN.md b/examples/our_logger/DESIGN.md
+index 2245a85..70e8cb0 100644
+--- a/examples/our_logger/DESIGN.md
++++ b/examples/our_logger/DESIGN.md
+@@ -856,3 +856,25 @@ This supersedes the emitted quintile rows; tags 23 and 24 remain readable.
+ - **[codex]** Tests exhaust all u16 inputs for monotonicity, relative error,
+   zero and overflow boundaries, plus fixed row width, quartile ranks,
+   truncated records, and legacy decoding.
++
++## Login application-stop claim (local egg 32)
++
++- [user] Detect Login's outgoing application-data pause while inbound TCP and
++  outgoing ACKs remain alive (truth run 2, S8, second 18 onward).
++- [codex] `login` enables the existing local-endpoint address counter pipeline
++  (`routes`), but logs only S8's address traffic and its dictionary. S8 writes
++  locally; no other switch reports. No new-pair punts. No pinned prefix.
++- [codex] Send active cells every second and explicit zeros when they stop;
++  keep the standard local-traffic decoder and ten-second refresh semantics.
++  This avoids deriving claim silence from the truth logger's 10% hold policy.
++  The build retains the 24 KB limit. Source/destination and local ACK identity
++  have the same meaning as the current truth logger.
++- [codex] The detector requires five active seconds, then six terminal silent
++  seconds with reverse data and ACKs. Baseline mean TCP sizes 60..200 bytes in
++  both directions identify Login's small transactions at S8. These boundaries
++  are provisional, tested against local controls; the hidden boundaries and
++  egg name are unknown. Missing seconds break evidence. A periodic app with
++  the same profile and a terminal long off phase is an unresolved lookalike.
++- Real-network analogue: bidirectional per-endpoint IPFIX at an access switch,
++  classifying TCP payload and ACK-only packets. Offered egress traffic alone
++  does not prove delivery; continued locally generated ACKs corroborate life.
+diff --git a/examples/our_logger/src/lib.rs b/examples/our_logger/src/lib.rs
+index 0c05f57..7e884aa 100644
+--- a/examples/our_logger/src/lib.rs
++++ b/examples/our_logger/src/lib.rs
+@@ -136,6 +136,8 @@ pub const LOGGER: u32 = if cfg!(feature = "portstats") {
+     TRACE_LOGGER
+ } else if cfg!(feature = "traffic") {
+     TRAFFIC_LOGGER
++} else if cfg!(feature = "login") {
++    8
+ } else {
+     7
+ };
+@@ -167,7 +169,7 @@ pub const TRACE_LOGGER: u32 = 4;
+ pub const TRACE_LOW_TTL: u8 = 8;
+ /// Builds that never read PAIRS or CUSTOMERS skip both: the new-pair punt
+ /// costs events, and the customer list costs bytes.
+-const NO_PAIRS: bool = cfg!(feature = "delay") || cfg!(feature = "traceroute") || cfg!(feature = "linkfail") || cfg!(feature = "portstats");
++const NO_PAIRS: bool = cfg!(feature = "login") || cfg!(feature = "delay") || cfg!(feature = "traceroute") || cfg!(feature = "linkfail") || cfg!(feature = "portstats");
+ /// With `linkfail`, the links whose SILENT and HEARD records are sent: two
+ /// links that went down together in truth run 1 (0-1 and 10-11, egg 25)
+ /// and one that flapped (1-6, egg 26). Only their ends send anything.
+@@ -1048,7 +1050,7 @@ impl OurLogger {
+             local_ports,
+             capacity_kbps: Vec::new(),
+             period_ns: TICK_NS,
+-            address_dictionary: customers.clone(),
++            address_dictionary: if cfg!(feature = "login") { Vec::new() } else { customers.clone() },
+             address_sent: BTreeMap::new(),
+             customers,
+             blocks,
+@@ -1724,7 +1726,9 @@ impl OurLogger {
+         for ((addr,prefix,class),value) in address_totals {
+             let (previous,repeated)=self.address_sent.entry((addr,prefix,class)).or_default();
+             let moves=moved(*previous,value);
+-            let send=if refresh {value.0!=0} else {moves||*repeated};
++            let send = if cfg!(feature = "login") {
++                value.0 != 0 || *previous != (0, 0)
++            } else if refresh { value.0 != 0 } else { moves || *repeated };
+             *repeated=moves;
+             if refresh {*previous=(0,0);}
+             if send {
+@@ -2070,6 +2074,9 @@ impl SwitchProgram for OurLogger {
+             let mine = TRAFFIC_SWITCHES.contains(&self.me);
+             made.retain(|r| mine && matches!(r, Record::Traffic { .. }));
+         }
++        if cfg!(feature = "login") {
++            made.retain(|r| self.me == 8 && matches!(r, Record::AddressTraffic { .. }));
++        }
+         self.queue_reports(made, ev.now_ns, &mut out);
+         if self.me == LOGGER {
+             let summaries = if bursts::ENABLED && ev.now_ns >= bursts::FINALIZE_NS {
+@@ -3304,4 +3311,45 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    #[cfg(feature = "login")]
++    fn login_only_s8_writes_local_traffic_under_claim_cap() {
++        assert_eq!(LOGGER, 8);
++        assert!(NO_PAIRS);
++        assert_eq!(LOG_LIMIT_BYTES, 24575);
++        for sw in 0..15 {
++            let mut me = OurLogger::new(sw, vec![SWITCH_PORTS[0], APP_PORT], &[Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None }]).0;
++            assert!(me.address_dictionary.is_empty());
++            let mut records = Vec::new();
++            for t in 0..=30 {
++                let cs = counters_for(&me, [0,0]);
++                let actions = me.on_timer(timer(t*TICK_NS, cs, vec![]));
++                records.extend(reports(&actions).concat());
++                for a in actions {
++                    if let Action::LogWrite { bytes } = a { records.extend(Record::decode(&bytes)); }
++                }
++            }
++            if sw == 8 {
++                assert!(records.iter().any(|r| matches!(r, Record::LocalTraffic { .. })));
++                assert!(records.iter().all(|r| matches!(r, Record::LocalTraffic { .. } | Record::AddressMap { .. })));
++            } else { assert!(records.is_empty(), "S{sw}: {records:?}"); }
++        }
++    }
++
++    #[test]
++    #[cfg(feature = "login")]
++    fn login_first_known_endpoint_is_decodable_without_customer_header() {
++        let customer = Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None };
++        let mut me = OurLogger::new(8, vec![APP_PORT], &[customer]).0;
++        let mut actions = Vec::new();
++        me.log(&Record::AddressTraffic { switch: 8, sec: 0, cells: vec![addressed::AddressCell {
++            addr: 0x0a00_0000, prefix: 24, class: 1, pkts: 1, bytes: 100,
++        }] }, &mut actions);
++        let bytes: Vec<u8> = actions.into_iter().flat_map(|a| match a {
++            Action::LogWrite { bytes } => bytes, _ => vec![],
++        }).collect();
++        let records = resolve::by_customer(Record::decode(&bytes)).unwrap();
++        assert!(records.iter().any(|r| matches!(r, Record::Traffic { cells, .. } if cells.iter().any(|c| c.cust == 1 && c.pkts == 1))));
++    }
++
+ }
