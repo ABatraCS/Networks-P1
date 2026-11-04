@@ -24,6 +24,10 @@ delay = ["links"]
 # The traceroute claim (local egg 30): S4 logs, and every switch sends only
 # its MINTTL rows at TTL 8 or under. Under the claim cap.
 traceroute = ["ttl"]
+# The TTL-ladder claim (local egg 34): S4 logs and only S4 sends, only
+# HOST_TTLS: its host ports' packets at each TTL 0-7, every second.
+# Under the claim cap.
+ladder = ["ttl"]
 # The 6-switch practice network: S1 logs (S7 on the hidden grid), and a
 # claim log stops at 16 KB (24 KB on the hidden network).
 practice = []

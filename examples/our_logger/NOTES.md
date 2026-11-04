@@ -34,6 +34,7 @@ the facts behind it. The source paths below are in the simulator crate
 | `ttl` | MINTTL records (lowest TTL in on each port every 1 s). `C_TTL`, counted in stage 6 |
 | `practice` | Logging switch S1 (else S7), and a 16 KB limit for a claim build (else 24 KB) |
 | `traceroute` | Egg 30's claim: turns on `ttl`, S4 logs, every switch sends only MINTTL rows at TTL 8 or under; no PAIRS, no CUSTOMERS |
+| `ladder` | Egg 34's claim: turns on `ttl`, S4 logs and only S4 sends, only HOST_TTLS; no PAIRS, no CUSTOMERS |
 
 What each build does:
 
@@ -148,6 +149,8 @@ The sections, in order:
 15. **Delivery to hosts:** ingress, egress (measured), rebuilt, error.
 16. Link silence (SILENT / HEARD).
 17. **Lowest TTL in** per (switch, port) per 5 s window.
+    Then HOST_TTLS: each second's host-port packets at TTL 0-7, their
+    total and how many TTLs were lit.
 18. Footer: log bytes, bytes decoded, and records by kind.
     `!! trailing bytes did not decode` means a tag this build of print
     doesn't know, or a cut record.
@@ -170,13 +173,15 @@ little-endian.
 | 9 | LINKS | switch, sec, (port, bytes in) |
 | 10 | ROUTES | switch, sec, (cust, dir, ports bitmask). Bit i = idx i: 1-4 switch port idx-1, 5-7 host port 100+idx-5. Dir 0 data, 1 acks. On change, and the whole table every 10 s |
 | 11 | MINTTL | switch, end_s, (port, min ttl). Port 100 = any host port. Every 1 s |
+| 27 | HOST_TTLS | switch, end_s u16, n u8, then n counts u8 (saturating): packets in on any host port at TTL 0..n-1, after the switch takes 1. `ladder` only, every 1 s with any count non-zero; 13 B for n = 8 |
 
 **`Record::decode` stops at the first unknown tag.** A detector or tool
 built before a tag existed reads only up to that tag's first record and
 answers from the rest as if it were missing. Rebuild the detectors
 (`make detectors`) whenever a tag is added; `make check` does this
 itself. `scripts/stress-check.py` has its own decoder, which needs the
-same update.
+same update. It does not know HOST_TTLS, which only the `ladder` build
+writes and `make stress` never runs.
 
 ## The harness: how A3 forwards (src/harness.rs, src/world.rs, src/sim.rs)
 

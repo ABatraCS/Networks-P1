@@ -79,6 +79,9 @@
 //!                     (when a port is first named, and every 10 s)
 //! 15 MINTTL           [tag][switch u8][end_s u16][n u8] n x [port u8][ttl u8]
 //!                     (every 5 s; port 100 = any host port)
+//! 27 HOST_TTLS        [tag][switch u8][end_s u16][n u8] n x [count u8]
+//!                     (`ladder` only, every 1 s: packets in on any host port
+//!                      at TTL 0..n-1, saturating)
 //! 25 SIZE_QUARTILES_LOG [tag][switch u8][window u8][n u8]
 //!                     n x [customer u8][samples u8][p25 u8][p50 u8][p75 u8]
 //!                     size code 0=zero, 1..254=2^((code-1)/16) bytes, 255=overflow
@@ -123,7 +126,7 @@ use switch_program_sdk::*;
 /// reports refused on the way (119 on truth run-c at load 1.5, against
 /// 177-399), and every one logs everything. With `delay` it is S1 too,
 /// one end of the link that build watches. With `traceroute` it is
-/// `TRACE_LOGGER`. With `linkfail` it is S1 as well: an end of two of the
+/// `TRACE_LOGGER`, and with `ladder` too. With `linkfail` it is S1 as well: an end of two of the
 /// three links that build watches (0-1, 1-6), and one or two hops from the
 /// third (10-11). With `portstats` it is S12: one end of 12-13, so S13's
 /// records travel one hop, S7's one and S6's two; and not S7, which in
@@ -134,7 +137,7 @@ pub const LOGGER: u32 = if cfg!(feature = "delay1314") {
     12
 } else if cfg!(feature = "practice") || cfg!(feature = "delay") || cfg!(feature = "linkfail") {
     1
-} else if cfg!(feature = "traceroute") {
+} else if cfg!(feature = "traceroute") || cfg!(feature = "ladder") {
     TRACE_LOGGER
 } else if cfg!(feature = "traffic") {
     TRAFFIC_LOGGER
@@ -169,9 +172,12 @@ pub const TRACE_LOGGER: u32 = 4;
 /// and no grid path is longer than 7 hops, so 8 leaves out every
 /// ordinary packet and keeps a ladder's and a loop's.
 pub const TRACE_LOW_TTL: u8 = 8;
+/// With `ladder`, the TTLs a HOST_TTLS record counts, from 0 up: Mapper's
+/// ladder (TTL 1-8 sent) arrives at S4 as 0-7.
+pub const LADDER_RUNGS: usize = 8;
 /// Builds that never read PAIRS or CUSTOMERS skip both: the new-pair punt
 /// costs events, and the customer list costs bytes.
-const NO_PAIRS: bool = cfg!(feature = "login") || cfg!(feature = "delay") || cfg!(feature = "traceroute") || cfg!(feature = "linkfail") || cfg!(feature = "portstats");
+const NO_PAIRS: bool = cfg!(feature = "login") || cfg!(feature = "delay") || cfg!(feature = "traceroute") || cfg!(feature = "ladder") || cfg!(feature = "linkfail") || cfg!(feature = "portstats");
 /// With `linkfail`, the links whose SILENT and HEARD records are sent: two
 /// links that went down together in truth run 1 (0-1 and 10-11, egg 25)
 /// and one that flapped (1-6, egg 26). Only their ends send anything.
@@ -344,6 +350,8 @@ pub const TAG_SIZE_QUARTILES_LOG: u8 = 25;
 /// LATENCY as only the rows that moved since the last written for its
 /// switch (see `written`).
 pub const TAG_LATENCY_DELTA: u8 = 26;
+/// Each second's host-port packets at TTL 0-7 (the `ladder` build).
+pub const TAG_HOST_TTLS: u8 = 27;
 /// The most a short record's 3-byte byte count holds; more saturates.
 const U24_MAX: u32 = (1 << 24) - 1;
 /// The timer CAPACITY goes out on: after the logger's CUSTOMERS (timer 1).
@@ -503,6 +511,10 @@ pub enum Record {
     /// the window ending at `end_s`: a switch port, or 100 for any host
     /// port. A port nothing came in on is left out.
     MinTtl { switch: u8, end_s: u16, ports: Vec<(u16, u8)> },
+    /// Customer packets in on any host port of `switch` in the second
+    /// ending at `end_s`: `counts[t]` at TTL t as the switch sees it,
+    /// from 0 up, each saturating at 255.
+    HostTtls { switch: u8, end_s: u16, counts: Vec<u8> },
 }
 
 impl Record {
@@ -652,6 +664,12 @@ impl Record {
                 for (port, ttl) in ports {
                     b.extend_from_slice(&[port_u8(*port), *ttl]);
                 }
+            }
+            Record::HostTtls { switch, end_s, counts } => {
+                b.extend_from_slice(&[TAG_HOST_TTLS, *switch]);
+                b.extend_from_slice(&end_s.to_le_bytes());
+                b.push(counts.len() as u8);
+                b.extend_from_slice(counts);
             }
         }
         b
@@ -863,6 +881,11 @@ impl Reader<'_> {
                 let (switch, end_s, n) = (self.u8()?, self.u16()?, self.u8()?);
                 let ports = (0..n).map(|_| Some((self.u8()? as u16, self.u8()?))).collect::<Option<_>>()?;
                 Record::MinTtl { switch, end_s, ports }
+            }
+            TAG_HOST_TTLS => {
+                let (switch, end_s, n) = (self.u8()?, self.u16()?, self.u8()?);
+                let counts = (0..n).map(|_| self.u8()).collect::<Option<_>>()?;
+                Record::HostTtls { switch, end_s, counts }
             }
             _ => return None,
         })
@@ -1813,6 +1836,19 @@ impl OurLogger {
                 ports.push((port, t as u8));
             }
         }
+        if cfg!(feature = "ladder") {
+            let host = (TTL_CLASSES - 1) as usize;
+            let counts: Vec<u8> = (0..LADDER_RUNGS)
+                .map(|t| {
+                    let i = t * TTL_CLASSES as usize + host;
+                    let moved = ttl.values.get(i).zip(self.last_ttl.get(i)).map_or(0, |(now, last)| now.saturating_sub(*last));
+                    moved.min(u8::MAX as u64) as u8
+                })
+                .collect();
+            if counts.iter().any(|&c| c > 0) {
+                made.push(Record::HostTtls { switch: self.me as u8, end_s: sec as u16, counts });
+            }
+        }
         let n = self.last_ttl.len().min(ttl.values.len());
         self.last_ttl[..n].copy_from_slice(&ttl.values[..n]);
         if !ports.is_empty() {
@@ -2037,6 +2073,11 @@ impl SwitchProgram for OurLogger {
                 })
                 .collect();
         }
+        if cfg!(feature = "ladder") {
+            // Only the logging switch's own HOST_TTLS: nothing travels.
+            let logs = self.me == LOGGER;
+            made.retain(|r| logs && matches!(r, Record::HostTtls { .. }));
+        }
         if cfg!(feature = "linkfail") {
             // SILENT and HEARD on the watched links only, from their ends;
             // and every LINKFAIL_RESTATE_TICKS, all of them again.
@@ -2133,6 +2174,7 @@ mod tests {
             Record::PortTraffic { switch: 7, sec: 17, cells: vec![Cell { cust: 101, class: 1, pkts: 40, bytes: 60_000 }, Cell { cust: 102, class: CLASS_ACK | EGRESS_BIT, pkts: 40, bytes: 1_600 }] },
             Record::Hosts { switch: 7, hosts: vec![(101, 0x0a00_1e05), (102, 0x0a2f_2701)] },
             Record::MinTtl { switch: 7, end_s: 20, ports: vec![(1, 3), (100, 63)] },
+            Record::HostTtls { switch: 4, end_s: 20, counts: vec![3, 2, 3, 2, 3, 2, 3, 255] },
         ]
     }
 
@@ -2405,7 +2447,7 @@ mod tests {
 
     /// `counters`, with one packet at each `(ttl, class)` of the TTL
     /// histogram on top of `base`'s.
-    #[cfg(feature = "traceroute")]
+    #[cfg(any(feature = "traceroute", feature = "ladder"))]
     fn with_ttls(base: &[CounterSnapshot], hits: &[(u32, u32)]) -> Vec<CounterSnapshot> {
         let mut c = base.to_vec();
         let ttl = c.iter_mut().find(|c| c.id.0 == C_TTL).unwrap();
@@ -2466,6 +2508,78 @@ mod tests {
         let text = format!("{:?}", setup.into_wire().program);
         // Two punts are left: keepalives (1) and reports (2).
         assert_eq!(text.matches("Punt {").count(), 2, "{text}");
+    }
+
+    /// The records `me`'s timer at `now_ns` writes straight into the log.
+    #[cfg(feature = "ladder")]
+    fn logged_at(me: &mut OurLogger, now_ns: u64, counters: Vec<CounterSnapshot>) -> Vec<Record> {
+        let writes = me.on_timer(timer(now_ns, counters, vec![]));
+        let bytes: Vec<u8> = writes.iter().filter_map(|a| if let Action::LogWrite { bytes, .. } = a { Some(bytes.clone()) } else { None }).flatten().collect();
+        Record::decode(&bytes)
+    }
+
+    #[cfg(feature = "ladder")]
+    fn ladder_logger() -> OurLogger {
+        OurLogger::new(LOGGER, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[Customer { prefix_addr: 0x0a00_0000, prefix_len: 24, cca: Cca::Withheld, ask_bps: None }]).0
+    }
+
+    #[test]
+    #[cfg(feature = "ladder")]
+    fn ladder_s4_logs_and_writes_nothing_while_quiet() {
+        assert_eq!(LOGGER, 4);
+        let mut me = ladder_logger();
+        let quiet: Vec<Record> = (1..=12).flat_map(|t| logged_at(&mut me, t * TICK_NS, counters_for(&ladder_logger(), [0, 0]))).collect();
+        assert_eq!(quiet, vec![]);
+    }
+
+    #[test]
+    #[cfg(feature = "ladder")]
+    fn ladder_writes_the_host_packets_at_each_low_ttl_and_nothing_else() {
+        // One rung of a ladder 8 each, a second packet at 0, an ordinary
+        // host packet at 63 and a loop's packet at 0 on switch port 1.
+        let mut me = ladder_logger();
+        let host = TTL_CLASSES - 1;
+        let hits: Vec<(u32, u32)> = (0..8).map(|t| (t, host)).chain([(0, host), (63, host), (0, 1)]).collect();
+        let c = with_ttls(&counters_for(&me, [0, 0]), &hits);
+        assert_eq!(logged_at(&mut me, SECOND_NS, c), vec![Record::HostTtls { switch: 4, end_s: 1, counts: vec![2, 1, 1, 1, 1, 1, 1, 1] }]);
+    }
+
+    #[test]
+    #[cfg(feature = "ladder")]
+    fn ladder_counts_only_the_packets_of_its_own_second() {
+        let mut me = ladder_logger();
+        let host = TTL_CLASSES - 1;
+        let first = with_ttls(&counters_for(&me, [0, 0]), &[(0, host), (1, host)]);
+        logged_at(&mut me, SECOND_NS, first.clone());
+        let second = with_ttls(&first, &[(1, host), (7, host)]);
+        assert_eq!(logged_at(&mut me, 2 * SECOND_NS, second), vec![Record::HostTtls { switch: 4, end_s: 2, counts: vec![0, 1, 0, 0, 0, 0, 0, 1] }]);
+    }
+
+    #[test]
+    #[cfg(feature = "ladder")]
+    fn ladder_leaves_out_ttl_8_and_up() {
+        let mut me = ladder_logger();
+        let host = TTL_CLASSES - 1;
+        let c = with_ttls(&counters_for(&me, [0, 0]), &[(LADDER_RUNGS as u32, host), (63, host)]);
+        assert_eq!(logged_at(&mut me, SECOND_NS, c), vec![]);
+    }
+
+    #[test]
+    #[cfg(feature = "ladder")]
+    fn ladder_count_saturates_at_255() {
+        let mut me = ladder_logger();
+        let hits = vec![(0, TTL_CLASSES - 1); 300];
+        let c = with_ttls(&counters_for(&me, [0, 0]), &hits);
+        let logged = logged_at(&mut me, SECOND_NS, c);
+        assert!(matches!(&logged[..], [Record::HostTtls { counts, .. }] if counts[0] == 255), "{logged:?}");
+    }
+
+    #[test]
+    #[cfg(feature = "ladder")]
+    fn ladder_other_switches_send_nothing() {
+        let mut me = reporter();
+        let c = with_ttls(&counters([0, 0]), &[(0, TTL_CLASSES - 1), (1, TTL_CLASSES - 1), (0, 1)]);
+        assert_eq!(sent_at(&mut me, SECOND_NS, c, vec![]), vec![]);
     }
 
     #[test]
