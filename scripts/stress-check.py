@@ -35,7 +35,12 @@ from pathlib import Path
 
 NAMES = {1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
          7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency",
-         13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts", 18: "customer_delta", 19: "silent", 20: "heard", 21: "low_ttl", 22: "low_ttl_hosts"}
+         13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts", 18: "customer_delta", 19: "silent", 20: "heard", 21: "low_ttl", 22: "low_ttl_hosts",
+         23: "latency"}
+# Written deltas: LATENCY_DELTA (23) as the rows that moved since the last
+# LATENCY (12) read for the switch, read back as a 12.
+LATENCY_DELTA, LATENCY_SHORT = 23, 12
+FLAG_NEIGHBOUR, FLAG_COUNT, FLAG_FLAT, FLAG_DELAYS = 1, 2, 4, 8
 # The short tags, read back as the old ones: their 3-byte byte counts are
 # unpacked as a u16 and a u8 and joined. PORT_TRAFFIC is laid out as short
 # TRAFFIC, `cust` a host port; it keeps its tag.
@@ -61,27 +66,62 @@ PKTS_BOUND, BYTES_BOUND = 1 << 21, 1 << 28
 HOT_TRAFFIC, HOT_ROUTE = 64, 64
 
 
+def read_delta(log: bytes, i: int, last: dict) -> tuple[tuple, list, int] | None:
+    """The head and cells of the short record the delta at log[i] stands
+    for, and where it ends; None if it is cut short, or names a switch or
+    row nothing read before holds."""
+    try:
+        switch, time, n = struct.unpack_from("<BHB", log, i + 1)
+        rows, j = [list(c) for c in last[switch]], i + 5
+        for _ in range(n):
+            row, j = rows[log[j]], j + 1
+            flags, j = log[j], j + 1
+            if flags & ~(FLAG_NEIGHBOUR | FLAG_COUNT | FLAG_FLAT | FLAG_DELAYS):
+                return None
+            if flags & FLAG_NEIGHBOUR:
+                row[1], j = log[j], j + 1
+            if flags & FLAG_COUNT:
+                row[2], j = log[j], j + 1
+            if flags & FLAG_FLAT:
+                row[3:], j = struct.unpack_from("<H", log, j) * 3, j + 2
+            if flags & FLAG_DELAYS:
+                row[3:], j = struct.unpack_from("<HHH", log, j), j + 6
+    except (IndexError, KeyError, struct.error):
+        return None
+    return (switch, time, len(rows)), [tuple(r) for r in rows], j
+
+
 def decode(log: bytes) -> tuple[list, int, Counter]:
     """Every record as (tag, head, cells), a short tag read as its old one;
     the bytes they cover; and the bytes of each kind."""
-    out, i, by_bytes = [], 0, Counter()
+    out, i, by_bytes, last = [], 0, Counter(), {}
     while i < len(log):
         tag = log[i]
-        if tag not in HEAD:
-            break
-        head_fmt, cell_fmt = HEAD[tag]
-        size = struct.calcsize(head_fmt)
-        if i + 1 + size > len(log):
-            break
-        head = struct.unpack_from(head_fmt, log, i + 1)
-        j, cells = i + 1 + size, []
-        if cell_fmt:
-            cs = struct.calcsize(cell_fmt)
-            if j + head[-1] * cs > len(log):
+        if tag == LATENCY_DELTA:
+            read = read_delta(log, i, last)
+            if read is None:
                 break
-            cells = [struct.unpack_from(cell_fmt, log, j + k * cs) for k in range(head[-1])]
-            j += head[-1] * cs
-        by_bytes[NAMES[tag]] += j - i
+            head, cells, j = read
+            by_bytes[NAMES[tag]] += j - i
+            tag = LATENCY_SHORT
+        elif tag not in HEAD:
+            break
+        else:
+            head_fmt, cell_fmt = HEAD[tag]
+            size = struct.calcsize(head_fmt)
+            if i + 1 + size > len(log):
+                break
+            head = struct.unpack_from(head_fmt, log, i + 1)
+            j, cells = i + 1 + size, []
+            if cell_fmt:
+                cs = struct.calcsize(cell_fmt)
+                if j + head[-1] * cs > len(log):
+                    break
+                cells = [struct.unpack_from(cell_fmt, log, j + k * cs) for k in range(head[-1])]
+                j += head[-1] * cs
+            by_bytes[NAMES[tag]] += j - i
+        if tag == LATENCY_SHORT:
+            last[head[0]] = cells
         if tag in SHORT:
             tag, widen = SHORT[tag]
             cells = [widen(c) for c in cells]
