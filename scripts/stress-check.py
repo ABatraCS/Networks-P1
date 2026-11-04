@@ -33,7 +33,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-NAMES = {1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
+NAMES = {30: "address_traffic", 31: "address_map", 32: "local_traffic", 1: "silent", 2: "heard", 3: "customers", 4: "traffic", 5: "latency", 6: "pairs",
          7: "capacity", 8: "drops", 9: "links", 10: "routes", 11: "min_ttl", 12: "latency",
          13: "traffic", 14: "links", 15: "min_ttl", 16: "port_traffic", 17: "hosts", 18: "customer_delta", 19: "silent", 20: "heard", 21: "low_ttl", 22: "low_ttl_hosts", 23: "size_quintiles", 24: "size_quintiles", 25: "size_quartiles_log",
          26: "latency"}
@@ -51,7 +51,7 @@ SHORT = {18: (18, lambda c: (c[0], c[1], c[2], c[3] | c[4] << 16)),
          15: (11, lambda c: c)}
 # Per tag: the head after the tag (struct format), whether it ends in a count
 # of cells, and each cell's format.
-HEAD = {1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<BBHI"),
+HEAD = {30: ("<BHB", "<IBBHHB"), 31: ("<BB", "<IB"), 32: ("<BHB", "<BBHHB"), 1: ("<BBHI", None), 2: ("<BBHI", None), 3: ("<B", "<IB"), 4: ("<BHB", "<BBHI"),
         5: ("<BHB", "<HBHIII"), 6: ("<BHB", "<II"), 7: ("<BB", "<HI"), 8: ("<BHB", "<HII"),
         9: ("<BHB", "<HI"), 10: ("<BHB", "<BBB"), 11: ("<BHB", "<HB"),
         12: ("<BHB", "<BBBHHH"), 13: ("<BHB", "<BBHHB"), 14: ("<BHB", "<BHB"), 15: ("<BHB", "<BB"),
@@ -136,6 +136,34 @@ def decode(log: bytes) -> tuple[list, int, Counter]:
         tag = {19: 1, 20: 2}.get(tag, tag)
         out.append((tag, head, cells))
         i = j
+    if any(t in (30, 31, 32) for t, _, _ in out):
+        ranges = list(next((c for t, _, c in out if t == 3), []))
+        for t, h, cells in out:
+            if t == 31:
+                start = h[0] - 1
+                if start != len(ranges):
+                    raise ValueError("missing or conflicting address dictionary entries")
+                ranges.extend(cells)
+        converted = []
+        for t, h, cells in out:
+            if t == 31:
+                continue
+            if t == 32:
+                t, cells = 18, [(c, k, p, lo | hi << 16) for c, k, p, lo, hi in cells]
+            elif t == 30:
+                values = []
+                for addr, prefix, cls, pkts, lo, hi in cells:
+                    if prefix == 255:
+                        customer = 0
+                    else:
+                        key = (addr, prefix)
+                        if key not in ranges:
+                            ranges.append(key)
+                        customer = ranges.index(key) + 1
+                    values.append((customer, cls, pkts, lo | hi << 16))
+                t, cells = 18, values
+            converted.append((t, h, cells))
+        out = [(t, h, list(ranges) if t == 3 else c) for t, h, c in converted]
     return out, i, by_bytes
 
 

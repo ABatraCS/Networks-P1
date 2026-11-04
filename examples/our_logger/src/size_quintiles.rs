@@ -3,7 +3,7 @@
 use super::*;
 pub const ENABLED: bool = cfg!(all(feature = "routes", feature = "ttl"));
 pub fn samples(blocks: u32) -> u32 {
-    if blocks <= 40 { 8 } else if blocks <= 56 { 4 } else { 2 }
+    if blocks <= 40 { 4 } else { 2 }
 }
 pub const WINDOW_META: u32 = 20;
 pub const INDEX_META: u32 = 21;

@@ -393,7 +393,7 @@ fn main() {
     let log = std::fs::read(&log_path).unwrap_or_else(|e| panic!("{log_path}: {e}"));
     let names = names_path.map(|p| read_names(&std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p}: {e}"))));
     let (decoded, used) = Record::decode_with_bytes_read(&log);
-    let by_host = decoded.iter().any(|r| matches!(r, Record::PortTraffic { .. }));
+    let by_host = decoded.iter().any(|r| matches!(r, Record::PortTraffic { .. } | Record::LocalTraffic { .. } | Record::AddressTraffic { .. }));
     let kinds = record_kinds(&decoded);
     let records = resolve::by_customer(decoded).unwrap_or_else(|e| panic!("{log_path}: {e}"));
 
@@ -1124,6 +1124,9 @@ fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
             Record::Bursts(_) => "bursts",
             Record::Link { .. } => "link",
             Record::Customers(_) => "customers",
+            Record::AddressMap {..} => "address_map",
+            Record::AddressTraffic {..} => "address_traffic",
+            Record::LocalTraffic {..} => "local_traffic",
             Record::Traffic { .. } => "traffic",
             Record::Latency { .. } => "latency",
             Record::Pairs { .. } => "pairs",

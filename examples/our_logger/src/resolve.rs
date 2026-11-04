@@ -30,7 +30,7 @@ const SLASH_24: u32 = 0xFFFF_FF00;
 /// Err when there are more customers
 /// than a cell can number.
 pub fn by_customer(records: Vec<Record>) -> Result<Vec<Record>, String> {
-    let records = crate::held::filled(records);
+    let records = crate::held::filled(crate::addressed::normalize(records)?);
     if !records.iter().any(|r| matches!(r, Record::PortTraffic { .. })) {
         return Ok(records);
     }

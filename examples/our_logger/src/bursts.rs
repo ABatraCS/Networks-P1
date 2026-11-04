@@ -697,8 +697,9 @@ mod tests {
                 "customer {customer}"
             );
         }
-        assert_eq!(count(C_LINK, LINK_SLOTS), 4);
-        assert_eq!(count(C_LINK, LINK_SLOTS + 1), 1640);
+        let link_array = if DELTA_CUSTOMERS { C_ROUTE } else { C_LINK };
+        assert_eq!(count(link_array, LINK_SLOTS), 4);
+        assert_eq!(count(link_array, LINK_SLOTS + 1), 1640);
     }
     #[test]
     fn final_summaries_fit_the_action_budget_and_latency_waits_one_tick() {

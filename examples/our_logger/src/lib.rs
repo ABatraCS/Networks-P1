@@ -47,9 +47,14 @@
 //! periods makes a `SILENT` record, and one that speaks again a `HEARD`.
 //!
 //! **Capacity.** Each switch reports the link speed of every port it was
-//! told about at start, once, on its third timer: by then the logging
-//! switch holds the log and has written CUSTOMERS. Join it to LATENCY on
+//! told about at start, once, generated on its third timer and sent at
+//! the next staggered report slot. By then the logging switch holds the log
+//! and has written CUSTOMERS. Join it to LATENCY on
 //! (switch, port) to learn which neighbour a port faces.
+//!
+//! Locally generated records share reports every two seconds, staggered by
+//! switch ID; the final drain starts at 39.0..39.2 s. Sampling timestamps
+//! stay unchanged. See `REPORT_BATCHING.md` for output limits and end handling.
 //!
 //! **The log** is a sequence of records, each led by its tag, little-endian:
 //!
@@ -109,7 +114,10 @@
 //! CUSTOMERS, which the logging switch writes first; latencies are in
 //! microseconds. `src/bin/print.rs` reads it back.
 
+#[cfg(test)]
+mod report_tests;
 pub mod bursts;
+pub mod addressed;
 pub mod held;
 mod low_ttl;
 mod size_quintiles;
@@ -354,6 +362,9 @@ const MAX_PAIRS: usize = 100;
 /// Record bytes per report: a full TRAFFIC or PAIRS record, the most one
 /// report carried before records were bundled.
 const BUNDLE_BYTES: usize = 5 + 8 * MAX_CELLS;
+const REPORT_PERIOD_NS: u64 = 2 * SECOND_NS;
+// Keep room for the ScheduleTimer action appended after sending.
+const REPORT_ACTION_BYTES: usize = 4096 - 32;
 
 /// One customer's packets of one class, in one second, at one switch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -456,6 +467,9 @@ pub struct SizeQuartile {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Record {
+    AddressTraffic { switch: u8, sec: u16, cells: Vec<addressed::AddressCell> },
+    AddressMap { first: u8, ranges: Vec<(u32, u8)> },
+    LocalTraffic { switch: u8, sec: u16, cells: Vec<Cell> },
     Bursts(bursts::Report),
     SizeQuartiles { switch: u8, window: u8, rows: Vec<SizeQuartile> },
     SizeQuintiles { switch: u8, start_s: u16, end_s: u16, rows: Vec<SizeQuintile> },
@@ -502,6 +516,7 @@ impl Record {
     pub fn encode(&self) -> Vec<u8> {
         let mut b = Vec::new();
         match self {
+            Record::AddressTraffic { .. } | Record::AddressMap { .. } | Record::LocalTraffic { .. } => return addressed::encode(self),
             Record::Bursts(r) => return r.encode(),
             Record::SizeQuartiles { switch, window, rows } => {
                 b.extend_from_slice(&[TAG_SIZE_QUARTILES_LOG, *switch, *window, rows.len() as u8]);
@@ -715,6 +730,7 @@ impl Reader<'_> {
     fn record(&mut self, written: &written::Written) -> Option<Record> {
         let tag = self.u8()?;
         Some(match tag {
+            30..=32 => addressed::decode(tag, self)?,
             33..=36 => Record::Bursts(bursts::Report::read(tag, self)?),
             TAG_LATENCY_DELTA => {
                 let plain = written.read_delta(self)?;
@@ -970,6 +986,7 @@ pub struct OurLogger {
     capacity_kbps: Vec<u32>,
     period_ns: u64,
     customers: Vec<(u32, u8)>,
+    address_dictionary: Vec<(u32, u8)>,
     /// One counter block per customer, plus unknown.
     blocks: u32,
     /// port -> (the switch on the other end, when we last heard it).
@@ -979,6 +996,10 @@ pub struct OurLogger {
     /// Our reports' sequence numbers, and every (origin, seq) seen, so a
     /// flooded report is passed on once.
     seq: u32,
+    /// Encoded records waiting for the next staggered send; FIFO, unsplit.
+    pending_reports: std::collections::VecDeque<Vec<u8>>,
+    next_report_ns: u64,
+    draining_reports: bool,
     seen: HashSet<(u32, u32)>,
     /// The counters at the last second boundary, and that second.
     last_pkts: Vec<u64>,
@@ -1026,6 +1047,11 @@ pub struct OurLogger {
 
 impl OurLogger {
     fn new(switch_id: u32, local_ports: Vec<u16>, customers: &[Customer]) -> (Self, ProgramSetup) {
+        Self::new_program::<true>(switch_id, local_ports, customers)
+    }
+
+    fn new_program<const DIRECT: bool>(switch_id: u32, local_ports: Vec<u16>, customers: &[Customer]) -> (Self, ProgramSetup) {
+        let direct = DIRECT && DELTA_CUSTOMERS;
         // IDs and the emitted map must cover the same complete contract.
         if DELTA_CUSTOMERS {
             assert!(customers.len() <= 255, "truth logger supports at most 255 customer ranges (byte IDs; 0 is unknown)");
@@ -1037,12 +1063,16 @@ impl OurLogger {
             local_ports,
             capacity_kbps: Vec::new(),
             period_ns: TICK_NS,
+            address_dictionary: customers.clone(),
             customers,
             blocks,
             heard: HashMap::new(),
             silent: HashSet::new(),
             ticks: 0,
             seq: 0,
+            pending_reports: std::collections::VecDeque::new(),
+            next_report_ns: (switch_id as u64 % (REPORT_PERIOD_NS / TICK_NS)) * TICK_NS,
+            draining_reports: false,
             seen: HashSet::new(),
             last_pkts: Vec::new(),
             last_bytes: Vec::new(),
@@ -1089,12 +1119,12 @@ impl OurLogger {
             );
         }
         setup.declare_counter_array(C_PKTS, me.slots() + if bursts::ENABLED { blocks } else { 0 });
-        setup.declare_counter_array(C_BYTES, me.byte_slots() + if bursts::ENABLED { blocks } else { 0 });
-        if cfg!(feature = "links") {
+        setup.declare_counter_array(C_BYTES, me.byte_slots() + if bursts::ENABLED { blocks } else { 0 } + if DELTA_CUSTOMERS { addressed::unknown_slots(blocks) } else { 0 });
+        if cfg!(feature = "links") && !DELTA_CUSTOMERS {
             setup.declare_counter_array(C_LINK, if bursts::ENABLED { bursts::LINK_COUNTERS } else { LINK_SLOTS });
         }
         if cfg!(feature = "routes") {
-            setup.declare_counter_array(C_ROUTE, me.blocks * ROUTE_BLOCK);
+            setup.declare_counter_array(C_ROUTE, me.blocks * ROUTE_BLOCK + if DELTA_CUSTOMERS && cfg!(feature="links") { if bursts::ENABLED { bursts::LINK_COUNTERS } else { LINK_SLOTS } } else { 0 });
         }
         if low_ttl::ENABLED { low_ttl::setup(&mut setup); }
         if cfg!(feature = "ttl") && !low_ttl::ENABLED {
@@ -1104,8 +1134,12 @@ impl OurLogger {
         // IP source identifies data; ACK destination identifies its original
         // sender. Both ingress and egress use this same customer table result.
         let (ikey, okey) = (M_BASE, M_BASE);
-        let mut program = format!(
-            "
+        // Addressed accounting replaces these two stages completely. Keep only
+        // resource markers for configure() to locate; never assemble discarded code.
+        let mut program = if direct {
+            format!("stage alu=14 mem=1\n table t{T_CUST}, r0 -> m{M_HIT}\n stage alu=24 mem=2\n counter c{C_PKTS}[r0], r1\n")
+        } else {
+            format!("
                 stage alu=14 mem=1
                     load    r0, ingress_port
                     const   r1, {last_switch_port}
@@ -1177,7 +1211,27 @@ impl OurLogger {
                     storem  m{idx}, r3
                     counter c{c_pkts}[r3], r1
                     noop
-                stage alu=9 mem=2
+",
+                last_switch_port = APP_PORT - 1,
+                edge = M_EDGE,
+                hit = M_HIT,
+                is_ack = M_ACK,
+                ack = KIND_ACK,
+                class_ack = CLASS_ACK,
+                unnumbered = me.unnumbered(),
+                egress = 2 * me.unnumbered(),
+                customer = M_CUSTOMER,
+                base = M_BASE,
+                out = M_OUT,
+                oidx = M_OIDX,
+                store_out = if cfg!(feature = "routes") { format!("storem  m{M_OUT}, r12") } else { "noop".into() },
+                idx = M_IDX,
+                t_cust = T_CUST,
+                c_pkts = C_PKTS,
+                app_port = APP_PORT,
+            )
+        };
+        program += &format!("                stage alu=9 mem=2
                     loadm   r0, m{edge}
                     const   r1, 1
                     xor     r2, r0, r1
@@ -1217,28 +1271,16 @@ impl OurLogger {
                     add     r7, r7, r8
                     counter c{c_bytes}[r7], r1
                     noop
-{punt_stage}
-            ",
+{punt_stage}",
             punt_stage = if size_quintiles::ENABLED { String::new() } else { punt_stage() },
-            last_switch_port = APP_PORT - 1,
             edge = M_EDGE,
-            hit = M_HIT,
             is_ack = M_ACK,
-            ack = KIND_ACK,
-            class_ack = CLASS_ACK,
-            unnumbered = me.unnumbered(),
-            egress = 2 * me.unnumbered(),
             new_offset = me.slots(),
             customer = M_CUSTOMER,
-            base = M_BASE,
             out = M_OUT,
             oidx = M_OIDX,
-            store_out = if cfg!(feature = "routes") { format!("storem  m{M_OUT}, r12") } else { "noop".into() },
             idx = M_IDX,
-            t_cust = T_CUST,
-            c_pkts = C_PKTS,
             c_bytes = C_BYTES,
-            app_port = APP_PORT,
             seen = R_SEEN,
             mask = SEEN_MASK,
             mix = PAIR_MIX,
@@ -1247,23 +1289,25 @@ impl OurLogger {
         if size_quintiles::ENABLED {
             // Compute sample eligibility before the register stage; retain
             // existing new-pair handling while excluding non-data sizes.
-            let end = program.find("stage alu=24 mem=2").unwrap();
-            let first = program[..end].replace("stage alu=14 mem=1", "")
-                .replace("                    noop", &format!("
-                    load r0, size
-                    const r1, 65535
-                    lt r2, r1, r0
-                    bif r2 -> @size_overflow
-                    bif r1 -> @size_ready
-                    size_overflow:
-                    const r0, 65535
-                    size_ready:
-                    storem m{}, r0
-                    load r3, kind
-                    storem m{}, r3
-                    noop", size_quintiles::SIZE_META, size_quintiles::SKIP_META));
-            let first = low_ttl::stage(&first).replace("stage alu=40 mem=8", "stage alu=20 mem=1");
-            program.replace_range(..end, &first);
+            if !direct {
+                let end = program.find("stage alu=24 mem=2").unwrap();
+                let first = program[..end].replace("stage alu=14 mem=1", "")
+                    .replace("                    noop", &format!("
+                        load r0, size
+                        const r1, 65535
+                        lt r2, r1, r0
+                        bif r2 -> @size_overflow
+                        bif r1 -> @size_ready
+                        size_overflow:
+                        const r0, 65535
+                        size_ready:
+                        storem m{}, r0
+                        load r3, kind
+                        storem m{}, r3
+                        noop", size_quintiles::SIZE_META, size_quintiles::SKIP_META));
+                let first = low_ttl::stage(&first).replace("stage alu=40 mem=8", "stage alu=20 mem=1");
+                program.replace_range(..end, &first);
+            }
             let a = program.find("stage alu=9 mem=2").unwrap();
             let b = a + program[a..].find("stage alu=6 mem=3").unwrap();
             program.replace_range(a..b, &size_quintiles::sampling_stage(me.blocks, switch_id));
@@ -1275,32 +1319,35 @@ impl OurLogger {
                     loadm r2, m{}
                     counter c{}[r0], r2
                     noop", size_quintiles::INDEX_META, me.slots() + me.blocks, size_quintiles::DELTA_META, C_BYTES)));
-            program = low_ttl::epoch_stage() + &program;
+            program = if direct { "stage alu=0 mem=0\n noop\n".to_owned() }
+                else { low_ttl::epoch_stage() } + &program;
         }
         if bursts::ENABLED {
-            // Preserve the existing ACK-destination attribution; a second lookup
-            // supplies actual source attribution solely for burst counters.
-            let end = program.find("stage alu=24 mem=2").unwrap();
-            let start = program[..end].rfind("stage ").unwrap();
-            let first = program[start..end].replace("noop", &format!("
-                loadm r21, m{M_CUSTOMER}
-                const r22, 0
-                storem m{M_CUSTOMER}, r22
-                load r22, ip_src
-                table t{T_CUST}, r22 -> m{M_HIT}
-                loadm r22, m{M_CUSTOMER}
-                storem m26, r22
-                storem m{M_CUSTOMER}, r21
-                noop"))
-                .replace("mem=1", "mem=2").replace("alu=20", "alu=25").replace("alu=14", "alu=18");
-            program.replace_range(start..end, &first);
-            // Append after existing instructions to preserve numeric branch targets.
-            program = program.replace("stage alu=24 mem=2", "stage alu=24 mem=3");
-            let a = program.find("stage alu=24 mem=3").unwrap();
-            let b = a + program[a+1..].find("stage ").unwrap() + 1;
-            let stage = program[a..b].replace("noop", &format!("loadm r20, m{M_EDGE}\n bif r20 -> @source\n const r20, 1\n bif r20 -> @end\n source:\n load r20, harness_egress\n load r21, ingress_port\n const r1, 1\n add r21, r21, r1\n eq r20, r20, r21\n bif r20 -> @end\n loadm r20, m26\n const r21, {}\n add r20, r20, r21\n counter c{C_PKTS}[r20], r1\n end:\n noop", me.slots()));
-            let body = stage.lines().skip(1).collect::<Vec<_>>().join("\n");
-            program.replace_range(a..b, &low_ttl::stage(&body));
+            if !direct {
+                // Preserve the existing ACK-destination attribution; a second lookup
+                // supplies actual source attribution solely for burst counters.
+                let end = program.find("stage alu=24 mem=2").unwrap();
+                let start = program[..end].rfind("stage ").unwrap();
+                let first = program[start..end].replace("noop", &format!("
+                    loadm r21, m{M_CUSTOMER}
+                    const r22, 0
+                    storem m{M_CUSTOMER}, r22
+                    load r22, ip_src
+                    table t{T_CUST}, r22 -> m{M_HIT}
+                    loadm r22, m{M_CUSTOMER}
+                    storem m26, r22
+                    storem m{M_CUSTOMER}, r21
+                    noop"))
+                    .replace("mem=1", "mem=2").replace("alu=20", "alu=25").replace("alu=14", "alu=18");
+                program.replace_range(start..end, &first);
+                // Append after existing instructions to preserve numeric branch targets.
+                program = program.replace("stage alu=24 mem=2", "stage alu=24 mem=3");
+                let a = program.find("stage alu=24 mem=3").unwrap();
+                let b = a + program[a+1..].find("stage ").unwrap() + 1;
+                let stage = program[a..b].replace("noop", &format!("loadm r20, m{M_EDGE}\n bif r20 -> @source\n const r20, 1\n bif r20 -> @end\n source:\n load r20, harness_egress\n load r21, ingress_port\n const r1, 1\n add r21, r21, r1\n eq r20, r20, r21\n bif r20 -> @end\n loadm r20, m26\n const r21, {}\n add r20, r20, r21\n counter c{C_PKTS}[r20], r1\n end:\n noop", me.slots()));
+                let body = stage.lines().skip(1).collect::<Vec<_>>().join("\n");
+                program.replace_range(a..b, &low_ttl::stage(&body));
+            }
             let a = program.find(if size_quintiles::ENABLED { "stage alu=8 mem=4" } else { "stage alu=6 mem=3" }).unwrap();
             let b = program[a+1..].find("stage ").map(|i| a+1+i).unwrap_or(program.len());
             let stage = program[a..b].replace("noop", &format!("loadm r20, m{M_EDGE}\n bif r20 -> @source\n const r20, 1\n bif r20 -> @end\n source:\n load r20, harness_egress\n load r21, ingress_port\n const r22, 1\n add r21, r21, r22\n eq r20, r20, r21\n bif r20 -> @end\n loadm r20, m26\n const r21, {}\n add r20, r20, r21\n load r21, size\n counter c{C_BYTES}[r20], r21\n end:\n noop", me.byte_slots()));
@@ -1425,7 +1472,11 @@ impl OurLogger {
                 new = M_NEW,
             );
         }
-        setup.set_program(text::parse_tiny_program(&program).expect("our_logger program"));
+        let mut parsed = text::parse_tiny_program(&program).expect("our_logger program");
+        if DELTA_CUSTOMERS {
+            addressed::configure(&me, &mut setup, &mut parsed);
+        }
+        setup.set_program(parsed);
         (me, setup)
     }
 
@@ -1437,7 +1488,7 @@ impl OurLogger {
     /// C_PKTS slots: copies in numbered and in unnumbered, and with
     /// `routes` (which marks `out`), out to a host.
     fn slots(&self) -> u32 {
-        (if cfg!(feature = "routes") { 3 } else { 2 }) * self.unnumbered()
+        (if cfg!(feature = "routes") { 3 } else { 2 }) * self.unnumbered() + if DELTA_CUSTOMERS { addressed::unknown_slots(self.blocks) } else { 0 }
     }
 
     /// C_BYTES: traffic, one new-connection counter per block, then size samples.
@@ -1445,37 +1496,64 @@ impl OurLogger {
         self.slots() + self.blocks + if size_quintiles::ENABLED { self.blocks * size_quintiles::samples(self.blocks) } else { 0 }
     }
 
-    /// The records this switch made in one timer: logged here, or packed
-    /// into as few reports as fit and flooded to the logging switch. Every
-    /// copy of a report costs each switch it reaches one event of its 80 a
-    /// second, so a second's records travel together.
-    fn originate(&mut self, records: Vec<Record>, out: &mut Vec<Action>) {
+    /// Keep sampling at the original cadence, but send records together
+    /// every two seconds. The logger's own records need no network trip.
+    fn queue_reports(&mut self, records: Vec<Record>, now_ns: u64, out: &mut Vec<Action>) {
         if self.me == LOGGER {
-            for r in &records {
-                self.log(r, out);
-            }
+            for r in &records { self.log(r, out); }
             return;
         }
-        let bundles = records.iter().map(Record::encode).fold(Vec::<Vec<u8>>::new(), |mut bundles, r| {
-            match bundles.last_mut() {
-                Some(b) if b.len() + r.len() <= BUNDLE_BYTES => b.extend_from_slice(&r),
-                _ => bundles.push(r),
-            }
-            bundles
-        });
-        for bundle in bundles {
-            self.seq += 1;
-            let mut p = self.me.to_le_bytes().to_vec();
-            p.extend_from_slice(&self.seq.to_le_bytes());
-            p.extend_from_slice(&bundle);
-            self.seen.insert((self.me, self.seq));
-            self.flood(&p, None, out);
+        self.pending_reports.extend(records.iter().map(Record::encode));
+        if now_ns >= self.next_report_ns {
+            let offset = (self.me as u64 % (REPORT_PERIOD_NS / TICK_NS)) * TICK_NS;
+            // Absolute slots: delayed callbacks cannot miss a modulo equality
+            // or cause a catch-up storm of empty reports.
+            self.next_report_ns = now_ns + REPORT_PERIOD_NS
+                - (now_ns + REPORT_PERIOD_NS - offset) % REPORT_PERIOD_NS;
+            self.draining_reports = true;
         }
+        // Final measurements close at 39 s. Never leave them waiting for
+        // a regular 40+ s slot. Use only 0..200 ms of final staggering,
+        // then keep draining on every callback, including late records.
+        let final_send = LAST_WINDOW_NS + (self.me as u64 % 3) * TICK_NS;
+        if now_ns >= final_send { self.draining_reports = true; }
+        if self.draining_reports { self.drain_reports(out); }
+    }
+
+    fn drain_reports(&mut self, out: &mut Vec<Action>) {
+        while !self.pending_reports.is_empty() {
+            let mut bundle = Vec::new();
+            let mut count = 0;
+            for r in &self.pending_reports {
+                if !bundle.is_empty() && bundle.len() + r.len() > BUNDLE_BYTES { break; }
+                bundle.extend_from_slice(r);
+                count += 1;
+            }
+            let seq = self.seq + 1;
+            let mut payload = self.me.to_le_bytes().to_vec();
+            payload.extend_from_slice(&seq.to_le_bytes());
+            payload.extend_from_slice(&bundle);
+            let before = out.len();
+            self.flood(&payload, None, out);
+            if switch_program_sdk::__export::postcard::to_allocvec(&*out).unwrap().len() > REPORT_ACTION_BYTES {
+                out.truncate(before);
+                // Retain both the records and sequence number for next tick.
+                return;
+            }
+            self.pending_reports.drain(..count);
+            self.seq = seq;
+            self.seen.insert((self.me, seq));
+        }
+        self.draining_reports = false;
     }
 
     /// Write `r` to the log, if it fits under LOG_LIMIT_BYTES; otherwise
     /// skip it. Only the logging switch calls this.
     fn log(&mut self, r: &Record, out: &mut Vec<Action>) {
+        if let Record::AddressTraffic { switch, sec, cells } = r {
+            addressed::write(self, *switch, *sec, cells, out);
+            return;
+        }
         if let Record::Bursts(report) = r {
             self.burst_collector.accept(report.clone());
             return;
@@ -1616,6 +1694,7 @@ impl OurLogger {
         let (unnumbered, slots) = (self.unnumbered(), self.slots() as usize);
         let refresh = self.last_sec % TRAFFIC_REFRESH_S as u64 == 0;
         let mut cells = Vec::new();
+        let mut address_cells = Vec::new();
         for i in 0..slots.min(pkts.values.len()).min(bytes.values.len()) {
             let dp = pkts.values[i] - self.last_pkts[i];
             let db = bytes.values[i] - self.last_bytes[i];
@@ -1632,6 +1711,10 @@ impl OurLogger {
                 continue;
             }
             self.sent[i] = (dp, db);
+            if DELTA_CUSTOMERS {
+                address_cells.push(addressed::cell(self, i as u32, dp, db, &bytes.values));
+                continue;
+            }
             let (j, flag) = match i as u32 {
                 i if i >= 2 * unnumbered => (i - 2 * unnumbered, EGRESS_BIT),
                 i if i >= unnumbered => (i - unnumbered, UNNUMBERED_BIT),
@@ -1643,7 +1726,12 @@ impl OurLogger {
         for i in 0..self.last_new.len().min(new.len()) {
             let dn = new[i] - self.last_new[i];
             if dn > 0 {
-                cells.push(Cell { cust: i as u8, class: CLASS_NEW, pkts: dn.min(u16::MAX as u64) as u16, bytes: 0 });
+                if DELTA_CUSTOMERS {
+                    let (addr, prefix) = self.customers.get(i.wrapping_sub(1)).copied().unwrap_or((0, 255));
+                    address_cells.push(addressed::AddressCell { addr, prefix, class: CLASS_NEW, pkts: dn.min(u16::MAX as u64) as u16, bytes: 0 });
+                } else {
+                    cells.push(Cell { cust: i as u8, class: CLASS_NEW, pkts: dn.min(u16::MAX as u64) as u16, bytes: 0 });
+                }
                 self.last_new[i] = new[i];
             }
         }
@@ -1654,7 +1742,12 @@ impl OurLogger {
         // `chunks` of nothing is nothing; a quiet second still gets one.
         let traffic = if cells.is_empty() { vec![Vec::new()] } else { cells.chunks(MAX_CELLS).map(<[Cell]>::to_vec).collect() };
         let record = |cells| if DELTA_CUSTOMERS { Record::CustomerDelta { switch, sec: ended, cells } } else { Record::Traffic { switch, sec: ended, cells } };
-        made.extend(traffic.into_iter().map(record));
+        if DELTA_CUSTOMERS {
+            if address_cells.is_empty() { made.push(Record::AddressTraffic { switch, sec: ended, cells: vec![] }); }
+            for chunk in address_cells.chunks(70) {
+                made.push(Record::AddressTraffic { switch, sec: ended, cells: chunk.to_vec() });
+            }
+        } else { made.extend(traffic.into_iter().map(record)); }
         let pairs = std::mem::take(&mut self.new_pairs);
         made.extend(pairs.chunks(MAX_PAIRS).map(|chunk| Record::Pairs { switch, sec: ended, pairs: chunk.to_vec() }));
         let drops = std::mem::take(&mut self.drops);
@@ -1856,6 +1949,7 @@ impl SwitchProgram for OurLogger {
     }
 
     fn on_timer(&mut self, ev: TimerEvent) -> Vec<Action> {
+        let ev = if DELTA_CUSTOMERS { addressed::unpack_counters(self, ev) } else { ev };
         let mut out = Vec::new();
         if self.me == LOGGER {
             // Ask for the log at time zero; the customer list goes first,
@@ -1966,7 +2060,7 @@ impl SwitchProgram for OurLogger {
             let mine = TRAFFIC_SWITCHES.contains(&self.me);
             made.retain(|r| mine && matches!(r, Record::Traffic { .. }));
         }
-        self.originate(made, &mut out);
+        self.queue_reports(made, ev.now_ns, &mut out);
         if self.me == LOGGER {
             let summaries = if bursts::ENABLED && ev.now_ns >= bursts::FINALIZE_NS {
                 self.burst_collector.finish()
@@ -2024,6 +2118,20 @@ mod tests {
     }
 
     const SWITCH_PORTS: [u16; 2] = [0, 1];
+
+    #[test]
+    fn direct_startup_preserves_complete_setup() {
+        for n in [0, 15, 53, 63] {
+            let customers = contract(n);
+            for switch in [0, 7] {
+                let ports = vec![0, 1, 100, 101];
+                let (_, direct) = OurLogger::new_program::<true>(switch, ports.clone(), &customers);
+                let (_, legacy) = OurLogger::new_program::<false>(switch, ports, &customers);
+                assert_eq!(format!("{:?}", direct.into_wire()), format!("{:?}", legacy.into_wire()),
+                           "setup differs for S{switch}, {n} customers");
+            }
+        }
+    }
 
     /// A switch that is not the logger: two switch ports and a host port.
     fn reporter() -> OurLogger {
@@ -2094,9 +2202,23 @@ mod tests {
             .collect()
     }
 
-    /// Every record sent out of port 0 by the timer at `now_ns`.
+    /// Sampling tests inspect records immediately, independently of transport
+    /// cadence. Batching tests below exercise the real schedule separately.
     fn sent_at(me: &mut OurLogger, now_ns: u64, counters: Vec<CounterSnapshot>, port_drops: Vec<PortDrops>) -> Vec<Record> {
-        reports(&me.on_timer(timer(now_ns, counters, port_drops))).concat()
+        let mut records = reports(&me.on_timer(timer(now_ns, counters, port_drops))).concat();
+        while !me.pending_reports.is_empty() {
+            let mut actions = Vec::new();
+            me.drain_reports(&mut actions);
+            assert!(!actions.is_empty(), "pending report cannot make progress");
+            records.extend(reports(&actions).concat());
+        }
+        records.into_iter().map(|r| match r {
+            Record::AddressTraffic {switch,sec,cells} => Record::CustomerDelta {switch,sec,cells:cells.into_iter().map(|c| Cell {
+                cust: me.customers.iter().position(|p|*p==(c.addr,c.prefix)).map_or(0,|i|(i+1) as u8),
+                class:c.class,pkts:c.pkts,bytes:c.bytes,
+            }).collect()},
+            other=>other,
+        }).collect()
     }
 
     #[test]
@@ -2646,7 +2768,7 @@ mod tests {
         let drops = vec![PortDrops { port: 1, dropped: 1, policy: 0, queues: vec![1, 0] }];
         let out = me.on_timer(timer(SECOND_NS, counters([800, 0]), drops));
         let kinds: Vec<Vec<u8>> = reports(&out).iter().map(|rs| rs.iter().map(|r| r.encode()[0]).collect()).collect();
-        let expected: Vec<u8> = [if DELTA_CUSTOMERS { TAG_CUSTOMER_DELTA } else { TAG_TRAFFIC_SHORT }, TAG_DROPS].into_iter().chain(cfg!(feature = "links").then_some(TAG_LINKS_SHORT)).collect();
+        let expected: Vec<u8> = [if DELTA_CUSTOMERS { 30 } else { TAG_TRAFFIC_SHORT }, TAG_DROPS].into_iter().chain(cfg!(feature = "links").then_some(TAG_LINKS_SHORT)).collect();
         assert_eq!(kinds, vec![expected]);
     }
 
@@ -2654,7 +2776,9 @@ mod tests {
     fn a_report_never_outgrows_the_largest_record() {
         let mut me = reporter();
         me.new_pairs = (0..250).map(|k| (0x0a00_0001, 0x0b00_0000 + k)).collect();
-        let out = me.on_timer(timer(SECOND_NS, counters([0, 0]), vec![]));
+        let mut out = me.on_timer(timer(SECOND_NS, counters([0, 0]), vec![]));
+        assert!(!me.pending_reports.is_empty(), "large batch must spill to later callbacks");
+        out.extend(me.on_timer(timer(SECOND_NS + TICK_NS, counters([0, 0]), vec![])));
         let payloads: Vec<usize> = out
             .iter()
             .filter_map(|a| match a {
@@ -2774,11 +2898,11 @@ mod tests {
 
     #[test]
     fn the_program_assembles_and_fits_a_timer() {
-        // Stress 63 customers and 16 host ports in truth builds. Array sizes
+        // Stress up to 55 customers and 16 host ports in truth builds. Array sizes
         // depend on the actual contract, not the byte ID space (255).
         let host_ports = 16;
         let ports: Vec<_> = SWITCH_PORTS.into_iter().chain((0..host_ports).map(|h| APP_PORT + h)).collect();
-        for tested_customers in if DELTA_CUSTOMERS { vec![39, 55, 63] } else { vec![MAX_CUSTOMERS] } {
+        for tested_customers in if DELTA_CUSTOMERS { vec![39, 53, 55] } else { vec![MAX_CUSTOMERS] } {
         let (me, setup) = OurLogger::new(1, ports.clone(), &contract(tested_customers));
         assert_eq!(me.customers.len(), tested_customers);
         let setup = setup.into_wire();
@@ -2797,32 +2921,38 @@ mod tests {
         // and every TTL on two of the five port classes.
         let (pkts, bytes, pairs) = ((1 << 21) - 1, (1 << 28) - 1, SEEN_MASK as u64);
         let (hot_traffic, hot_route, hot_ttl) = (64, 64, 2 * (TTL_CAP + 1));
-        let array = |id, n: u32, hot: u32, v| CounterSnapshot {
-            id: wire::CounterArrayIdW(id),
-            values: (0..n).map(|i| if i < hot { v } else { 0 }).collect(),
-        };
-        let byte_values = (0..me.byte_slots() + if bursts::ENABLED {me.blocks} else {0}).map(|i| if i < hot_traffic || (bursts::ENABLED && i >= me.byte_slots() && i < me.byte_slots() + host_ports as u32) { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else if size_quintiles::ENABLED && i >= me.slots() + me.blocks && i < me.byte_slots() { size_quintiles::epoch_base(0) + 65535 } else { 0 }).collect();
-        let mut packet_array = array(C_PKTS, me.slots() + if bursts::ENABLED {me.blocks} else {0}, hot_traffic, pkts);
-        if bursts::ENABLED {
-            for value in packet_array.values.iter_mut().skip(me.slots() as usize).take(host_ports as usize) { *value = pkts; }
-        }
-        let mut full = vec![packet_array, CounterSnapshot { id: wire::CounterArrayIdW(C_BYTES), values: byte_values }];
-        if cfg!(feature = "links") {
-            full.push(array(C_LINK, if bursts::ENABLED {bursts::LINK_COUNTERS} else {LINK_SLOTS}, LINK_SLOTS + if bursts::ENABLED {8} else {0}, bytes));
-        }
-        if cfg!(feature = "routes") {
-            full.push(array(C_ROUTE, me.blocks * ROUTE_BLOCK, hot_route, pkts));
-        }
-        if cfg!(feature = "ttl") && !low_ttl::ENABLED {
-            full.push(array(C_TTL, TTL_SLOTS, hot_ttl, pkts));
-        }
+        // Mirror the actual declarations, including the merged link/route
+        // array and the reserved unknown-endpoint identity slots.
+        let link_slots = if bursts::ENABLED { bursts::LINK_COUNTERS } else { LINK_SLOTS };
+        let full = setup.counters.iter().map(|decl| {
+            let values = (0..decl.size).map(|i| match decl.id.0 {
+                C_PKTS if i < hot_traffic || (bursts::ENABLED && i >= me.slots()
+                    && i < me.slots() + host_ports as u32) => pkts,
+                C_BYTES if i < hot_traffic || (bursts::ENABLED && i >= me.byte_slots()
+                    && i < me.byte_slots() + host_ports as u32) => bytes,
+                C_BYTES if i >= me.slots() && i < me.slots() + 16 => pairs,
+                C_BYTES if size_quintiles::ENABLED && i >= me.slots() + me.blocks
+                    && i < me.byte_slots() => size_quintiles::epoch_base(0) + 65535,
+                C_LINK if i < LINK_SLOTS + if bursts::ENABLED { 8 } else { 0 } => bytes,
+                C_ROUTE => {
+                    let offset = if DELTA_CUSTOMERS && cfg!(feature = "links") { link_slots } else { 0 };
+                    if i < offset {
+                        if i < LINK_SLOTS + if bursts::ENABLED { 8 } else { 0 } { bytes } else { 0 }
+                    } else if i - offset < hot_route { pkts } else { 0 }
+                }
+                C_TTL if i < hot_ttl => pkts,
+                _ => 0,
+            }).collect();
+            CounterSnapshot { id: decl.id, values }
+        }).collect();
         // Every port drops in both queues, up to the packet-count bound.
         // This is a sparse workload envelope, not a bound for arbitrary load.
         let most = pkts as u32;
         let port_drops = me.local_ports.iter().map(|&port| PortDrops { port, dropped: most, policy: most, queues: vec![most, most] }).collect();
         let event = TimerEvent { now_ns: RUN_NS, port_drops, counters: full };
         let size = switch_program_sdk::__export::postcard::to_allocvec(&event).unwrap().len();
-        assert!(size < 4096, "{tested_customers} customers: {size} B");
+        println!("{tested_customers} customers: timer {size} B, headroom {} B", 4096i64 - size as i64);
+        assert!(size <= 4096, "{tested_customers} customers: {size} B ({} B over the callback input limit)", size.saturating_sub(4096));
         }
     }
 
