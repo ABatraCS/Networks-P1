@@ -119,16 +119,16 @@ and the TinyVM limits; `SUBMITTING.md` has the claim rules.
 
 ## Pitfalls we've hit
 
-- **A customer doing what its name says is probably background, not an
-  egg.** Egg 30 (Mapper's traceroute from S4) scored 39 of 39 on our
-  worlds and failed on the server. A habit that is in every run is
-  also in every egg's "off" runs, so a detector for it answers true on
-  all of them and can't win. Before spending a claim, ask whether the
-  thing could be a customer's normal behaviour (Mapper probing,
-  Fastly's fan-out, Sync's rhythm), or simply how the world is set up
-  (a fixed link delay). Prefer one-off events at a time or place no
-  customer explains: an outage, a flap, a flood with sharp edges, a
-  sender that stops.
+- **A loose rule loses on near misses, even for the right egg.** Egg 30
+  (Mapper's traceroute from S4, any TTL of 8 or under) scored 39 of 39
+  on our worlds and failed on the server. We blamed it on Mapper's
+  probing being a habit, but claim 10 (local egg 34) then won the same
+  traffic as egg 7, The traceroute, by asking for the ladder itself:
+  every TTL 0-7, in order, from one UDP sender, all run. Build the near
+  misses that check each part of the egg (`worlds/ladder`) before
+  claiming. A habit that is in every run is still in every egg's "off"
+  runs, so a detector for one can't win: ask whether the thing could
+  be a customer's normal behaviour (Fastly's fan-out, Sync's rhythm).
 - **A claim isn't packaged until its files are on GitHub.** One agent
   built the files and left them uncommitted. Finish with
   `git ls-tree -r origin/<branch> runs/submit/`.

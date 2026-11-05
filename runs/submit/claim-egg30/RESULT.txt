@@ -10,3 +10,8 @@ Built from ac0b550 (merged as #26). Most likely, Mapper's traceroute is
 Mapper's normal behaviour, not an egg, so it is in every egg's off runs
 too. Less likely: Mapper isn't always at S4 on the hidden runs, or the
 S4-logging switch build misbehaves on the hidden grid.
+
+Update, claim 10 (Nov 4, 2026): the first guess was wrong. Mapper's
+ladder is egg 7, The traceroute, won by runs/submit/claim-egg34 (#31).
+This rule was too loose: on worlds/ladder it says yes to 9 near misses
+of 19 worlds (30 of 57 runs right).
