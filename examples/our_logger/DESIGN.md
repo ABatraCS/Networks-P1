@@ -560,41 +560,55 @@ logger-traceroute` builds its switch.
 - **[claude]** On those numbers the detector's `MIN_WINDOWS` went from 5
   to 15: 13 windows above the burst, 24 below every positive.
 
-## The `ladder` build: the claim for egg 34 (Mapper's ladder all run)
+## The `ladder` build: the claim for egg 34 (a UDP sender's 0-7 ladder all run)
 
 Egg 30's claim (C3: a TTL of 8 or under at S4's host port in 15 windows)
-lost. **[user]** The egg is a customer repeatedly sending TTLs 1, 2 ...
-8, 1, 2 ... 8: a ladder's *shape*, not any low TTL. MINTTL keeps only the
-lowest TTL a second, so it can't tell a ladder from a constant low TTL,
-nor Mapper's rate from another prober's. `examples/our_detectors/egg34_ladder`
-reads it; `make logger-ladder` builds its switch, `make check-34` scores
-the pair on `worlds/ladder`.
+lost. **[user]** The egg is a UDP customer repeatedly sending TTLs 1, 2
+... 8, 1, 2 ... 8: one sender stepping through every rung in order, not
+any low TTL. MINTTL keeps only the lowest TTL a second, so it can't tell a
+ladder from a constant low TTL, nor one sender's ladder from several
+senders' TTLs. `examples/our_detectors/egg34_ladder` reads it; `make
+logger-ladder` builds its switch, `make check-34` scores the pair on
+`worlds/ladder`.
 
-- **[claude]** One new record, HOST_TTLS (tag 27): each second, the
-  customer packets in on any host port of the switch at each TTL 0-7
-  (`LADDER_RUNGS`), as the switch sees it (one taken), saturating at 255.
-  It is read off the `C_TTL` counter `ttl` already keeps (slot
-  `ttl * 5 + 4`, the host class), as the change since the last second. No
-  new stage and no data-plane change: the counts are exact.
+- **[claude]** One new record, HOST_TTLS (tag 27): each second, the UDP
+  packets in on any host port of the switch at each TTL 0-7
+  (`LADDER_RUNGS`), as the switch sees it (one taken), and how many of
+  them were *steps*. All saturate at 255.
+- **[claude]** A step is a packet at the TTL just above its sender's last
+  one at TTL 0-7 (7 wraps to 0). Two stages (`src/ladder.rs`) find them in
+  the data plane:
+  - the first remembers each sender's last TTL in a register indexed by
+    the low 12 bits of its address;
+  - the second counts the packet at slot `ttl + 8 * step` of a 16-slot
+    counter, whose change the controller reads each second.
+  - The build is at the 8-stage cap.
+- **[claude]** Per address, not per customer: claim builds name only the
+  first 15 customers, and Mapper is not one of them. Packets the stages
+  leave out (TCP, TTL 8 and up, the uplinks) don't break a sender's order.
 - **[claude]** S4 logs (`TRACE_LOGGER`, shared with `traceroute`) and only
   S4 makes records: Mapper's own switch, so nothing travels and nothing
-  is lost to a report drop. A second with no low-TTL packet writes nothing.
+  is lost to a report drop. A second with no counted packet writes nothing.
 - **[claude]** No new-pair punts and no CUSTOMERS record (`NO_PAIRS`).
   Prefixes are dealt afresh every run, so the detector keys on the place
   and the traffic's shape.
-- Real-network analogue: an IP TTL histogram on an edge interface, as
-  sFlow/IPFIX collectors keep one.
-- Measured on `worlds/ladder` (`make check-34`, 15 worlds at 3 loads): 45
-  of 45 right. Logs are **0-507 B** (39 rows of 13 B at most), so the 24
+- Real-network analogue: NetFlow/IPFIX records keyed on source and TTL,
+  or a traceroute-detection ACL on an edge port.
+- Measured on `worlds/ladder` (`make check-34`, 19 worlds at 3 loads): 57
+  of 57 right. Logs are **0-546 B** (39 rows of 14 B at most), so the 24
   KB cap is never near. Mapper's ladder puts 2-3 packets on every rung,
-  19-30 a second at loads 1-1.5. Per world, see `worlds/ladder/README.md`.
-- C3's pair (`traceroute` + `egg30_traceroute`) on the same worlds: 30 of
-  45, yes on all five new near misses (constant TTL, ladder for 20 or 30
-  s, fast and slow prober at S4).
+  19-30 a second at loads 1-1.5, and every packet after its first is a
+  step. Per world, see `worlds/ladder/README.md`.
+- This claim's first version (any 4 of TTLs 0-7 lit, any protocol, no
+  order) got 45 of 57: yes on ladders 5 and 7, on eight senders each at
+  one TTL, and on Mapper's ladder over TCP.
+- C3's submitted pair (`runs/submit/claim-egg30`) on the same worlds: 30
+  of 57, yes on every near miss with TTLs under 8 at S4 (run02, run08-12,
+  run16-18).
 - Practice truth runs a, b and c moved onto the grid, at loads 1.0, 1.25
   and 1.5: no crash, **0 B** (no low TTL at S4), false on all nine.
 - `worlds/truth-like/run1.toml` (truth run 1 rebuilt) at the same loads:
-  507 B, 39 of 39 ladder seconds, true on all three.
+  546 B, 39 of 39 ladder seconds, true on all three.
 - Truth runs 1 and 2 were logged by the truth build, which has no
   HOST_TTLS, so the detector says false on them.
 

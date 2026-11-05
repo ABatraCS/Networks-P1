@@ -1105,14 +1105,14 @@ fn main() {
     }
 
     if records.iter().any(|r| matches!(r, Record::HostTtls { .. })) {
-        println!("\n== host-port packets in at each low TTL, per second (HOST_TTLS) ==");
-        println!("  switch  end s  count at TTL 0, 1, 2 ...  total  rungs lit");
+        println!("\n== host-port UDP packets in at each low TTL, per second (HOST_TTLS) ==");
+        println!("  switch  end s  count at TTL 0, 1, 2 ...  total  rungs lit  steps");
         for r in &records {
-            if let Record::HostTtls { switch, end_s, counts } = r {
+            if let Record::HostTtls { switch, end_s, steps, counts } = r {
                 let total: u32 = counts.iter().map(|&c| u32::from(c)).sum();
                 let lit = counts.iter().filter(|&&c| c > 0).count();
                 let cells: String = counts.iter().map(|c| format!("{c:>4}")).collect();
-                println!("  S{switch:<5} {end_s:>5}  {cells}  {total:>5}  {lit:>4}");
+                println!("  S{switch:<5} {end_s:>5}  {cells}  {total:>5}  {lit:>9}  {steps:>5}");
             }
         }
     }
