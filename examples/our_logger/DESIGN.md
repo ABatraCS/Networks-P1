@@ -594,17 +594,21 @@ logger-ladder` builds its switch, `make check-34` scores the pair on
   and the traffic's shape.
 - Real-network analogue: NetFlow/IPFIX records keyed on source and TTL,
   or a traceroute-detection ACL on an edge port.
-- Measured on `worlds/ladder` (`make check-34`, 19 worlds at 3 loads): 57
-  of 57 right. Logs are **0-546 B** (39 rows of 14 B at most), so the 24
+- Measured on `worlds/ladder` (`make check-34`, 23 worlds at 3 loads): 69
+  of 69 right. Logs are **0-546 B** (39 rows of 14 B at most), so the 24
   KB cap is never near. Mapper's ladder puts 2-3 packets on every rung,
   19-30 a second at loads 1-1.5, and every packet after its first is a
   step. Per world, see `worlds/ladder/README.md`.
-- This claim's first version (any 4 of TTLs 0-7 lit, any protocol, no
-  order) got 45 of 57: yes on ladders 5 and 7, on eight senders each at
+- On the first 19 worlds (57 runs), this claim's first version (any 4 of
+  TTLs 0-7 lit, any protocol, no order) got 45: yes on ladders 5 and 7, on eight senders each at
   one TTL, and on Mapper's ladder over TCP.
-- C3's submitted pair (`runs/submit/claim-egg30`) on the same worlds: 30
-  of 57, yes on every near miss with TTLs under 8 at S4 (run02, run08-12,
+- C3's submitted pair (`runs/submit/claim-egg30`) on those 57 runs: 30, yes on every near miss with TTLs under 8 at S4 (run02, run08-12,
   run16-18).
+- `worlds/ladder-stress` (9 worlds, not graded): 13 of 27. It says no to
+  the egg at a rate outside 12-80 packets a second on TTL 0-7 (a ladder
+  12 or 16, or Mapper at ½ or 3× its rate, at some loads), with a second
+  low-TTL sender at S4, or from two hosts in turn; and yes to a twin at
+  S4 at Mapper's rate. Truth runs 1 and 2 show none of these.
 - Practice truth runs a, b and c moved onto the grid, at loads 1.0, 1.25
   and 1.5: no crash, **0 B** (no low TTL at S4), false on all nine.
 - `worlds/truth-like/run1.toml` (truth run 1 rebuilt) at the same loads:
