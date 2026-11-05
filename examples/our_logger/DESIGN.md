@@ -571,6 +571,9 @@ senders' TTLs. `examples/our_detectors/egg34_ladder` reads it; `make
 logger-ladder` builds its switch, `make check-34` scores the pair on
 `worlds/ladder`.
 
+Claim 10 (`runs/submit/claim-egg34`) won **egg 7 · Traffic · The
+traceroute** on Nov 4, 2026.
+
 - **[claude]** One new record, HOST_TTLS (tag 27): each second, the UDP
   packets in on any host port of the switch at each TTL 0-7
   (`LADDER_RUNGS`), as the switch sees it (one taken), and how many of

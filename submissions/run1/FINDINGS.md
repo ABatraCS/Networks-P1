@@ -37,7 +37,7 @@ periodic habits of their own.
 | 7 | **Login stops sending application data** (the second Login, 10.11.92, at S8, from 18 s) | Untracked TCP at S8, 25 pkt/s of 100 B, stops at 18 s and never resumes. The tracked Login (10.22.59) has exactly that profile and keeps going all run | High that a sender at S8 stopped; Medium-high that it is Login | **Won: egg 17, The hung server** (claim 9, claim-egg32-login) | Local-endpoint ingress TCP, egress TCP and locally sent ACKs | `login` claim feature (S8 logs); run 2 confirms reverse traffic remains alive |
 | 8 | **A UDP flood** (from S2, 15 to 29 s) | Untracked UDP into the network at S2 jumps from ~275 to ~2,275 pkt/s for exactly 15 s, at ~60-90 B. PAIRS shows no matching new connections, so it goes to destinations already seen. S2 holds Home users (155 hosts), Akamai users and Cloudflare users; Cloudflare users is tracked and flat, so not it | High that it happened; Low on who | **Tested: the egg 31 claim (#20, all UDP into S2) won nothing** | Ingress TRAFFIC by customer and class | Only as "unknown"; needs Home users and Akamai users tracked |
 | 9 | **A scan / high fan-out** (Fastly to 98 Home users in 3 s; 155 Home users hosts to Fastly) | PAIRS shows the addresses | High that it happened | **Probably background:** one server and its many clients, at start. A false-positive risk for the egg 23 detector | PAIRS + TRAFFIC class 4 | Yes |
-| 10 | **Traceroute / TTL probing** (Mapper, S4 to S7) | TTL 0 on arrival all run: from S4's host, then at S3, S2 and S7 along Mapper's path. 40% of Mapper's packets are never delivered | High | **Background, tested:** the egg 30 claim (#26, MINTTL at S4's host port) won nothing. "Mapper" probing is its job | MINTTL (or egress against ingress) | `traceroute` claim feature (S4 logs) |
+| 10 | **Traceroute / TTL probing** (Mapper, S4 to S7) | TTL 0 on arrival all run: from S4's host, then at S3, S2 and S7 along Mapper's path. 40% of Mapper's packets are never delivered | High | **Egg 7 · Traffic · The traceroute** (claim 10, #31). The egg 30 claim (#26, any low TTL at S4's host port) won nothing: too loose | MINTTL (or egress against ingress) | `traceroute` claim feature (S4 logs) |
 | 11 | **Late start / periodic sync** (both Syncs from ~19 s, a 4 s rhythm) | The tracked Sync is silent 1-18 s, then on 2 s / off 2 s. The untracked Sync at S1 matches | High | **Background:** both instances do it | TRAFFIC | Yes |
 | 12 | **On/off senders** (Dropbox and Dropbox-2 2 s on / 4 s off; untracked S11 2/4; S7's 16 s cycle; Netflix live dips every 4 s) | TRAFFIC per second | High | **Background**, as Amazon's 8 s on/off was in practice | TRAFFIC | Yes |
 | 13 | **Long but symmetric delay** (13-14: 25 ms both ways) | p1 25.05 ms both directions, every window | High | **Won: egg 10, Traffic, The shuffle** (claim 8, claim-egg27, PR #19); the server name differs from our delay-based hypothesis | LATENCY p1 + LINKS + CAPACITY | `delay1314` claim feature (S14 logs) |
@@ -144,3 +144,19 @@ inbound path remain alive; the server names the egg The hung server.
 Exact submitted pair and reply: `runs/submit/claim-egg32-login/`. The old
 PR #21 is not the submitted implementation. Preserve the original hashes
 and uncommitted-source provenance when integrating; do not rebuild over them.
+
+
+## Claim 10 confirmed: Mapper's ladder is egg 7 (2026-11-04)
+
+The reply the user pasted on Nov 4 awards **egg 7 · Traffic · The
+traceroute** for the local egg-34 claim (#31). Total: eight eggs, 72/200
+points, 10/30 claims used (20 remaining). This resolves candidate 10,
+which claim 3 had called background.
+
+The winning detector asks for the ladder itself at S4's host port: every
+TTL 0-7 lit by UDP, 12-80 packets a second, at least 3 in 4 of them a
+sender's next rung, in 35 or more of 39 seconds. Claim 3 said yes to any
+TTL of 8 or under there in 15 windows, so it lost on near misses, not
+because Mapper's probing was a habit.
+
+Exact submitted pair and reply: `runs/submit/claim-egg34/`.
