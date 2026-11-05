@@ -311,3 +311,13 @@ logger-login:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib --no-default-features --features switch,login --target-dir target/login
 check-32: logger-login detectors
 	python3 scripts/check-login.py
+
+# Per-source S6 -> S7 delivery accounting, independent versioned log.
+.PHONY: logger-bottleneck detector-bottleneck check-bottleneck
+logger-bottleneck:
+	cd examples/bottleneck && cargo build --release --target wasm32-unknown-unknown --target-dir target/switch
+detector-bottleneck:
+	cd examples/bottleneck && cargo build --release --target wasm32-unknown-unknown --no-default-features --target-dir target/detect
+check-bottleneck: sim logger-bottleneck detector-bottleneck
+	cd examples/bottleneck && cargo test
+	python3 scripts/check-bottleneck.py

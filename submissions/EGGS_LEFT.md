@@ -1,7 +1,7 @@
 # Eggs left, by difficulty
 
 Handout: 20 hidden eggs. easy 4 (4 pts), medium 9 (8 pts), hard 7 (16 pts).
-Updated after claim 11 (Nov 5, 2026). Claims used: 11 of 30.
+Updated after claim 12 (Nov 5, 2026). Claims used: 12 of 30.
 
 | Level | Total | Won | Left | Won eggs |
 |---|---|---|---|---|

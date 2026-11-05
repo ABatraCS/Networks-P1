@@ -20,7 +20,9 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 | C10 | Nov 4, 2026 | One UDP sender's repeating 0-7 TTL ladder at S4, all run (Mapper; local egg 34, #31) | `runs/submit/claim-egg34/` | **Won egg 7 · Traffic · The traceroute**. 72 points |
 | C11 | Nov 5, 2026 | S6->S7 drops while lightly loaded, behind a shallow queue (local egg 29, #25) | `runs/submit/claim-egg29/` | No egg. 72 points |
 
-Won: eggs 7, 10, 14, 15, 17, 18, 19 and 20, 72 of 200 points. Claims used: 11 of 30; 19 remain.
+| C12 | Nov 5, 2026 | Persistent unequal per-source delivery across S6->S7; two 10-second windows | `runs/submit/claim-bottleneck/` | No egg (user-reported). 72 points unchanged |
+
+Won: eggs 7, 10, 14, 15, 17, 18, 19 and 20, 72 of 200 points. Claims used: 12 of 30; 18 remain.
 
 Claim 8 is confirmed by the supplied Canvas screenshot. Downloads
 `switch8.wasm` / `detect8.wasm` match the packaged egg 27 files byte for
@@ -48,3 +50,9 @@ runs differ from our worlds.
 
 Ready, not sent (local egg, PR): 33, the customer reading of the same
 S6->S7 evidence, one camera acked under 2/3 (#27).
+
+Claim 12 is the bottleneck result reported by the user: no egg won, not
+an execution-failure report. Numbering follows documented claim 11; the
+full server reply was not supplied. No causal explanation for the failure
+is established. The packaged WASMs, checksums, source snapshot and local
+validation are preserved in `runs/submit/claim-bottleneck/`.
