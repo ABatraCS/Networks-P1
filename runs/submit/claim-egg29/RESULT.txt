@@ -1,0 +1,26 @@
+Claim 11 of 30: no new egg won.
+
+Eggs won:
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+72 of 200 points (the grade shows them out of 150).
+
+Pasted by the user on Nov 5, 2026, after sending this folder's
+switch.wasm and detect.wasm (SHA256SUMS), built from b5da286 and
+packaged at 1ea82be (#25). The reply doesn't show the uploaded files'
+hashes.
+
+No egg: still eight eggs won, 72 points, eleven claims used, 19 claims
+remaining. The rule: S6->S7 refuses 60+ customer packets a second while
+under 70% loaded, in 75% of seconds, with no keepalive window at 25 ms
+of p99 or more. It said true on both truth runs and 69 of 69 on
+worlds/lossy, so either the shallow queue is background rather than an
+egg, or the claim runs differ from those worlds (a deeper queue, the
+cameras out of step).

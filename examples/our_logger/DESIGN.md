@@ -718,9 +718,9 @@ them; `make logger-portstats` builds their one switch.
 - **[claude]** Log DROPS, LINKS and CAPACITY: a port's discards against
   the bytes the far end took in and the link's speed. Plus LATENCY: it
   is what names the neighbour a port faces (`log_views::capacity`), and
-  egg 29's detector reads its keepalive p50 to tell an idle lossy hop
-  from a link cut to a lower speed (whose full queue holds keepalives
-  80 ms).
+  egg 29's detector reads its keepalive worst p99 to tell an idle lossy
+  hop behind a shallow queue from a link cut to a lower speed (whose
+  full queue holds keepalives 80 ms) or a full default queue (33 ms).
 - **[claude]** Only S6, S7, S12 and S13 make records (`PORTSTATS_LINKS`),
   and only about their port facing the other end of the watched link:
   one LINKS, DROPS and LATENCY row each. CAPACITY goes whole, since it

@@ -18,8 +18,9 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 
 | C9 | Nov 4, 2026; reply at 1:23pm | Login at S8 stops sending TCP data but continues receiving and sending ACKs (local egg 32) | `runs/submit/claim-egg32-login/` | **Won egg 17 · Failure · The hung server**. 68 points |
 | C10 | Nov 4, 2026 | One UDP sender's repeating 0-7 TTL ladder at S4, all run (Mapper; local egg 34, #31) | `runs/submit/claim-egg34/` | **Won egg 7 · Traffic · The traceroute**. 72 points |
+| C11 | Nov 5, 2026 | S6->S7 drops while lightly loaded, behind a shallow queue (local egg 29, #25) | `runs/submit/claim-egg29/` | No egg. 72 points |
 
-Won: eggs 7, 10, 14, 15, 17, 18, 19 and 20, 72 of 200 points. Claims used: 10 of 30; 20 remain.
+Won: eggs 7, 10, 14, 15, 17, 18, 19 and 20, 72 of 200 points. Claims used: 11 of 30; 19 remain.
 
 Claim 8 is confirmed by the supplied Canvas screenshot. Downloads
 `switch8.wasm` / `detect8.wasm` match the packaged egg 27 files byte for
@@ -39,4 +40,11 @@ Claim 10 is the reply the user pasted after sending
 traffic: Mapper's ladder was the egg, and C3's rule (any TTL of 8 or
 under at S4) said yes to its near misses.
 
-Ready, not sent (local egg, PR): 29 S6->S7 lossy hop (#25).
+Claim 11 is the reply the user pasted after sending
+`runs/submit/claim-egg29/` (built from b5da286). It said true on both
+truth runs and 69 of 69 on worlds/lossy, yet matched no egg: the
+shallow queue on S6->S7 is either background, or an egg whose claim
+runs differ from our worlds.
+
+Ready, not sent (local egg, PR): 33, the customer reading of the same
+S6->S7 evidence, one camera acked under 2/3 (#27).
