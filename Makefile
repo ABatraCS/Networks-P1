@@ -60,6 +60,7 @@
 #   make check-29     egg 29 on worlds/lossy (grid worlds), with logger-portstats
 #   make check-26     egg 26 on worlds/linkfail (grid worlds), with logger-linkfail
 #   make check-27     egg 27 on worlds/slow1314 (grid worlds), with logger-delay1314
+#   make check-34     egg 34 on worlds/ladder (grid worlds), with logger-ladder
 #   make practice-check SWITCH=s.wasm DETECT=d.wasm [EGG="21 23"]
 #                     any two programs, as in the README; every egg without EGG
 #
@@ -151,6 +152,13 @@ TRACEROUTE_WASM := $(LOGGER_DIR)/target/traceroute/wasm32-unknown-unknown/releas
 logger-traceroute:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch,traceroute --target-dir target/traceroute
+# The claim for egg 34 (Mapper's TTL ladder all run): `ladder` feature, S4
+# logs and only S4 sends, only HOST_TTLS (24 KB).
+LADDER_WASM := $(LOGGER_DIR)/target/ladder/wasm32-unknown-unknown/release/our_logger.wasm
+.PHONY: logger-ladder
+logger-ladder:
+	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
+	    --no-default-features --features switch,ladder --target-dir target/ladder
 logger-linkfail:
 	cd $(LOGGER_DIR) && cargo build --release --target wasm32-unknown-unknown --lib \
 	    --no-default-features --features switch,linkfail --target-dir target/linkfail
@@ -254,6 +262,14 @@ check-30: sim logger-traceroute detectors
 	@mkdir -p $(RUNDIR)/tmp
 	TMPDIR=$(CURDIR)/$(RUNDIR)/tmp scripts/practice-check.py --jobs 3 --worlds worlds/traceroute \
 	    --switch $(TRACEROUTE_WASM) --detect $(DETECT_OUT)/$(DETECTOR_30).wasm --egg 30
+# Egg 34 on worlds/ladder. Like check-31, the simulator is not a
+# prerequisite, so a worktree can use a symlinked one.
+DETECTOR_34 := egg34_ladder
+.PHONY: check-34
+check-34: logger-ladder detectors
+	@mkdir -p $(RUNDIR)/tmp
+	TMPDIR=$(CURDIR)/$(RUNDIR)/tmp scripts/practice-check.py --jobs 3 --worlds worlds/ladder \
+	    --switch $(LADDER_WASM) --detect $(DETECT_OUT)/$(DETECTOR_34).wasm --egg 34
 check-25: sim logger-linkfail detectors
 	scripts/practice-check.py --worlds worlds/linkfail --switch $(LINKFAIL_WASM) --detect $(DETECT_OUT)/$(DETECTOR_25).wasm --egg 25 --jobs 3
 check-28: sim logger-portstats detectors
@@ -278,6 +294,7 @@ test:
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,delay delay_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traceroute -- traceroute_ the_program_assembles
+	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,ladder -- ladder_ the_program_assembles every_record
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,linkfail linkfail_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,portstats portstats_
 	cd $(LOGGER_DIR) && cargo test --no-default-features --features switch,traffic traffic_
