@@ -197,6 +197,17 @@ def bursty(name, on_ms, off_ms):
             f'name = "{name}"\npreset = "amazon"\nrate_mbps = 10.0\non_ms = {on_ms}\noff_ms = {off_ms}\nstart_ms = 0\n')
 
 
+# Both cameras as truth runs 1 and 2 show them: TCP, 1,000 B, each frame a
+# line-rate burst, the two bursting in the same 100 ms bins. The steady UDP
+# twin (Cam-A, or Cam-D on S11 -> S12) becomes the TCP one's twin.
+def cameras(on_ms, off_ms, udp_start=0, tcp_start=0, names=("Cam-A", "Cam-B")):
+    cam = lambda name, start: (f'name = "{name}"\npreset = "amazon"\nrate_mbps = 10.0\n'
+                               f'on_ms = {on_ms}\noff_ms = {off_ms}\nstart_ms = {start}\n')
+    udp, tcp = names
+    return [(f'name = "{udp}"\npreset = "netflix"\nproto = "udp"\nrate_mbps = 1.25\n', cam(udp, udp_start)),
+            (f'name = "{tcp}"\npreset = "netflix"\nrate_mbps = 0.98\n', cam(tcp, tcp_start))]
+
+
 # (file, egg 28 on, egg 29 on, description, harness rows, plants, app swaps).
 WORLDS = [
     ("run01.toml", False, False,
@@ -245,6 +256,31 @@ WORLDS = [
     ("run15.toml", True, True,
      "both: run02's periodic drop on 12-13 and run08's lossy hop on S6->S7",
      queue(6, 7, 1), periodic(12, 13, 4), [bursty("Cam-B", 10, 30)]),
+    ("run16.toml", False, True,
+     "egg 29 as truth run 2 shows it: S6->S7 holds 18 packets, both cameras 41 ms bursts every 333 ms, Cam-A 1 ms behind",
+     queue(6, 7, 18), "", cameras(41, 292, udp_start=1)),
+    ("run17.toml", False, True,
+     "egg 29 as truth run 1 shows it: S6->S7 holds 10 packets, both cameras 25 ms bursts every 250 ms",
+     queue(6, 7, 10), "", cameras(25, 225)),
+    ("run18.toml", False, True,
+     "egg 29, shallower: run16's cameras in step behind 6 packets on S6->S7",
+     queue(6, 7, 6), "", cameras(41, 292)),
+    ("run19.toml", False, True,
+     "egg 29, the deepest shallow queue: run16's cameras in step behind 24 packets on S6->S7",
+     queue(6, 7, 24), "", cameras(41, 292)),
+    ("run20.toml", False, False,
+     "near miss 29: run16's cameras in step with the default 40 KB queue on S6->S7",
+     "", "", cameras(41, 292)),
+    ("run21.toml", False, False,
+     "near miss 29: bigger camera bursts (100 ms every 500 ms) with the default queue on S6->S7",
+     "", "", cameras(100, 400)),
+    ("run22.toml", False, False,
+     "near miss 29: truth run 2's mechanism on another hop: S11->S12 holds 18 packets, Cam-D and Cam-C in step "
+     "(41 ms every 333 ms); Cam-A and Cam-B steady",
+     queue(11, 12, 18), "", cameras(41, 292, names=("Cam-D", "Cam-C"))),
+    ("run23.toml", False, False,
+     "near miss 29: run17's cameras in step with the default queue on S6->S7",
+     "", "", cameras(25, 225)),
 ]
 
 
@@ -379,6 +415,27 @@ server may have a plant this copy lacks. Two consequences for the detector:
 - At 1.25 and 1.5 Cam-A loses too (to 76% delivered in run08 at 1.5). Run 1 said Cam-A
   "seemed intact", from link totals only.
 
+## Egg 29: what truth run 2 adds
+
+Run 2 (portstats claim logger): S6 p2 refuses 114 packets/s (139-176 in seconds 0-2 and
+19-21) at 1.63-2.14 Mbit/s, keepalive p50 0.55 ms, and the p99 never past 15.05 ms (about
+19 packets of 1,000 B). The camera that starves is Cam-A this time (2,122 of 6,786 through),
+not Cam-B. Per-customer counts show both cameras are TCP, 1,000 B, sending each frame as a
+line-rate burst, the two bursting in the same 100 ms bins.
+
+- **Both cameras bursting in step behind a 10-24 packet queue reproduces it** (run16-19):
+  DROPS at S6 p2 every second at 2-3 Mbit/s, p50 at the floor, worst p99 0.6-20.4 ms.
+  run16 (18 packets, Cam-A starting 1 ms behind Cam-B) starves one camera, as run 2 does:
+  Cam-A 35-44% delivered, Cam-B 82-89%.
+- **The same bursts overflow a default 40 KB queue too** (run20-21) and drop at an idle
+  link, but only after it fills: worst p99 32.5-33 ms, and 32-39 of 39 windows over 20 ms.
+  That queue depth is what separates them; the rule reads it as no window's p99 reaching
+  25 ms. With the median-p50 check alone (keepalives rarely meet a full queue, so p50 stays
+  0.55 ms), run20 at 1.25 and 1.5 and all of run21 read as the egg.
+- **Not reproducible as a positive: the cameras out of step.** Behind the same 18-packet
+  queue with Cam-A's bursts half a period from Cam-B's, each burst has the queue to itself
+  and nothing drops. A hidden egg like that shows nothing on S6->S7 for any rule to read.
+
 ## Worlds
 
 """
@@ -438,6 +495,29 @@ Where the boundaries are tight:
 - In every world S7 p1 (S7->S6) refuses ~150-250 packets over the run (468 in run13):
   the 1-6 flap and 0-1 outage reroute traffic through S7->S6. A detector looking at the
   6-7 link should read the S6 -> S7 direction.
+
+### Egg 29, both cameras bursting (run16-23)
+
+Claim logger (the egg 29 claim's portstats `switch.wasm`, cap 24 KB), `print --detail`;
+delivered is the simulator's per-app totals (received at the peer / sent). "Lossy s" is
+the seconds with at least 60 refusals at S6 p2. "ka" is the S6->S7 keepalive worst p99, ms,
+and the windows of 39 whose p99 passed 20 ms. Load 1.0 / 1.25 / 1.5.
+
+| World | Cam-A delivered | Cam-B delivered | S6->S7 LINKS mean | S6 p2 drops/s, median | Lossy s | ka |
+|---|---|---|---|---|---|---|
+| run16 ON | 44 / 35 / 37% | 86 / 89 / 82% | 2.07 / 2.38 / 2.64 | 109 / 148 / 187 | 39 / 39 / 39 | 15.4, 0 |
+| run17 ON | 64 / 59 / 57% | 61 / 59 / 57% | 1.71 / 1.93 / 2.16 | 96 / 132 / 160 | 39 / 39 / 39 | 0.6-0.9, 0 |
+| run18 ON | 96 / 52 / 51% | 9 / 51 / 51% | 1.75 / 2.04 / 2.33 | 148 / 190 / 226 | 39 / 39 / 39 | 5.3, 0 |
+| run19 ON | 70 / 66 / 63% | 69 / 66 / 63% | 2.19 / 2.49 / 2.76 | 95 / 134 / 173 | 39 / 39 / 39 | 20.4, 6-8 |
+| run20 off | 87 / 77 / 73% | 85 / 77 / 73% | 2.58 / 2.85 / 3.14 | 50 / 98 / 132 | 1 / 39 / 39 | 33.0, 32-38 |
+| run21 off | 64 / 60 / 52% | 64 / 60 / 52% | 2.96 / 3.46 / 3.57 | 188 / 254 / 267 | 39 / 39 / 39 | 32.5-32.7, 39 |
+| run22 off | 100% (Cam-C 67 / 64 / 61%, Cam-D 67 / 63 / 61%) | 100% | 2.66 / 3.22 / 3.78 | 0 | 0 | 1.3-2.2, 0 |
+| run23 off | 100 / 98 / 94% | 100 / 97 / 86% | 2.48 / 2.92 / 3.15 | 0 / 8 / 36 | 0 / 0 / 1 | 9.0 / 17.8 / 23.3, 0 / 0 / 39 |
+
+Truth runs for comparison, same logger: run 1 84/s median, 39 of 39 lossy s, 1.66 Mbit/s,
+ka 8.65 ms; run 2 114/s, 39 of 39, 1.73 Mbit/s, ka 15.05 ms. The tightest margins: run19's
+20.4 ms against the 25 ms limit, and run23 at 1.5, whose default queue reaches 23.3 ms but
+refuses too few packets to count as lossy.
 """
 
 

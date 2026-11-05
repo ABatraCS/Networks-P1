@@ -78,6 +78,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "egg29_lossy_6_7"
+version = "0.1.0"
+dependencies = [
+ "log_views",
+ "switch_program_sdk",
+]
+
+[[package]]
 name = "egg30_traceroute"
 version = "0.1.0"
 dependencies = [

@@ -31,7 +31,7 @@ wins an egg we haven't already won.
 
 | # | Candidate | Category | Odds |
 |---|---|---|---|
-| 1 | S6 to S7 has a shallow buffer | Link | **80%** |
+| 1 | S6 to S7 has a shallow buffer | Link | **80%**; claimed as C11, lost |
 | 2 | Both Syncs start at 19 s | Customer | 15% |
 | 3 | Home users' UDP, 15 to 29 s | Traffic | 10% |
 | 4 | The 13-14 delay as a Link egg of its own | Link | 5% |
@@ -39,9 +39,15 @@ wins an egg we haven't already won.
 | 6 | Fastly to 120 Home users in 0 to 3 s | Traffic | 3% |
 | 7 | One camera losing 2/3, read as a Customer egg | Customer | 3% |
 
-Expected wins from all seven: about 1.2 eggs, nearly all of it from #1.
+Expected wins from all seven, before C11: about 1.2 eggs, nearly all of
+it from #1. With #1 lost, the six left add up to about 0.4.
 
 ### 1. S6 to S7 has a shallow buffer (Link, 80%)
+
+**Result: claim 11 (#25) lost.** Its detector said true on both truth
+runs and 69 of 69 on worlds/lossy. Either the queue is background, or
+the claim runs differ from our worlds (a deeper queue, the cameras out
+of step).
 
 - **Seen:**
   - **Drops:** S6 port 2 (toward S7) refuses 4,699 packets in run 2 and
@@ -181,7 +187,8 @@ Expected wins from all seven: about 1.2 eggs, nearly all of it from #1.
 
 ## Calibration
 
-The same rules, applied to the 9 claims we've already sent:
+The same rules, applied to the 9 claims sent before these odds were
+set, and to C11, sent after:
 
 | Claim | Kind of evidence | Odds these rules give | Result |
 |---|---|---|---|
@@ -192,14 +199,16 @@ The same rules, applied to the 9 claims we've already sent:
 | C6: 1-6 flaps | Physical; both ends | 90% | Won egg 18 (Failure) |
 | C8: 13-14 is 25 ms both ways | Physical, but a long link could just be the topology | 70% | Won egg 10 (Traffic), not the egg we aimed at |
 | C9: Login stops at 18 s | One-off; same second in both runs; the other Login keeps going | 75% | Won egg 17 (Failure) |
+| C11: S6 to S7 shallow buffer | Physical; same port in both runs; nothing normal reproduces it | 80% | Lost |
 | C3: Mapper's low TTL | A customer doing its job | 15% | Lost |
 | C7: UDP into S2, 15 to 29 s | Numbered app traffic | 15% | Lost |
 
 **What the comparison shows:**
 - **The rules hold up:**
-  - Totals: they predict 6.3 wins from these 9 claims; we got 7.
-  - All 7 claims above 50% won, and both at 15% lost.
-  - If anything, the top end is slightly underconfident.
+  - Totals: they predict 7.1 wins from these 10 claims; we got 7.
+  - 7 of the 8 claims above 50% won (C11 lost), and both at 15% lost.
+  - C11 is the first physical anomaly to lose. With it, the top end
+    no longer looks underconfident.
 - **Why #1 stays at 80%:** nine claims are too few to tune on, so it
   keeps a discount for detector framing rather than getting the full
   90%.

@@ -57,6 +57,7 @@
 #   make check-30     egg 30 on worlds/traceroute (grid worlds), with logger-traceroute
 #   make check-25     egg 25 on worlds/linkfail (grid worlds), with logger-linkfail
 #   make check-28     egg 28 on worlds/lossy (grid worlds), with logger-portstats
+#   make check-29     egg 29 on worlds/lossy (grid worlds), with logger-portstats
 #   make check-26     egg 26 on worlds/linkfail (grid worlds), with logger-linkfail
 #   make check-27     egg 27 on worlds/slow1314 (grid worlds), with logger-delay1314
 #   make check-34     egg 34 on worlds/ladder (grid worlds), with logger-ladder
@@ -115,13 +116,14 @@ DETECTOR_24 := egg24_asym_delay
 DETECTOR_30 := egg30_traceroute
 DETECTOR_25 := egg25_two_links_down
 DETECTOR_28 := egg28_cap_12_13
+DETECTOR_29 := egg29_lossy_6_7
 DETECTOR_26 := egg26_flap_1_6
 
 .PHONY: all sim logger logger-claim logger-practice logger-claim-practice logger-delay print-tool detectors setup truth truth-a truth-b truth-c stress print print-server \
         truth-like $(TRUTH_LIKE_RUNS) truth-suite truth-suite-generate \
         check check-21 check-22 check-23 check-24 check-30 practice-check test clean \
         logger-linkfail check-25 check-26 \
-        logger-portstats check-28
+        logger-portstats check-28 check-29
 DETECTOR_27 := egg27_slow_13_14
 
 .PHONY: logger-delay1314 check-27
@@ -273,6 +275,8 @@ check-25: sim logger-linkfail detectors
 check-28: sim logger-portstats detectors
 	scripts/practice-check.py --worlds worlds/lossy --switch $(PORTSTATS_WASM) --detect $(DETECT_OUT)/$(DETECTOR_28).wasm --egg 28 --jobs 3
 
+check-29: sim logger-portstats detectors
+	scripts/practice-check.py --worlds worlds/lossy --switch $(PORTSTATS_WASM) --detect $(DETECT_OUT)/$(DETECTOR_29).wasm --egg 29 --jobs 3
 check-26: sim logger-linkfail detectors
 	scripts/practice-check.py --worlds worlds/linkfail --switch $(LINKFAIL_WASM) --detect $(DETECT_OUT)/$(DETECTOR_26).wasm --egg 26 --jobs 3
 check-27: sim logger-delay1314 detectors
