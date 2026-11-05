@@ -40,6 +40,8 @@ linkfail = []
 # LINKS, DROPS and LATENCY for the port facing the other end, and
 # CAPACITY. The interface counters of two links, under the claim cap.
 portstats = ["links"]
+# S11-S12 wire loss: existing endpoint TCP and interface measurements only.
+wireloss = ["links"]
 # The S2 UDP flood and S8 Login-stops claims (eggs 31 and 32): S3 logs,
 # only S2 and S8 send, and only TRAFFIC; Login's 10.11.92.0/24 is counted
 # on its own. Under the claim cap.

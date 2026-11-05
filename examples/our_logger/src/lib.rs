@@ -135,7 +135,7 @@ use switch_program_sdk::*;
 /// truth run 1 ran past its 80 events a second.
 pub const LOGGER: u32 = if cfg!(feature = "delay1314") {
     14
-} else if cfg!(feature = "portstats") {
+} else if cfg!(feature = "portstats") || cfg!(feature = "wireloss") {
     12
 } else if cfg!(feature = "practice") || cfg!(feature = "delay") || cfg!(feature = "linkfail") {
     1
@@ -179,7 +179,7 @@ pub const TRACE_LOW_TTL: u8 = 8;
 pub const LADDER_RUNGS: usize = 8;
 /// Builds that never read PAIRS or CUSTOMERS skip both: the new-pair punt
 /// costs events, and the customer list costs bytes.
-const NO_PAIRS: bool = cfg!(feature = "login") || cfg!(feature = "delay") || cfg!(feature = "traceroute") || cfg!(feature = "ladder") || cfg!(feature = "linkfail") || cfg!(feature = "portstats");
+const NO_PAIRS: bool = cfg!(feature = "wireloss") || cfg!(feature = "login") || cfg!(feature = "delay") || cfg!(feature = "traceroute") || cfg!(feature = "ladder") || cfg!(feature = "linkfail") || cfg!(feature = "portstats");
 /// With `linkfail`, the links whose SILENT and HEARD records are sent: two
 /// links that went down together in truth run 1 (0-1 and 10-11, egg 25)
 /// and one that flapped (1-6, egg 26). Only their ends send anything.
@@ -197,7 +197,7 @@ const LINKFAIL_HISTORY: usize = 64;
 /// them), 16 KB in a practice claim. A record that would pass it is
 /// skipped here rather than lost by the simulator, and later, smaller
 /// ones still go in.
-pub const LOG_LIMIT_BYTES: usize = if cfg!(feature = "links") && !cfg!(feature = "delay") && !cfg!(feature = "portstats") {
+pub const LOG_LIMIT_BYTES: usize = if cfg!(feature = "links") && !cfg!(feature = "delay") && !cfg!(feature = "portstats") && !cfg!(feature = "wireloss") {
     64 * 1024
 } else if cfg!(feature = "practice") {
     16 * 1024
@@ -2108,6 +2108,21 @@ impl SwitchProgram for OurLogger {
         }
         if cfg!(feature = "portstats") {
             self.keep_watched_port(&mut made);
+        }
+        if cfg!(feature = "wireloss") {
+            let peer = match self.me { 11 => Some(12), 12 => Some(11), _ => None };
+            let faces = |p: u16| peer.is_some_and(|n| self.heard.get(&p).is_some_and(|x| x.0 == n));
+            made.retain_mut(|r| match r {
+                Record::Traffic { cells, .. } if self.me == 11 => {
+                    cells.retain(|c| c.class & 0x7f == 1);
+                    true // Empty records establish quiet seconds and report coverage.
+                }
+                Record::Links { ports, .. } => { ports.retain(|x| faces(x.0)); !ports.is_empty() }
+                Record::Latency { ports, .. } => { ports.retain(|x| faces(x.port)); !ports.is_empty() }
+                Record::Drops { ports, .. } => { ports.retain(|x| faces(x.port)); !ports.is_empty() }
+                Record::Capacity { .. } => peer.is_some(),
+                _ => false,
+            });
         }
         if cfg!(feature = "traffic") {
             // What enters the network at S2 and S8, each second; nothing

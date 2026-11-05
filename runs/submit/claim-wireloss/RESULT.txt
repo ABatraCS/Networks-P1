@@ -1,0 +1,22 @@
+Transcribed from the Canvas screenshot supplied by the user in this conversation.
+Nov 5, 2026 at 2:41pm (displayed date/time; year from session context)
+
+Claim 13 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+88 of 200 points (the grade shows them out of 150).
+- Ritul Satish
+
+New egg: 16. Previous total: 72. Increase: 16 points, therefore hard.
+Attribution: user supplied this result after downloading and verifying the
+wireloss pair. The screenshot itself contains no artifact hashes.

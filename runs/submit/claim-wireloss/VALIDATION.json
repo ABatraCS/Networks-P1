@@ -1,0 +1,398 @@
+[
+  {
+    "case": "clean-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "clean-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "clean-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "late-onset-loss-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "late-onset-loss-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "late-onset-loss-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "legacy-truth1",
+    "mode": "legacy-byte-detector",
+    "expected": true,
+    "detected": true,
+    "passed": true,
+    "path": "runs/submit/run1/team.log",
+    "sha256": "034037e30545102f77bbfa4be78b9a3dbe6a5f355cb1ffe89d1169569c301c89"
+  },
+  {
+    "case": "legacy-truth2",
+    "mode": "legacy-byte-detector",
+    "expected": true,
+    "detected": true,
+    "passed": true,
+    "path": "runs/submit/run2/team.log",
+    "sha256": "f272f10a34727443e2843aad65f25138f994a5445057a3afffd8b07d68056a75"
+  },
+  {
+    "case": "long-delay-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4144,
+    "passed": true
+  },
+  {
+    "case": "long-delay-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4144,
+    "passed": true
+  },
+  {
+    "case": "long-delay-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4144,
+    "passed": true
+  },
+  {
+    "case": "loss1-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss1-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss1-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss30-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss30-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss30-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-1.0",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-1.25",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-1.5",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-seed2-1.0",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-seed2-1.25",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-seed2-1.5",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-size200-1.0",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-size200-1.25",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-size200-1.5",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-size800-1.0",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-size800-1.25",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss5-size800-1.5",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss7-1.0",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss7-1.25",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "loss7-1.5",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "middle-outage-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "middle-outage-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "middle-outage-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "queue-loss-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "queue-loss-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "queue-loss-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "short-loss-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "short-loss-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "short-loss-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "steady-clean-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "steady-clean-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "steady-clean-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "steady-loss5-1.0",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "steady-loss5-1.25",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "steady-loss5-1.5",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "udp-clean-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "udp-clean-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "udp-clean-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "udp-loss5-1.0",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "udp-loss5-1.25",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "udp-loss5-1.5",
+    "expected": true,
+    "detected": true,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "wrong-link-1.0",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "wrong-link-1.25",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  },
+  {
+    "case": "wrong-link-1.5",
+    "expected": false,
+    "detected": false,
+    "bytes": 4368,
+    "passed": true
+  }
+]

@@ -22,7 +22,9 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 
 | C12 | Nov 5, 2026 | Persistent unequal per-source delivery across S6->S7; two 10-second windows | `runs/submit/claim-bottleneck/` | No egg (user-reported). 72 points unchanged |
 
-Won: eggs 7, 10, 14, 15, 17, 18, 19 and 20, 72 of 200 points. Claims used: 12 of 30; 18 remain.
+| C13 | Nov 5, 2026; reply at 2:41pm | Persistent bidirectional packet loss across S11–S12, measured by cumulative counters | `runs/submit/claim-wireloss/` | **Won egg 16 · Link · The leaky link**. 88 points |
+
+Won: eggs 7, 10, 14, 15, 16, 17, 18, 19 and 20, 88 of 200 points. Claims used: 13 of 30; 17 remain.
 
 Claim 8 is confirmed by the supplied Canvas screenshot. Downloads
 `switch8.wasm` / `detect8.wasm` match the packaged egg 27 files byte for
@@ -56,3 +58,8 @@ an execution-failure report. Numbering follows documented claim 11; the
 full server reply was not supplied. No causal explanation for the failure
 is established. The packaged WASMs, checksums, source snapshot and local
 validation are preserved in `runs/submit/claim-bottleneck/`.
+
+Claim 13 is confirmed by the user-supplied Canvas screenshot. Egg 16 added
+16 points (72 -> 88), so it is hard. The archived binaries match the verified
+Downloads wireloss pair; the screenshot itself does not show file hashes.
+The source, artifacts and validation are preserved with this change.

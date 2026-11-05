@@ -321,3 +321,14 @@ detector-bottleneck:
 check-bottleneck: sim logger-bottleneck detector-bottleneck
 	cd examples/bottleneck && cargo test
 	python3 scripts/check-bottleneck.py
+
+# Focused S11-S12 loss measurements; no server claim is sent.
+.PHONY: logger-wireloss detector-wireloss check-wireloss
+logger-wireloss:
+	cargo build --release --target wasm32-unknown-unknown --lib --manifest-path examples/wireloss/Cargo.toml --features switch --target-dir examples/wireloss/target/switch
+detector-wireloss:
+	cargo build --release --target wasm32-unknown-unknown --lib --manifest-path examples/wireloss/Cargo.toml --target-dir examples/wireloss/target/detect
+check-wireloss: logger-wireloss detector-wireloss sim
+	cargo build --release --bin check --features legacy --manifest-path examples/wireloss/Cargo.toml
+	cargo test --features switch,legacy --manifest-path examples/wireloss/Cargo.toml
+	python3 scripts/check-wireloss.py

@@ -1,0 +1,18 @@
+[workspace]
+[package]
+name = "wireloss"
+version = "0.1.0"
+edition = "2024"
+[lib]
+crate-type = ["cdylib", "rlib"]
+[features]
+default = []
+switch = []
+legacy = ["dep:our_logger"]
+[dependencies]
+our_logger = { path = "../our_logger", default-features = false, optional = true }
+switch_program_sdk = { path = "../../switch_program_sdk" }
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
