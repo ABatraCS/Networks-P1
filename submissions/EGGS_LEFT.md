@@ -1,0 +1,29 @@
+# Eggs left, by difficulty
+
+Handout: 20 hidden eggs. easy 4 (4 pts), medium 9 (8 pts), hard 7 (16 pts).
+Updated after claim 10 (Nov 4, 2026). Claims used: 10 of 30.
+
+| Level | Total | Won | Left | Won eggs |
+|---|---|---|---|---|
+| easy | 4 | 2 | **2** | 7, 17 |
+| medium | 9 | 4 | **5** | 10, 14, 18, 19 |
+| hard | 7 | 2 | **5** | 15, 20 |
+| all | 20 | 8 | **12** | 72 of 200 points |
+
+## How the levels were found
+
+The reply never states a level. Each won egg's level is the points it
+added, from `RESULT.txt` in each `runs/submit/claim-*/`:
+
+| Egg | Claim | Points added | Level |
+|---|---|---|---|
+| 20 | C1 | 0 -> 16 | hard |
+| 14 | C2 | 16 -> 24 | medium |
+| 19 | C4 | 24 -> 32 | medium |
+| 15 | C5 | 32 -> 48 | hard |
+| 18 | C6 | 48 -> 56 | medium |
+| 10 | C8 | 56 -> 64 | medium |
+| 17 | C9 | 64 -> 68 | easy |
+| 7 | C10 | 68 -> 72 | easy |
+
+Check: 2 x 4 + 4 x 8 + 2 x 16 = 72.
