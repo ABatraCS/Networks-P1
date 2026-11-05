@@ -37,7 +37,7 @@ wins an egg we haven't already won.
 | 4 | The 13-14 delay as a Link egg of its own | Link | 5% |
 | 5 | Akamai users' connection churn | Traffic | 5% |
 | 6 | Fastly to 120 Home users in 0 to 3 s | Traffic | 3% |
-| 7 | One camera losing 2/3, read as a Customer egg | Customer | 3% |
+| 7 | One camera losing 2/3, read as a Customer egg (#27) | Customer | 3%; don't send |
 
 Expected wins from all seven, before C11: about 1.2 eggs, nearly all of
 it from #1. With #1 lost, the six left add up to about 0.4.
@@ -45,13 +45,32 @@ it from #1. With #1 lost, the six left add up to about 0.4.
 ### 1. S6 to S7 has a shallow buffer (Link, 80%)
 
 **Result: claim 11 (#25) lost.** Its detector said true on both truth
-runs and 69 of 69 on worlds/lossy. Either the queue is background, or
-the claim runs differ from our worlds (a deeper queue, the cameras out
-of step).
+runs and 69 of 69 on worlds/lossy.
+- **Why a truth run can't settle it:** every egg is on in every truth
+  run, and in every other egg's claim runs. There, background looks the
+  same as an egg. A detector that says yes to background says yes in
+  every claim run, so it wins nothing.
+- **Likeliest reasons, after the loss:**
+  - **Background, about 55%:** the network's S6 to S7 buffer is just
+    small, or the camera preset always overflows it.
+  - **A real shallow-buffer egg, about 25%:** its true claim runs have
+    the cameras out of step. Nothing drops then, so the rule says no.
+    More logging can't fix this: our reports wait in their own queue,
+    so they can't fill the customers' queue.
+  - **A camera egg, about 15%:** its near misses would most likely drop
+    nothing at S6 either, so C11 should have won it.
+  - **Caused by an egg we've already won, about 5%:** a won egg isn't
+    tested again, so the drops would be on in every claim run.
+- **Don't re-claim this symptom from either side** (see #7).
 
 - **Seen:**
   - **Drops:** S6 port 2 (toward S7) refuses 4,699 packets in run 2 and
     3,467 in run 1. The worst second is 20 s in both runs.
+  - **All of run 2's drops there are camera packets:** Cam-A loses 4,666
+    and Cam-B 32.
+  - **The loss is the same every second:** from 4 to 18 s, Cam-A sends
+    164 and gets exactly 51 acked. That's a collision between the two
+    cameras' bursts, not random loss.
   - **The link is lightly loaded:** it averages 1.7 Mbit/s and peaks at
     2.1 Mbit/s, out of 10.
   - **Nothing else drops like this:** no other link drops unless it's
@@ -160,11 +179,20 @@ of step).
 
 ### 7. One camera losing 2/3, read as a Customer egg (Customer, 3%)
 
+Drafted as egg 33 (#27): a TCP customer at S6 acked under 65% while
+S6 to S7 is lightly loaded.
+
 - **Against:**
   - The losing camera changes between runs (Cam-B in run 1, Cam-A in
     run 2). A Customer egg would hit the same customer in every truth
     run.
-  - The loss is explained by #1.
+  - **It reads the same drops as C11, from the camera's side.** It can
+    only win where C11 lost if some claim run drops at S6 at low load
+    without one camera starving. That's a narrow case.
+  - **Not backing off is how cameras behave:** the losing camera keeps
+    its rate in both runs (Cam-A at 164 pkt/s in run 2, Cam-B at 123 in
+    run 1).
+- **Claim:** don't send #27.
 
 ### Background (under 2%)
 
@@ -226,19 +254,28 @@ set, and to C11, sent after:
 ## What this means for run 3
 
 **Where the unwon eggs probably are:**
-- 13 eggs are unwon: 1-9, 11-13 and 16.
+- 12 eggs are unwon: 1-6, 8, 9, 11-13 and 16.
 - If the numbers are grouped by category, as 10 = Traffic, 14-15 = Link
   and 17-20 = Failure suggest:
-  - At most 4 Link eggs remain (11-13 and 16). #1 is a natural fit for
-    one of them.
-  - Most of 1-9 are Customer and Traffic eggs that run 2's records don't
-    show at all.
+  - At most 4 Link eggs remain (11-13 and 16). #1 looked like one of
+    them, but C11 lost.
+  - Most of 1-6, 8 and 9 are Customer and Traffic eggs that run 2's
+    records don't show at all.
 
 **Logger additions, most likely to pay off first:**
 - **Repeated sequence numbers per flow:** reveals `echo` (every packet
   sent twice).
 - **Highest TTL per port per window:** the current record keeps only the
   lowest, so it can't see a customer starting above 64 (`ttl_start`).
-- **Each customer's send rate against its own losses:** reveals a sender
-  that doesn't back off (`law`). Only customers crossing S6 to S7 or
-  S12 to S13 lose packets, so the losses must be counted per flow.
+- **Peer addresses past the logger's 52 slots:** peers that collide are
+  summed into "unknown", and their addresses are lost. That hides the
+  UDP flood's receiver and S7's ~169 pkt/s of unknown TCP (FINDINGS.md).
+
+**Already in the log, so not an addition:** each customer's sends
+against its acks, per second. Checked in run 2 for a sender that doesn't
+back off (`law`):
+- Five customers lose more than 2% of their packets: Cam-A, Backup,
+  both Dropboxes and Dropbox-2.
+- Backup halves its rate in its lossy seconds, then recovers.
+- The other four keep the same rate through their losses.
+- Not backing off is the norm here, so it isn't one customer's egg.
