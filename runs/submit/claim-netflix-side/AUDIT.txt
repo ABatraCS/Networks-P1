@@ -1,0 +1,6 @@
+on: PASS trace audit: 78 port-seconds match all six counters exactly; 39 writes; 43373 matching trace packets observed (tail after final snapshot excluded from comparison)
+wrong-destination: PASS trace audit: 78 port-seconds match all six counters exactly; 39 writes; 43373 matching trace packets observed (tail after final snapshot excluded from comparison)
+multi-source: PASS trace audit: 78 port-seconds match all six counters exactly; 39 writes; 43373 matching trace packets observed (tail after final snapshot excluded from comparison)
+udp-side: PASS trace audit: 78 port-seconds match all six counters exactly; 39 writes; 43123 matching trace packets observed (tail after final snapshot excluded from comparison)
+mixed-200-600: PASS trace audit: 78 port-seconds match all six counters exactly; 39 writes; 43373 matching trace packets observed (tail after final snapshot excluded from comparison)
+side-499b: PASS trace audit: 78 port-seconds match all six counters exactly; 39 writes; 43373 matching trace packets observed (tail after final snapshot excluded from comparison)

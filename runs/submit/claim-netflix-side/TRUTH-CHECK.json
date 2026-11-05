@@ -1,0 +1,832 @@
+[
+  {
+    "run": "run1",
+    "decoded_bytes": 64509,
+    "wasm_result": "false",
+    "wasm_interpretation": "incompatible log format; not an egg absence result",
+    "full_run_packets": 12920,
+    "full_run_bytes": 12763200,
+    "full_run_acks": 12723,
+    "conditional_rate_and_ack_pass": true,
+    "qualifying_seconds": 38,
+    "tested_seconds": 38,
+    "inferred_small_excluding_startup": 190.0,
+    "inferred_main_excluding_startup": 12397.0,
+    "acks_excluding_startup": 12397,
+    "ack_difference": 0.0,
+    "ack_tolerance": 38.0,
+    "unavailable": [
+      "exact 200-byte packet count",
+      "exact 1000-byte packet count",
+      "other TCP size count",
+      "small/main destination agreement"
+    ],
+    "seconds": [
+      {
+        "second": 0,
+        "tcp_packets": 333,
+        "tcp_bytes": 328200,
+        "acks": 326,
+        "inferred_small": 6.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 1,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 2,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 3,
+        "tcp_packets": 332,
+        "tcp_bytes": 328000,
+        "acks": 327,
+        "inferred_small": 5.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 4,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 5,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 6,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 7,
+        "tcp_packets": 332,
+        "tcp_bytes": 328000,
+        "acks": 327,
+        "inferred_small": 5.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 8,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 9,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 10,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 11,
+        "tcp_packets": 332,
+        "tcp_bytes": 328000,
+        "acks": 327,
+        "inferred_small": 5.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 12,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 13,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 14,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 15,
+        "tcp_packets": 332,
+        "tcp_bytes": 328000,
+        "acks": 327,
+        "inferred_small": 5.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 16,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 17,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 18,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 19,
+        "tcp_packets": 332,
+        "tcp_bytes": 328000,
+        "acks": 327,
+        "inferred_small": 5.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 20,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 21,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 22,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 23,
+        "tcp_packets": 332,
+        "tcp_bytes": 328000,
+        "acks": 327,
+        "inferred_small": 5.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 24,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 25,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 26,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 27,
+        "tcp_packets": 332,
+        "tcp_bytes": 328000,
+        "acks": 327,
+        "inferred_small": 5.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 28,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 29,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 30,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 31,
+        "tcp_packets": 332,
+        "tcp_bytes": 328000,
+        "acks": 327,
+        "inferred_small": 5.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 32,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 33,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 34,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 35,
+        "tcp_packets": 332,
+        "tcp_bytes": 328000,
+        "acks": 327,
+        "inferred_small": 5.0,
+        "inferred_main": 327.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 36,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 37,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 38,
+        "tcp_packets": 331,
+        "tcp_bytes": 327000,
+        "acks": 326,
+        "inferred_small": 5.0,
+        "inferred_main": 326.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      }
+    ]
+  },
+  {
+    "run": "run2",
+    "decoded_bytes": 50490,
+    "wasm_result": "false",
+    "wasm_interpretation": "incompatible log format; not an egg absence result",
+    "full_run_packets": 16139,
+    "full_run_bytes": 15951000,
+    "full_run_acks": 15892,
+    "conditional_rate_and_ack_pass": true,
+    "qualifying_seconds": 38,
+    "tested_seconds": 38,
+    "inferred_small_excluding_startup": 228.0,
+    "inferred_main_excluding_startup": 15495.0,
+    "acks_excluding_startup": 15485,
+    "ack_difference": 10.0,
+    "ack_tolerance": 45.6,
+    "unavailable": [
+      "exact 200-byte packet count",
+      "exact 1000-byte packet count",
+      "other TCP size count",
+      "small/main destination agreement"
+    ],
+    "seconds": [
+      {
+        "second": 0,
+        "tcp_packets": 416,
+        "tcp_bytes": 410400,
+        "acks": 407,
+        "inferred_small": 7.0,
+        "inferred_main": 409.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 1,
+        "tcp_packets": 413,
+        "tcp_bytes": 408200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 407.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 2,
+        "tcp_packets": 413,
+        "tcp_bytes": 408200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 407.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 3,
+        "tcp_packets": 413,
+        "tcp_bytes": 408200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 407.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 4,
+        "tcp_packets": 413,
+        "tcp_bytes": 408200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 407.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 5,
+        "tcp_packets": 413,
+        "tcp_bytes": 408200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 407.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 6,
+        "tcp_packets": 413,
+        "tcp_bytes": 408200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 407.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 7,
+        "tcp_packets": 413,
+        "tcp_bytes": 408200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 407.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 8,
+        "tcp_packets": 413,
+        "tcp_bytes": 408200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 407.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 9,
+        "tcp_packets": 413,
+        "tcp_bytes": 408200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 407.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 10,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 11,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 12,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 13,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 14,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 15,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 16,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 17,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 18,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 19,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 408,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 20,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 21,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 22,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 23,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 24,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 25,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 26,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 27,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 28,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 29,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 30,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 31,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 32,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 33,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 34,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 35,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 36,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 37,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      },
+      {
+        "second": 38,
+        "tcp_packets": 414,
+        "tcp_bytes": 409200,
+        "acks": 407,
+        "inferred_small": 6.0,
+        "inferred_main": 408.0,
+        "rate_predicate": true,
+        "valid_two_size_mixture": true
+      }
+    ]
+  }
+]

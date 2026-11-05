@@ -24,7 +24,9 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 
 | C13 | Nov 5, 2026; reply at 2:41pm | Persistent bidirectional packet loss across S11–S12, measured by cumulative counters | `runs/submit/claim-wireloss/` | **Won egg 16 · Link · The leaky link**. 88 points |
 
-Won: eggs 7, 10, 14, 15, 16, 17, 18, 19 and 20, 88 of 200 points. Claims used: 13 of 30; 17 remain.
+| C14 | Nov 5, 2026; reply at 3:04pm | Persistent smaller TCP component from Netflix at S3, mean below 500 bytes, with ACKs tracking the main stream; fewer than 10 destination mismatches | `runs/submit/claim-netflix-side/` | **Won egg 1 · Customer · Netflix side channel**. 92 points |
+
+Won: eggs 1, 7, 10, 14, 15, 16, 17, 18, 19 and 20, 92 of 200 points. Claims used: 14 of 30; 16 remain.
 
 Claim 8 is confirmed by the supplied Canvas screenshot. Downloads
 `switch8.wasm` / `detect8.wasm` match the packaged egg 27 files byte for
@@ -63,3 +65,10 @@ Claim 13 is confirmed by the user-supplied Canvas screenshot. Egg 16 added
 16 points (72 -> 88), so it is hard. The archived binaries match the verified
 Downloads wireloss pair; the screenshot itself does not show file hashes.
 The source, artifacts and validation are preserved with this change.
+
+Claim 14 is confirmed by the user-supplied Canvas screenshot at 3:04pm.
+Egg 1 added 4 points (88 -> 92), so it is easy. The archived binaries match
+Downloads `netflix-side-claim/switch-netflix-side.wasm` and
+`detect-netflix-side.wasm`; the screenshot itself does not display hashes.
+The result confirms the egg win, not every inferred threshold or packet-level
+interpretation. The exact WASMs, source snapshot and checksums are preserved.

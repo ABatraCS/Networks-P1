@@ -1,0 +1,24 @@
+Source: user-supplied Canvas screenshot, Nov 5, 2026, 3:04pm (America/Chicago).
+Transcription of the Claim 14 reply:
+
+Claim 14 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+92 of 200 points (the grade shows them out of 150).
+- Ritul Satish
+
+Attribution: this conversation prepared the Netflix claim and supplied its
+Downloads pair immediately before the user supplied this reply. Both Downloads
+files match the archived SHA256SUMS. The screenshot does not display file hashes.
+The same screenshot shows claim 13 at 88 points; egg 1 added 4 points (easy).

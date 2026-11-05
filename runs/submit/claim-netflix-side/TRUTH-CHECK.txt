@@ -1,0 +1,12 @@
+Original truth-log checks. No conversion to the new claim format.
+The 1000/200-byte mixture is an assumption; run2 counts are held estimates.
+run1: fully decoded 64509 bytes; packaged WASM=false (format rejection)
+  conditional rate/ACK predicates=PASS; qualifying seconds 38/38
+  excluding startup: inferred main=12397.0, small=190.0, ACKs=12397
+  |main-ACK|=0.0 <= tolerance 38.0
+run2: fully decoded 50490 bytes; packaged WASM=false (format rejection)
+  conditional rate/ACK predicates=PASS; qualifying seconds 38/38
+  excluding startup: inferred main=15495.0, small=228.0, ACKs=15485
+  |main-ACK|=10.0 <= tolerance 45.6
+Exact size bins, absence of other sizes, and destination-conditioned counts are unavailable.
+Conclusion: conditional evidence check only, NOT an end-to-end truth-log detector pass.

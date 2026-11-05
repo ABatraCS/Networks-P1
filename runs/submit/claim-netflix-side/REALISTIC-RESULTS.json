@@ -1,0 +1,25 @@
+{
+  "world": "/media/karmanyaahm/code/code/school/networks/Networks-P1/runs/realistic-92c71a9/baseline.toml",
+  "world_sha256": "2c737f118426fcee43b039e7fbc5df868f1647d9d92bccde02e999d499d777c2",
+  "switch_sha256": "1d48e317613498204fdd90d8720c4cf294db893ad043ef855804199ac0129f3c",
+  "results": [
+    {
+      "load": 1.0,
+      "log_bytes": 4524,
+      "complete_seconds": 39,
+      "detector": "false"
+    },
+    {
+      "load": 1.25,
+      "log_bytes": 4524,
+      "complete_seconds": 39,
+      "detector": "false"
+    },
+    {
+      "load": 1.5,
+      "log_bytes": 4524,
+      "complete_seconds": 39,
+      "detector": "false"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Destination allowance <10: final detector passes 120/120 existing simulated logs; 11 unit tests pass.

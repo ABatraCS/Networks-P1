@@ -1,0 +1,3 @@
+run1: fully decoded 64509 bytes; Netflix S3 sent TCP packets=12920, bytes=12763200, ACKs toward source=12723; inferred 200 B count under 1000/200-only mixture=196.0
+run2: fully decoded 50490 bytes; Netflix S3 sent TCP packets=16139, bytes=15951000, ACKs toward source=15892; inferred 200 B count under 1000/200-only mixture=235.0
+The mixture is an assumption; run2 uses held estimates. These logs cannot run the new exact-size detector.

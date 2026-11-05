@@ -322,6 +322,22 @@ check-bottleneck: sim logger-bottleneck detector-bottleneck
 	cd examples/bottleneck && cargo test
 	python3 scripts/check-bottleneck.py
 
+# Persistent small TCP side stream alongside Netflix-like traffic at S3.
+.PHONY: logger-netflix-side detector-netflix-side check-netflix-side
+logger-netflix-side:
+	cargo build --offline --release --manifest-path examples/netflix_side/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/netflix_side/target/switch
+detector-netflix-side:
+	cargo build --offline --release --manifest-path examples/netflix_side/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir examples/netflix_side/target/detect
+check-netflix-side: sim logger-netflix-side detector-netflix-side
+	cargo test --offline --manifest-path examples/netflix_side/Cargo.toml
+	python3 scripts/check-netflix-side.py
+	python3 scripts/test-netflix-log.py
+
+.PHONY: audit-netflix-side
+audit-netflix-side: sim logger-netflix-side
+	cargo build --offline --release --manifest-path examples/netflix_side/Cargo.toml --no-default-features --features audit --bin audit
+	python3 scripts/audit-netflix-side.py
+
 # Focused S11-S12 loss measurements; no server claim is sent.
 .PHONY: logger-wireloss detector-wireloss check-wireloss
 logger-wireloss:
@@ -332,3 +348,6 @@ check-wireloss: logger-wireloss detector-wireloss sim
 	cargo build --release --bin check --features legacy --manifest-path examples/wireloss/Cargo.toml
 	cargo test --features switch,legacy --manifest-path examples/wireloss/Cargo.toml
 	python3 scripts/check-wireloss.py
+
+# Full claim validation includes the independent packet-trace audit.
+check-netflix-side: audit-netflix-side
