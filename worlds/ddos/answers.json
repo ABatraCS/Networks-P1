@@ -1,0 +1,583 @@
+[
+  {
+    "name": "yes-reference",
+    "file": "yes-reference.toml",
+    "expected": true,
+    "rationale": "155 source addresses send 2,000 small UDP packets/s to one destination for 15 s.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-shuffled",
+    "file": "yes-shuffled.toml",
+    "expected": true,
+    "rationale": "Same behavior with shuffled addresses, app order, and seed.",
+    "options": {
+      "seed": 9917,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-16-senders",
+    "file": "yes-16-senders.toml",
+    "expected": true,
+    "rationale": "A smaller distributed pool, with no dominant sender.",
+    "options": {
+      "seed": 2813,
+      "hosts": 16,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-slower",
+    "file": "yes-slower.toml",
+    "expected": true,
+    "rationale": "Lower aggregate rate remains a substantial distributed burst.",
+    "options": {
+      "seed": 2813,
+      "hosts": 32,
+      "rate": 800,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-phase",
+    "file": "yes-phase.toml",
+    "expected": true,
+    "rationale": "Subsecond shift of the 15-second burst.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15437,
+      "stop": 30437,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-eight-seconds",
+    "file": "yes-eight-seconds.toml",
+    "expected": true,
+    "rationale": "Shorter sustained burst with partial boundary bins.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 22300,
+      "stop": 30300,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-multiple-prefixes",
+    "file": "yes-multiple-prefixes.toml",
+    "expected": true,
+    "rationale": "Four source populations in different /24s attack one destination.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "prefixes"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-other-destination",
+    "file": "yes-other-destination.toml",
+    "expected": true,
+    "rationale": "Destination identity is learned, not fixed to the observed Fastly address.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 12,
+      "peer_host": 93,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-background-same-dst",
+    "file": "yes-background-same-dst.toml",
+    "expected": true,
+    "rationale": "Low-rate normal UDP to the victim exists before and after the burst.",
+    "options": {
+      "seed": 2813,
+      "hosts": 32,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal",
+      "baseline": 100
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-eight-colliding-keys",
+    "file": "yes-eight-colliding-keys.toml",
+    "expected": true,
+    "rationale": "Eight distributed exact pairs fit a single bucket without merging.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "eight_keys"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "yes-full-pair-table",
+    "file": "yes-full-pair-table.toml",
+    "expected": true,
+    "rationale": "All 256 exact pair slots occupied by four distributed fan-in bursts.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "full_pairs"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "no-ordinary",
+    "file": "no-ordinary.toml",
+    "expected": false,
+    "rationale": "TCP clients, UDP game traffic, and bursty ordinary TCP only.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 0,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-single-source",
+    "file": "near-single-source.toml",
+    "expected": false,
+    "rationale": "High-rate single-source DoS does not establish a distributed flood.",
+    "options": {
+      "seed": 2813,
+      "hosts": 1,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-seven-sources",
+    "file": "near-seven-sources.toml",
+    "expected": false,
+    "rationale": "Below the chosen eight-active-source hypothesis boundary.",
+    "options": {
+      "seed": 2813,
+      "hosts": 7,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-dominant-plus-noise",
+    "file": "near-dominant-plus-noise.toml",
+    "expected": false,
+    "rationale": "One source generates most traffic; eight other sources add small streams.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "dominant"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-many-destinations",
+    "file": "near-many-destinations.toml",
+    "expected": false,
+    "rationale": "Same aggregate volume spread over eight destinations, each at low rate.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "dispersed"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-two-seconds",
+    "file": "near-two-seconds.toml",
+    "expected": false,
+    "rationale": "Short distributed spike.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15200,
+      "stop": 17200,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-steady",
+    "file": "near-steady.toml",
+    "expected": false,
+    "rationale": "Steady distributed UDP lacks an increase over its own baseline.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 0,
+      "stop": 40000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-low-rate",
+    "file": "near-low-rate.toml",
+    "expected": false,
+    "rationale": "Many senders with low total volume.",
+    "options": {
+      "seed": 2813,
+      "hosts": 16,
+      "rate": 200,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-tcp-demand",
+    "file": "near-tcp-demand.toml",
+    "expected": false,
+    "rationale": "Many-to-one TCP activity is outside this UDP hypothesis.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "tcp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-rotating-destination",
+    "file": "near-rotating-destination.toml",
+    "expected": false,
+    "rationale": "High-rate destination changes each second; no target sustains a burst.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "rotate"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-sequential-sources",
+    "file": "near-sequential-sources.toml",
+    "expected": false,
+    "rationale": "Sources take turns; no simultaneous distribution within a second.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "sequential"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "near-other-switch",
+    "file": "near-other-switch.toml",
+    "expected": false,
+    "rationale": "Deliberate S2 scope control, not a universal negative for DDoS.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 3,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "explore-large-packets",
+    "file": "explore-large-packets.toml",
+    "expected": null,
+    "rationale": "Packet-size scope is inferred from truth, not established by the hidden grader.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 1000,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "normal"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "explore-300-sources",
+    "file": "explore-300-sources.toml",
+    "expected": null,
+    "rationale": "Large pool across two /24s challenges bounded identity storage.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "many"
+    },
+    "invalid_expected": true
+  },
+  {
+    "name": "explore-legitimate-udp-flash",
+    "file": "explore-legitimate-udp-flash.toml",
+    "expected": null,
+    "rationale": "Identical observable fan-in may be legitimate; intent is unavailable.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "legitimate"
+    },
+    "invalid_expected": false
+  },
+  {
+    "name": "capacity-collision",
+    "file": "capacity-collision.toml",
+    "expected": false,
+    "rationale": "Seventeen exact pairs in one sixteen-way bucket must invalidate, never merge.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "collision"
+    },
+    "invalid_expected": true
+  },
+  {
+    "name": "capacity-destinations",
+    "file": "capacity-destinations.toml",
+    "expected": false,
+    "rationale": "Seventeen observed destinations must invalidate the capture.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "destinations"
+    },
+    "invalid_expected": true
+  },
+  {
+    "name": "capacity-max-log",
+    "file": "capacity-max-log.toml",
+    "expected": false,
+    "rationale": "Sixteen steady destinations for all 39 bins exercise the maximum valid log.",
+    "options": {
+      "seed": 2813,
+      "hosts": 155,
+      "rate": 2000,
+      "size": 64,
+      "proto": "udp",
+      "start": 15000,
+      "stop": 30000,
+      "switch": 2,
+      "peer_switch": 7,
+      "peer_host": 8,
+      "mode": "max_log"
+    },
+    "invalid_expected": false
+  }
+]

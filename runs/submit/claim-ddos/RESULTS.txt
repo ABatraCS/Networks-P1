@@ -1,0 +1,8 @@
+Labeled simulations: 87/87
+Unscored simulations: 12
+WASM boundary/integrity: 34/34
+Full-trace audits: 6/6
+Execution/capture mismatches including unscored: 0
+Maximum observed log: 12792 bytes
+Failures: 
+Execution/capture mismatches: 

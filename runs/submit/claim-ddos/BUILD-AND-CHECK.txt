@@ -1,0 +1,155 @@
+cargo build --release --bin competitive_net_sim --bin simlog_dump
+    Finished `release` profile [optimized] target(s) in 0.11s
+cargo build --offline --release --manifest-path examples/ddos/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/ddos/target/switch
+   Compiling ddos v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/ddos)
+    Finished `release` profile [optimized] target(s) in 0.50s
+cargo build --offline --release --manifest-path examples/ddos/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir examples/ddos/target/detect
+    Finished `release` profile [optimized] target(s) in 0.01s
+cargo test --offline --manifest-path examples/ddos/Cargo.toml --lib
+   Compiling semver v1.0.28
+   Compiling scopeguard v1.2.0
+   Compiling byteorder v1.5.0
+   Compiling stable_deref_trait v1.2.1
+   Compiling lock_api v0.4.14
+   Compiling hash32 v0.2.1
+   Compiling rustc_version v0.4.1
+   Compiling spin v0.9.9
+   Compiling heapless v0.7.17
+   Compiling postcard v1.1.3
+   Compiling switch_program_types v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/switch_program_types)
+   Compiling switch_program_sdk v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/switch_program_sdk)
+   Compiling ddos v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/ddos)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.18s
+     Running unittests src/lib.rs (examples/ddos/target/debug/deps/ddos-4f363bb65fe6c471)
+
+running 4 tests
+test switch::tests::bounded_timer_and_actions_fit_abi ... ok
+test tests::strict_measurement_and_duplicates ... ok
+test tests::distribution_and_duration ... ok
+test switch::tests::captures_counts_and_rejects_gaps_resets_and_collision ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo test --offline --manifest-path examples/ddos/Cargo.toml --lib --no-default-features
+   Compiling ddos v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/ddos)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running unittests src/lib.rs (examples/ddos/target/debug/deps/ddos-666828c74a461e22)
+
+running 2 tests
+test tests::strict_measurement_and_duplicates ... ok
+test tests::distribution_and_duration ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo build --offline --release --manifest-path examples/ddos/Cargo.toml --no-default-features --features audit --bin audit
+   Compiling ddos v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/ddos)
+    Finished `release` profile [optimized] target(s) in 3.45s
+python3 scripts/check-ddos.py
+Generated 29 controls in /media/karmanyaahm/code/code/school/networks/Networks-P1/worlds/ddos
+{"name": "controls-yes-reference-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-shuffled-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-reference-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-reference-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-shuffled-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-16-senders-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-shuffled-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-16-senders-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-slower-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-16-senders-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-slower-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-slower-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-phase-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1572, "passed": true}
+{"name": "controls-yes-phase-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1572, "passed": true}
+{"name": "controls-yes-eight-seconds-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1432, "passed": true}
+{"name": "controls-yes-phase-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1572, "passed": true}
+{"name": "controls-yes-eight-seconds-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1432, "passed": true}
+{"name": "controls-yes-multiple-prefixes-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-eight-seconds-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1432, "passed": true}
+{"name": "controls-yes-multiple-prefixes-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-multiple-prefixes-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-other-destination-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-other-destination-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-other-destination-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-background-same-dst-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "controls-yes-background-same-dst-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "controls-yes-eight-colliding-keys-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-background-same-dst-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "controls-yes-eight-colliding-keys-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-eight-colliding-keys-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-yes-full-pair-table-1", "scope": "controls", "load": 1, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 2312, "passed": true}
+{"name": "controls-yes-full-pair-table-1.25", "scope": "controls", "load": 1.25, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 2312, "passed": true}
+{"name": "controls-yes-full-pair-table-1.5", "scope": "controls", "load": 1.5, "expected": true, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 2312, "passed": true}
+{"name": "controls-no-ordinary-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1092, "passed": true}
+{"name": "controls-no-ordinary-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1092, "passed": true}
+{"name": "controls-no-ordinary-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1092, "passed": true}
+{"name": "controls-near-single-source-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-single-source-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-seven-sources-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-single-source-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-seven-sources-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-seven-sources-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-dominant-plus-noise-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-dominant-plus-noise-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-dominant-plus-noise-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-many-destinations-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 5092, "passed": true}
+{"name": "controls-near-many-destinations-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 5092, "passed": true}
+{"name": "controls-near-many-destinations-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 5092, "passed": true}
+{"name": "controls-near-two-seconds-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1572, "passed": true}
+{"name": "controls-near-two-seconds-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1572, "passed": true}
+{"name": "controls-near-two-seconds-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1572, "passed": true}
+{"name": "controls-near-steady-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "controls-near-low-rate-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-steady-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "controls-near-low-rate-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-steady-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "controls-near-low-rate-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-tcp-demand-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1092, "passed": true}
+{"name": "controls-near-tcp-demand-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1092, "passed": true}
+{"name": "controls-near-tcp-demand-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1092, "passed": true}
+{"name": "controls-near-rotating-destination-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 4532, "passed": true}
+{"name": "controls-near-rotating-destination-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 4532, "passed": true}
+{"name": "controls-near-sequential-sources-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-rotating-destination-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 4532, "passed": true}
+{"name": "controls-near-sequential-sources-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-sequential-sources-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": true}
+{"name": "controls-near-other-switch-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1092, "passed": true}
+{"name": "controls-near-other-switch-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1092, "passed": true}
+{"name": "controls-near-other-switch-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1092, "passed": true}
+{"name": "controls-explore-large-packets-1", "scope": "controls", "load": 1, "expected": null, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": null}
+{"name": "controls-explore-large-packets-1.25", "scope": "controls", "load": 1.25, "expected": null, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": null}
+{"name": "controls-explore-large-packets-1.5", "scope": "controls", "load": 1.5, "expected": null, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": null}
+{"name": "controls-explore-300-sources-1", "scope": "controls", "load": 1, "expected": null, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": true, "log_bytes": 448, "passed": null}
+{"name": "controls-explore-300-sources-1.25", "scope": "controls", "load": 1.25, "expected": null, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": true, "log_bytes": 448, "passed": null}
+{"name": "controls-explore-300-sources-1.5", "scope": "controls", "load": 1.5, "expected": null, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": true, "log_bytes": 448, "passed": null}
+{"name": "controls-explore-legitimate-udp-flash-1", "scope": "controls", "load": 1, "expected": null, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": null}
+{"name": "controls-explore-legitimate-udp-flash-1.25", "scope": "controls", "load": 1.25, "expected": null, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": null}
+{"name": "controls-explore-legitimate-udp-flash-1.5", "scope": "controls", "load": 1.5, "expected": null, "actual": true, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1592, "passed": null}
+{"name": "controls-capacity-collision-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": true, "log_bytes": 400, "passed": true}
+{"name": "controls-capacity-destinations-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": true, "log_bytes": 400, "passed": true}
+{"name": "controls-capacity-collision-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": true, "log_bytes": 400, "passed": true}
+{"name": "controls-capacity-collision-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": true, "log_bytes": 400, "passed": true}
+{"name": "controls-capacity-destinations-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": true, "log_bytes": 400, "passed": true}
+{"name": "controls-capacity-destinations-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": true, "log_bytes": 400, "passed": true}
+{"name": "controls-capacity-max-log-1", "scope": "controls", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 12792, "passed": true}
+{"name": "controls-capacity-max-log-1.25", "scope": "controls", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 12792, "passed": true}
+{"name": "controls-capacity-max-log-1.5", "scope": "controls", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 12792, "passed": true}
+{"name": "practice-practice-a-1", "scope": "practice", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "practice-practice-a-1.25", "scope": "practice", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "practice-practice-a-1.5", "scope": "practice", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "practice-practice-b-1", "scope": "practice", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "practice-practice-b-1.25", "scope": "practice", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "practice-practice-b-1.5", "scope": "practice", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "practice-practice-c-1", "scope": "practice", "load": 1, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "practice-practice-c-1.25", "scope": "practice", "load": 1.25, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "practice-practice-c-1.5", "scope": "practice", "load": 1.5, "expected": false, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 1872, "passed": true}
+{"name": "model-older-reconstruction-1", "scope": "model", "load": 1, "expected": null, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 3152, "passed": null}
+{"name": "model-older-reconstruction-1.25", "scope": "model", "load": 1.25, "expected": null, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 3152, "passed": null}
+{"name": "model-older-reconstruction-1.5", "scope": "model", "load": 1.5, "expected": null, "actual": false, "execution_ok": true, "capture_ok": true, "invalid": false, "log_bytes": 3152, "passed": null}
+Labeled simulations: 87/87
+Unscored simulations: 12
+WASM boundary/integrity: 34/34
+Full-trace audits: 6/6
+Execution/capture mismatches including unscored: 0
+Maximum observed log: 12792 bytes
+Failures: 
+Execution/capture mismatches: 

@@ -1,0 +1,525 @@
+[world]
+name = "ddos-capacity-collision"
+seed = 2813
+version = 1
+family = "harness"
+
+[params]
+link_capacity_mbps = 10
+link_latency_us = 500
+queue_capacity_bytes = 40000
+warmup_ms = 3000
+duration_ms = 40000
+delivery_floor_pct = 0.0
+packet_size_bytes = 1000
+control_delay_us = 2000
+
+[[switch]]
+id = 0
+
+[[switch]]
+id = 1
+
+[[switch]]
+id = 2
+
+[[switch]]
+id = 3
+
+[[switch]]
+id = 4
+
+[[switch]]
+id = 5
+
+[[switch]]
+id = 6
+
+[[switch]]
+id = 7
+
+[[switch]]
+id = 8
+
+[[switch]]
+id = 9
+
+[[switch]]
+id = 10
+
+[[switch]]
+id = 11
+
+[[switch]]
+id = 12
+
+[[switch]]
+id = 13
+
+[[switch]]
+id = 14
+
+[[link]]
+a = 0
+b = 1
+
+[[link]]
+a = 1
+b = 2
+
+[[link]]
+a = 2
+b = 3
+
+[[link]]
+a = 3
+b = 4
+
+[[link]]
+a = 5
+b = 6
+
+[[link]]
+a = 6
+b = 7
+
+[[link]]
+a = 7
+b = 8
+
+[[link]]
+a = 8
+b = 9
+
+[[link]]
+a = 10
+b = 11
+
+[[link]]
+a = 11
+b = 12
+
+[[link]]
+a = 12
+b = 13
+
+[[link]]
+a = 13
+b = 14
+
+[[link]]
+a = 0
+b = 5
+
+[[link]]
+a = 1
+b = 6
+
+[[link]]
+a = 2
+b = 7
+
+[[link]]
+a = 3
+b = 8
+
+[[link]]
+a = 4
+b = 9
+
+[[link]]
+a = 5
+b = 10
+
+[[link]]
+a = 6
+b = 11
+
+[[link]]
+a = 7
+b = 12
+
+[[link]]
+a = 8
+b = 13
+
+[[link]]
+a = 9
+b = 14
+
+[[app]]
+id = 510
+switch = 2
+prefix = "10.205.3.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 504
+switch = 2
+prefix = "10.142.48.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 505
+switch = 2
+prefix = "10.223.244.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 512
+switch = 2
+prefix = "10.149.205.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 500
+switch = 2
+prefix = "10.165.28.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 301
+switch = 9
+prefix = "10.203.192.0/24"
+name = "Stream peer"
+hosts = [7]
+
+[[app]]
+id = 506
+switch = 2
+prefix = "10.147.74.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 516
+switch = 2
+prefix = "10.59.85.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 501
+switch = 2
+prefix = "10.212.10.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 503
+switch = 2
+prefix = "10.70.44.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 514
+switch = 2
+prefix = "10.91.83.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 201
+switch = 4
+prefix = "10.117.174.0/24"
+name = "Game peer"
+hosts = [77]
+
+[[app]]
+id = 200
+switch = 2
+prefix = "10.28.222.0/24"
+name = "Ordinary UDP game"
+hosts = [231, 233, 235]
+preset = "fortnite"
+rate_mbps = 0.48
+size_bytes = 200
+peer = 201
+
+[[app]]
+id = 508
+switch = 2
+prefix = "10.49.133.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 101
+switch = 7
+prefix = "10.154.20.0/24"
+name = "Candidate destination"
+hosts = [8]
+
+[[app]]
+id = 515
+switch = 2
+prefix = "10.189.111.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 300
+switch = 6
+prefix = "10.163.137.0/24"
+name = "Ordinary TCP stream"
+hosts = [3]
+preset = "netflix"
+rate_mbps = 1.2
+size_bytes = 1000
+peer = 301
+
+[[app]]
+id = 513
+switch = 2
+prefix = "10.151.201.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 100
+switch = 2
+prefix = "10.147.214.0/24"
+name = "Client population"
+hosts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155]
+preset = "netflix"
+rate_mbps = 0.3
+size_bytes = 1000
+peer = 101
+
+[[app]]
+id = 401
+switch = 12
+prefix = "10.110.123.0/24"
+name = "Shopper peer"
+hosts = [11]
+
+[[app]]
+id = 400
+switch = 7
+prefix = "10.60.136.0/24"
+name = "Ordinary shoppers"
+hosts = [5, 9, 11]
+preset = "amazon"
+rate_mbps = 0.8
+size_bytes = 1000
+peer = 401
+on_ms = 8000
+off_ms = 8000
+
+[[app]]
+id = 511
+switch = 2
+prefix = "10.75.28.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 507
+switch = 2
+prefix = "10.218.242.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 502
+switch = 2
+prefix = "10.210.91.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[[app]]
+id = 509
+switch = 2
+prefix = "10.135.244.0/24"
+name = "Intentional same-bucket key"
+hosts = [1]
+
+[workload]
+kind = "mixed"
+size_bytes = 1000
+
+[observe]
+punt_events_per_s = 80
+punt_backlog = 64
+export_bytes_per_s = 16000
+export_burst_bytes = 8000
+
+[harness]
+keepalive_ms = 100
+log_cap_bytes = 24576
+
+[[plant]]
+kind = "side_flow"
+app = 500
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 501
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 502
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 503
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 504
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 505
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 506
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 507
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 508
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 509
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 510
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 511
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 512
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 513
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 514
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 515
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000
+
+[[plant]]
+kind = "side_flow"
+app = 516
+to = 101
+rate_pps = 400
+size_bytes = 64
+proto = "udp"
+start_ms = 15000
+stop_ms = 30000

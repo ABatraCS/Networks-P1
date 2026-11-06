@@ -1,5 +1,9 @@
 # Notes for agents
 
+For traffic investigations and detector claims, start with the
+[egg-hunting playbook](docs/egg-hunting-playbook.md). It covers evidence,
+independent worlds, validation, artifact provenance, and claim bookkeeping.
+
 ## After every claim run
 
 When a claim reply comes back (a new `runs/submit/claim-*/RESULT.txt`),

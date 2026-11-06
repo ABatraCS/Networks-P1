@@ -380,3 +380,15 @@ check-amazon-bot: sim logger-amazon-bot detector-amazon-bot
 	cargo test --offline --manifest-path examples/amazon_bot/Cargo.toml --lib --no-default-features
 	cargo build --offline --release --manifest-path examples/amazon_bot/Cargo.toml --no-default-features --features audit --bin audit
 	python3 scripts/check-amazon-bot.py --audit
+
+# Destination-keyed distributed UDP burst hypothesis at S2.
+.PHONY: logger-ddos detector-ddos check-ddos
+logger-ddos:
+	cargo build --offline --release --manifest-path examples/ddos/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/ddos/target/switch
+detector-ddos:
+	cargo build --offline --release --manifest-path examples/ddos/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir examples/ddos/target/detect
+check-ddos: sim logger-ddos detector-ddos
+	cargo test --offline --manifest-path examples/ddos/Cargo.toml --lib
+	cargo test --offline --manifest-path examples/ddos/Cargo.toml --lib --no-default-features
+	cargo build --offline --release --manifest-path examples/ddos/Cargo.toml --no-default-features --features audit --bin audit
+	python3 scripts/check-ddos.py
