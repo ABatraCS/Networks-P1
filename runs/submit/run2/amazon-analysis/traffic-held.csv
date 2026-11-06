@@ -1,0 +1,957 @@
+run,switch,second,customer,cidr,name,class_code,protocol,direction,unnumbered,packets,bytes,evidence
+1,7,0,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,226,196400,explicit
+1,7,0,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,257,10280,explicit
+1,7,0,0,unresolved,unresolved (not assigned to Amazon),128,other,send,True,11,0,explicit
+1,7,0,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,427,367000,explicit
+1,7,0,0,unresolved,unresolved (not assigned to Amazon),131,ACK,send,True,3,120,explicit
+1,7,0,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,286,204795,explicit
+1,7,0,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,229,9160,explicit
+1,7,0,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,193,0,explicit
+1,8,0,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,0,0,unresolved,unresolved (not assigned to Amazon),128,other,send,True,4,0,explicit
+1,8,0,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,0,0,unresolved,unresolved (not assigned to Amazon),131,ACK,send,True,1,40,explicit
+1,8,0,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,8,0,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,7,0,explicit
+1,7,1,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,229,198600,explicit
+1,7,1,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,281,11240,explicit
+1,7,1,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,1,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,308,227496,explicit
+1,7,1,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,226,9040,explicit
+1,7,1,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,73,0,explicit
+1,12,0,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,352,14080,explicit
+1,12,0,0,unresolved,unresolved (not assigned to Amazon),128,other,send,True,5,0,explicit
+1,12,0,0,unresolved,unresolved (not assigned to Amazon),131,ACK,send,True,4,160,explicit
+1,12,0,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,356,356000,explicit
+1,12,0,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,5,0,explicit
+1,7,2,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,226,196400,explicit
+1,7,2,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,292,11680,explicit
+1,7,2,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,2,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,316,235496,explicit
+1,7,2,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,229,9160,explicit
+1,7,2,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,63,0,explicit
+1,8,1,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,1,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,1,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,12,1,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,355,14200,explicit
+1,12,1,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,355,355000,explicit
+1,8,2,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,2,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,2,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,12,2,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,191,7640,explicit
+1,12,2,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,191,191000,explicit
+1,7,3,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,229,198600,explicit
+1,7,3,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,239,9560,explicit
+1,7,3,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,365400,explicit
+1,7,3,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,263,182496,explicit
+1,7,3,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,226,9040,explicit
+1,7,3,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,4,0,explicit
+1,7,4,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,322,292400,explicit
+1,7,4,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,4,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,4,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,253,173296,explicit
+1,7,4,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,325,13000,explicit
+1,7,4,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,65,0,explicit
+1,8,3,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,3,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,3,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,5,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,325,294600,explicit
+1,7,5,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,230,9200,explicit
+1,7,5,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,424,364800,explicit
+1,7,5,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,255,173795,explicit
+1,7,5,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,323,12920,explicit
+1,7,5,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+1,12,4,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,287,11480,explicit
+1,12,4,0,unresolved,unresolved (not assigned to Amazon),131,ACK,send,True,1,40,explicit
+1,12,4,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,288,288000,explicit
+1,8,4,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,4,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,4,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,12,5,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,285,11400,explicit
+1,12,5,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,285,285000,explicit
+1,8,5,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,5,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,5,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,6,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,322,292400,explicit
+1,7,6,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,6,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,6,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,254,173496,explicit
+1,7,6,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,325,13000,explicit
+1,7,6,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,6,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,450,18000,explicit
+1,12,6,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,450,450000,explicit
+1,8,6,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,6,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,6,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,7,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,326,295600,explicit
+1,7,7,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,228,9120,explicit
+1,7,7,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,422,364400,explicit
+1,7,7,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,254,173496,explicit
+1,7,7,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,322,12880,explicit
+1,7,7,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+1,12,7,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,448,17920,explicit
+1,12,7,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,448,448000,explicit
+1,8,7,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,7,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,7,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,8,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,195,165400,explicit
+1,7,8,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,8,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,8,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,253,173296,explicit
+1,7,8,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,198,7920,explicit
+1,7,8,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,8,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,161,6440,explicit
+1,12,8,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,161,161000,explicit
+1,8,8,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,8,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,8,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,9,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,197,166600,explicit
+1,7,9,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,9,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,9,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,254,173496,explicit
+1,7,9,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,196,7840,explicit
+1,7,9,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,9,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,158,6320,explicit
+1,12,9,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,158,158000,explicit
+1,8,9,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,9,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,9,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,10,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,195,165400,explicit
+1,7,10,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,10,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,10,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,254,173496,explicit
+1,7,10,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,197,7880,explicit
+1,7,10,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,10,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,159,6360,explicit
+1,12,10,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,159,159000,explicit
+1,8,10,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,10,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,10,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,11,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,198,167600,explicit
+1,7,11,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,11,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,11,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,255,173795,explicit
+1,7,11,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,195,7800,explicit
+1,7,11,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+1,12,11,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,158,6320,explicit
+1,12,11,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,158,158000,explicit
+1,8,11,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,11,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,11,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,12,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,1287,1257400,explicit
+1,7,12,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,12,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,12,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,253,173296,explicit
+1,7,12,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,1284,51360,explicit
+1,7,12,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,12,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,1417,56680,explicit
+1,12,12,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,1419,1419000,explicit
+1,8,12,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,12,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,12,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,13,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,1288,1257600,explicit
+1,7,13,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,13,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,13,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,254,173496,explicit
+1,7,13,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,1287,51480,explicit
+1,7,13,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,13,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,1417,56680,explicit
+1,12,13,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,1418,1418000,explicit
+1,8,13,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,13,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,13,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,14,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,1287,1257400,explicit
+1,7,14,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,14,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,14,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,254,173496,explicit
+1,7,14,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2,128,explicit
+1,7,14,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,1287,51480,explicit
+1,7,14,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,14,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,1250,50000,explicit
+1,12,14,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,1249,1249000,explicit
+1,8,14,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,14,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,14,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,15,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,1289,1258600,explicit
+1,7,15,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,228,9120,explicit
+1,7,15,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,422,364400,explicit
+1,7,15,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,254,173496,explicit
+1,7,15,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,15,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,1286,51440,explicit
+1,7,15,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+1,12,15,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,1249,49960,explicit
+1,12,15,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,1249,1249000,explicit
+1,8,15,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,15,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,15,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,16,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,226,196400,explicit
+1,7,16,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,230,9200,explicit
+1,7,16,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,424,364800,explicit
+1,7,16,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,254,173595,explicit
+1,7,16,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,16,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,236,9440,explicit
+1,7,16,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,16,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,197,7880,explicit
+1,12,16,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,195,195000,explicit
+1,8,16,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,16,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,16,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,17,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,229,198600,explicit
+1,7,17,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,17,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,17,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,254,173496,explicit
+1,7,17,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,17,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,226,9040,explicit
+1,7,17,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,17,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,189,7560,explicit
+1,12,17,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,189,189000,explicit
+1,8,17,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,17,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,25,2500,explicit
+1,8,17,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,18,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,226,196400,explicit
+1,7,18,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,18,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,18,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,18,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,18,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,229,9160,explicit
+1,12,18,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,357,14280,explicit
+1,12,18,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,357,357000,explicit
+1,8,18,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,18,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,19,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,230,199600,explicit
+1,7,19,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,258,10320,explicit
+1,7,19,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,422,364400,explicit
+1,7,19,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,260,201996,explicit
+1,7,19,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,19,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,226,9040,explicit
+1,7,19,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+1,12,19,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,356,14240,explicit
+1,12,19,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,356,356000,explicit
+1,8,19,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,19,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,20,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,322,292400,explicit
+1,7,20,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,281,11240,explicit
+1,7,20,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,20,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,282,224796,explicit
+1,7,20,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,20,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,325,13000,explicit
+1,7,20,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,20,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,288,11520,explicit
+1,12,20,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,288,288000,explicit
+1,8,20,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,20,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,21,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,325,294600,explicit
+1,7,21,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,292,11680,explicit
+1,7,21,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,21,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,291,232996,explicit
+1,7,21,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,21,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,323,12920,explicit
+1,7,21,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,21,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,285,11400,explicit
+1,12,21,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,285,285000,explicit
+1,8,21,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,21,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,22,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,322,292400,explicit
+1,7,22,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,241,9640,explicit
+1,7,22,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,424,364800,explicit
+1,7,22,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,239,180295,explicit
+1,7,22,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,22,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,325,13000,explicit
+1,7,22,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+1,12,22,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,287,11480,explicit
+1,12,22,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,287,287000,explicit
+1,8,22,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,22,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,23,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,326,295600,explicit
+1,7,23,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,228,9120,explicit
+1,7,23,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,422,364400,explicit
+1,7,23,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,23,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,23,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,322,12880,explicit
+1,7,23,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,23,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,285,11400,explicit
+1,12,23,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,285,285000,explicit
+1,8,23,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,23,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,24,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,195,165400,explicit
+1,7,24,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,24,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,24,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,228,170796,explicit
+1,7,24,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,24,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,198,7920,explicit
+1,7,24,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,24,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,334,13360,explicit
+1,12,24,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,334,334000,explicit
+1,8,24,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,24,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,25,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,197,166600,explicit
+1,7,25,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,25,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,25,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,25,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,25,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,196,7840,explicit
+1,7,25,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,25,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,327,13080,explicit
+1,12,25,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,327,327000,explicit
+1,8,25,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,25,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,26,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,195,165400,explicit
+1,7,26,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,26,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,26,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,26,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,26,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,197,7880,explicit
+1,7,26,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,26,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,159,6360,explicit
+1,12,26,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,159,159000,explicit
+1,8,26,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,26,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,27,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,198,167600,explicit
+1,7,27,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,27,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,27,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,230,171295,explicit
+1,7,27,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,27,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,195,7800,explicit
+1,7,27,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+1,12,27,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,158,6320,explicit
+1,12,27,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,158,158000,explicit
+1,8,27,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,27,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,28,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,1287,1257400,explicit
+1,7,28,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,28,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,28,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,228,170796,explicit
+1,7,28,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2000,128000,explicit
+1,7,28,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,1284,51360,explicit
+1,7,28,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,28,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,1247,49880,explicit
+1,12,28,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,1249,1249000,explicit
+1,8,28,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,28,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,29,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,1288,1257600,explicit
+1,7,29,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,29,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,29,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,29,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,1998,127872,explicit
+1,7,29,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,1287,51480,explicit
+1,7,29,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,29,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,1249,49960,explicit
+1,12,29,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,1250,1250000,explicit
+1,8,29,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,29,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,30,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,1287,1257400,explicit
+1,7,30,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,30,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,30,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,30,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,1287,51480,explicit
+1,7,30,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,30,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,1420,56800,explicit
+1,12,30,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,1419,1419000,explicit
+1,8,30,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,30,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,31,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,1289,1258600,explicit
+1,7,31,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,228,9120,explicit
+1,7,31,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,422,364400,explicit
+1,7,31,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,31,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,1286,51440,explicit
+1,7,31,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+1,12,31,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,1417,56680,explicit
+1,12,31,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,1417,1417000,explicit
+1,8,31,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,31,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,32,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,226,196400,explicit
+1,7,32,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,32,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,32,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,228,170796,explicit
+1,7,32,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,236,9440,explicit
+1,7,32,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,32,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,197,7880,explicit
+1,12,32,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,195,195000,explicit
+1,8,32,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,32,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,33,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,229,198600,explicit
+1,7,33,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,230,9200,explicit
+1,7,33,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,424,364800,explicit
+1,7,33,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,230,171295,explicit
+1,7,33,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,226,9040,explicit
+1,7,33,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,33,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,189,7560,explicit
+1,12,33,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,189,189000,explicit
+1,8,33,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,33,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,34,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,226,196400,explicit
+1,7,34,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,34,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,34,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,34,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,229,9160,explicit
+1,7,34,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+1,12,34,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,191,7640,explicit
+1,12,34,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,191,191000,explicit
+1,8,34,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,34,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,35,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,230,199600,explicit
+1,7,35,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,228,9120,explicit
+1,7,35,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,422,364400,explicit
+1,7,35,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,35,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,226,9040,explicit
+1,7,35,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,35,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,189,7560,explicit
+1,12,35,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,189,189000,explicit
+1,8,35,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,35,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,36,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,322,292400,explicit
+1,7,36,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,36,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,36,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,228,170796,explicit
+1,7,36,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,325,13000,explicit
+1,7,36,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,36,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,459,18360,explicit
+1,12,36,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,459,459000,explicit
+1,8,36,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,36,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+1,7,37,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,325,294600,explicit
+1,7,37,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,229,9160,explicit
+1,7,37,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,423,364600,explicit
+1,7,37,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,229,170996,explicit
+1,7,37,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,323,12920,explicit
+1,7,37,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,37,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,453,18120,explicit
+1,12,37,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,453,453000,explicit
+1,8,37,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,37,1480,explicit
+1,8,37,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,38,7600,explicit
+1,7,38,0,unresolved,unresolved (not assigned to Amazon),1,TCP,send,False,322,292400,explicit
+1,7,38,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,260,10400,explicit
+1,7,38,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,424,364800,explicit
+1,7,38,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,261,202295,explicit
+1,7,38,0,unresolved,unresolved (not assigned to Amazon),67,ACK,receive,False,325,13000,explicit
+1,7,38,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+1,12,38,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,287,11480,explicit
+1,12,38,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,287,287000,explicit
+1,8,38,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,38,1520,explicit
+1,8,38,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,37,7400,explicit
+2,7,0,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,215,8600,explicit
+2,7,0,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,58,6596,explicit
+2,7,0,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,164800,explicit
+2,7,0,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,explicit
+2,7,0,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,159,6360,explicit
+2,7,0,17,10.29.156.0/24,Amazon (shoppers),128,other,send,True,1,0,explicit
+2,7,0,17,10.29.156.0/24,Amazon (shoppers),129,TCP,send,True,1,1000,explicit
+2,7,0,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,46,9200,explicit
+2,7,0,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,explicit
+2,7,0,18,10.29.156.200/32,Amazon (Prime member),128,other,send,True,1,0,explicit
+2,7,0,18,10.29.156.200/32,Amazon (Prime member),129,TCP,send,True,1,200,explicit
+2,7,0,22,10.34.207.0/24,Amazon (shoppers),128,other,send,True,1,0,explicit
+2,7,0,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,105,0,explicit
+2,7,0,17,10.29.156.0/24,Amazon (shoppers),4,new_pair_hash,send,False,101,0,explicit
+2,7,0,18,10.29.156.200/32,Amazon (Prime member),4,new_pair_hash,send,False,2,0,explicit
+2,7,0,22,10.34.207.0/24,Amazon (shoppers),4,new_pair_hash,send,False,1,0,explicit
+2,7,1,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,198,7920,explicit
+2,7,1,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,59,6696,explicit
+2,7,1,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,explicit
+2,7,1,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,explicit
+2,7,1,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,explicit
+2,7,1,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,explicit
+2,7,1,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,explicit
+2,7,1,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,90,0,explicit
+2,12,0,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,256,10240,explicit
+2,12,0,48,10.27.6.3/32,Amazon (shoppers)'s peer,128,other,send,True,1,0,explicit
+2,12,0,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,158,6320,explicit
+2,12,0,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,160,160000,explicit
+2,12,0,49,10.36.149.85/32,Amazon (shoppers)'s peer,128,other,send,True,1,0,explicit
+2,12,0,49,10.36.149.85/32,Amazon (shoppers)'s peer,131,ACK,send,True,1,40,explicit
+2,12,0,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,5,0,explicit
+2,7,2,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,30,0,explicit
+2,7,2,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,198,7920,held_estimate
+2,7,2,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,59,6696,held_estimate
+2,7,2,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,2,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,2,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,7,2,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,2,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,8,0,0,unresolved,unresolved (not assigned to Amazon),131,ACK,send,True,1,40,explicit
+2,8,0,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,46,1840,explicit
+2,8,0,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,explicit
+2,8,0,59,10.11.144.70/32,Amazon (Prime member)'s peer,128,other,send,True,1,0,explicit
+2,8,0,59,10.11.144.70/32,Amazon (Prime member)'s peer,131,ACK,send,True,1,40,explicit
+2,8,0,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,7,0,explicit
+2,8,1,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,explicit
+2,8,1,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,explicit
+2,12,1,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,267,10680,explicit
+2,12,1,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,explicit
+2,12,1,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,explicit
+2,12,2,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,2,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,7,3,22,10.34.207.0/24,Amazon (shoppers),129,TCP,send,True,1,1000,explicit
+2,7,3,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,3,22,10.34.207.0/24,Amazon (shoppers),4,new_pair_hash,send,False,1,0,explicit
+2,7,3,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,198,7920,held_estimate
+2,7,3,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,59,6696,held_estimate
+2,7,3,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,3,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,3,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,7,3,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,3,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,4,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,explicit
+2,7,4,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,120,4800,explicit
+2,7,4,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,4,22,10.34.207.0/24,Amazon (shoppers),4,new_pair_hash,send,False,65,0,explicit
+2,7,4,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,198,7920,held_estimate
+2,7,4,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,59,6696,held_estimate
+2,7,4,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,4,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,4,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,7,4,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,4,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,8,2,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,2,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,3,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,3,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,5,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,explicit
+2,7,5,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,explicit
+2,7,5,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,5,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,198,7920,held_estimate
+2,7,5,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,59,6696,held_estimate
+2,7,5,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,5,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,5,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,7,5,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,5,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,12,3,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,3,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,4,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,explicit
+2,12,4,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,121,121000,explicit
+2,12,4,48,10.27.6.3/32,Amazon (shoppers)'s peer,131,ACK,send,True,1,40,explicit
+2,12,4,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,4,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,7,6,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,6,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,198,7920,held_estimate
+2,7,6,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,59,6696,held_estimate
+2,7,6,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,6,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,6,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,7,6,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,6,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,6,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,6,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,8,4,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,4,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,5,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,5,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,12,5,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,explicit
+2,12,5,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,explicit
+2,12,5,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,5,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,6,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,377,15080,explicit
+2,12,6,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,6,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,6,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,7,7,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,7,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,198,7920,held_estimate
+2,7,7,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,59,6696,held_estimate
+2,7,7,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,7,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,7,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,7,7,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,7,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,7,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,7,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,7,8,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,8,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,198,7920,held_estimate
+2,7,8,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,59,6696,held_estimate
+2,7,8,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,8,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,8,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,8,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,8,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,8,6,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,6,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,7,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,7,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,12,7,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,380,15200,explicit
+2,12,7,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,7,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,7,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,12,8,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,121,4840,explicit
+2,12,8,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,7,9,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,9,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,198,7920,held_estimate
+2,7,9,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,59,6696,held_estimate
+2,7,9,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,9,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,9,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,9,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,9,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,8,8,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,8,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,9,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,9,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,10,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,186,7440,explicit
+2,7,10,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,57,6297,explicit
+2,7,10,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,explicit
+2,7,10,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,explicit
+2,7,10,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,explicit
+2,7,10,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,121,121000,explicit
+2,7,10,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,120,4800,explicit
+2,7,10,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,12,9,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,explicit
+2,12,9,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,12,10,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,explicit
+2,12,10,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,121,121000,explicit
+2,7,11,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,explicit
+2,7,11,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,11,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,186,7440,held_estimate
+2,7,11,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,held_estimate
+2,7,11,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,11,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,11,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,121,121000,held_estimate
+2,7,11,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,120,4800,held_estimate
+2,8,10,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,explicit
+2,8,10,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,explicit
+2,8,11,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,11,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,12,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,explicit
+2,7,12,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,12,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,186,7440,held_estimate
+2,7,12,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,held_estimate
+2,7,12,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,12,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,12,11,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,held_estimate
+2,12,11,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,121,121000,held_estimate
+2,12,12,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,258,10320,explicit
+2,7,13,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,13,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,186,7440,held_estimate
+2,7,13,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,13,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,held_estimate
+2,7,13,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,13,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,8,12,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,12,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,13,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,13,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,14,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,3,192,explicit
+2,7,14,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,186,7440,held_estimate
+2,7,14,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,14,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,held_estimate
+2,7,14,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,14,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,12,13,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,262,10480,explicit
+2,7,15,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,explicit
+2,7,15,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,1,1000,explicit
+2,7,15,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,15,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,186,7440,held_estimate
+2,7,15,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,15,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,held_estimate
+2,7,15,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,15,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,8,14,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,14,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,15,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,15,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,16,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2499,159936,explicit
+2,7,16,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,explicit
+2,7,16,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,159,6360,explicit
+2,7,16,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,16,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,186,7440,held_estimate
+2,7,16,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,16,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,held_estimate
+2,7,16,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,16,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,12,16,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,159,6360,explicit
+2,12,16,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,160,160000,explicit
+2,7,17,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,explicit
+2,7,17,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,explicit
+2,7,17,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,17,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,186,7440,held_estimate
+2,7,17,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,17,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,held_estimate
+2,7,17,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,17,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,17,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2499,159936,held_estimate
+2,8,16,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,16,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,17,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,17,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,18,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,18,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,186,7440,held_estimate
+2,7,18,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,18,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,held_estimate
+2,7,18,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,18,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,18,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2499,159936,held_estimate
+2,7,18,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,18,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,12,17,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,explicit
+2,12,17,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,explicit
+2,12,18,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,263,10520,explicit
+2,12,18,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,18,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,7,19,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,218,8720,explicit
+2,7,19,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,1,1000,explicit
+2,7,19,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,19,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,19,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,168,165600,held_estimate
+2,7,19,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,19,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,19,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2499,159936,held_estimate
+2,7,19,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,19,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,8,18,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,18,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,19,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,19,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,20,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,196,7840,explicit
+2,7,20,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,explicit
+2,7,20,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,explicit
+2,7,20,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,explicit
+2,7,20,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,explicit
+2,7,20,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,159,6360,explicit
+2,7,20,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,explicit
+2,7,20,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,explicit
+2,7,20,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,explicit
+2,7,20,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,120,4800,explicit
+2,7,20,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,12,19,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,263,10520,explicit
+2,12,19,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,19,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,20,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,121,4840,explicit
+2,12,20,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,121,121000,explicit
+2,12,20,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,159,6360,explicit
+2,12,20,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,explicit
+2,7,21,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,explicit
+2,7,21,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,explicit
+2,7,21,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,explicit
+2,7,21,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,21,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,21,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,held_estimate
+2,7,21,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,held_estimate
+2,7,21,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,21,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,159,6360,held_estimate
+2,7,21,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,21,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,8,20,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,explicit
+2,8,20,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,explicit
+2,8,21,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,21,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,22,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,22,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,22,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,22,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,held_estimate
+2,7,22,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,held_estimate
+2,7,22,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,22,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,159,6360,held_estimate
+2,7,22,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,22,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,22,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,22,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,12,21,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,explicit
+2,12,21,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,explicit
+2,12,21,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,159,6360,held_estimate
+2,12,21,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,22,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,held_estimate
+2,12,22,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,12,22,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,159,6360,held_estimate
+2,12,22,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,7,23,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,23,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,23,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,23,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,held_estimate
+2,7,23,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,held_estimate
+2,7,23,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,23,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,159,6360,held_estimate
+2,7,23,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,23,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,23,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,23,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,8,22,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,22,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,23,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,23,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,24,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,24,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,24,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,24,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,held_estimate
+2,7,24,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,held_estimate
+2,7,24,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,24,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,24,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,24,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,12,23,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,held_estimate
+2,12,23,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,12,23,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,159,6360,held_estimate
+2,12,23,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,24,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,377,15080,explicit
+2,12,24,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,7,25,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,25,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,25,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,25,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,held_estimate
+2,7,25,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,held_estimate
+2,7,25,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,25,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,25,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,25,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,8,24,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,24,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,25,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,25,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,26,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,26,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,26,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,26,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,held_estimate
+2,7,26,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,held_estimate
+2,7,26,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,26,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,26,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,26,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,12,25,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,381,15240,explicit
+2,12,25,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,12,26,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,explicit
+2,12,26,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,7,27,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,27,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,27,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,27,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,held_estimate
+2,7,27,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,held_estimate
+2,7,27,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,27,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,27,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,27,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,8,26,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,26,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,27,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,27,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,28,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,28,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,28,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,28,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,held_estimate
+2,7,28,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,held_estimate
+2,7,28,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,28,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,12,27,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,121,4840,explicit
+2,12,27,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,7,29,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,29,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,29,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,60,6995,held_estimate
+2,7,29,0,unresolved,unresolved (not assigned to Amazon),66,UDP,receive,False,2500,160000,held_estimate
+2,7,29,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,170,166000,held_estimate
+2,7,29,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,29,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,8,28,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,28,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,29,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,29,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,30,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,explicit
+2,7,30,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,61,7294,explicit
+2,7,30,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,explicit
+2,7,30,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,explicit
+2,7,30,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,explicit
+2,12,30,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,259,10360,explicit
+2,7,31,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,58,6397,explicit
+2,7,31,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,1,1000,explicit
+2,7,31,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,31,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,31,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,31,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,31,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,8,30,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,explicit
+2,8,30,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,explicit
+2,8,31,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,31,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,32,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,58,6596,explicit
+2,7,32,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,explicit
+2,7,32,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,159,6360,explicit
+2,7,32,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,32,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,32,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,32,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,32,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,12,31,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,255,10200,explicit
+2,12,32,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,159,6360,explicit
+2,12,32,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,160,160000,explicit
+2,7,33,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,explicit
+2,7,33,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,explicit
+2,7,33,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,33,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,33,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,58,6596,held_estimate
+2,7,33,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,33,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,33,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,8,32,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,32,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,33,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,33,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,34,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,34,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,34,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,58,6596,held_estimate
+2,7,34,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,34,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,34,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,34,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,34,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,12,33,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,explicit
+2,12,33,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,explicit
+2,12,34,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,34,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,7,35,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,1,1000,explicit
+2,7,35,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,35,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,35,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,58,6596,held_estimate
+2,7,35,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,35,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,35,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,35,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,35,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,8,34,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,34,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,35,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,35,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,36,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,explicit
+2,7,36,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,120,4800,explicit
+2,7,36,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,36,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,36,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,58,6596,held_estimate
+2,7,36,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,36,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,36,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,36,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,36,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,12,35,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,35,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,36,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,379,15160,explicit
+2,12,36,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,121,121000,explicit
+2,12,36,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,36,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,7,37,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,explicit
+2,7,37,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,explicit
+2,7,37,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,1,0,explicit
+2,7,37,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,188,7520,held_estimate
+2,7,37,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,58,6596,held_estimate
+2,7,37,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,37,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,37,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,37,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,37,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,8,36,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,36,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,8,37,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,37,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate
+2,7,38,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,218,8720,explicit
+2,7,38,0,unresolved,unresolved (not assigned to Amazon),4,new_pair_hash,send,False,2,0,explicit
+2,7,38,0,unresolved,unresolved (not assigned to Amazon),65,TCP,receive,False,58,6596,held_estimate
+2,7,38,0,unresolved,unresolved (not assigned to Amazon),129,TCP,send,True,169,165000,held_estimate
+2,7,38,18,10.29.156.200/32,Amazon (Prime member),1,TCP,send,False,47,9400,held_estimate
+2,7,38,18,10.29.156.200/32,Amazon (Prime member),67,ACK,receive,False,47,1880,held_estimate
+2,7,38,17,10.29.156.0/24,Amazon (shoppers),1,TCP,send,False,159,159000,held_estimate
+2,7,38,17,10.29.156.0/24,Amazon (shoppers),67,ACK,receive,False,160,6400,held_estimate
+2,7,38,22,10.34.207.0/24,Amazon (shoppers),1,TCP,send,False,120,120000,held_estimate
+2,7,38,22,10.34.207.0/24,Amazon (shoppers),67,ACK,receive,False,121,4840,held_estimate
+2,12,37,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,385,15400,explicit
+2,12,37,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,explicit
+2,12,37,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,37,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,38,0,unresolved,unresolved (not assigned to Amazon),3,ACK,send,False,120,4800,explicit
+2,12,38,49,10.36.149.85/32,Amazon (shoppers)'s peer,3,ACK,send,False,160,6400,held_estimate
+2,12,38,49,10.36.149.85/32,Amazon (shoppers)'s peer,65,TCP,receive,False,159,159000,held_estimate
+2,12,38,48,10.27.6.3/32,Amazon (shoppers)'s peer,65,TCP,receive,False,120,120000,held_estimate
+2,8,38,59,10.11.144.70/32,Amazon (Prime member)'s peer,3,ACK,send,False,47,1880,held_estimate
+2,8,38,59,10.11.144.70/32,Amazon (Prime member)'s peer,65,TCP,receive,False,47,9400,held_estimate

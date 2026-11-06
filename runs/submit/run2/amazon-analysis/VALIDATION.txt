@@ -1,0 +1,9 @@
+Validation completed November 5, 2026.
+- Both logs fully decoded (64,509 and 50,490 bytes); SHA-256 values rechecked.
+- Run1 and run2 customer-name files are byte-identical.
+- All 12 Amazon/peer TCP and ACK total rows match the independent native Rust printer.
+- Native Rust printer also completes successfully on run1.
+- Conditional run1 200/1000-byte mixtures are integral and nonnegative in all 39 seconds.
+- S12 missing-ACK reconstruction has exactly three recorded resident keys in bucket 28.
+- Generated traffic figure visually inspected.
+No simulation, detector build, or claim submission was performed.

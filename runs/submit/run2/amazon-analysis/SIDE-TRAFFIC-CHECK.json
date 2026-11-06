@@ -1,0 +1,95 @@
+{
+  "1": {
+    "decoded_bytes": 64509,
+    "amazon_nonself_pair_count": 83,
+    "unexpected_pairs": []
+  },
+  "2": {
+    "decoded_bytes": 50490,
+    "amazon_nonself_pair_count": 98,
+    "unexpected_pairs": [],
+    "sources": {
+      "17": {
+        "observed_source_switches": [
+          7
+        ],
+        "tcp_packets_held": 3660,
+        "acks_received_held": 3673,
+        "total_tcp_minus_acks": -13,
+        "maximum_per_second_tcp_minus_acks": 1,
+        "minimum_per_second_tcp_minus_acks": -1,
+        "unnumbered_tcp_explicit": [
+          [
+            7,
+            0,
+            1,
+            1000
+          ]
+        ],
+        "udp_explicit": [],
+        "other_explicit": [
+          [
+            7,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      "18": {
+        "observed_source_switches": [
+          7
+        ],
+        "tcp_packets_held": 1833,
+        "acks_received_held": 1833,
+        "total_tcp_minus_acks": 0,
+        "maximum_per_second_tcp_minus_acks": 0,
+        "minimum_per_second_tcp_minus_acks": 0,
+        "unnumbered_tcp_explicit": [
+          [
+            7,
+            0,
+            1,
+            200
+          ]
+        ],
+        "udp_explicit": [],
+        "other_explicit": [
+          [
+            7,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      "22": {
+        "observed_source_switches": [
+          7
+        ],
+        "tcp_packets_held": 2285,
+        "acks_received_held": 2294,
+        "total_tcp_minus_acks": -9,
+        "maximum_per_second_tcp_minus_acks": 1,
+        "minimum_per_second_tcp_minus_acks": -1,
+        "unnumbered_tcp_explicit": [
+          [
+            7,
+            3,
+            1,
+            1000
+          ]
+        ],
+        "udp_explicit": [],
+        "other_explicit": [
+          [
+            7,
+            0,
+            1,
+            0
+          ]
+        ]
+      }
+    }
+  }
+}

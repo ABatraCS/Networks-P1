@@ -1,0 +1,750 @@
+[
+  {
+    "name": "yes-reference",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 30775, received 30768 (99.98%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "yes-shuffled",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 32667, received 32658 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "yes-slower",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1201  received      0",
+      "  app 301  sent      0  received   1200",
+      "  total: sent 30852, received 30842 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "yes-faster",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   2801  received      0",
+      "  app 301  sent      0  received   2800",
+      "  total: sent 32585, received 32575 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "yes-shifted-shoppers",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 29770, received 29760 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "yes-second-amazon",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 32384, received 32375 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "yes-two-bots",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  app 310  sent   1880  received      0",
+      "  app 311  sent      0  received   1880",
+      "  total: sent 32355, received 32346 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "no-ordinary-only",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 211  sent   4001  received   4000",
+      "  app 220  sent   2501  received      0",
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  total: sent 30801, received 30793 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "no-receive-only-host",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent      0  received   1500",
+      "  app 310  sent   1500  received      0",
+      "  app 311  sent      0  received      0",
+      "  total: sent 31879, received 31870 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "no-extra-large-shoppers",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent    228  received      0",
+      "  app 301  sent      0  received    228",
+      "  total: sent 29115, received 29107 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "near-small-bursty",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1128  received      0",
+      "  app 301  sent      0  received   1128",
+      "  total: sent 30159, received 30153 (99.98%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "near-small-anti-phase",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent    753  received      0",
+      "  app 301  sent      0  received    752",
+      "  total: sent 31637, received 31627 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "near-wrong-prefix-same-switch",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 32417, received 32408 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "near-two-alternating-hosts",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1128  received      0",
+      "  app 301  sent      0  received   1128",
+      "  app 310  sent    753  received      0",
+      "  app 311  sent      0  received    752",
+      "  total: sent 31987, received 31979 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "near-staggered-ordinary-population",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 321  sent   3193  received      0",
+      "  app 322  sent   2555  received      0",
+      "  app 323  sent   2554  received      0",
+      "  total: sent 38406, received 38393 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "near-small-long-pause",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1316  received      0",
+      "  app 301  sent      0  received   1316",
+      "  total: sent 29611, received 29604 (99.98%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "explore-udp",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 32275, received 32266 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "explore-large-packets",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent    376  received      0",
+      "  app 301  sent      0  received    376",
+      "  total: sent 30196, received 30187 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "explore-late-start",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1175  received      0",
+      "  app 301  sent      0  received   1175",
+      "  total: sent 29154, received 29145 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "explore-same-shopper-host",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 211  sent   4001  received   4000",
+      "  app 220  sent   2501  received      0",
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  total: sent 30267, received 32138 (106.18%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "explore-subsecond-gaps",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1721  received      0",
+      "  app 301  sent      0  received   1720",
+      "  total: sent 30977, received 30968 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "explore-entire-amazon-steady",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 211  sent   4001  received   4000",
+      "  app 220  sent   2501  received      0",
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  total: sent 32768, received 32760 (99.98%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/yes-reference",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 30775, received 30768 (99.98%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/yes-shuffled",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 32667, received 32659 (99.98%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/yes-slower",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1201  received      0",
+      "  app 301  sent      0  received   1200",
+      "  total: sent 30852, received 30843 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/yes-faster",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   2801  received      0",
+      "  app 301  sent      0  received   2800",
+      "  total: sent 32585, received 32576 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/yes-shifted-shoppers",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 29770, received 29760 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/yes-second-amazon",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 32384, received 32374 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/yes-two-bots",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  app 310  sent   1880  received      0",
+      "  app 311  sent      0  received   1880",
+      "  total: sent 32355, received 32346 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/no-ordinary-only",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 211  sent   4001  received   4000",
+      "  app 220  sent   2501  received      0",
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  total: sent 30801, received 30793 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/no-receive-only-host",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent      0  received   1500",
+      "  app 310  sent   1500  received      0",
+      "  app 311  sent      0  received      0",
+      "  total: sent 31879, received 31870 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/no-extra-large-shoppers",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent    228  received      0",
+      "  app 301  sent      0  received    228",
+      "  total: sent 29115, received 29107 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/near-small-bursty",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1128  received      0",
+      "  app 301  sent      0  received   1128",
+      "  total: sent 30159, received 30153 (99.98%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/near-small-anti-phase",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent    753  received      0",
+      "  app 301  sent      0  received    752",
+      "  total: sent 31637, received 31625 (99.96%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/near-wrong-prefix-same-switch",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 32417, received 32409 (99.98%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/near-two-alternating-hosts",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1128  received      0",
+      "  app 301  sent      0  received   1128",
+      "  app 310  sent    753  received      0",
+      "  app 311  sent      0  received    752",
+      "  total: sent 31987, received 31979 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/near-staggered-ordinary-population",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 321  sent   3193  received      0",
+      "  app 322  sent   2555  received      0",
+      "  app 323  sent   2554  received      0",
+      "  total: sent 38406, received 38393 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/near-small-long-pause",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1316  received      0",
+      "  app 301  sent      0  received   1316",
+      "  total: sent 29611, received 29604 (99.98%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/explore-udp",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1880  received      0",
+      "  app 301  sent      0  received   1880",
+      "  total: sent 32275, received 32266 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/explore-large-packets",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent    376  received      0",
+      "  app 301  sent      0  received    376",
+      "  total: sent 30196, received 30188 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/explore-late-start",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1175  received      0",
+      "  app 301  sent      0  received   1175",
+      "  total: sent 29154, received 29145 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/explore-same-shopper-host",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 211  sent   4001  received   4000",
+      "  app 220  sent   2501  received      0",
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  total: sent 30267, received 32138 (106.18%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/explore-subsecond-gaps",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  app 300  sent   1721  received      0",
+      "  app 301  sent      0  received   1720",
+      "  total: sent 30977, received 30968 (99.97%)"
+    ],
+    "stderr": ""
+  },
+  {
+    "name": "s7/explore-entire-amazon-steady",
+    "exit_code": 0,
+    "stdout_tail": [
+      "  app 211  sent   4001  received   4000",
+      "  app 220  sent   2501  received      0",
+      "  app 221  sent      0  received   2500",
+      "  app 230  sent   1314  received      0",
+      "  app 231  sent      0  received   1314",
+      "  app 240  sent   2001  received      0",
+      "  app 241  sent      0  received   2000",
+      "  app 250  sent    401  received      0",
+      "  app 251  sent      0  received    400",
+      "  total: sent 32768, received 32760 (99.98%)"
+    ],
+    "stderr": ""
+  }
+]

@@ -1,0 +1,619 @@
+[
+  {
+    "name": "yes-reference",
+    "file": "yes-reference.toml",
+    "expected": true,
+    "rationale": "A 200-byte TCP host in the shoppers /24 sends continuously at 47 packets/s.",
+    "category": "yes",
+    "seed": 711,
+    "amazon_groups": [
+      {
+        "prefix": "10.158.125.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.158.125.0/26",
+        "rate_mbps": 1.035,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.101.179.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.101.179.0/26",
+        "rate_mbps": 0.828,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.158.125.248/30",
+        "source_ip": "10.158.125.249",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "yes-shuffled",
+    "file": "yes-shuffled.toml",
+    "expected": true,
+    "rationale": "Same behavior with independently shuffled IPs, app order, switches, and seed.",
+    "category": "yes",
+    "seed": 829,
+    "amazon_groups": [
+      {
+        "prefix": "10.53.77.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.53.77.0/26",
+        "rate_mbps": 1.413,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.121.217.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.121.217.0/26",
+        "rate_mbps": 1.1304,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.53.77.240/30",
+        "source_ip": "10.53.77.241",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "yes-slower",
+    "file": "yes-slower.toml",
+    "expected": true,
+    "rationale": "Continuous Amazon host at 30 packets/s; shoppers still have repeated quiet periods.",
+    "category": "yes",
+    "seed": 937,
+    "amazon_groups": [
+      {
+        "prefix": "10.138.35.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.138.35.0/26",
+        "rate_mbps": 1.186,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.162.21.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.162.21.0/26",
+        "rate_mbps": 0.9488,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.138.35.200/30",
+        "source_ip": "10.138.35.201",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.048,
+        "size_bytes": 200,
+        "peer": 301
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "yes-faster",
+    "file": "yes-faster.toml",
+    "expected": true,
+    "rationale": "Continuous Amazon host at 70 packets/s; no exact truth-run rate assumption.",
+    "category": "yes",
+    "seed": 1049,
+    "amazon_groups": [
+      {
+        "prefix": "10.175.172.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.175.172.0/26",
+        "rate_mbps": 1.212,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.150.236.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.150.236.0/26",
+        "rate_mbps": 0.9696,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.175.172.240/30",
+        "source_ip": "10.175.172.241",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.112,
+        "size_bytes": 200,
+        "peer": 301
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "yes-shifted-shoppers",
+    "file": "yes-shifted-shoppers.toml",
+    "expected": true,
+    "rationale": "Shopper bursts are offset by 3 seconds; the small host continues through every shopper gap.",
+    "category": "yes",
+    "seed": 1163,
+    "amazon_groups": [
+      {
+        "prefix": "10.16.45.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.16.45.0/26",
+        "rate_mbps": 0.882,
+        "start_ms": 3000
+      },
+      {
+        "prefix": "10.113.187.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.113.187.0/26",
+        "rate_mbps": 0.7056,
+        "start_ms": 3000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.16.45.208/30",
+        "source_ip": "10.16.45.209",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "yes-second-amazon",
+    "file": "yes-second-amazon.toml",
+    "expected": true,
+    "rationale": "The steady host belongs to the second of two Amazon /24s, not the first.",
+    "category": "yes",
+    "seed": 1277,
+    "amazon_groups": [
+      {
+        "prefix": "10.57.167.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.57.167.0/26",
+        "rate_mbps": 1.356,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.194.176.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.194.176.0/26",
+        "rate_mbps": 1.0848000000000002,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.194.176.232/30",
+        "source_ip": "10.194.176.233",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "yes-two-bots",
+    "file": "yes-two-bots.toml",
+    "expected": true,
+    "rationale": "Both Amazon /24s contain a continuously sending 200-byte TCP host.",
+    "category": "yes",
+    "seed": 1381,
+    "amazon_groups": [
+      {
+        "prefix": "10.147.182.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.147.182.0/26",
+        "rate_mbps": 0.974,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.198.24.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.198.24.0/26",
+        "rate_mbps": 0.7792,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.147.182.200/30",
+        "source_ip": "10.147.182.201",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301
+      },
+      {
+        "app": 310,
+        "prefix": "10.198.24.224/30",
+        "source_ip": "10.198.24.225",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 311
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "no-ordinary-only",
+    "file": "no-ordinary-only.toml",
+    "expected": false,
+    "rationale": "Only ordinary bursty Amazon traffic; steady Netflix, UDP games, and unrelated small TCP remain.",
+    "category": "no",
+    "seed": 1493,
+    "amazon_groups": [
+      {
+        "prefix": "10.208.54.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.208.54.0/26",
+        "rate_mbps": 1.416,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.58.103.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.58.103.0/26",
+        "rate_mbps": 1.1328,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "no-receive-only-host",
+    "file": "no-receive-only-host.toml",
+    "expected": false,
+    "rationale": "A small-prefix host exists inside Amazon but is only a receiver, never a data sender.",
+    "category": "no",
+    "seed": 1607,
+    "amazon_groups": [
+      {
+        "prefix": "10.32.139.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.32.139.0/26",
+        "rate_mbps": 1.331,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.68.127.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.68.127.0/26",
+        "rate_mbps": 1.0648,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "no-extra-large-shoppers",
+    "file": "no-extra-large-shoppers.toml",
+    "expected": false,
+    "rationale": "More ordinary 1000-byte shoppers join Amazon with the same on/off schedule.",
+    "category": "no",
+    "seed": 1721,
+    "amazon_groups": [
+      {
+        "prefix": "10.209.34.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.209.34.0/26",
+        "rate_mbps": 1.033,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.104.222.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.104.222.0/26",
+        "rate_mbps": 0.8264,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.209.34.248/30",
+        "source_ip": "10.209.34.249",
+        "switch": 7,
+        "preset": "amazon",
+        "rate_mbps": 0.0752,
+        "size_bytes": 1000,
+        "peer": 301,
+        "on_ms": 8000,
+        "off_ms": 8000,
+        "start_ms": 0
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "near-small-bursty",
+    "file": "near-small-bursty.toml",
+    "expected": false,
+    "rationale": "The small TCP host follows 8-second on/off cycles; it is not continuous.",
+    "category": "near-miss",
+    "seed": 1831,
+    "amazon_groups": [
+      {
+        "prefix": "10.129.184.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.129.184.0/26",
+        "rate_mbps": 1.062,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.217.156.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.217.156.0/26",
+        "rate_mbps": 0.8496000000000001,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.129.184.216/30",
+        "source_ip": "10.129.184.217",
+        "switch": 7,
+        "preset": "amazon",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301,
+        "on_ms": 8000,
+        "off_ms": 8000,
+        "start_ms": 0
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "near-small-anti-phase",
+    "file": "near-small-anti-phase.toml",
+    "expected": false,
+    "rationale": "The small host sends only while ordinary shoppers are quiet, then stops during their bursts.",
+    "category": "near-miss",
+    "seed": 1949,
+    "amazon_groups": [
+      {
+        "prefix": "10.142.190.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.142.190.0/26",
+        "rate_mbps": 1.432,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.17.145.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.17.145.0/26",
+        "rate_mbps": 1.1456,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.142.190.216/30",
+        "source_ip": "10.142.190.217",
+        "switch": 7,
+        "preset": "amazon",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301,
+        "on_ms": 8000,
+        "off_ms": 8000,
+        "start_ms": 8000
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "near-wrong-prefix-same-switch",
+    "file": "near-wrong-prefix-same-switch.toml",
+    "expected": false,
+    "rationale": "A continuous small TCP host shares the Amazon source switch but belongs to a different /24.",
+    "category": "near-miss",
+    "seed": 2063,
+    "amazon_groups": [
+      {
+        "prefix": "10.214.244.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.214.244.0/26",
+        "rate_mbps": 1.363,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.39.46.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.39.46.0/26",
+        "rate_mbps": 1.0904,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.214.234.248/30",
+        "source_ip": "10.214.234.249",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "near-two-alternating-hosts",
+    "file": "near-two-alternating-hosts.toml",
+    "expected": false,
+    "rationale": "Two small hosts alternate 8-second bursts; their combined traffic is constant but neither host is.",
+    "category": "near-miss",
+    "seed": 2179,
+    "amazon_groups": [
+      {
+        "prefix": "10.89.239.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.89.239.0/26",
+        "rate_mbps": 1.277,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.210.123.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.210.123.0/26",
+        "rate_mbps": 1.0216,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.89.239.192/30",
+        "source_ip": "10.89.239.193",
+        "switch": 7,
+        "preset": "amazon",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301,
+        "on_ms": 8000,
+        "off_ms": 8000,
+        "start_ms": 0
+      },
+      {
+        "app": 310,
+        "prefix": "10.89.239.200/30",
+        "source_ip": "10.89.239.201",
+        "switch": 7,
+        "preset": "amazon",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 311,
+        "on_ms": 8000,
+        "off_ms": 8000,
+        "start_ms": 8000
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "near-staggered-ordinary-population",
+    "file": "near-staggered-ordinary-population.toml",
+    "expected": false,
+    "rationale": "Four multi-host ordinary shopper populations alternate 8-second bursts at offsets 0, 4, 8, and 12 seconds; aggregate traffic never stops, but every individual host has repeated gaps.",
+    "category": "near-miss",
+    "seed": 2239,
+    "amazon_groups": [
+      {
+        "prefix": "10.66.25.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.66.25.0/26",
+        "rate_mbps": 1.276,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.211.60.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.211.60.0/26",
+        "rate_mbps": 1.0208000000000002,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "near-small-long-pause",
+    "file": "near-small-long-pause.toml",
+    "expected": false,
+    "rationale": "The small host has a deliberate 12-second pause in the middle of the run.",
+    "category": "near-miss",
+    "seed": 2293,
+    "amazon_groups": [
+      {
+        "prefix": "10.146.143.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.146.143.0/26",
+        "rate_mbps": 0.914,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.117.137.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.117.137.0/26",
+        "rate_mbps": 0.7312000000000001,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.146.143.232/30",
+        "source_ip": "10.146.143.233",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301
+      }
+    ],
+    "plants": [
+      {
+        "kind": "pause",
+        "app": 300,
+        "at_ms": 13000,
+        "for_ms": 12000
+      }
+    ],
+    "scope": "fixed-s7"
+  }
+]

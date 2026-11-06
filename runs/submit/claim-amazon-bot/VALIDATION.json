@@ -1,0 +1,828 @@
+{
+  "simulations": [
+    {
+      "name": "core-yes-reference-1",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-yes-reference-1.25",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-yes-reference-1.5",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-yes-shuffled-1",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-yes-shuffled-1.25",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-yes-shuffled-1.5",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-yes-slower-1",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-yes-slower-1.25",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-yes-slower-1.5",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-yes-faster-1",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-yes-faster-1.25",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-yes-faster-1.5",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-yes-shifted-shoppers-1",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-yes-shifted-shoppers-1.25",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-yes-shifted-shoppers-1.5",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-yes-second-amazon-1",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-yes-second-amazon-1.25",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-yes-second-amazon-1.5",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-yes-two-bots-1",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 900
+    },
+    {
+      "name": "core-yes-two-bots-1.25",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 900
+    },
+    {
+      "name": "core-yes-two-bots-1.5",
+      "scope": "core",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 900
+    },
+    {
+      "name": "core-no-ordinary-only-1",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 360
+    },
+    {
+      "name": "core-no-ordinary-only-1.25",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 360
+    },
+    {
+      "name": "core-no-ordinary-only-1.5",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 360
+    },
+    {
+      "name": "core-no-receive-only-host-1",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 360
+    },
+    {
+      "name": "core-no-receive-only-host-1.25",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 360
+    },
+    {
+      "name": "core-no-receive-only-host-1.5",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 360
+    },
+    {
+      "name": "core-no-extra-large-shoppers-1",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-no-extra-large-shoppers-1.25",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-no-extra-large-shoppers-1.5",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-small-bursty-1",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-small-bursty-1.25",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-small-bursty-1.5",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-small-anti-phase-1",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-small-anti-phase-1.25",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-small-anti-phase-1.5",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-wrong-prefix-same-switch-1",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-wrong-prefix-same-switch-1.25",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-wrong-prefix-same-switch-1.5",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-two-alternating-hosts-1",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-near-two-alternating-hosts-1.25",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-near-two-alternating-hosts-1.5",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 720
+    },
+    {
+      "name": "core-near-staggered-ordinary-population-1",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 900
+    },
+    {
+      "name": "core-near-staggered-ordinary-population-1.25",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 900
+    },
+    {
+      "name": "core-near-staggered-ordinary-population-1.5",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 900
+    },
+    {
+      "name": "core-near-small-long-pause-1",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-small-long-pause-1.25",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "core-near-small-long-pause-1.5",
+      "scope": "core",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-udp-1",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 360
+    },
+    {
+      "name": "explore-explore-udp-1.25",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 360
+    },
+    {
+      "name": "explore-explore-udp-1.5",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 360
+    },
+    {
+      "name": "explore-explore-large-packets-1",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-large-packets-1.25",
+      "scope": "explore",
+      "expected": null,
+      "actual": true,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-large-packets-1.5",
+      "scope": "explore",
+      "expected": null,
+      "actual": true,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-late-start-1",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-late-start-1.25",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-late-start-1.5",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-same-shopper-host-1",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 360
+    },
+    {
+      "name": "explore-explore-same-shopper-host-1.25",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 360
+    },
+    {
+      "name": "explore-explore-same-shopper-host-1.5",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 360
+    },
+    {
+      "name": "explore-explore-subsecond-gaps-1",
+      "scope": "explore",
+      "expected": null,
+      "actual": true,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-subsecond-gaps-1.25",
+      "scope": "explore",
+      "expected": null,
+      "actual": true,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-subsecond-gaps-1.5",
+      "scope": "explore",
+      "expected": null,
+      "actual": true,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-entire-amazon-steady-1",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-entire-amazon-steady-1.25",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "explore-explore-entire-amazon-steady-1.5",
+      "scope": "explore",
+      "expected": null,
+      "actual": false,
+      "passed": null,
+      "log_bytes": 540
+    },
+    {
+      "name": "full-model-run1-1",
+      "scope": "full-model",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 1260
+    },
+    {
+      "name": "full-model-run1-1.25",
+      "scope": "full-model",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 1260
+    },
+    {
+      "name": "full-model-run1-1.5",
+      "scope": "full-model",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 1260
+    },
+    {
+      "name": "practice-practice-a-1",
+      "scope": "practice",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 0
+    },
+    {
+      "name": "practice-practice-a-1.25",
+      "scope": "practice",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 0
+    },
+    {
+      "name": "practice-practice-a-1.5",
+      "scope": "practice",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 0
+    },
+    {
+      "name": "practice-practice-b-1",
+      "scope": "practice",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 0
+    },
+    {
+      "name": "practice-practice-b-1.25",
+      "scope": "practice",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 0
+    },
+    {
+      "name": "practice-practice-b-1.5",
+      "scope": "practice",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 0
+    },
+    {
+      "name": "practice-practice-c-1",
+      "scope": "practice",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 0
+    },
+    {
+      "name": "practice-practice-c-1.25",
+      "scope": "practice",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 0
+    },
+    {
+      "name": "practice-practice-c-1.5",
+      "scope": "practice",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 0
+    }
+  ],
+  "capacity": [
+    {
+      "extra_sources": 13,
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "log_bytes": 2880,
+      "invalid_record": false
+    },
+    {
+      "extra_sources": 14,
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 180,
+      "invalid_record": true
+    },
+    {
+      "extra_sources": 32,
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "log_bytes": 180,
+      "invalid_record": true
+    }
+  ],
+  "mutations": [
+    {
+      "name": "positive",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "reorder",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "duplicate",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "empty",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "truncated",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "no-shoppers",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "wrong-network",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "multiple-sources",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "mixed-network",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "all-steady",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "one-bin-0",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "one-bin-4294967295",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "one-bin-35",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "one-bin-36",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "one-bin-58",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "one-bin-59",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "rate-9",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "rate-10",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "rate-37",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "rate-1000",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "conflict",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "invalid",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "version",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "profiles-16",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "profiles-17",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    }
+  ],
+  "audits": [
+    {
+      "name": "yes-reference",
+      "passed": true,
+      "output": "PASS: 3 ports, 117 port-seconds, 8472 TCP packets match raw trace\n"
+    },
+    {
+      "name": "no-ordinary-only",
+      "passed": true,
+      "output": "PASS: 2 ports, 78 port-seconds, 8455 TCP packets match raw trace\n"
+    },
+    {
+      "name": "near-two-alternating-hosts",
+      "passed": true,
+      "output": "PASS: 4 ports, 156 port-seconds, 9916 TCP packets match raw trace\n"
+    },
+    {
+      "name": "near-staggered-ordinary-population",
+      "passed": true,
+      "output": "PASS: 5 ports, 195 port-seconds, 17788 TCP packets match raw trace\n"
+    }
+  ]
+}

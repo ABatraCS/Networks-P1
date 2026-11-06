@@ -368,3 +368,15 @@ preflight-udp-catchup: sim logger-udp-catchup detector-udp-catchup
 	cargo build --offline --release --manifest-path examples/udp_catchup/Cargo.toml --features audit --bin audit
 	python3 scripts/preflight-udp-catchup.py
 	python3 scripts/test-udp-catchup-log.py
+
+# Amazon constant-host claim: fixed S7, source identity plus intermittent /24 peers.
+.PHONY: logger-amazon-bot detector-amazon-bot check-amazon-bot
+logger-amazon-bot:
+	cargo build --offline --release --manifest-path examples/amazon_bot/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/amazon_bot/target/switch
+detector-amazon-bot:
+	cargo build --offline --release --manifest-path examples/amazon_bot/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir examples/amazon_bot/target/detect
+check-amazon-bot: sim logger-amazon-bot detector-amazon-bot
+	cargo test --offline --manifest-path examples/amazon_bot/Cargo.toml --lib
+	cargo test --offline --manifest-path examples/amazon_bot/Cargo.toml --lib --no-default-features
+	cargo build --offline --release --manifest-path examples/amazon_bot/Cargo.toml --no-default-features --features audit --bin audit
+	python3 scripts/check-amazon-bot.py --audit

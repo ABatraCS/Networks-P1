@@ -1,0 +1,223 @@
+[
+  {
+    "name": "explore-udp",
+    "file": "explore-udp.toml",
+    "expected": null,
+    "rationale": "Continuous Amazon host uses UDP: truth evidence is TCP, but the supplied hypothesis does not specify protocol.",
+    "category": "ambiguous",
+    "seed": 2411,
+    "amazon_groups": [
+      {
+        "prefix": "10.28.132.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.28.132.0/26",
+        "rate_mbps": 1.334,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.59.149.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.59.149.0/26",
+        "rate_mbps": 1.0672000000000001,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.28.132.216/30",
+        "source_ip": "10.28.132.217",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301,
+        "proto": "udp"
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "explore-large-packets",
+    "file": "explore-large-packets.toml",
+    "expected": null,
+    "rationale": "Continuous Amazon host sends 1000-byte TCP: unclear whether the egg requires the observed small-packet fingerprint.",
+    "category": "ambiguous",
+    "seed": 2521,
+    "amazon_groups": [
+      {
+        "prefix": "10.65.63.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.65.63.0/26",
+        "rate_mbps": 1.219,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.178.3.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.178.3.0/26",
+        "rate_mbps": 0.9752000000000001,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.65.63.208/30",
+        "source_ip": "10.65.63.209",
+        "switch": 7,
+        "preset": "netflix",
+        "rate_mbps": 0.0752,
+        "size_bytes": 1000,
+        "peer": 301
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "explore-late-start",
+    "file": "explore-late-start.toml",
+    "expected": null,
+    "rationale": "The small host starts at 15 seconds then stays constant: required duration is unpublished.",
+    "category": "ambiguous",
+    "seed": 2633,
+    "amazon_groups": [
+      {
+        "prefix": "10.131.78.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.131.78.0/26",
+        "rate_mbps": 0.851,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.142.2.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.142.2.0/26",
+        "rate_mbps": 0.6808000000000001,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.131.78.208/30",
+        "source_ip": "10.131.78.209",
+        "switch": 7,
+        "preset": "amazon",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301,
+        "on_ms": 40000,
+        "off_ms": 0,
+        "start_ms": 15000
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "explore-same-shopper-host",
+    "file": "explore-same-shopper-host.toml",
+    "expected": null,
+    "rationale": "A normal shopper host also emits constant small TCP through a side_flow plant; no distinct bot address.",
+    "category": "ambiguous",
+    "seed": 2749,
+    "amazon_groups": [
+      {
+        "prefix": "10.33.207.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.33.207.0/26",
+        "rate_mbps": 1.309,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.206.211.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.206.211.0/26",
+        "rate_mbps": 1.0472,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [],
+    "plants": [
+      {
+        "kind": "side_flow",
+        "app": 100,
+        "rate_pps": 47,
+        "size_bytes": 200,
+        "proto": "tcp"
+      }
+    ],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "explore-subsecond-gaps",
+    "file": "explore-subsecond-gaps.toml",
+    "expected": null,
+    "rationale": "Small host alternates 900 ms on / 100 ms off: continuity tolerance is unspecified.",
+    "category": "ambiguous",
+    "seed": 2857,
+    "amazon_groups": [
+      {
+        "prefix": "10.188.28.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.188.28.0/26",
+        "rate_mbps": 1.107,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.86.66.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.86.66.0/26",
+        "rate_mbps": 0.8856,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [
+      {
+        "app": 300,
+        "prefix": "10.188.28.240/30",
+        "source_ip": "10.188.28.241",
+        "switch": 7,
+        "preset": "amazon",
+        "rate_mbps": 0.0752,
+        "size_bytes": 200,
+        "peer": 301,
+        "on_ms": 900,
+        "off_ms": 100,
+        "start_ms": 0
+      }
+    ],
+    "plants": [],
+    "scope": "fixed-s7"
+  },
+  {
+    "name": "explore-entire-amazon-steady",
+    "file": "explore-entire-amazon-steady.toml",
+    "expected": null,
+    "rationale": "Every ordinary Amazon shopper sends continuously; no distinct small host or burst fingerprint remains.",
+    "category": "ambiguous",
+    "seed": 2971,
+    "amazon_groups": [
+      {
+        "prefix": "10.150.208.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.150.208.0/26",
+        "rate_mbps": 1.052,
+        "start_ms": 0
+      },
+      {
+        "prefix": "10.219.16.0/24",
+        "switch": 7,
+        "shopper_prefix": "10.219.16.0/26",
+        "rate_mbps": 0.8416000000000001,
+        "start_ms": 4000
+      }
+    ],
+    "candidates": [],
+    "plants": [],
+    "scope": "fixed-s7"
+  }
+]
