@@ -4,8 +4,13 @@ Build and validate: `make check-amazon-bot`.
 **Current validation has three known failures:** the reconstructed 4-on/12-off
 positive model has only 11 active shopper seconds. Its YES labels are retained,
 and the check command exits nonzero. The requested 12/12 rule is implemented.
-Upload-ready artifacts: `runs/submit/claim-amazon-bot/`.
-**Prepared, not confirmed submitted. No server result or egg win is recorded.**
+Winning claim artifacts: `runs/submit/claim-amazon-bot/`.
+**Claim 16 won Egg 12 · Traffic · Amazon shopping bot** (Nov 5, 2026,
+10:56pm America/Chicago). The user-supplied Canvas screenshot shows
+92 -> 108/200 points: **hard, 16 points**. See
+[the reply](../../runs/submit/claim-amazon-bot/RESULT.txt).
+The archived WASMs match the supplied Downloads pair; the screenshot does
+not display binary hashes. The original source snapshot is preserved.
 
 The hypothesis is a single continuously sending TCP host inside the same /24
 as an intermittent Amazon shopper population. The independent world author
@@ -193,5 +198,6 @@ hidden egg IDs. Requiring an intermittent sibling may miss a bot if its peers
 are absent or all steady in a claim run. Requiring a separate single-source
 host port may miss a bot sharing a port with other TCP sources. Exact /24
 association and fixed S7 placement are deliberate scope choices, not universal
-bot identification. The hidden scorer determines whether those choices match
-the egg; local validation does not establish a win.
+bot identification. The server confirmed Egg 12 for claim 16; that win does not establish every
+threshold as necessary or prove these choices identify all possible bots.
+The local synthetic-model failures remain recorded separately.

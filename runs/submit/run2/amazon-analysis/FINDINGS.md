@@ -6,8 +6,11 @@ Analyzed November 5, 2026. User-supplied premise: **Amazon bot is an egg**.
 It is a single source sending continuous, small TCP packets to a dedicated
 destination, while the surrounding shoppers send larger packets in on/off
 cycles. Run2 establishes this directly; run1 strongly corroborates the same
-behavior through the observed pair and anonymous counters. This is a candidate
-identification, not a server-confirmed egg match. No claim was submitted.
+behavior through the observed pair and anonymous counters. Subsequent claim 16
+won **Egg 12 · Traffic · Amazon shopping bot**, confirmed by the user-supplied
+Canvas screenshot at 10:56pm on Nov 5, 2026 (92 -> 108 points, hard). See
+[the reply](../../claim-amazon-bot/RESULT.txt). The win confirms the submitted
+detector, not every packet-level inference or threshold in this investigation.
 
 The two shoppers' aggregate patterns are consistent with the supplied ordinary
 Amazon preset. The logs cannot rule out an additional bot hidden inside either

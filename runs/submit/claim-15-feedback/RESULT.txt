@@ -1,0 +1,22 @@
+Source: user-supplied Canvas screenshot, Nov 5, 2026, 4:52pm (America/Chicago).
+Transcription of the Claim 15 reply:
+
+Claim 15 of 30: no new egg won.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+92 of 200 points (the grade shows them out of 150).
+- Ritul Satish
+
+The screenshot does not identify the detector or uploaded file hashes.
+No artifact attribution is inferred solely from this reply.

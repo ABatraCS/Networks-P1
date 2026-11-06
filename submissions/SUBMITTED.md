@@ -26,7 +26,10 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 
 | C14 | Nov 5, 2026; reply at 3:04pm | Persistent smaller TCP component from Netflix at S3, mean below 500 bytes, with ACKs tracking the main stream; fewer than 10 destination mismatches | `runs/submit/claim-netflix-side/` | **Won egg 1 · Customer · Netflix side channel**. 92 points |
 
-Won: eggs 1, 7, 10, 14, 15, 16, 17, 18, 19 and 20, 92 of 200 points. Claims used: 14 of 30; 16 remain.
+| C15 | Nov 5, 2026; reply at 4:52pm | Detector/artifact identity not established by the supplied screenshot | `runs/submit/claim-15-feedback/` (reply only) | No egg. 92 points unchanged |
+| C16 | Nov 5, 2026; reply at 10:56pm | Amazon: one S7 TCP source steady for 36 consecutive seconds within ±5% of its median, with same-/24 shoppers totaling >=12 active and >=12 silent seconds | `runs/submit/claim-amazon-bot/` | **Won egg 12 · Traffic · Amazon shopping bot**. 108 points |
+
+Won: eggs 1, 7, 10, 12, 14, 15, 16, 17, 18, 19 and 20, 108 of 200 points. Claims used: 16 of 30; 14 remain.
 
 Claim 8 is confirmed by the supplied Canvas screenshot. Downloads
 `switch8.wasm` / `detect8.wasm` match the packaged egg 27 files byte for
@@ -72,3 +75,16 @@ Downloads `netflix-side-claim/switch-netflix-side.wasm` and
 `detect-netflix-side.wasm`; the screenshot itself does not display hashes.
 The result confirms the egg win, not every inferred threshold or packet-level
 interpretation. The exact WASMs, source snapshot and checksums are preserved.
+
+Claim 15 is confirmed by the user-supplied Canvas screenshot (4:52pm): no
+new egg, 92 points. The screenshot does not identify its detector or uploaded
+files; the feedback is preserved without guessing that attribution.
+
+Claim 16 is confirmed by the same screenshot (10:56pm): Egg 12, Traffic,
+Amazon shopping bot. The score increased from 92 to 108, so Egg 12 is hard
+(16 points). This conversation supplied the Amazon Downloads pair before the
+reply; both files match the archived SHA256SUMS and commit ce9fc84. The
+screenshot itself does not show binary hashes. Original WASMs and build/source
+snapshots remain unchanged. The win does not establish every threshold as a
+necessary hidden condition. The local 60/63 result, including three failures
+on the synthetic 4-on/12-off shopper model, remains recorded honestly.

@@ -1,0 +1,25 @@
+Source: user-supplied Canvas screenshot, Nov 5, 2026, 10:56pm (America/Chicago).
+Transcription of the Claim 16 reply:
+
+Claim 16 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+108 of 200 points (the grade shows them out of 150).
+- Ritul Satish
+
+Attribution: the user supplied this reply after receiving the Amazon claim
+Downloads pair. switch-amazon-bot.wasm and detect-amazon-bot.wasm match the
+archived SHA256SUMS. The screenshot does not display uploaded file hashes.
+Claim 15 in the same screenshot had 92 points; Egg 12 added 16 points (hard).

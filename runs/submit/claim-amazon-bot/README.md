@@ -1,12 +1,16 @@
-# Amazon bot claim - prepared, not submitted
+# Amazon bot claim 16 — won Egg 12
 
-Prepared 2026-11-05T22:45:19-06:00. No server response, claim number, or egg win is recorded.
-Canvas interaction was blocked by the browser connector error
-`Cannot read properties of undefined (reading 'timeoutMs')` while creating/selecting a tab.
-No upload action was performed.
+Confirmed by the user-supplied Canvas screenshot: Nov 5, 2026, 10:56pm
+(America/Chicago). Claim 16 of 30 won **Egg 12 · Traffic · Amazon shopping bot**.
+Score: **92 -> 108/200**, so this egg is **hard (16 points)**.
+The same screenshot confirms claim 15 won no egg and left the score at 92.
+See [the transcribed reply](RESULT.txt).
 
-Upload **switch.wasm** and **detect.wasm** together to **A3 - Claim**.
-Check that the previous claim has a reply before uploading another pair.
+The archived pair matches Downloads `switch-amazon-bot.wasm` and
+`detect-amazon-bot.wasm`. Conversation context attributes this reply to that
+pair; the screenshot itself does not display uploaded binary hashes.
+The build was committed as `ce9fc84` (see `COMMIT`). Original binaries,
+checksums, source snapshot, and build/validation results are preserved.
 
 **Known regression:** 12/12 rejects the reconstructed 4-on/12-off positive
 model at all three loads (only 11 active shopper seconds). Validation is
@@ -48,6 +52,8 @@ Base tracked commit at packaging: `a2bbf16c29f9c26a9e9487b30222d32f38319cd4`. Th
 `SOURCE.tar.gz` and `SOURCE_SHA256SUMS` identify their exact contents.
 Rust toolchain: rustc 1.98.1 / cargo 1.98.1; release target wasm32-unknown-unknown.
 `SHA256SUMS` identifies the exact tested upload files. The broad logger and
-prior claim artifacts were not changed. No claim ledger entry is fabricated.
+prior claim artifacts were not changed. `SOURCE.tar.gz` and `REQUIREMENTS.md`
+preserve the pre-submission documentation; their pending-status language is
+historical and superseded by `RESULT.txt` and this README.
 
 The previous ±25% package is preserved in Git commit `a2bbf16`.
