@@ -420,7 +420,7 @@
       "name": "explore-explore-large-packets-1.25",
       "scope": "explore",
       "expected": null,
-      "actual": true,
+      "actual": false,
       "passed": null,
       "log_bytes": 540
     },
@@ -428,7 +428,7 @@
       "name": "explore-explore-large-packets-1.5",
       "scope": "explore",
       "expected": null,
-      "actual": true,
+      "actual": false,
       "passed": null,
       "log_bytes": 540
     },
@@ -532,24 +532,24 @@
       "name": "full-model-run1-1",
       "scope": "full-model",
       "expected": true,
-      "actual": true,
-      "passed": true,
+      "actual": false,
+      "passed": false,
       "log_bytes": 1260
     },
     {
       "name": "full-model-run1-1.25",
       "scope": "full-model",
       "expected": true,
-      "actual": true,
-      "passed": true,
+      "actual": false,
+      "passed": false,
       "log_bytes": 1260
     },
     {
       "name": "full-model-run1-1.5",
       "scope": "full-model",
       "expected": true,
-      "actual": true,
-      "passed": true,
+      "actual": false,
+      "passed": false,
       "log_bytes": 1260
     },
     {
@@ -713,37 +713,175 @@
       "passed": true
     },
     {
-      "name": "one-bin-0",
+      "name": "1-bins-0",
       "expected": false,
       "actual": false,
       "passed": true
     },
     {
-      "name": "one-bin-4294967295",
+      "name": "2-bins-0",
       "expected": false,
       "actual": false,
       "passed": true
     },
     {
-      "name": "one-bin-35",
+      "name": "3-bins-0",
       "expected": false,
       "actual": false,
       "passed": true
     },
     {
-      "name": "one-bin-36",
+      "name": "1-bins-4294967295",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "2-bins-4294967295",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "3-bins-4294967295",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "1-bins-44",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "2-bins-44",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "3-bins-44",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "1-bins-45",
       "expected": true,
       "actual": true,
       "passed": true
     },
     {
-      "name": "one-bin-58",
+      "name": "2-bins-45",
       "expected": true,
       "actual": true,
       "passed": true
     },
     {
-      "name": "one-bin-59",
+      "name": "3-bins-45",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "1-bins-49",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "2-bins-49",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "3-bins-49",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "1-bins-50",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "2-bins-50",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "3-bins-50",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "shopper-sums-11-12",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "shopper-sums-12-11",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "shopper-sums-12-12",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "contiguous-1-36",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "contiguous-2-36",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "contiguous-3-36",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "contiguous-2-35",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "low-rate-three-bins-9",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "low-rate-three-bins-10",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "low-rate-three-bins-11",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "low-rate-three-bins-12",
       "expected": false,
       "actual": false,
       "passed": true

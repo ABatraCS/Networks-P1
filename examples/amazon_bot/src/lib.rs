@@ -52,8 +52,8 @@ pub fn invalid_record() -> Vec<u8> {
     b
 }
 
-/// All 38 post-startup seconds must be known and within 25% (at least two packets)
-/// of the learned median. No literal packet size, IP, rate, or destination.
+/// All 38 post-startup seconds must be known; at least 36 consecutive seconds must be active and
+/// within 5% of the learned median. No literal packet size, IP, rate, or destination.
 pub fn constant(p: &Profile) -> bool {
     if p.multi != 0 || p.mixed_network != 0 || p.counts[1..].contains(&UNKNOWN) {
         return false;
@@ -64,21 +64,23 @@ pub fn constant(p: &Profile) -> bool {
     if median < 10 {
         return false;
     }
-    let tolerance = (median / 4).max(2);
-    values
-        .iter()
-        .all(|&n| n > 0 && n.abs_diff(median) <= tolerance)
+    let tolerance = median / 20;
+    p.counts[1..].windows(36).any(|window| {
+        window
+            .iter()
+            .all(|&n| n > 0 && n.abs_diff(median) <= tolerance)
+    })
 }
 
 /// A separate local population has substantial on and off intervals.
-/// Require >=8 zero seconds, >=8 active seconds (>=5 packets), and an active
+/// Require >=12 zero seconds, >=12 active seconds (>=5 packets), and an active
 /// interval on each side of a >=4-second silent run. A one-time start/stop fails.
 pub fn intermittent(p: &Profile) -> bool {
     let n = &p.counts[1..];
     if p.mixed_network != 0
         || n.contains(&UNKNOWN)
-        || n.iter().filter(|&&v| v == 0).count() < 8
-        || n.iter().filter(|&&v| v >= 5).count() < 8
+        || n.iter().filter(|&&v| v == 0).count() < 12
+        || n.iter().filter(|&&v| v >= 5).count() < 12
     {
         return false;
     }
@@ -160,6 +162,10 @@ mod tests {
         let mut x = ps.clone();
         x[0].counts[12] = 0;
         assert!(!matches(&x));
+        x[0].counts[13] = 0;
+        assert!(!matches(&x));
+        x[0].counts[14] = 0;
+        assert!(!matches(&x));
         let mut x = ps.clone();
         x[1].counts = [160; SECONDS];
         assert!(!matches(&x));
@@ -170,16 +176,21 @@ mod tests {
             assert!(constant(&p(0, 1, [rate; SECONDS])));
         }
         assert!(!constant(&p(0, 1, [9; SECONDS])));
+        for value in [0, 94, 95, 105, 106] {
+            for bad_seconds in 1..=3 {
+                let mut q = p(0, 1, [100; SECONDS]);
+                q.counts[5..5 + bad_seconds].fill(value);
+                assert_eq!(constant(&q), (95..=105).contains(&value));
+            }
+        }
+        for start in 1..=3 {
+            let mut q = p(0, 1, [0; SECONDS]);
+            q.counts[start..start + 36].fill(100);
+            assert!(constant(&q));
+            q.counts[start + 35] = 0;
+            assert!(!constant(&q));
+        }
         let mut q = p(0, 1, [100; SECONDS]);
-        q.counts[5] = 75;
-        q.counts[6] = 125;
-        assert!(constant(&q));
-        q.counts[6] = 126;
-        assert!(!constant(&q));
-        q.counts[6] = 100;
-        q.counts[5] = 74;
-        assert!(!constant(&q));
-        q.counts = [100; SECONDS];
         q.counts[0] = UNKNOWN;
         assert!(constant(&q));
         q.counts[20] = UNKNOWN;

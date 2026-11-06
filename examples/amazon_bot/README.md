@@ -1,6 +1,9 @@
 # Amazon bot: constant host among intermittent shoppers
 
 Build and validate: `make check-amazon-bot`.
+**Current validation has three known failures:** the reconstructed 4-on/12-off
+positive model has only 11 active shopper seconds. Its YES labels are retained,
+and the check command exits nonzero. The requested 12/12 rule is implemented.
 Upload-ready artifacts: `runs/submit/claim-amazon-bot/`.
 **Prepared, not confirmed submitted. No server result or egg win is recorded.**
 
@@ -30,12 +33,22 @@ mistaken for a single steady source.
 | Observation point | TCP Data at S7 host ingress, physical ports 100–131 | Both Amazon groups and Prime attach at S7 in truth. The claim network is fixed; moving the customer elsewhere is unsupported. |
 | One individual sender | Candidate port has exactly one observed TCP source IP over the capture | Rejects constant aggregates made from multiple intermittent hosts. Another TCP source sharing that port causes rejection. |
 | Sustained rate | Median of 38 post-startup packet counts >=10 packets/s | A chosen floor to exclude tiny background activity, not a published grader threshold. |
-| Constant over time | Every count >0 and within `max(2, floor(median/4))` of the median | At median 47, accepted counts are 36–58 inclusive. No full silent second is allowed. |
+| Constant over time | At least 36 consecutive counts among seconds 1–38 >0 and within `floor(median/20)` of the median | At median 47, accepted counts are 45–49 inclusive. The qualifying window is seconds 1–36, 2–37, or 3–38. Every second inside it must pass; all 38 must still be measured. |
 | Same customer block | A different host-port profile shares the candidate's top 24 source-IP bits | Preserves the observed Prime-inside-shoppers relationship under address changes. Assumes this relationship survives claim reshuffling. |
-| Intermittent shopper population | >=8 zero-count seconds and >=8 seconds with >=5 TCP packets | No exact shopper rate, packet size, 8/8 schedule, or phase match. |
+| Intermittent shopper population | >=12 zero-count seconds and >=12 seconds with >=5 TCP packets | No exact shopper rate, packet size, 8/8 schedule, or phase match. |
 | Repeated activity | At least one >=4-second zero run has an active (>=5) second before it and after it | A simple late start or permanent stop cannot establish the shopper pattern. |
 | Group integrity | Neither profile contains TCP sources from different /24s | No accidental association through an aggregated host port. Shopper profile may contain several IPs within its /24. |
 | Valid measurement | Known relevant seconds; no invalid capture, bad format, conflicting duplicate, or >16 distinct profiles | Missing data is UNKNOWN, never silently zero. |
+
+The shopper 12-active / 12-silent requirements are totals over seconds 1–38,
+not consecutive 12-second runs. The separate four-second silent-run condition remains.
+
+The rate tolerance is ±5% of the learned median (rounded down to whole packets),
+with no two-packet minimum tolerance. Medians 10–19 have zero whole-packet
+tolerance, so at least 36 consecutive counts must equal the median exactly.
+At least 36 consecutive post-startup seconds must be active and inside this band.
+Only seconds outside that uninterrupted window may be silent or outside the band.
+The median is learned from all 38 post-startup counts. Unknown seconds reject.
 
 There is deliberately **no packet-size condition and no ACK condition** in
 this constant-traffic hypothesis. The 200-byte/1,000-byte distinction is useful
@@ -53,14 +66,27 @@ the new detector on compatible truth logs**.
 |---|---|---|---|
 | Source attachment | Prime→peer PAIRS observed at S7 | Source counters and routes at S7 | S7 only |
 | Steady source identity | `10.29.156.200 → 10.11.144.70` pair; anonymous traffic counters | Separately counted `10.29.156.200/32` | Single TCP source on its physical port; literal address not matched |
-| Continuous traffic | S8 anonymous 200-byte receive stream is 37–38 packets/s in every second; Prime association inferred | Prime sends 47 packets/s in each reconstructed second, including its first sequence-zero packet | All 38 post-startup seconds active and near learned median |
+| Continuous traffic | S8 anonymous 200-byte receive stream is 37–38 packets/s in every second; Prime association inferred | Prime sends 47 packets/s in each reconstructed second, including its first sequence-zero packet | At least 36 consecutive post-startup seconds active and near learned median |
 | Median >=10 | Approximately 38 inferred | 47 | >=10 |
-| Rate tolerance | Inferred 37–38 is within the rule | Held values 47 throughout are within the rule | ±max(2,floor(N/4)) |
-| Intermittent same-/24 shoppers | Address map establishes association; shopper-specific timing cannot be isolated | Parent `10.29.156.0/24` has 22 active (>=5), 14 zero, and two one-packet boundary seconds after startup | >=8 active, >=8 zero, and resume after >=4 silent seconds |
+| Rate tolerance | Inferred 37–38 is within the rule | Held values 47 throughout are within the rule | ±floor(N/20) (±5%) |
+| Intermittent same-/24 shoppers | Address map establishes association; shopper-specific timing cannot be isolated | Parent `10.29.156.0/24` has 22 active (>=5), 14 zero, and two one-packet boundary seconds after startup | >=12 active, >=12 zero, and resume after >=4 silent seconds |
 | Distinct host attachments | Not individually recoverable from anonymous routes | Prime ACK route p100; shoppers use the overflow host-port route, so distinct attachments | Different physical ports |
 | Sizes | Anonymous Prime-like stream 200 bytes/packet | Prime 200 bytes, shoppers 1,000 bytes | Informational only |
 | ACKs | Anonymous S8 ACKs support the Prime association | 1,833 sent TCP / 1,833 received ACKs, held estimates | No ACK predicate |
 | Exact capture format | Not available | Not available | New exact per-port source counts and identity flags |
+
+The shopper schedule is nominally 8 seconds on / 8 seconds off (50% duty cycle).
+In seconds 1–38, active intervals 1–7, 16–23, and 32–38 total 22 seconds;
+zero intervals 8–14 and 24–30 total 14, with one-packet bins at 15 and 31.
+The truncated observation window contains parts of three on periods and two
+off periods. No exact active/silent ratio is required. The 12/12 threshold is conditional
+on sufficient activity within the capture: it rejects the older reconstructed
+4-on/12-off model, whose shoppers have only 11 active post-startup seconds.
+
+The two one-packet shopper seconds may reflect sampling boundaries; their exact
+count is not a detector requirement. Counts 1–4 qualify as neither active (>=5)
+nor silent (0). The twelve-silent-second and four-consecutive-silent-second
+checks still require exact zero; they do not treat a one-packet bin as silent.
 
 The supplied name "Prime member" is not assumed to mean the egg is confirmed.
 The handout does not publish the Amazon bot's exact near misses. This is a
@@ -129,15 +155,15 @@ association. The READMEs document that modeling limit.
 | 7 YES worlds × 3 loads | 21/21 | Reference, shuffled addresses/app order, slower/faster, shifted shoppers, second Amazon group, two bots |
 | 3 OFF worlds × 3 loads | 9/9 | Ordinary traffic only, receive-only candidate, more ordinary shoppers |
 | 6 near misses × 3 loads | 18/18 | Small bursty client, anti-phase client, wrong /24, two alternating hosts, staggered multi-host population, 12-second pause |
-| Fuller reconstructed traffic model × 3 loads | 3/3 | Other applications coexist with the candidate; this model is not the hidden world |
+| Fuller reconstructed traffic model × 3 loads | 0/3 — regression | The model uses 4 s on / 12 s off shoppers, yielding 11 active seconds after startup; the new >=12 active requirement rejects all loads despite the steady candidate |
 | Grid-mapped practice truth worlds × 3 loads | 9/9 | Installation/runtime checks and negatives; these have no captured S7 TCP sources |
 | Capacity checks | 3/3 | 16 profiles accepted, 17 rejected, out-of-range host port rejected |
-| Actual detector WASM integrity/boundary cases | 25/25 | Threshold edges, unknowns, duplication, order, truncation, invalid format, association, capture limits |
+| Actual detector WASM integrity/boundary cases | 48/48 | Threshold edges, unknowns, duplication, order, truncation, invalid format, association, capture limits |
 | Independent full packet-trace audits | 4/4 | All 546 emitted port-seconds, identities, flags, and byte totals match exact ingress events |
 | Native switch/detector unit tests | 6/6 | Capture gaps/resets, rule boundaries, parsing |
 | Native detector-only unit tests | 4/4 | Detector without switch feature |
 
-**63/63 labeled simulation outcomes**, plus **18 unscored exploratory outcomes**.
+**60/63 labeled simulation outcomes**, plus **18 unscored exploratory outcomes**.
 Loads are 1.0, 1.25, and 1.5. Typical reference log: 540 bytes; fullest
 reconstructed model: 1,260 bytes; capacity maximum: 2,880 bytes.
 `runs/amazon-bot-validation/RESULTS.json` records each outcome. A copy of the
@@ -155,8 +181,8 @@ as passes:
 | Exploratory world | Detector result | Interpretation |
 |---|---|---|
 | Continuous UDP | false at all three loads | This build targets TCP only |
-| Continuous 1,000-byte TCP | false at load 1; true at 1.25 and 1.5 | No size restriction; the same byte rate yields ~9.4 packets/s at load 1, below the chosen rate floor |
-| Starts at second 15 | false | Whole post-startup capture continuity is required |
+| Continuous 1,000-byte TCP | false at all three loads | Load 1 is below the rate floor. At 1.25 and 1.5, medians 12 and 14 give zero whole-packet tolerance; 9 and 3 seconds respectively differ by one packet, preventing a 36-second qualifying window. No packet-size predicate is used. |
+| Starts at second 15 | false | Too few of the 38 post-startup seconds are active (36 required) |
 | A shopper itself adds a constant side flow | false | Multi-source port and/or changing aggregate cannot establish this separate single-host hypothesis |
 | 900 ms on / 100 ms off | true | One-second bins cannot establish gap-free subsecond sending |
 | Entire Amazon population steady | false | No separate intermittent shopper population remains |

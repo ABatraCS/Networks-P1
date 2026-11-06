@@ -31,8 +31,20 @@ def mutations():
     cases=[('positive',good,True),('reorder',b+a,True),('duplicate',good+good,True),('empty',b'',False),('truncated',good[:-1],False),
            ('no-shoppers',a,False),('wrong-network',a+record(1,0x0a010251,shop),False),('multiple-sources',record(0,0x0a0101c8,bot,1)+b,False),
            ('mixed-network',a+record(1,0x0a010151,shop,1,1),False),('all-steady',a+record(1,0x0a010151,bot),False)]
-    for value,want in [(0,False),(0xffffffff,False),(35,False),(36,True),(58,True),(59,False)]:
-        n=bot.copy();n[20]=value;cases.append((f'one-bin-{value}',record(0,0x0a0101c8,n)+b,want))
+    for value in (0,0xffffffff,44,45,49,50):
+        for bins in (1,2,3):
+            n=bot.copy();n[20:20+bins]=[value]*bins
+            want=45<=value<=49
+            cases.append((f'{bins}-bins-{value}',record(0,0x0a0101c8,n)+b,want))
+    for active,quiet,want in [(11,12,False),(12,11,False),(12,12,True)]:
+        n=[1]+[5]*6+[0]*quiet+[5]*(active-6)+[1]*(38-active-quiet)
+        cases.append((f'shopper-sums-{active}-{quiet}',a+record(1,0x0a010151,n),want))
+    for start,length,want in [(1,36,True),(2,36,True),(3,36,True),(2,35,False)]:
+        n=[0]*39;n[start:start+length]=[47]*length
+        cases.append((f'contiguous-{start}-{length}',record(0,0x0a0101c8,n)+b,want))
+    for value,want in [(9,False),(10,True),(11,False),(12,False)]:
+        n=[10]*39;n[20:23]=[value]*3
+        cases.append((f'low-rate-three-bins-{value}',record(0,0x0a0101c8,n)+b,want))
     for rate,want in [(9,False),(10,True),(37,True),(1000,True)]:cases.append((f'rate-{rate}',record(0,0x0a0101c8,[rate]*39)+b,want))
     conflict=bot.copy();conflict[2]+=1;cases.append(('conflict',good+record(0,0x0a0101c8,conflict),False))
     invalid=bytearray(180);invalid[:3]=bytes([0xa6,1,2]);cases.append(('invalid',good+invalid,False))
