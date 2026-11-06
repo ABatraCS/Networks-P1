@@ -1,0 +1,32 @@
+[
+  {
+    "case": "baseline-on",
+    "ok": true,
+    "output": "Target 10.70.10.200: Some([1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59])\nPASS: 39 emitted source-seconds match raw ingress; 32507 packets across 164 UDP sources. Empty negative logs have no profile equality check.\n"
+  },
+  {
+    "case": "loose-inside",
+    "ok": true,
+    "output": "Target 10.70.10.200: Some([14, 226, 100, 125, 150, 13, 226, 100, 125, 150, 13, 226, 100, 125, 150, 13, 226, 100, 125, 150, 13, 226, 100, 125, 150, 13, 226, 100, 125, 150, 13, 226, 100, 125, 150, 13, 226, 100, 125])\nPASS: 39 emitted source-seconds match raw ingress; 34968 packets across 164 UDP sources. Empty negative logs have no profile equality check.\n"
+  },
+  {
+    "case": "latest-five",
+    "ok": true,
+    "output": "Target 10.70.10.200: Some([60, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 59])\nPASS: 39 emitted source-seconds match raw ingress; 32507 packets across 164 UDP sources. Empty negative logs have no profile equality check.\n"
+  },
+  {
+    "case": "split-identity",
+    "ok": true,
+    "output": "Target 10.70.10.200: Some([1, 118, 59, 59, 58, 0, 0, 0, 0, 0, 1, 118, 59, 59, 58, 0, 0, 0, 0, 0, 1, 118, 59, 59, 58, 0, 0, 0, 0, 0, 1, 118, 59, 59, 58, 0, 0, 0, 0])\nPASS: 0 emitted source-seconds match raw ingress; 32507 packets across 165 UDP sources. Empty negative logs have no profile equality check.\n"
+  },
+  {
+    "case": "six-keys-collision-limit",
+    "ok": true,
+    "output": "Target 10.70.10.200: Some([1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59, 58, 1, 118, 59, 59])\nPASS: 0 emitted source-seconds match raw ingress; 7182 packets across 6 UDP sources. Empty negative logs have no profile equality check.\n"
+  },
+  {
+    "case": "rate9-rounded-median10",
+    "ok": true,
+    "output": "Target 10.70.10.200: Some([1, 18, 10, 10, 9, 1, 18, 10, 10, 9, 1, 18, 10, 10, 9, 1, 18, 10, 10, 9, 1, 18, 10, 10, 9, 1, 18, 10, 10, 9, 1, 18, 10, 10, 9, 1, 18, 10, 10])\nPASS: 39 emitted source-seconds match raw ingress; 24541 packets across 164 UDP sources. Empty negative logs have no profile equality check.\n"
+  }
+]

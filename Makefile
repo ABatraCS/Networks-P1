@@ -351,3 +351,20 @@ check-wireloss: logger-wireloss detector-wireloss sim
 
 # Full claim validation includes the independent packet-trace audit.
 check-netflix-side: audit-netflix-side
+
+.PHONY: logger-udp-catchup detector-udp-catchup check-udp-catchup
+logger-udp-catchup:
+	cargo build --offline --release --manifest-path examples/udp_catchup/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/udp_catchup/target/switch
+detector-udp-catchup:
+	cargo build --offline --release --manifest-path examples/udp_catchup/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir examples/udp_catchup/target/detect
+check-udp-catchup: sim logger-udp-catchup detector-udp-catchup
+	cargo test --offline --manifest-path examples/udp_catchup/Cargo.toml
+	python3 scripts/check-udp-catchup.py
+
+.PHONY: preflight-udp-catchup
+preflight-udp-catchup: sim logger-udp-catchup detector-udp-catchup
+	cargo test --offline --manifest-path examples/udp_catchup/Cargo.toml
+	cargo test --offline --release --no-default-features --manifest-path examples/udp_catchup/Cargo.toml
+	cargo build --offline --release --manifest-path examples/udp_catchup/Cargo.toml --features audit --bin audit
+	python3 scripts/preflight-udp-catchup.py
+	python3 scripts/test-udp-catchup-log.py

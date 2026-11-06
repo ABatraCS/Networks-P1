@@ -1,0 +1,1458 @@
+[
+  {
+    "case": "baseline-on-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-on-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-on-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-phase2-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-phase2-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-phase2-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-rate20-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-rate20-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-rate20-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-rate100-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-rate100-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-rate100-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-shuffled-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-shuffled-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-shuffled-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-size900-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-size900-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-size900-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "baseline-steady-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-steady-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-steady-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-no-catchup-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-no-catchup-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-no-catchup-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-triple-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-triple-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-triple-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-wrong-order-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-wrong-order-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-wrong-order-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-no-pause-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-no-pause-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-no-pause-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-tcp-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-tcp-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-tcp-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-short-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-short-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-short-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-wrong-switch-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-wrong-switch-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-wrong-switch-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-absent-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-absent-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "baseline-absent-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "practice-a-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "practice-a-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "practice-a-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "practice-b-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "practice-b-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "practice-b-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "practice-c-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "practice-c-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "practice-c-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r1-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r2-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r3-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r4-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r5-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r6-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r7-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r8-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r9-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e21-r10-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r1-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r2-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r3-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r4-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r5-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r6-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r7-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r8-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r9-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e22-r10-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r1-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r2-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r3-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r4-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r5-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r6-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r7-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r8-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r9-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "official-e23-r10-1.0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "five-cycles-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "five-cycles-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "five-cycles-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "four-cycles-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "four-cycles-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "four-cycles-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "latest-five-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "latest-five-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "latest-five-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "shift-50ms-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "shift-50ms-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "shift-50ms-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "shift-100ms-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "shift-100ms-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "shift-100ms-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "shift-300ms-limit-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "shift-300ms-limit-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "shift-300ms-limit-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "shift-500ms-limit-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "shift-500ms-limit-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "shift-500ms-limit-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "period4-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "period4-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "period4-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "period6-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "period6-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "period6-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "rebound-before-gap-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "rebound-before-gap-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "rebound-before-gap-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "partial-pause-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "partial-pause-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "partial-pause-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "weak-rebound-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "weak-rebound-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "weak-rebound-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "strong-rebound-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "strong-rebound-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "strong-rebound-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "loose-inside-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "loose-inside-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "loose-inside-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "rate37-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "rate37-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "rate37-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "rate10-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "rate10-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "rate10-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "rate8-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "rate9-rounded-median10-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "one-interruption-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "one-interruption-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "one-interruption-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "split-identity-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "split-identity-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "split-identity-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "same-ip-other-flow-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "same-ip-other-flow-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "same-ip-other-flow-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "other-ip-background-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "other-ip-background-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "other-ip-background-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "slow-controller-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "slow-controller-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "slow-controller-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "seed-81231-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "seed-81231-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "seed-81231-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "seed-72291-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "seed-72291-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "seed-72291-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "host1-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "host1-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "host1-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "host63-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "host63-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "host63-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "host254-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "host254-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "host254-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "wireloss-downstream-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "wireloss-downstream-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "wireloss-downstream-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "five-keys-same-bucket-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "five-keys-same-bucket-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "five-keys-same-bucket-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "six-keys-collision-limit-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "six-keys-collision-limit-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "six-keys-collision-limit-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "sixteen-candidates-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 2624
+  },
+  {
+    "case": "sixteen-candidates-1.25",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 2624
+  },
+  {
+    "case": "sixteen-candidates-1.5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "valid_capture": true,
+    "bytes": 2624
+  },
+  {
+    "case": "seventeen-candidates-limit-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "seventeen-candidates-limit-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "seventeen-candidates-limit-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 164
+  },
+  {
+    "case": "three-hundred-twenty-keys-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "three-hundred-twenty-keys-1.25",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  },
+  {
+    "case": "three-hundred-twenty-keys-1.5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "valid_capture": true,
+    "bytes": 0
+  }
+]

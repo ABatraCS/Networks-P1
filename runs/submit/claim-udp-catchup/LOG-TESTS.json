@@ -1,0 +1,345 @@
+[
+  {
+    "case": "rate-10-phase-0",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-10-phase-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-10-phase-4",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-37-phase-0",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-37-phase-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-37-phase-4",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-47-phase-0",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-47-phase-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-47-phase-4",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-100-phase-0",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-100-phase-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-100-phase-4",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-1000000000-phase-0",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-1000000000-phase-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "rate-1000000000-phase-4",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "below-floor-0",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "below-floor-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "below-floor-9",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "cycles-4-start-1",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "cycles-5-start-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "cycles-4-start-5",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "cycles-5-start-5",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "cycles-4-start-14",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "cycles-5-start-14",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "lower-inclusive",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "upper-inclusive",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "pause-outside",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-low",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-high",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "normal-low",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "normal-high",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "max-values",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "missing-profile",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "truncated",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "conflicting-profile",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "invalid-marker",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "old-version",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "duplicate",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "reordered",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "empty",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "heartbeat-has-ip",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "profile-wrong-second",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "sixteen-profiles",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "seventeen-profiles",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "unknown-second-1",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "unknown-second-20",
+    "ok": true,
+    "expected": false,
+    "actual": "false",
+    "stderr": ""
+  },
+  {
+    "case": "unknown-second-38",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "no-total-limit-False",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  },
+  {
+    "case": "no-total-limit-True",
+    "ok": true,
+    "expected": true,
+    "actual": "true",
+    "stderr": ""
+  }
+]

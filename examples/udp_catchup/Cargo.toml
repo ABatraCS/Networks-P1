@@ -1,0 +1,23 @@
+[workspace]
+[package]
+name = "udp_catchup"
+version = "0.1.0"
+edition = "2024"
+[lib]
+crate-type = ["cdylib", "rlib"]
+[features]
+default = ["switch"]
+switch = []
+audit = ["dep:competitive_net_sim"]
+[dependencies]
+competitive_net_sim = { path = "../..", default-features = false, optional = true }
+switch_program_sdk = { path = "../../switch_program_sdk" }
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+
+[[bin]]
+name = "audit"
+path = "src/bin/audit.rs"
+required-features = ["audit"]
