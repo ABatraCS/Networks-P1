@@ -18,3 +18,7 @@ runs/*
 runs/submit/*
 !runs/submit/claim-*/
 !runs/submit/run*/
+
+# DDoS builds stay local; commit source, tests, and validation records only.
+runs/submit/claim-ddos/*.wasm
+runs/submit/claim-ddos/SOURCE.tar.gz
