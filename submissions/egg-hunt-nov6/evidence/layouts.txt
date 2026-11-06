@@ -1,0 +1,27 @@
+consistent layouts: 14
+  Customer 1-5, Traffic 6-12, Link 13-16 sizes C/T/L/F=(5, 7, 4, 4): 2 level layouts
+  Customer 1-5, Traffic 6-13, Link 14-16 sizes C/T/L/F=(5, 8, 3, 4): 2 level layouts
+  Customer 1-6, Traffic 7-12, Link 13-16 sizes C/T/L/F=(6, 6, 4, 4): 6 level layouts
+  Customer 1-6, Traffic 7-13, Link 14-16 sizes C/T/L/F=(6, 7, 3, 4): 4 level layouts
+
+== marginals, uniform-over-layouts ==
+  egg  2  category C:100%                       level E: 29% M: 71% H:  0%
+  egg  3  category C:100%                       level E:  0% M: 93% H:  7%
+  egg  4  category C:100%                       level E:  0% M: 57% H: 43%
+  egg  5  category C:100%                       level E:  0% M: 14% H: 86%
+  egg  6  category C: 71% T: 29%                level E: 29% M:  0% H: 71%
+  egg  8  category T:100%                       level E: 29% M: 71% H:  0%
+  egg  9  category T:100%                       level E:  0% M:100% H:  0%
+  egg 11  category T:100%                       level E:  0% M: 50% H: 50%
+  egg 13  category L: 57% T: 43%                level E: 14% M: 43% H: 43%
+
+== marginals, uniform-over-splits ==
+  egg  2  category C:100%                       level E: 21% M: 79% H:  0%
+  egg  3  category C:100%                       level E:  0% M: 88% H: 13%
+  egg  4  category C:100%                       level E:  0% M: 50% H: 50%
+  egg  5  category C:100%                       level E:  0% M: 13% H: 88%
+  egg  6  category C: 50% T: 50%                level E: 50% M:  0% H: 50%
+  egg  8  category T:100%                       level E: 21% M: 79% H:  0%
+  egg  9  category T:100%                       level E:  0% M:100% H:  0%
+  egg 11  category T:100%                       level E:  0% M: 50% H: 50%
+  egg 13  category L: 50% T: 50%                level E:  8% M: 42% H: 50%

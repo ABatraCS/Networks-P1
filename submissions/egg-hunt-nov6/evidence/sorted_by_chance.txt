@@ -1,0 +1,4 @@
+Traffic  levels [0, 1, 2]: P(sorted by chance) = 0.167
+Link     levels [1, 2, 2]: P(sorted by chance) = 0.333
+Failure  levels [0, 1, 1, 2]: P(sorted by chance) = 0.083
+joint P(all sorted by chance) = 0.0046 (1 in 216)

@@ -1,0 +1,111 @@
+## truth-run1
+   200 ms  S7 port 1 (toward S6)    SILENT
+   200 ms  S7 port 2 (toward S8)    SILENT
+   200 ms  S7 port 3 (toward S12)   SILENT
+  1802 ms  S7 port 2 (toward S8)    heard again
+  1000 ms  S7 port 2 (toward S8)    SILENT
+  2602 ms  S7 port 1 (toward S6)    heard again
+  1800 ms  S7 port 1 (toward S6)    SILENT
+  1000 ms  S2 port 2 (toward S7)    SILENT
+  3102 ms  S7 port 1 (toward S6)    heard again
+  2300 ms  S7 port 1 (toward S6)    SILENT
+  2402 ms  S2 port 2 (toward S7)    heard again
+  3502 ms  S7 port 1 (toward S6)    heard again
+  2800 ms  S7 port 1 (toward S6)    SILENT
+  3802 ms  S7 port 2 (toward S8)    heard again
+  3802 ms  S7 port 3 (toward S12)   heard again
+  3000 ms  S7 port 2 (toward S8)    SILENT
+  3000 ms  S7 port 3 (toward S12)   SILENT
+  2000 ms  S2 port 2 (toward S7)    SILENT
+  4102 ms  S7 port 1 (toward S6)    heard again
+  4102 ms  S7 port 2 (toward S8)    heard again
+  3302 ms  S2 port 2 (toward S7)    heard again
+  4202 ms  S7 port 3 (toward S12)   heard again
+  3802 ms  S2 port 0 (toward S1)    heard again
+  4000 ms  S7 port 1 (toward S6)    SILENT
+  4000 ms  S7 port 2 (toward S8)    SILENT
+  4000 ms  S7 port 3 (toward S12)   SILENT
+  5102 ms  S7 port 1 (toward S6)    heard again
+  4300 ms  S7 port 1 (toward S6)    SILENT
+  5502 ms  S7 port 1 (toward S6)    heard again
+  4700 ms  S7 port 1 (toward S6)    SILENT
+  5702 ms  S7 port 2 (toward S8)    heard again
+  5802 ms  S7 port 1 (toward S6)    heard again
+  5802 ms  S7 port 3 (toward S12)   heard again
+  5000 ms  S7 port 1 (toward S6)    SILENT
+  5000 ms  S7 port 2 (toward S8)    SILENT
+  5000 ms  S7 port 3 (toward S12)   SILENT
+  5900 ms  S6 port 0 (toward S1)    SILENT
+  5900 ms  S1 port 2 (toward S6)    SILENT
+## sim-nogap-run1
+   306 ms  S7 port 1 (toward S6)    SILENT
+   400 ms  S7 port 2 (toward S8)    SILENT
+   400 ms  S7 port 3 (toward S12)   SILENT
+  2202 ms  S7 port 2 (toward S8)    heard again
+  1600 ms  S7 port 2 (toward S8)    SILENT
+  3002 ms  S7 port 2 (toward S8)    heard again
+  3002 ms  S7 port 3 (toward S12)   heard again
+   902 ms  S2 port 0 (toward S1)    SILENT
+  1000 ms  S2 port 2 (toward S7)    SILENT
+  2302 ms  S2 port 2 (toward S7)    heard again
+  3402 ms  S7 port 1 (toward S6)    heard again
+  3002 ms  S2 port 0 (toward S1)    heard again
+  3004 ms  S7 port 1 (toward S6)    SILENT
+  3100 ms  S7 port 3 (toward S12)   SILENT
+  4202 ms  S7 port 3 (toward S12)   heard again
+  4302 ms  S7 port 1 (toward S6)    heard again
+  4000 ms  S7 port 2 (toward S8)    SILENT
+  4000 ms  S7 port 3 (toward S12)   SILENT
+  4004 ms  S7 port 1 (toward S6)    SILENT
+  5202 ms  S7 port 2 (toward S8)    heard again
+  5302 ms  S7 port 3 (toward S12)   heard again
+  5402 ms  S7 port 1 (toward S6)    heard again
+  5005 ms  S7 port 1 (toward S6)    SILENT
+  5900 ms  S1 port 2 (toward S6)    SILENT
+  5900 ms  S6 port 0 (toward S1)    SILENT
+## truth-run2
+   100 ms  S7 port 2 (toward S8)    SILENT
+   100 ms  S7 port 3 (toward S12)   SILENT
+   200 ms  S7 port 1 (toward S6)    SILENT
+  2002 ms  S7 port 1 (toward S6)    heard again
+  1115 ms  S7 port 1 (toward S6)    SILENT
+  2602 ms  S7 port 1 (toward S6)    heard again
+  1800 ms  S7 port 1 (toward S6)    SILENT
+  3002 ms  S7 port 1 (toward S6)    heard again
+   802 ms  S2 port 0 (toward S1)    SILENT
+   900 ms  S2 port 2 (toward S7)    SILENT
+  2200 ms  S7 port 1 (toward S6)    SILENT
+  3302 ms  S7 port 1 (toward S6)    heard again
+  3302 ms  S7 port 2 (toward S8)    heard again
+  3302 ms  S7 port 3 (toward S12)   heard again
+  2502 ms  S2 port 2 (toward S7)    heard again
+  1700 ms  S2 port 2 (toward S7)    SILENT
+  3202 ms  S2 port 0 (toward S1)    heard again
+  3202 ms  S2 port 2 (toward S7)    heard again
+  4100 ms  S7 port 2 (toward S8)    SILENT
+  4100 ms  S7 port 3 (toward S12)   SILENT
+  4200 ms  S7 port 1 (toward S6)    SILENT
+  5602 ms  S7 port 2 (toward S8)    heard again
+  5602 ms  S7 port 3 (toward S12)   heard again
+  5702 ms  S7 port 1 (toward S6)    heard again
+  5900 ms  S1 port 2 (toward S6)    SILENT
+  5901 ms  S6 port 0 (toward S1)    SILENT
+## sim-nogap-run2
+   206 ms  S7 port 1 (toward S6)    SILENT
+   400 ms  S7 port 2 (toward S8)    SILENT
+   400 ms  S7 port 3 (toward S12)   SILENT
+  1802 ms  S7 port 2 (toward S8)    heard again
+  1000 ms  S7 port 2 (toward S8)    SILENT
+  2102 ms  S7 port 2 (toward S8)    heard again
+  1300 ms  S7 port 2 (toward S8)    SILENT
+  2502 ms  S7 port 2 (toward S8)    heard again
+  2502 ms  S7 port 3 (toward S12)   heard again
+   802 ms  S2 port 0 (toward S1)    SILENT
+   900 ms  S2 port 2 (toward S7)    SILENT
+  3102 ms  S7 port 1 (toward S6)    heard again
+  2605 ms  S7 port 1 (toward S6)    SILENT
+  3802 ms  S7 port 1 (toward S6)    heard again
+  2502 ms  S2 port 2 (toward S7)    heard again
+  2602 ms  S2 port 0 (toward S1)    heard again
+  5900 ms  S1 port 2 (toward S6)    SILENT
+  5900 ms  S6 port 0 (toward S1)    SILENT
