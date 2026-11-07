@@ -28,8 +28,9 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 
 | C15 | Nov 5, 2026; reply at 4:52pm | Detector/artifact identity not established by the supplied screenshot | `runs/submit/claim-15-feedback/` (reply only) | No egg. 92 points unchanged |
 | C16 | Nov 5, 2026; reply at 10:56pm | Amazon: one S7 TCP source steady for 36 consecutive seconds within ±5% of its median, with same-/24 shoppers totaling >=12 active and >=12 silent seconds | `runs/submit/claim-amazon-bot/` | **Won egg 12 · Traffic · Amazon shopping bot**. 108 points |
+| C17 | Nov 7, 2026 | Many-to-one UDP flood: one destination bucket at S7's host ports gets >=600 UDP pkt/s from >=8 source slots for 6 s, one unlogged second allowed (another team's Egg 11 rule; #32) | `runs/submit/claim-ddos-fanin/` | **Won egg 11 · Traffic · Cloudflare DDoS**. 116 points |
 
-Won: eggs 1, 7, 10, 12, 14, 15, 16, 17, 18, 19 and 20, 108 of 200 points. Claims used: 16 of 30; 14 remain.
+Won: eggs 1, 7, 10, 11, 12, 14, 15, 16, 17, 18, 19 and 20, 116 of 200 points. Claims used: 17 of 30; 13 remain.
 
 Claim 8 is confirmed by the supplied Canvas screenshot. Downloads
 `switch8.wasm` / `detect8.wasm` match the packaged egg 27 files byte for
@@ -88,3 +89,11 @@ screenshot itself does not show binary hashes. Original WASMs and build/source
 snapshots remain unchanged. The win does not establish every threshold as a
 necessary hidden condition. The local 60/63 result, including three failures
 on the synthetic 4-on/12-off shopper model, remains recorded honestly.
+
+Claim 17 is the reply the user pasted on Nov 7 after sending
+`runs/submit/claim-ddos-fanin/` (built from b6bbf40, #32). Egg 11 added
+8 points (108 -> 116), so it is medium. It is the flood C7 went after:
+C7 summed all UDP into S2 and won nothing. This rule counts UDP per
+destination at S7's host ports and asks for 8 source slots. The rule was
+copied from another team's win, so the win doesn't show which threshold
+the hidden runs need. The unsent `runs/submit/claim-ddos/` is superseded.

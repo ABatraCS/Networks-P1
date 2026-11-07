@@ -418,3 +418,24 @@ run3-validation: sim logger-run3
 	python3 scripts/run3-validation.py --output "$(RUN3_OUT)" --run $(RUN3_CASES) \
 	    --program "$(RUN3_WASM)" --sim "$(SIM)" --dump-tool "$(DUMP)" \
 	    --load $(RUN3_LOAD) --timeout $(RUN3_TIMEOUT)
+
+# Egg 11 many-to-one UDP flood at S7's host ports (examples/ddos_fanin).
+FANIN_DIR = examples/ddos_fanin
+FANIN_SWITCH = $(FANIN_DIR)/target/switch/wasm32-unknown-unknown/release/ddos_fanin.wasm
+FANIN_DETECT = $(FANIN_DIR)/target/detect/wasm32-unknown-unknown/release/ddos_fanin.wasm
+
+.PHONY: logger-ddos-fanin detector-ddos-fanin check-ddos-fanin
+logger-ddos-fanin:
+	cargo build --offline --release --manifest-path $(FANIN_DIR)/Cargo.toml --target wasm32-unknown-unknown --target-dir $(FANIN_DIR)/target/switch
+detector-ddos-fanin:
+	cargo build --offline --release --manifest-path $(FANIN_DIR)/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir $(FANIN_DIR)/target/detect
+check-ddos-fanin: sim logger-ddos-fanin detector-ddos-fanin
+	cargo test --offline --manifest-path $(FANIN_DIR)/Cargo.toml --lib
+	cargo test --offline --manifest-path $(FANIN_DIR)/Cargo.toml --lib --no-default-features
+	cargo build --offline --release --manifest-path $(FANIN_DIR)/Cargo.toml --no-default-features --features audit --bin audit
+	for w in run01 run19; do \
+	    $(SIM) run-world worlds/ddos-fanin/$$w.toml --load-scale 1.5 --program $(FANIN_SWITCH) \
+	        --team-log $(FANIN_DIR)/target/$$w.log --log $(FANIN_DIR)/target/$$w.simlog >/dev/null && \
+	    $(FANIN_DIR)/target/release/audit $(FANIN_DIR)/target/$$w.simlog || exit 1; \
+	done
+	python3 scripts/practice-check.py --worlds worlds/ddos-fanin --switch $(FANIN_SWITCH) --detect $(FANIN_DETECT) --egg 11

@@ -17,3 +17,9 @@ all UDP entering S2, so it can't tell which S2 customer floods. A likely
 cause: a near-miss run where another customer floods (at S2 or with the
 same shape), a weaker or shorter flood than the 2x / 5 s thresholds allow,
 or the flood isn't an egg at all.
+
+Update, claim 17 (Nov 7, 2026): the flood is an egg. It is egg 11 ·
+Traffic · Cloudflare DDoS, won by runs/submit/claim-ddos-fanin (#32).
+That rule counts UDP per destination at S7's host ports and asks for 8
+source slots; this one summed all UDP into S2. Which difference made
+this one lose is not shown.
