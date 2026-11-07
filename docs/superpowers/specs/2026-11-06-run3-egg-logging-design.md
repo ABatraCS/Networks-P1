@@ -40,6 +40,9 @@ artifact hashes and results; tests from older binaries are identified separately
    counts at physical interfaces, including physical port zero.
 7. Preserve LATENCY, CAPACITY, DROPS and topology/keepalive observations within
    actual TinyVM, timer, callback, export, fuel and total-log limits.
+8. **Pending revision:** capture ten seconds of the two Sync attachments at
+   **100 ms**, in both directions, separating TCP data, UDP data, ACKs and other
+   traffic so individual bursts and their responses remain visible.
 
 This is a logging profile, not a detector or claim submission. Customer forwarding
 is unchanged. Do not hardcode target IPs or infer a flood destination from an
@@ -56,10 +59,13 @@ traffic. The legacy build remains available without `run3`.
 The run3 allocation replaces old bulk customer detail, ROUTES, packet-size
 samples, old burst summaries and emitted LINKS records. Keeping the Cargo
 `links` feature does **not** mean retaining every old link-counter/burst pipeline.
-The new native allocation is measured as a whole. No separate returned-ACK
-series or route-per-tick series is promised by this profile; basic/destination
-counts include ACKs and other eligible traffic, while fine histories and sequence
-observations count data packets. Internal logger reports and keepalives are excluded.
+The new native allocation is measured as a whole. The implemented profile has
+no separate returned-ACK series or route-per-tick series; basic/destination counts
+include ACKs and other eligible traffic, while fine histories and sequence
+observations count data packets. The approved Sync revision below adds a bounded
+class-separated capture, including ACKs, for those attachments only; it does not
+yet restore general ACK-volume logging. Internal logger reports and keepalives
+are excluded.
 
 ## Limits, identity scopes and cadence
 
@@ -130,7 +136,7 @@ merging distinct counter lifetimes or treating missing values as zero.
 
 This cache is for final totals. Preserve timestamped observations needed for
 rate analysis, including basic traffic readings, repeat observations and the
-Fortnite/camera histories. Any future Sync history follows the same rule.
+Fortnite/camera histories. The approved Sync capture below follows the same rule.
 Histories may be compressed or emitted incrementally, but must not be reduced
 to only their newest counter. Repeated unchanged snapshots need not consume
 repeated final-log rows; the collector can combine them while preserving the
@@ -173,6 +179,78 @@ summary, rather than erase the measurement or manufacture a zero tail.
 - Rerun combined stress cases and report received cutoffs. Missing the accepted
   tail alone is not a release blocker; missing whole-run summaries or silently
   truncating the collector drain remains a coverage failure.
+
+## Approved revision: ten-second Sync burst capture
+
+**Pending implementation.** Capture a burst or two from each of the two Sync
+source attachments, with **100 bins of 100 ms** and their returned traffic.
+Use **[18 s,28 s)** as the initial test window: it includes quiet lead-in and
+at least two complete bursts under the observed approximately 20/24 s timing.
+A third burst may start near the boundary and must be labeled partial. This
+window is an observed-timing assumption, not a guarantee for shifted workloads.
+
+### Identity, directions and classes
+
+- Select the two Sync source attachments explicitly for this bounded capture.
+  Verify their switch/port bindings against the recorded topology before
+  implementation; learn and log the associated source IPs rather than hardcoding
+  customer prefixes. Selection must not depend on winning a generic top-K slot.
+- At each selected attachment, measure **app-to-switch ingress** and
+  **switch-to-app egress offers**, including returned ACKs. The second direction
+  is before host-queue drops and is not confirmed application receipt. This
+  proposal samples both directions at the source attachment, not another
+  per-IP trace at the distant peer.
+- Split packet counts into mutually exclusive **TCP data, UDP data, ACK, other**
+  classes. ACK classification uses packet kind first; an ACK must not also count
+  as TCP data. Exclude internal reports, keepalives and zero-byte startup
+  announcements from this burst capture. Retain existing basic traffic totals
+  with their original semantics.
+- Preserve exact per-class packet totals for the covered sample alongside the
+  compressed bins. Derive protocol/class proportions from those totals; do not
+  present logarithmic bin midpoints as exact counts. Keep exact cumulative byte
+  totals at the existing basic cadence; per-class/per-bin bytes are not required
+  by this revision.
+- This is per-attachment aggregation. If multiple hosts share an attachment,
+  retain that attribution limitation; IP mappings cannot reconstruct separate
+  per-host histories afterward.
+
+### Local compression and delivery
+
+Read the counters every **100 ms**, form deltas locally, and encode using the
+existing logarithmic packet-count scheme. Run-length encode repeated encoded
+values (especially quiet stretches), with a packed-bin fallback when shorter.
+Every chunk carries explicit identity, direction/class, time coverage and
+validity. Missing bins are not zeros or a continuation of the previous rate.
+Do not suppress unchanged observations without recording their covered duration.
+
+Send bounded chunks through the existing staggered **2 s batches**, rather than
+one report per 100 ms observation. The collector preserves the history and
+class totals through its 38.5 s summary freeze; it must not collapse the capture
+into only a final cumulative value.
+
+The full sample contains **2 attachments × 2 directions × 4 classes × 100 bins**
+= **1,600 count-code bytes** before validity and headers. At the existing
+20-bin record sizing, a conservative reference is approximately **2.5 KiB** for
+all sixteen histories before extra class/direction metadata, exact totals and
+network envelopes. RLE should reduce quiet spans, but reserve space for the
+packed fallback. The final format and measured combined budget are still to be
+established; no new wire tags are assigned by this documentation update.
+
+Separating ACK and protocol counts requires additional TinyVM instrumentation;
+existing aggregate counters cannot supply those counts retrospectively. Measure
+instruction/stage capacity, timer serialization, callback size, fuel, export
+load and collector log reserve together before declaring this feature fitting.
+
+### Required validation
+
+Use two distinct Sync streams with approximately one-second bursts separated by
+three-second quiet periods, then test shifted phase, changed rates, no burst,
+missing ACKs, delayed ACKs and mixed protocol traffic. Check both directions and
+all classes against actual collector receipt. Confirm that ACKs are counted once,
+zero-byte announcements are excluded, partial bursts remain partial, and lost
+chunks remain explicitly missing. Compare RLE and packed decoding on quiet,
+steady, alternating-count and missing-bin sequences; class totals must match
+exact packet observations over the covered sample.
 
 ## Timer-based IP and pair discovery
 
@@ -505,6 +583,11 @@ Completed integration:
 - [x] Record each tested artifact and keep legacy decoding/build tests passing.
 
 Open work, not silently marked complete:
+
+- [ ] **Sync burst/ACK capture:** implement the bounded ten-second, 100 ms,
+  two-direction class-separated capture above, validate attachment bindings,
+  and measure the combined native/wire/log budget. This remains distinct from
+  restoring ACK counters for every app.
 
 - [ ] **Periodic summaries / collector freeze:** implement the approved revision
   above: periodic cumulative refreshes (including unchanged values), collector

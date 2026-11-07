@@ -153,3 +153,14 @@ This replaces exact-final-update delivery as the target. Validation must cover
 lost/reordered refreshes, partial chunks, reset/zero/missing semantics, freeze
 boundaries and the combined drain budget. No logger code, wire format, existing
 measurements or test outcomes changed in this documentation update.
+
+## Approved Sync burst capture (pending implementation)
+
+The user requested a burst or two of Sync at 100 ms within a ten-second sample,
+including ACKs and protocol distribution. The design now specifies both source-
+attachment directions, separate TCP-data/UDP-data/ACK/other packet histories,
+exact covered class totals, and locally compressed chunks in existing batches.
+The initial [18,28) sample targets the observed burst timing; attachment bindings
+and phase controls must be verified. Generic ACK logging is not restored by this
+scoped proposal. Additional native counters and the complete output budget still
+need implementation and measurement; no logger code changed here.
