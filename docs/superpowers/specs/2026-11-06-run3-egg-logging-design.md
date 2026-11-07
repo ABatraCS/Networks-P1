@@ -11,11 +11,11 @@ the designer's choice; challenge it before building if it looks wrong.
 
 ## Goals
 
-1. **One-way UDP senders:** for every customer that sends UDP and gets
-   none back, log where it goes and how many hosts send it. Run 2's
-   Home users flood (2,500 pkt/s, 15 to 29 s; destination unconfirmed)
-   is the target case. Jane Street, the Fortnite player and Mapper also match, and
-   stay in as comparisons **(decided)**.
+1. **Destination-IP visibility:** preserve actual source and destination IPs
+   in the general learned pair/class inventory, so outgoing traffic patterns
+   can be associated with their destination IPs during offline DDoS analysis.
+   No separate one-way-UDP sender selection or destination report is needed
+   **(decided, user clarification 2026-11-07)**.
 2. **Fortnite-like pauses at 100 ms:** a UDP sender that goes silent
    between busy seconds gets its sending logged per 100 ms, to measure
    the pause interval exactly. Run 2's Fortnite player cycles 4 s on,
@@ -113,17 +113,18 @@ Without links that's 40,799 B, which leaves about 24.7 KB free.
 
 ## Design
 
-### Item 1: one-way UDP senders
+### Item 1: general pair inventory with destination IPs
 
-**What we can already see:**
-- Per-second UDP sent and received per customer (tag 18) already
-  identifies the senders after the fact.
-- The unnumbered split already shows whether their packets are
-  numbered.
+Use the shared discovery inventory for all traffic classes, without a dedicated
+UDP-sender destination log or one-way-traffic selection rule. For this requirement,
+"egress IP" means the packet's destination IP (`ip_dst`), not the switch's
+physical egress port or a next-hop address. Preserve the full IPv4 destination,
+including for learned inventory-only pairs, rather than logging only a customer,
+prefix, hash or opaque ID with no exported mapping. Do not hardcode a flood target.
 
-**What's missing:** reliable inventory of observed source/destination pairs,
-separated by traffic class. Missing PAIRS records do not establish that the
-UDP flood reused TCP pairs or identify its destination.
+Outgoing traffic patterns and destination identities support offline analysis;
+this logging design does not itself assert that a pattern proves DDoS. Discovery
+remains bounded and best effort as specified below.
 
 **Mechanism (decided, user clarification 2026-11-07):** the full
 bucket-generation discovery specification is merged below from
@@ -217,8 +218,8 @@ must be tested. Resuming discovery after exhaustion requires a fresh instance.
 
 #### Bounds and validation
 
-Budget the default with 64 dedicated pair/class packet/byte counters; additional
-learned pairs are inventory-only. This reduces the previous prototype's 128
+The isolated prototype budgets 64 dedicated pair/class packet/byte counters; additional
+learned pairs are inventory-only. For integration, destination totals take priority as specified below. This reduces the previous prototype's 128
 dedicated counters to make space for the larger discovery buffer. Validate the
 actual generated program against eight stages, 64 instructions per stage and one
 memory resource per stage. Measure 4096-byte input/output limits with full-width
@@ -236,17 +237,68 @@ serialization measurements in the README after implementation.
 
 #### Discovery logging
 
-Export newly learned pair/class identities once per run through existing batched
-reports, without per-pair punts. UDP identity is explicit in the class; final
-encoding must preserve existing tag semantics. Learned distinct-pair counts are
-observed lower bounds, not exact counts of all new connections. Failed-insertion
-attempts are neither unique missing pairs nor network drops.
+Each exported pair identity must resolve to `(source IPv4, destination IPv4,
+class)`. If reports/logs use compact IP IDs, export their full-address mappings
+with switch/run scope so the offline decoder can recover the destination IP.
+Missing mappings must be explicit unresolved identities, never silently assigned
+to another IP. Validate destination reconstruction for TCP, UDP and inventory-only
+pairs, including multiple destinations from one app.
+
+The prototype's 64 pair-volume slots are not the integrated requirement:
+see the revised priorities below. Destination totals take precedence over pair
+volume. Inventory-only pairs still retain identities; unknown destination volume
+must remain explicit rather than being assigned to a guessed IP.
 
 **Integration budget remains open:** the isolated prototype's stressed timer
 input is 3,954 / 4,096 B, leaving 142 B before the existing logger's other
 telemetry. Its six stages and serialized input/output must be measured together
 with this design's features. The former UDP-only estimate of under 1 KB is not
 a validated budget for the combined discovery inventory.
+
+### Revised priorities: destination totals and camera histories
+
+**Decided, user clarification 2026-11-07:** prioritize packet/byte totals for
+ every learned destination IP over dedicated pair-volume counters. Keep pair
+identities, but reduce or remove their 64 dedicated counter slots as needed to
+fund destination totals. The 350-IP identity bound remains; report unknown or
+capacity-exceeded destination traffic explicitly. Totals begin when tracking is
+installed, with coverage recorded; never retroactively attribute earlier unknown
+traffic. These destination totals observe locally originating traffic, avoiding
+summing the same packet at every transit switch. They are offered destination
+traffic, not proof of end-host delivery. Exact counter allocation and report
+cadence require measurement; a run-wide total alone does not show temporal bursts.
+
+**Camera detail:** prefer per-IP 100 ms histories, but permit a bounded set of
+relevant links if that fits substantially better. Record **both send and receive**
+for either representation. Prefer a contiguous **[15 s, 25 s)** slice (100 bins)
+as the initial budget-saving option; full-run per-IP detail is optional. This
+supersedes the blanket full-run/per-customer requirement below for cameras only;
+Fortnite selection and history remain separate.
+
+- Use one-byte logarithmic packet-count bins: 100 send + 100 receive bins cost
+  **200 B per selected IP or directed link**, before identity, timing and coverage
+  headers. Separate byte-count series would double that payload; do not claim
+  exact bytes from a mean packet size. Selection and bin arithmetic use exact
+  counters before encoding.
+- Link histories identify the directed link and both observation endpoints.
+  Sending means actual transmission, receiving means arrival at the far end.
+  If existing counters only measure queue offers, label them offered explicitly
+  and do not substitute them for actual transmission without noting the gap.
+  Reverse-direction traffic is a separate series, not the receive half.
+- Per-IP histories identify source emission and destination reception observation
+  points. Switch output offered to a host is not confirmed host receipt; validate
+  the available observation hooks and label any proxy honestly.
+- Link aggregation combines cameras and unrelated traffic; it cannot establish
+  individual camera loss. Send/receive bins can differ because of propagation
+  and queueing across bin boundaries, even without loss.
+- Select a small bounded set based on camera-like traffic and observed routes,
+  without hardcoded IPs or link IDs. Use common simulation-time bins, explicit
+  missing coverage, and deterministic selection. The exact cap and choice of
+  per-IP versus per-link detail are implementation decisions based on measured
+  timer, instruction and log budgets.
+- Narrowing the exported time slice reduces log bytes, not automatically timer
+  snapshot size. Reuse existing observable counters where possible; measure any
+  new receive-side counters in the combined program.
 
 ### Items 2 and 5: 100 ms series
 
@@ -329,23 +381,14 @@ stages, within their instruction and memory-resource limits, and keep
 the timer under 4,096 B. **If it can't fit without removing an
 existing feature, stop and ask the team which to give up.**
 
-### Item 4: per-camera-host loss
+### Item 4: camera send/receive evidence
 
-No new records (my call). Loss = sent data packets minus ACKs back,
-both per second at the sender's switch, already in tag 18. ACKs are
-one per delivered data packet. Sent includes resends, so this is loss
-per transmission.
-
-Run 2: Cam-A sends 164/s and gets 51/s ACKed, which matches the 2,122
-of 6,786 delivered.
-
-**Limitation:** this is per customer. Each run 2 camera is one host
-sending to one peer:
-- Cam-A: 10.31.27.44 to 10.59.113.214
-- Cam-B: 10.19.251.119 to 10.17.224.158
-
-So per customer is per host there. A multi-host camera in run 3
-would be summed.
+Use the paired send/receive observations specified above for selected camera IPs
+or links. Existing per-customer sent-data and returned-ACK totals remain useful
+context, but their difference is an acknowledgment deficit, not exact packet loss.
+ACK delay/loss, duplicate data and retransmissions affect that difference. A
+link-level fallback cannot provide per-camera attribution; missing observation
+coverage must be explicit.
 
 ### Item 6: dropping LINKS records
 
@@ -515,17 +558,19 @@ or measured. Existing sections that conflict with these notes still need revisio
   end-of-run scheduling and deterministic selection when more than 12 slots
   qualify. Report missing coverage and truncation explicitly; never turn missing
   bins into zeros. Validate the busiest combined report batches.
-- [ ] **Correct camera-loss semantics and scope.** Sent minus returned ACKs is
-  an acknowledgment deficit, not exact packet loss: ACK delay/loss and duplicate
-  or retransmitted data affect it. Decide whether existing per-customer totals
-  suffice or actual per-host accounting is required for multi-host cameras;
-  revise item 4 and its goal accordingly.
-- [x] **Correct UDP destination wording.** The introduction now marks the flood's
-  destination as unconfirmed rather than asserting Fastly.
-- [ ] **Clarify UDP destination intent.** Resolve whether "NO destination ip ...
-  explicitly" means no assumed/hardcoded target (compatible with logging
-  discovered addresses), or no destination-address logging at all. The current
-  discovery inventory records observed source and destination addresses.
+- [x] **Set camera scope and semantics.** Prefer per-IP send/receive histories;
+  permit selected-link aggregation and a 15–25 s slice to fit the budget. ACK
+  deficits are not exact loss. Both observation directions are required.
+- [ ] **Measure camera observation feasibility.** Choose bounded IP/link coverage,
+  verify actual send/receive hooks versus offered-traffic proxies, and measure
+  timer and log costs. Document aggregation and coverage limitations.
+- [x] **Clarify destination logging.** Keep actual destination IPs in the
+  general pair/class inventory; no special UDP-sender destination report or
+  assumed flood destination. Goal 1 and item 1 now state this requirement.
+- [ ] **Implement destination totals ahead of pair volume.** Allocate packet/byte
+  counters for every learned destination within the identity bound; reclaim pair
+  counter space first. Validate IP reconstruction, late installation, explicit
+  unknown totals and useful report cadence under the combined budget.
 - [ ] **Finalize wire/log formats and total budget.** Specify record tags,
   layouts, identity references, coverage/cutoff markers and cumulative-report
   semantics. Reconcile replacement of existing PAIRS records with the new
@@ -560,7 +605,7 @@ govern integration into `our_logger`.
    coverage markers and the final drain. Correct camera ACK-deficit semantics.
 6. [ ] Finalize shared report/log formats and budget. Replace obsolete pair
    records, suppress LINKS output, preserve supporting counters and reserve room
-   for LATENCY and final records. Resolve destination-logging intent.
+   for LATENCY and final records. Verify destination-IP decoding and report destination-volume coverage.
 7. [ ] Run combined TinyVM/WASM and replay validation, including bursty discovery,
    late history selection, missing/delayed updates, maximum report batches and
    end-of-run delivery. Record measured limits and known coverage gaps before
