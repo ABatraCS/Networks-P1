@@ -1,11 +1,13 @@
 # Run-3 logger implementation
 
 **ID-only format update:** the current source uses 2,048 output IDs, explicit
-atomic definitions, fixed three-byte pair rows and two-byte other IP fields.
+atomic definitions with implicit sequential IDs (tag57), fixed three-byte pair
+rows and two-byte other IP fields. This removes 2 B per definition; existing
+tag54 logs retain their original decoding.
 There are no endpoint modes or literal fallbacks in new records. Existing
 350-IP native counters and full-IP network reports are unchanged. The 4ebd035
 replay tables below describe the prior format; see the latest TEST_RUNS entry
-for the new artifact's measurements. The ID-only artifact `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`
+for the new artifact's measurements. The prior explicit-ID artifact `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`
 passes seven replays (including 2× heavy/camera traffic), with 40,457–63,543 B
 logs and no observation-limit/log refusal diagnostics. First-use definitions
 reduce baseline pair inventory to 506 rows versus 683 under the unchanged quota;
@@ -208,10 +210,11 @@ All IP-bearing run3 reports still carry full IPv4 addresses over the network.
 At the logging switch, one **2,048-entry ID-only dictionary** covers pairs,
 destinations, mappings, selections and both camera windows. Pairs use three bytes
 (class:2 + source ID:11 + destination ID:11); other IP fields use two-byte IDs.
-New addresses get one six-byte ID/IP definition plus a three-byte frame header
+New addresses get one four-byte IP definition with an implicit sequential ID
+plus a three-byte tag57 frame header
 per introducing write. Definitions and the referencing record commit atomically.
 There are no endpoint modes or literal fallbacks. Exhaustion is explicitly
-reported; existing IDs remain usable. Historical tag52/53 logs remain readable.
+reported; existing IDs remain usable. Historical tag52/53/54 logs remain readable.
 The native 350-IP counter allocation and full-IP network reports are unchanged.
 See [the exact wire format](RUN3_DICTIONARY.md) and
 [truth-run capacity evidence](RUN3_IP_CAPACITY.md).

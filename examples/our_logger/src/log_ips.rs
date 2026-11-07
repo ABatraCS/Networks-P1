@@ -4,7 +4,9 @@ use super::{Reader, Record, fine_series, run3};
 use std::collections::BTreeMap;
 
 pub const LIMIT: usize = 2048;
-pub const DEFINITIONS_TAG: u8 = 54;
+// Tag 54 explicitly carried each contiguous ID; retain its original decoder.
+pub const LEGACY_DEFINITIONS_TAG: u8 = 54;
+pub const DEFINITIONS_TAG: u8 = 57;
 pub const RUN3_TAG: u8 = 55;
 pub const FINE_TAG: u8 = 56;
 #[derive(Clone, Default)]
@@ -69,8 +71,7 @@ impl Dictionary {
         if !added.is_empty() {
             out.push(DEFINITIONS_TAG);
             out.extend((added.len() as u16).to_le_bytes());
-            for (i, ip) in added.iter().enumerate() {
-                out.extend(((self.ips.len() + i) as u16).to_le_bytes());
+            for ip in &added {
                 out.extend(ip.to_le_bytes());
             }
         }
@@ -147,7 +148,7 @@ impl Dictionary {
         self.ips.get(usize::from(id)).copied()
     }
     pub fn read(&self, tag: u8, r: &mut Reader<'_>) -> Option<Record> {
-        if tag == DEFINITIONS_TAG {
+        if tag == DEFINITIONS_TAG || tag == LEGACY_DEFINITIONS_TAG {
             let n = usize::from(r.u16()?);
             if n == 0 || n > LIMIT - self.ips.len() {
                 return None;
@@ -155,7 +156,11 @@ impl Dictionary {
             let mut next = self.clone();
             let mut added = Vec::new();
             for _ in 0..n {
-                let id = r.u16()?;
+                let id = if tag == LEGACY_DEFINITIONS_TAG {
+                    r.u16()?
+                } else {
+                    next.ips.len() as u16
+                };
                 let ip = r.u32()?;
                 if usize::from(id) != next.ips.len() || next.ids.contains_key(&ip) {
                     return None;
@@ -369,12 +374,77 @@ mod tests {
         assert_eq!(again[0], FINE_TAG);
         assert_eq!(again.len() + 2, r.encode().len());
         let mut bad = bytes.clone();
-        bad[3] = 1;
-        assert!(Record::decode(&bad).is_empty()); // skipped ID
-        let mut bad = bytes.clone();
         bad[1] = 0;
         assert!(Record::decode(&bad).is_empty()); // empty frame
     }
+    #[test]
+    fn implicit_definitions_save_exactly_two_bytes_per_new_ip() {
+        let r = report(run3::Rows::Pairs(vec![(0, u32::MAX, 2)]));
+        let mut w = Written::default();
+        let bytes = w.encode(&r);
+        assert_eq!(&bytes[..11], &[57, 2, 0, 0, 0, 0, 0, 255, 255, 255, 255]);
+        w.wrote_output(&r);
+        let body = w.encode(&r);
+        assert_eq!(&bytes[11..], body);
+        // Old framing needed 3 + 2 * 6 bytes; new needs 3 + 2 * 4.
+        assert_eq!(bytes.len(), body.len() + 11);
+        assert_eq!(Record::decode(&bytes), vec![r]);
+    }
+
+    #[test]
+    fn explicit_and_implicit_frames_share_ids_without_reinterpreting_old_bytes() {
+        let first = report(run3::Rows::Pairs(vec![(123, 456, 1)]));
+        let mut w = Written::default();
+        w.wrote_output(&first);
+        // Construct the historical tag54 frame independently of today's writer.
+        let mut old = vec![54, 2, 0];
+        for (id, ip) in [(0u16, 123u32), (1, 456)] {
+            old.extend(id.to_le_bytes());
+            old.extend(ip.to_le_bytes());
+        }
+        old.extend(w.encode(&first));
+        assert_eq!(Record::decode(&old), vec![first.clone()]);
+        assert!(Record::decode_network(&old).is_empty());
+        for cut in 0..old.len() {
+            assert_eq!(Record::decode_with_consumed(&old[..cut]), (vec![], 0));
+        }
+        let mut bad = old.clone();
+        bad[3] = 1; // Historical explicit IDs still cannot skip slots.
+        assert!(Record::decode(&bad).is_empty());
+        let second = report(run3::Rows::Pairs(vec![(456, 789, 2)]));
+        let next = w.encode(&second);
+        assert_eq!(&next[..7], &[57, 1, 0, 21, 3, 0, 0]);
+        old.extend(next);
+        assert_eq!(Record::decode_with_consumed(&old), (vec![first, second], old.len()));
+    }
+
+    #[test]
+    fn implicit_frames_reject_duplicate_unused_reordered_or_oversized_definitions() {
+        let record = report(run3::Rows::Pairs(vec![(123, 456, 2)]));
+        let valid = Written::default().encode(&record);
+        let body = valid.len() - 3;
+        let mut duplicate = valid.clone();
+        duplicate[7..11].copy_from_slice(&123u32.to_le_bytes());
+        let mut reordered = valid.clone();
+        reordered[body..].copy_from_slice(&6u32.to_le_bytes()[..3]); // ID1 before ID0.
+        let mut unused = valid.clone();
+        unused[body..].copy_from_slice(&2u32.to_le_bytes()[..3]); // Only ID0 referenced.
+        let mut oversized = valid.clone();
+        oversized[1..3].copy_from_slice(&2049u16.to_le_bytes());
+        let mut wrong_record = valid.clone();
+        wrong_record[11] = run3::TAG;
+        for bad in [duplicate, reordered, unused, oversized, wrong_record] {
+            assert_eq!(Record::decode_with_consumed(&bad), (vec![], 0));
+        }
+        // Read failure cannot publish planned definitions to subsequent records.
+        let dictionary = Dictionary::default();
+        let mut reader = Reader { b: &valid[..valid.len()-1], at: 1 };
+        assert!(dictionary.read(DEFINITIONS_TAG, &mut reader).is_none());
+        assert!(dictionary.ips.is_empty());
+        let mut reader = Reader { b: &valid, at: 1 };
+        assert_eq!(dictionary.read(DEFINITIONS_TAG, &mut reader), Some(record));
+    }
+
     #[test]
     fn exhaustion_is_explicit_once_and_failed_rows_never_commit() {
         let mut me = OurLogger::new(LOGGER, vec![], &[]).0;

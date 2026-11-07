@@ -358,7 +358,7 @@ class WireTests(unittest.TestCase):
         log=b''
         for start in range(0,2048,100):
             ids=list(range(start,min(start+100,2048)))
-            defs=bytes([54])+struct.pack('<H',len(ids))+b''.join(struct.pack('<HI',i,0xf0000000+i) for i in ids)
+            defs=bytes([57])+struct.pack('<H',len(ids))+b''.join(struct.pack('<I',0xf0000000+i) for i in ids)
             log+=defs+head(1,len(ids))+b''.join(struct.pack('<HBB',i,1,2) for i in ids)
         pairs=[(0,255,0),(256,511,1),(512,1023,2),(1024,2047,3)]
         log+=head(0,len(pairs))+b''.join((c|(a<<2)|(b<<13)).to_bytes(3,'little') for a,b,c in pairs)
@@ -370,6 +370,29 @@ class WireTests(unittest.TestCase):
         self.assertEqual(decoded[-1][1]['first'],[3])
         with self.assertRaises(ValueError):suite.decode_records(log+head(1,1)+struct.pack('<HBB',2048,0,0))
         with self.assertRaises(ValueError):suite.decode_records(log+bytes([54,1,0])+struct.pack('<HI',2048,1))
+
+    def test_implicit_id_frames_save_bytes_and_share_historical_dictionary(self):
+        def head(sub,n):return bytes([55,sub,6])+struct.pack('<HBB',170,0,n)
+        old=bytes([54,1,0])+struct.pack('<HI',0,123)+head(1,1)+struct.pack('<HBB',0,1,2)
+        new=bytes([57,1,0])+struct.pack('<I',456)+head(0,1)+(2|(1<<13)).to_bytes(3,'little')
+        explicit=bytes([54,1,0])+struct.pack('<HI',1,456)+new[7:]
+        records,used,_=suite.decode_records(old+new)
+        self.assertEqual(used,len(old+new))
+        self.assertEqual(records,suite.decode_records(old+explicit)[0])
+        self.assertEqual(records[-1][2],[(123,456,2)])
+        self.assertEqual(len(explicit)-len(new),2)
+        for cut in range(1,len(new)):
+            with self.assertRaises(ValueError):suite.decode_records(old+new[:cut])
+        for bad in [new[:3]+struct.pack('<I',123)+new[7:],new[:1]+bytes(2)+new[3:],
+                    new[:1]+struct.pack('<H',2049)+new[3:],new[:7]+bytes([51])+new[8:]]:
+            with self.assertRaises(ValueError):suite.decode_records(old+bad)
+
+    def test_implicit_id_frames_require_all_definitions_in_first_use_order(self):
+        frame=bytes([57,2,0])+struct.pack('<II',0,0xffffffff)+bytes([55,0,6,170,0,0,1])+(2|(1<<13)).to_bytes(3,'little')
+        self.assertEqual(suite.decode_records(frame)[0][0][2],[(0,0xffffffff,2)])
+        for body in [(2|(1<<2)).to_bytes(3,'little'),bytes(3)]:
+            with self.assertRaises(ValueError):suite.decode_records(frame[:-3]+body)
+        with self.assertRaises(ValueError):suite.decode_records(frame[11:])
 
     def test_id_only_definition_frames_are_transactional_and_strict(self):
         frame=bytes([54,2,0])+struct.pack('<HIHI',0,123,1,456)+bytes([55,0,6,170,0,0,1])+(2|(0<<2)|(1<<13)).to_bytes(3,'little')

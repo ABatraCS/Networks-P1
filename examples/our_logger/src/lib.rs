@@ -707,7 +707,7 @@ impl Record {
         let mut out=Vec::new();let mut r=Reader{b:bytes,at:0};
         let context=written::Written::default();
         while r.at<bytes.len() {
-            if matches!(bytes[r.at],52..=56 | TAG_LATENCY_DELTA) {break;}
+            if matches!(bytes[r.at],52..=57 | TAG_LATENCY_DELTA) {break;}
             let Some(record)=r.record(&context) else {break};
             out.push(record);
         }
@@ -775,7 +775,7 @@ impl Reader<'_> {
         let tag = self.u8()?;
         Some(match tag {
             run3::TAG => Record::Run3(run3::Report::read(self)?),
-            52 | 53 | log_ips::DEFINITIONS_TAG | log_ips::RUN3_TAG | log_ips::FINE_TAG => written.read_ips(tag, self)?,
+            52 | 53 | log_ips::LEGACY_DEFINITIONS_TAG | log_ips::DEFINITIONS_TAG | log_ips::RUN3_TAG | log_ips::FINE_TAG => written.read_ips(tag, self)?,
             fine_series::TAG => Record::Fine(fine_series::Report::read(self)?),
             30..=32 => addressed::decode(tag, self)?,
             33..=36 => Record::Bursts(bursts::Report::read(tag, self)?),

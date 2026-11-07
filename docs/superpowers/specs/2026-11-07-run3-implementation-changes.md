@@ -14,9 +14,11 @@ The user removed endpoint modes after noting that the old mode1 wasted a byte.
 New writes now use 2,048 shared exact-IP IDs: pairs pack class:2 + source:11 +
 destination:11 into three bytes; other IP fields use two-byte IDs. Both camera
 windows are supported. There is no customer-prefix/host encoding or literal
-fallback in new traffic records. Each new address has a six-byte ID/IP definition,
-with a three-byte tag54 frame header, committed atomically with its first record.
-Tags55/56 distinguish the new format; tags52/53 remain read-only compatibility.
+fallback in new traffic records. Each new address has a four-byte IP definition
+with an implicit sequential ID and a three-byte tag57 frame header, committed
+atomically with its first record. This removes the redundant two-byte ID from
+the prior tag54 definitions. Tags55/56 identify ID-based rows; historical
+tag54 explicit definitions and tags52/53 remain read-only compatible.
 
 At capacity, a new-address record is rejected, an explicit subtype19 marker is
 attempted, and existing IDs remain usable. Failed summaries stay pending; marker

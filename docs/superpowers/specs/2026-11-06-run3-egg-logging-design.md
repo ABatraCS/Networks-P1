@@ -1,11 +1,13 @@
 # Run 3 egg logging: current design
 
 **ID-only format update:** the current source uses 2,048 output IDs, explicit
-atomic definitions, fixed three-byte pair rows and two-byte other IP fields.
+atomic definitions with implicit sequential IDs (tag57), fixed three-byte pair
+rows and two-byte other IP fields. This removes 2 B per definition; existing
+tag54 logs retain their original decoding.
 There are no endpoint modes or literal fallbacks in new records. Existing
 350-IP native counters and full-IP network reports are unchanged. The 4ebd035
 replay tables below describe the prior format; see the latest TEST_RUNS entry
-for the new artifact's measurements. The ID-only artifact `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`
+for the new artifact's measurements. The prior explicit-ID artifact `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`
 passes seven replays (including 2× heavy/camera traffic), with 40,457–63,543 B
 logs and no observation-limit/log refusal diagnostics. First-use definitions
 reduce baseline pair inventory to 506 rows versus 683 under the unchanged quota;
@@ -577,8 +579,9 @@ on successful log writes, source before destination in pairs.
 
 Pairs pack `class:2 | source ID:11 | destination ID:11` into three little-endian
 bytes. Other IP fields use u16 IDs. There are no endpoint modes or in-row literals.
-A newly seen IP is defined once as `[ID:u16le, IPv4:u32le]` (6 B). When needed,
-`[tag54, definition_count:u16le, definitions...]` precedes the first referencing
+A newly seen IP is defined once as `[IPv4:u32le]` (4 B); its ID is the next
+dictionary index. When needed,
+`[tag57, definition_count:u16le, definitions...]` precedes the first referencing
 record in the same atomic LogWrite. Known-ID writes have no definition header.
 At 2,048 IDs, new-address records are explicitly rejected with a subtype19
 collector marker; existing IDs remain usable and no ID is aliased or recycled.
@@ -591,7 +594,8 @@ the committed map plus only per-record additions; it does not clone the full map
 - **Tag 50:** full-IP fine histories and coverage records; logarithmic count
   codes plus validity masks. At most 20 bins per UDP record, 100 per camera side.
 - **Tags 52/53:** read-only compatibility for historical mode-based logs.
-- **Tag 54:** nonempty definition frame followed by one tag55/56 record.
+- **Tag 54:** read-only historical definitions with explicit u16 IDs.
+- **Tag 57:** nonempty implicit-ID definition frame followed by one tag55/56 record.
 - **Tag 55:** ID-only run3 subtypes 0, 1, 6, 7, 10 and 14.
 - **Tag 56:** ID-only camera subtypes 4/5/6, including the early reference.
 - **Tag 51/subtype 19:** dictionary-exhaustion marker, row_count=1, limit:ULEB64.

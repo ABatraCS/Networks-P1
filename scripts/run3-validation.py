@@ -746,11 +746,11 @@ def decode_records(raw):
     while pos<len(raw):
         begin=pos;tag=take('<B')[0]
         definition_start=len(exact_ips);new_references=[];added=0
-        if tag==54:
+        if tag in (54,57):
             added=take('<H')[0]
             if not 1<=added<=2048-len(exact_ips):raise ValueError('invalid definition count')
             for _ in range(added):
-                identity,ip=take('<HI')
+                identity,ip=take('<HI') if tag==54 else (len(exact_ips),take('<I')[0])
                 if identity!=len(exact_ips) or ip in exact_ids:raise ValueError('invalid or reused IP definition')
                 exact_ids[ip]=identity;exact_ips.append(ip)
             tag=take('<B')[0]

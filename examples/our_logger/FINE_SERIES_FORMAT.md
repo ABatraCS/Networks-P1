@@ -166,7 +166,8 @@ coverage.
 Network history reports keep the original tag 50 and full source IP. The
 collector writes CameraIp subtypes 4/5 and CameraIpWindow subtype 6 using tag56
 and its shared 2,048-IP dictionary. Addresses are u16 IDs with no mode byte.
-New six-byte ID/IP definitions are prefixed atomically in a tag54 frame. Counts, masks, flags and timing are unchanged. Decode records in
+New four-byte IP definitions, with IDs implied by dictionary order, are prefixed
+atomically in a tag57 frame. Historical tag54 definitions remain readable. Counts, masks, flags and timing are unchanged. Decode records in
 log order with their preceding dictionary context; the decoder restores the
 original full-IP CameraIp record. See [RUN3_DICTIONARY.md](RUN3_DICTIONARY.md).
 

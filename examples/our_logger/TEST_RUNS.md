@@ -1,8 +1,27 @@
 # Run3 implementation test runs — 2026-11-07
 
+## Implicit definition IDs (revision after 756ce25)
+
+The tag57 writer removes the redundant u16 ID from each address definition:
+`57 | count:u16 | IPv4:u32* | tag55/56 record`. Dictionary order determines each
+ID. Savings are exactly **2 B per new IP**, before any additional pair rows
+admitted under the unchanged 4 KiB quota. All observations, sampling windows,
+cutoffs, masks, exhaustion accounting and full-IP network reports are unchanged.
+Historical tag54 explicit-ID frames and tags52/53 remain readable.
+
+Native verification passes **184 run3 library + 12 printer**, **163 legacy
+library + 12 printer**, and **52 independent Python** tests. The cases include
+all 2,048 IDs, old/new mixed frames, exact savings, truncation at every byte,
+duplicate/reordered/unused/oversized definitions, failed writes without phantom
+IDs, quota bounds and rejecting log dictionary formats in network reports.
+The HTML calculator passes seven exact-size checks, including camera/reference
+windows with and without their first-use definition. `git diff --check` passes.
+Actual-WASM replay results for tag57 are pending; the results below belong to
+the prior tag54 artifact and are not new-format measurements.
+
 ## ID-only output format (revision after cca912a)
 
-Current tested WASM:
+Prior explicit-ID tested WASM:
 `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`.
 The new encoder removes every endpoint mode, customer/host encoding and literal
 fallback from IP-bearing run3 log records. A 2,048-entry shared dictionary uses
