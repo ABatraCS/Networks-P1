@@ -7,6 +7,9 @@ Every received record checked by the independent oracle matches its numerical
 expectation. Missing records are unknown, not zero, and are not counted as passes.
 These are public-simulator models based on runs 1/2, not hidden truth 3 or claim results.
 
+For what these recordings can establish about the remaining candidate eggs, see
+[the observability review](../../worlds/run3-validation/EGG_OBSERVABILITY.md).
+
 ## Additional stress and negative-control tests
 
 This follow-up adds **three native regressions, four independent Python tests,
