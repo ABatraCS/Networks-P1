@@ -4,6 +4,7 @@ use super::*;
 use crate::run3_discovery as discovery;
 
 pub const TAG: u8 = 51;
+pub const PAIR_LOG_BYTES: usize = 4096;
 pub const CAMERA_SLOTS: usize = 8;
 pub const CAMERA_SWITCH: u32 = 6;
 pub const CAMERA_PORTS: [u16; 2] = [101, 102];
@@ -36,7 +37,7 @@ pub struct Report {
     pub offset_ns: u32,
     pub rows: Rows,
 }
-fn var(b: &mut Vec<u8>, mut n: u64) {
+pub(super) fn var(b: &mut Vec<u8>, mut n: u64) {
     loop {
         let x = (n & 127) as u8;
         n >>= 7;
@@ -46,7 +47,7 @@ fn var(b: &mut Vec<u8>, mut n: u64) {
         }
     }
 }
-fn read_var(r: &mut Reader<'_>) -> Option<u64> {
+pub(super) fn read_var(r: &mut Reader<'_>) -> Option<u64> {
     let mut n = 0;
     for i in 0..10 {
         let b = r.u8()?;
@@ -450,9 +451,9 @@ pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
         ..
     }) = r
     {
-        let bytes = r.encode().len();
+        let bytes = me.written.encode(r).len();
         let state = me.run3.as_mut().unwrap();
-        if state.pair_log_bytes + bytes > 2048 {
+        if state.pair_log_bytes + bytes > PAIR_LOG_BYTES {
             state.pair_skipped += rows.len() as u64;
             state.skipped += 1;
             return true;

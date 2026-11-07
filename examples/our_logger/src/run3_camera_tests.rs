@@ -26,14 +26,23 @@ fn record(sw: u8, rows: Rows) -> Record {
     })
 }
 fn records(actions: &[Action]) -> Vec<Record> {
-    actions
-        .iter()
-        .flat_map(|a| match a {
-            Action::LogWrite { bytes } => Record::decode(bytes),
-            _ => vec![],
-        })
-        .collect()
+    records_stateful(actions, &mut crate::written::Written::default())
 }
+fn records_stateful(actions: &[Action], written: &mut crate::written::Written) -> Vec<Record> {
+    let mut result = vec![];
+    for action in actions {
+        if let Action::LogWrite { bytes } = action {
+            let mut reader = crate::Reader { b: bytes, at: 0 };
+            let mut used = 0;
+            while let Some(record) = reader.record(written) {
+                used = reader.at; written.wrote(&record); result.push(record);
+            }
+            assert_eq!(used, bytes.len());
+        }
+    }
+    result
+}
+
 fn camera_installs(actions: &[Action]) -> usize {
     actions
         .iter()
@@ -138,6 +147,7 @@ fn controller_camera_activation_zero_and_missing_snapshots_are_distinct() {
     );
     let layout = me.run3.as_ref().unwrap().layout;
     let mut decoded = vec![];
+    let mut reader = crate::written::Written::default();
     for tick in 1u16..=280 {
         let mut v = vec![0; layout.counter_len()];
         // Each observation becomes known active at its own first positive hit.
@@ -152,7 +162,7 @@ fn controller_camera_activation_zero_and_missing_snapshots_are_distinct() {
         } else {
             event(tick, v)
         };
-        decoded.extend(records(&run3::timer(&mut me, ev)));
+        decoded.extend(records_stateful(&run3::timer(&mut me, ev), &mut reader));
     }
     let history = decoded
         .iter()
@@ -193,6 +203,7 @@ fn real_pipeline_controller_demo_selects_two_sources_and_pairs_remote_host_offer
     let mut source_vm = Probe::new(DEFAULT_BUCKETS, 16);
     let mut receiver_vm = Probe::new(DEFAULT_BUCKETS, 16);
     let mut history = vec![];
+    let mut reader = crate::written::Written::default();
     let addresses = [0xc0000201, 0xc6336402];
     let packet = |addr: u32, port: u16, egress: u16, seq: u64| {
         let mut p = Packet::new(PacketId::new(seq), std::time::Duration::ZERO, 1000);
@@ -226,7 +237,7 @@ fn real_pipeline_controller_demo_selects_two_sources_and_pairs_remote_host_offer
             .cloned()
             .collect();
         source_vm.apply(&controls);
-        history.extend(records(&sent));
+        history.extend(records_stateful(&sent, &mut reader));
         // Deliver the collector's actual serialized selection flood to the peer.
         for action in &sent {
             if let Action::InjectPacket { payload, .. } = action {

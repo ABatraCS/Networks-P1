@@ -32,15 +32,25 @@ fn event(tick: u16, values: Option<Vec<u64>>) -> TimerEvent {
     }
 }
 fn records(out: &[Action]) -> Vec<Record> {
-    out.iter()
-        .flat_map(|action| match action {
-            Action::LogWrite { bytes } => Record::decode(bytes),
-            Action::InjectPacket { port, payload, .. } if port.0 == 0 => {
-                Record::decode(&payload[8..])
+    records_stateful(out, &mut crate::written::Written::default())
+}
+fn records_stateful(out: &[Action], written: &mut crate::written::Written) -> Vec<Record> {
+    let mut result = vec![];
+    for action in out {
+        match action {
+            Action::LogWrite { bytes } => {
+                let mut reader = crate::Reader { b: bytes, at: 0 };
+                let mut used = 0;
+                while let Some(record) = reader.record(written) {
+                    used = reader.at; written.wrote(&record); result.push(record);
+                }
+                assert_eq!(used, bytes.len());
             }
-            _ => vec![],
-        })
-        .collect()
+            Action::InjectPacket { port, payload, .. } if port.0 == 0 => result.extend(Record::decode(&payload[8..])),
+            _ => {}
+        }
+    }
+    result
 }
 fn controls(out: &[Action]) -> Vec<u8> {
     switch_program_sdk::__export::postcard::to_allocvec(
@@ -243,6 +253,7 @@ fn repeated_timer_timestamp_retries_control_without_double_reporting() {
 fn zero_and_missing_snapshots_have_distinct_coverage_and_end_is_explicit() {
     let mut logger = logger(LOGGER);
     let mut all = vec![];
+    let mut reader = crate::written::Written::default();
     for tick in 0..=399 {
         let values = if tick == 200 {
             None
@@ -251,7 +262,7 @@ fn zero_and_missing_snapshots_have_distinct_coverage_and_end_is_explicit() {
         };
         let out = logger.on_timer(event(tick, values));
         fit(&out, tick, LOGGER);
-        all.extend(records(&out));
+        all.extend(records_stateful(&out, &mut reader));
     }
     assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:40,rows:run3::Rows::Basic(v),..})if v.len()==16&&v.iter().all(|(_,c)|*c==[0;4]))));
     assert!(
@@ -280,6 +291,7 @@ fn last_second_twelve_source_selection_reports_truncated_retrospective_backlog()
     let mut logger = logger(LOGGER);
     let layout = Layout::new(DEFAULT_BUCKETS);
     let mut all = Vec::new();
+    let mut reader = crate::written::Written::default();
     let mut udp = 0;
     for tick in 0..=399 {
         if (361..=370).contains(&tick) || (381..=390).contains(&tick) {
@@ -291,7 +303,7 @@ fn last_second_twelve_source_selection_reports_truncated_retrospective_backlog()
         }
         let out = logger.on_timer(event(tick, Some(values)));
         fit(&out, tick, LOGGER);
-        all.extend(records(&out));
+        all.extend(records_stateful(&out, &mut reader));
     }
     assert!(
         all.iter()
@@ -353,6 +365,7 @@ fn missed_final_boundary_exports_actual_late_cutoff_and_drains_when_finish_tick_
     let mut logger = logger(LOGGER);
     let layout = Layout::new(DEFAULT_BUCKETS);
     let mut all = Vec::new();
+    let mut reader = crate::written::Written::default();
     for tick in [0, 1, 389, 391, 392, 393, 394, 395, 396, 398, 399] {
         let mut values = snapshot(&logger, tick, true);
         values[layout.repeats()] = u64::from(tick);
@@ -360,7 +373,7 @@ fn missed_final_boundary_exports_actual_late_cutoff_and_drains_when_finish_tick_
         e.now_ns += 23;
         let out = logger.on_timer(e);
         fit(&out, tick, LOGGER);
-        all.extend(records(&out));
+        all.extend(records_stateful(&out, &mut reader));
     }
     assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:391,offset_ns:23,rows:run3::Rows::ArrivalInterfaces(v),..})if v.len()==20)));
     assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:391,offset_ns:23,rows:run3::Rows::Destinations(v),..})if !v.is_empty())));
@@ -378,10 +391,11 @@ fn missed_final_boundary_exports_actual_late_cutoff_and_drains_when_finish_tick_
 fn invalid_final_snapshot_does_not_prevent_next_valid_final_poll() {
     let mut logger = logger(LOGGER);
     let mut all = Vec::new();
+    let mut reader = crate::written::Written::default();
     for tick in [0, 389] {
         let values = snapshot(&logger, tick, true);
         let out = logger.on_timer(event(tick, Some(values)));
-        all.extend(records(&out));
+        all.extend(records_stateful(&out, &mut reader));
     }
     let before = logger.run3.as_ref().unwrap().learner.generation();
     let identities = logger.run3.as_ref().unwrap().learner.ips.len();
@@ -389,14 +403,14 @@ fn invalid_final_snapshot_does_not_prevent_next_valid_final_poll() {
     bad[1] = 7;
     let out = logger.on_timer(event(390, Some(bad)));
     fit(&out, 390, LOGGER);
-    all.extend(records(&out));
+    all.extend(records_stateful(&out, &mut reader));
     assert_eq!(logger.run3.as_ref().unwrap().learner.generation(), before);
     assert_eq!(logger.run3.as_ref().unwrap().learner.ips.len(), identities);
     for tick in 391..=399 {
         let values = snapshot(&logger, tick, true);
         let out = logger.on_timer(event(tick, Some(values)));
         fit(&out, tick, LOGGER);
-        all.extend(records(&out));
+        all.extend(records_stateful(&out, &mut reader));
     }
     assert!(
         !all.iter().any(|r| matches!(

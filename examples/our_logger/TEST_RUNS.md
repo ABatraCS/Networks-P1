@@ -7,6 +7,56 @@ Every received record checked by the independent oracle matches its numerical
 expectation. Missing records are unknown, not zero, and are not counted as passes.
 These are public-simulator models based on runs 1/2, not hidden truth 3 or claim results.
 
+## Collector dictionary follow-up (testing)
+
+The user approved a 4,096-byte pair-log allowance and about 500 shared output
+identities, then clarified that this is **not** 500 counters per switch. The
+implementation retains the 350-IP native limit and 100 ms timer layout, and uses
+a 512-IP collector-only dictionary across IP-bearing run3 log records. Network
+reports keep full IPs. Dictionary overflow uses exact literals; skipped log
+writes never create IDs. The pair allowance charges actual compressed bytes.
+
+- Tested WASM SHA256: `d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628`.
+- Native run3 library: 149 passed; printer: 12 passed; independent Python:
+  41 passed. Legacy default-library: 146 passed; legacy printer: 12 passed.
+- Regressions cover full IP zero, mixed customer/full literals, sharing across
+  all supported records, IDs 255/256/511, more than 512 addresses, malformed and
+  truncated references, skipped writes, and the 4 KiB encoded pair allowance.
+- Mixed callback maximum: 3,978 B collector; 3,937 B four-port sender; 3,334 B S6.
+  The stressed timer input remains 3,841/4,096 B.
+- Truth-run exact-IP lower bounds and source hashes are recorded in
+  [RUN3_IP_CAPACITY.md](RUN3_IP_CAPACITY.md). S7 peaks at 248/290 observed IPs;
+  global distinct unions are 368/399. Old logging omissions prevent treating
+  these as complete hidden-traffic bounds.
+
+The first implementation (`b93c1d135c2c26b0c7dac089829ba4d5d9288bda06b355680dd4a4b1c637fae2`)
+failed real WASM fuel checks: S7 stopped in `on_timer` at 8.002 s in the camera
+competition case (9,008 B log), and in `on_punt` at 2.4 s in heavy-mixed (5,990 B).
+It cloned the whole dictionary for each preview, including irrelevant records.
+The replacement previews against a borrowed dictionary plus only newly proposed
+IDs. These failed captures remain local in `runs/local-run3/run3-dictionary/`;
+they are not successful validation results.
+
+Final replay results with the optimized dictionary:
+
+| Case | Total log | Pair rows / encoded bytes | Explicit pair omissions | Outcome |
+|---|---:|---:|---:|---|
+| camera-pinned-competition | 48,336 B | 771 / 4,086 B | 62 | PASS: all required coverage |
+| heavy-mixed | 53,407 B | 775 / 4,088 B | 133 | INCOMPLETE: S2 final destinations 101/221 |
+
+Both decode completely with no numerical mismatches or execution failures.
+The camera workload previously retained 210 pairs in 2,044 B and occupied
+50,942 B overall: shared compression now saves 2,606 B across the complete log
+while retaining 561 more pair rows. Pair omissions above count received rows
+refused by the inventory quota, not all pairs absent from the hidden traffic.
+The heavy replay's final destination gap is unchanged; this is not a truth-run
+readiness claim. No claims or hidden truth runs were submitted.
+
+[Full audits and artifact hashes](../../worlds/run3-validation/results/2026-11-07-dictionary.json).
+Reproduce with `make run3-validation RUN3_CASES="camera-pinned-competition heavy-mixed"`.
+Local frozen artifacts are under `runs/local-run3/run3-dictionary-v2/`.
+A final rebuild matched the SHA256 of the tested WASM exactly.
+
 ## Exact camera attachment follow-up
 
 Two existing slots are reserved for S6 p101 (Cam-B) and p102 (Cam-A), with six

@@ -304,6 +304,37 @@ class CoverageTests(unittest.TestCase):
         self.assertIn('unresolved_camera_pins',missing(selected+windows))
 
 class WireTests(unittest.TestCase):
+    def test_dictionary_pairs_and_other_ip_records_share_exact_addresses(self):
+        def head(tag,sub,n):return bytes([tag,sub,6])+struct.pack('<HBB',170,0,n)
+        mapping=bytes([3,1])+struct.pack('<IB',0x0a010200,24)
+        # Define one customer/host IP and one full IP, then reuse both.
+        pairs=head(52,0,2)+bytes([2|(2<<2)|(3<<4),1,9])+struct.pack('<I',0xffffffff)+bytes([1,0,1])
+        destinations=head(52,1,1)+bytes([0,0,12,24])
+        source=head(52,10,1)+bytes([0,1])+struct.pack('<H',101)
+        camera=bytes([53,5,7,0,1,1])
+        records,used,sizes=suite.decode_records(mapping+pairs+destinations+source+camera)
+        rows=suite.normalize_records(records)
+        self.assertEqual(used,len(mapping+pairs+destinations+source+camera))
+        pair_rows=[r for r in rows if r['kind']=='pair']
+        self.assertEqual([(r['src'],r['dst'],r['class']) for r in pair_rows],[(0x0a010209,0xffffffff,2),(0x0a010209,0xffffffff,1)])
+        self.assertEqual(next(r for r in rows if r['kind']=='destination')['dst'],0x0a010209)
+        self.assertTrue(all(r['src']==0xffffffff for r in rows if r['kind']=='camera'))
+        self.assertEqual(sizes['run3_0'],len(pairs))
+        for broken in [pairs,head(52,0,1)+bytes([0,0,1]),head(52,0,1)+bytes([0xc0,0,1]),head(52,1,1)+bytes([4]),head(52,2,0)]:
+            with self.assertRaises(ValueError):suite.decode_records(broken)
+        for cut in range(1,len(camera)):
+            with self.assertRaises(ValueError):suite.decode_records(mapping+pairs+camera[:cut])
+
+    def test_dictionary_large_ids_and_raw_overflow_after_512_definitions(self):
+        def head(tag,sub,n):return bytes([tag,sub,0])+struct.pack('<HBB',0,0,n)
+        raw=b''.join(head(51,1,100)+b''.join(struct.pack('<IBB',ip,0,0) for ip in range(start,start+100)) for start in range(0,600,100))
+        packed=head(52,0,3)+bytes([1|(0<<2)|(1<<4),255])+struct.pack('<H',256)+bytes([2|(1<<2)|(3<<4)])+struct.pack('<HI',511,512)+bytes([3|(3<<2)|(0<<4)])+struct.pack('<IB',599,0)
+        records,used,_=suite.decode_records(raw+packed)
+        self.assertEqual(records[-1][2],[(255,256,1),(511,512,2),(599,0,3)])
+        self.assertEqual(used,len(raw+packed))
+        for identity in [255,512,65535]:
+            with self.assertRaises(ValueError):suite.decode_records(raw+head(52,1,1)+bytes([1])+struct.pack('<HBB',identity,0,0))
+
     def test_camera_reservations_preserve_zero_ip_and_missing_and_reject_bad_ports(self):
         prefix=bytes([51,14,7])+struct.pack('<HBB',130,0,2)
         raw=prefix+struct.pack('<HBIHB',101,1,0,102,0)

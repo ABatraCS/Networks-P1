@@ -125,6 +125,7 @@ pub mod run3_discovery;
 #[cfg(all(test, feature="run3"))]
 mod run3_transport;
 mod written;
+mod log_ips;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use switch_program_sdk::*;
@@ -757,6 +758,7 @@ impl Reader<'_> {
         let tag = self.u8()?;
         Some(match tag {
             run3::TAG => Record::Run3(run3::Report::read(self)?),
+            log_ips::RUN3_TAG | log_ips::FINE_TAG => written.read_ips(tag, self)?,
             fine_series::TAG => Record::Fine(fine_series::Report::read(self)?),
             30..=32 => addressed::decode(tag, self)?,
             33..=36 => Record::Bursts(bursts::Report::read(tag, self)?),

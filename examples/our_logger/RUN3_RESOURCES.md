@@ -73,7 +73,7 @@ instead of parsing assembly under fuel limits. The complete setup is **1,669 B**
 A measured full eight-bucket identity-install batch is 1,588 B. Independent actual
 `OurLogger::on_timer` tests combine full discovery, camera control, normal report
 queues, local writes and final LATENCY across 400 callbacks. Their largest output
-is **3,966 B** at the collector and **3,937 B** at a reporting switch with four
+is **3,978 B** at the collector and **3,937 B** at a reporting switch with four
 switch ports using paced flooding. The reservation follow-up also exercises S6
 candidate controls under the same mixed load (3,334 B maximum), and the collector
 now selects both reserved sources plus six general sources in that fixture.
@@ -134,3 +134,18 @@ The current build compares VM-visible TTL >=64 and >=66, equivalent to arrival
 TTL >64 and >66 before the harness decrements it. The two threshold constants
 changed; stages, counter slots, instruction count and wire row sizes did not.
 Subtype13 distinguishes these records from legacy subtype3 post-decrement counts.
+
+## Collector-only dictionary follow-up
+
+The log dictionary holds 512 exact IPs shared across all reporting switches.
+It compresses IP-bearing run3 totals, inventory and camera histories at log write
+time, while network reports and native counters remain unchanged. The per-switch
+350-IP counter allocation and 3,841-byte stressed timer input remain unchanged.
+The pair log quota is now 4,096 actual encoded bytes. There is no additional
+TinyVM table, memory resource, instruction stage or 100 ms sampling cost.
+
+Dictionary preview uses the committed map by reference plus a small per-record
+set of proposed IDs. It must not clone the whole dictionary for every attempted
+write: the first replay exposed collector fuel failures with that approach.
+Real-WASM replay, rather than native serializer tests alone, validates this cost.
+The complete byte format is in [RUN3_DICTIONARY.md](RUN3_DICTIONARY.md).

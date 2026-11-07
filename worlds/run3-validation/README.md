@@ -234,3 +234,18 @@ were 50,942 B and 50,999 B. See [the audits](results/2026-11-07-camera-pins.json
 for frozen artifact hashes, numerical checks, and the explicit 100-bin source
 and receiver-side observations for each camera. Historical stress gaps remain
 listed in [TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md).
+
+## Collector dictionary validation
+
+The independent decoder supports packed tags 52/53, the shared 512-IP dictionary,
+all endpoint modes, raw overflow and strict missing/malformed-reference errors.
+Raw switch reports still use full IPs. Native tests cover skipped writes and
+transactional dictionary updates; the replay auditor charges pair coverage using
+actual encoded bytes rather than re-encoding the expanded records.
+
+The optimized collector completed `camera-pinned-competition` with all required
+coverage (771 pairs / 4,086 B), and `heavy-mixed` with 775 pairs / 4,088 B and the
+existing S2 final-destination gap. Both have zero numerical mismatches and no
+execution failures. [Audit records](results/2026-11-07-dictionary.json) and
+[TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md) include hashes, test counts,
+and the first implementation's fuel failure and subsequent correction.

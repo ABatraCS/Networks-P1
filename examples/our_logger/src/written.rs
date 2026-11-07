@@ -3,7 +3,7 @@
 //! both list the same ports in the same order. The reference is what the
 //! log already holds, so a reader rebuilds every record exactly; and it
 //! moves only when a write succeeds, so a record the cap refuses is never
-//! built on. Every other record is written plain.
+//! built on. Run3 IP records also share a commit-on-write exact-IP dictionary.
 
 use super::{Reader, Record, TAG_LATENCY_DELTA, TAG_LATENCY_SHORT};
 use std::collections::HashMap;
@@ -22,6 +22,7 @@ const WIDTH: usize = 9;
 #[derive(Default)]
 pub struct Written {
     last: HashMap<u8, Vec<u8>>,
+    ips: super::log_ips::Dictionary,
 }
 
 impl Written {
@@ -29,6 +30,9 @@ impl Written {
     /// last one written for its switch when that is shorter; else plain.
     pub fn encode(&self, r: &Record) -> Vec<u8> {
         let plain = r.encode();
+        if let Some(packed) = self.ips.encode(r, &plain) {
+            if packed.len() < plain.len() { return packed; }
+        }
         if plain[0] != TAG_LATENCY_SHORT {
             return plain;
         }
@@ -48,9 +52,14 @@ impl Written {
     /// Make `r`, if a LATENCY just written, what later LATENCY for its
     /// switch is written against.
     pub fn wrote(&mut self, r: &Record) {
+        self.ips.wrote(r);
         if let Record::Latency { switch, .. } = r {
             self.last.insert(*switch, r.encode());
         }
+    }
+
+    pub(crate) fn read_ips(&self, tag: u8, r: &mut Reader) -> Option<Record> {
+        self.ips.read(tag, r)
     }
 
     /// The LATENCY_SHORT bytes the delta at `r` stands for, `r` moved past

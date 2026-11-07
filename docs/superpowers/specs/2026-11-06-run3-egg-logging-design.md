@@ -46,7 +46,15 @@ selected fine histories remain at 100 ms; network batches remain staggered every
 2 seconds. Transport ports use the accepted nonzero-packet counter alternative.
 
 To preserve destination/basic/fine/final records under heavy traffic, the logged
-pair inventory has a global 2,048-byte quota with explicit logged/omitted counts;
+pair inventory has a global **4,096 encoded-byte quota** with explicit logged/omitted counts;
+a collector-only **512-IP dictionary** compresses IP-bearing run3 log records.
+Switch reports retain full IPv4 addresses; failed log writes cannot define IDs.
+Dictionary saturation falls back to lossless literals. The user clarified that
+500-ish addresses refers to the shared output dictionary: the 350-IP per-switch
+limit and timer layout remain unchanged. Observed truth-log maxima were 248/290
+IPs at S7 and 221/230 at S2 in runs 1/2; these are lower bounds, not guaranteed
+bounds on hidden traffic. See [capacity evidence](../../../examples/our_logger/RUN3_IP_CAPACITY.md)
+and [dictionary format](../../../examples/our_logger/RUN3_DICTIONARY.md);
 this does not stop native discovery. Final cumulative rows may consume reserved
 space while retaining 2 KiB; coverage records have priority. Actual end-to-end
 coverage, not merely fitting the cap, is required by the validation suite.

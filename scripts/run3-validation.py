@@ -565,6 +565,26 @@ def decode_records(raw):
     bounds, masks and records are checked here directly from team-log bytes.
     """
     dec=truth.decoder(); records=[]; sizes=Counter(); pos=0; last_latency={}
+    ip_dictionary=[]; ip_ids={}; customers=[]
+    def learn_ip(ip):
+        if ip not in ip_ids and len(ip_dictionary)<512:
+            ip_ids[ip]=len(ip_dictionary);ip_dictionary.append(ip)
+    def endpoint(mode):
+        if mode in (0,1):
+            identity=take('<B' if mode==0 else '<H')[0]
+            if identity>=len(ip_dictionary) or (mode==1 and identity<256):raise ValueError('invalid exact IP reference')
+            ip=ip_dictionary[identity]
+        elif mode==2:
+            customer,host=take('<BB')
+            if not 1<=customer<=len(customers):raise ValueError('missing customer address map')
+            prefix,length=customers[customer-1]
+            if length==24:ip=(prefix&0xffffff00)|host
+            elif length==32 and host==0:ip=prefix
+            else:raise ValueError('unsupported customer address encoding')
+        elif mode==3:ip=take('<I')[0]
+        else:raise ValueError('invalid endpoint mode')
+        learn_ip(ip);return ip
+    def single_ip(packed):return endpoint(take('<B')[0]) if packed else take('<I')[0]
     def take(fmt):
         nonlocal pos
         size=struct.calcsize(fmt)
@@ -593,33 +613,50 @@ def decode_records(raw):
         return result
     while pos<len(raw):
         begin=pos;tag=take('<B')[0]
+        packed=tag in (52,53)
+        if tag==52:tag=51
+        elif tag==53:tag=50
         if tag==51:
             subtype,sw,tick=take('<BBH');offset_ns=varint();n=take('<B')[0]
             if offset_ns>=100_000_000: raise ValueError('invalid cutoff offset')
             if tick>400 or subtype>14: raise ValueError('invalid run3 header')
             rows=[]
+            if packed and subtype not in (0,1,6,7,10,14):raise ValueError('invalid dictionary record subtype')
             for _ in range(n):
-                if subtype==0: rows.append(take('<IIB'))
-                elif subtype==10: rows.append(take('<IH'))
+                if subtype==0:
+                    if packed:
+                        flags=take('<B')[0]
+                        if flags&0xc0:raise ValueError('invalid pair control flags')
+                        rows.append((endpoint((flags>>2)&3),endpoint((flags>>4)&3),flags&3))
+                    else:
+                        row=take('<IIB')
+                        if row[2]>3:raise ValueError('invalid pair class')
+                        rows.append(row)
+                elif subtype==10: rows.append((single_ip(packed),take('<H')[0]))
                 elif subtype==14:
                     port,present=take('<HB')
                     if n>2 or port not in (101,102) or present not in (0,1) or any(row[0]==port for row in rows):raise ValueError('invalid camera reservation')
-                    rows.append((port,take('<I')[0] if present else None))
+                    rows.append((port,single_ip(packed) if present else None))
                 elif subtype in (1,6,7):
-                    ip=take('<I')[0]; rows.append((ip,)+tuple(varint() for _ in range(2 if subtype==1 else 1)))
+                    ip=single_ip(packed); rows.append((ip,)+tuple(varint() for _ in range(2 if subtype==1 else 1)))
                 elif subtype in (2,3,4,13):
                     port=take('<H')[0];rows.append((port,)+tuple(varint() for _ in range(2 if subtype==4 else 4)))
                 else: rows.append(tuple(varint() for _ in range(1 if subtype==12 else 3 if subtype==11 else 2 if subtype==9 else 4 if subtype==8 else 10)))
             if subtype in (5,8,9,11,12) and n!=1: raise ValueError('invalid status row count')
+            for row in rows:
+                if subtype==0:learn_ip(row[0]);learn_ip(row[1])
+                elif subtype in (1,6,7,10):learn_ip(row[0])
+                elif subtype==14 and row[1] is not None:learn_ip(row[1])
             records.append((tag,(subtype,sw,tick,offset_ns),rows)); sizes['run3_'+str(subtype)]+=pos-begin
         elif tag==50:
             subtype=take('<B')[0]
+            if packed and subtype not in (4,5):raise ValueError('invalid dictionary history subtype')
             if subtype==0:
                 sw,identity,start,flags=take('<BHHB'); first=bins(20)
                 if start+len(first)>400: raise ValueError('history beyond run')
                 head=dict(subtype=subtype,switch=sw,id=identity,start=start,flags=flags,first=first)
             elif subtype in (4,5):
-                sw,ip,flags=take('<BIB')
+                sw=take('<B')[0];ip=single_ip(packed);flags=take('<B')[0];learn_ip(ip)
                 first=bins(100) if subtype==4 else [None]*100
                 second=bins(100) if subtype==4 else [None]*100
                 head=dict(subtype=subtype,switch=sw,ip=ip,flags=flags,first=first,second=second)
@@ -646,6 +683,7 @@ def decode_records(raw):
             hf,cf=dec.HEAD[tag];head=take(hf);cells=[take(cf) for _ in range(head[-1])] if cf else []
             sizes[dec.NAMES[tag]]+=pos-begin
             if tag==12: last_latency[head[0]]=cells
+            if tag==3:customers=cells
             if tag in dec.SHORT:
                 tag,widen=dec.SHORT[tag];cells=[widen(c) for c in cells]
             records.append((tag,head,cells))

@@ -111,3 +111,11 @@ remote receiver, source emission counters, and remote host-queue offers. Both
 100-bin windows are checked against generated packet counts. This validates
 observation semantics; it does not establish actual host delivery or hidden-egg
 coverage.
+
+## Collector address compression
+
+Network history reports keep the original tag 50 and full source IP. The
+collector may write CameraIp subtype 4/5 using tag 53 and its shared 512-IP
+log dictionary. Counts, masks, flags and timing are unchanged. Decode records in
+log order with their preceding dictionary context; the decoder restores the
+original full-IP CameraIp record. See [RUN3_DICTIONARY.md](RUN3_DICTIONARY.md).

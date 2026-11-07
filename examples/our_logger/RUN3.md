@@ -78,9 +78,18 @@ remaining final-report and log-budget issues.
 ## Log priority and timestamps
 
 Pair identities remain useful but lower priority: their **global log budget is
-2,048 bytes**. Discovery still learns up to 512 pair/class identities per switch;
+4,096 encoded bytes**, including pair headers and inline address definitions. Discovery still learns up to 512 pair/class identities per switch;
 `PairCoverage` reports how many rows were logged and omitted. This is an explicit
 inventory sample, not a claim of complete pair visibility.
+
+All IP-bearing run3 reports still carry full IPv4 addresses over the network.
+At the logging switch, one **512-entry exact-IP dictionary** is shared by pair
+inventory, destination totals, source-port mappings, camera selection/pin maps
+and camera histories. This output dictionary is independent of each switch's
+350 live identities. Once full it retains existing IDs and writes other IPs as
+customer/host literals or full IPv4, never as unknown or an aliased ID.
+See [the exact wire format](RUN3_DICTIONARY.md) and
+[truth-run capacity evidence](RUN3_IP_CAPACITY.md).
 
 Ordinary new records preserve 10 KiB for later records; history writes preserve
 12 KiB. Final cumulative snapshots can use that reserve while leaving 2 KiB.
