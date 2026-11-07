@@ -1,5 +1,8 @@
 # Bucket-generation discovery
 
+Integration schedule: see the [combined logger design](../../docs/superpowers/specs/2026-11-06-run3-egg-logging-design.md#combined-rewrite-schedule)
+on `p3-main`. This document remains authoritative for discovery semantics.
+
 This replaces the native prototype's FIFO, publication sequence and separate
 pending cache. It remains isolated from `our_logger`: integration, WASM fuel and
 the complete logger's telemetry budget are separate work.

@@ -1,7 +1,8 @@
 # Run 3 egg logging: design
 
-Changes to `examples/our_logger` for truth run 3, on branch
-`abatra/run3-egg-logging`. Truth run 3 is our last full view of the
+Combined design for changes to `examples/our_logger` for truth run 3,
+on branch `p3-main`, incorporating Arnav's logging design and bucket-generation
+discovery. Truth run 3 is our last full view of the
 world with every egg on, so the logger should spend its log on the
 questions runs 1 and 2 left open.
 
@@ -12,16 +13,17 @@ the designer's choice; challenge it before building if it looks wrong.
 
 1. **One-way UDP senders:** for every customer that sends UDP and gets
    none back, log where it goes and how many hosts send it. Run 2's
-   Home users flood (2,500 pkt/s to Fastly, 15 to 29 s) is the target
-   case. Jane Street, the Fortnite player and Mapper also match, and
+   Home users flood (2,500 pkt/s, 15 to 29 s; destination unconfirmed)
+   is the target case. Jane Street, the Fortnite player and Mapper also match, and
    stay in as comparisons **(decided)**.
 2. **Fortnite-like pauses at 100 ms:** a UDP sender that goes silent
    between busy seconds gets its sending logged per 100 ms, to measure
    the pause interval exactly. Run 2's Fortnite player cycles 4 s on,
    1 s off, then a double second.
 3. **Repeated sequence numbers:** count, per sending customer per
-   second, packets that repeat a flow's sequence number. Count echo
-   copies and TCP retransmits separately; log both **(decided)**.
+   second, equal-to-highest and below-highest sequence observations at each
+   local app ingress port. These are evidence for echoes/retransmits, not
+   definitive classifications.
 4. **Per-camera-host loss:** packets sent against ACKs returned, for
    each camera-like sender.
 5. **Camera-like flows at 100 ms:** every steady TCP sender gets its
@@ -125,8 +127,8 @@ UDP flood reused TCP pairs or identify its destination.
 
 **Mechanism (decided, user clarification 2026-11-07):** use the
 bucket-generation discovery design from `codex/timer-discovery`, committed in
-`a3a81cf`, `examples/timer_discovery/SPEC.md`. The local review copy is
-[here](../../../.review/timer-discovery/examples/timer_discovery/SPEC.md).
+`a3a81cf`, `examples/timer_discovery/SPEC.md`. The merged specification is
+[here](../../../examples/timer_discovery/SPEC.md).
 That spec is authoritative for discovery and handoff; this replaces the earlier
 UDP-only seen-pair hash and first-packet punts, not a second parallel mechanism.
 
@@ -213,33 +215,32 @@ online version is my call and may pick a few more series.
 its host ports. ACKs are not counted. Nothing can be reordered before
 that point, so the shuffle egg can't fake a repeat.
 
-**Data plane:**
-- A register array is indexed by a hash of (ip_src, ip_dst,
-  ip_proto). Each slot packs a check tag and the highest sequence
-  number seen.
-- For a packet with a nonzero sequence number:
-  - **Tag mismatch:** overwrite the slot. No count, so a collision
-    costs a missed repeat, never a false one.
-  - **Sequence number equals the stored one:** a same-sequence repeat.
-  - **Sequence number below it:** a lower-sequence repeat.
-  - **Above it:** store it as the new highest.
-- The two repeat kinds count against the sending customer. Reusing
-  the existing customer counter with two new class offsets, as the
-  unnumbered split does, keeps it to no new counter array (my call).
+**Identity and data plane:** use the physical local app ingress port, not an
+IP-pair hash. In this simulator one app owns each attachment port, while one
+app's sequence stream can span several source IPs and destinations. Echoes and
+retransmissions can therefore change endpoint pairs. Keep forwarding and pair
+inventory independent of this sequence detector.
 
-**Reading the counts:**
-- **Same sequence:** almost all echo copies. A TCP resend of its newest
-  packet with nothing sent in between lands here too; it's rare.
-- **Lower sequence:** TCP retransmits, or something planted.
+- Keep one highest-sequence register plus initialization state per app port.
+- Exclude ACKs, logger reports and keepalives. Skip sequence zero because the
+  exposed field also uses zero for an absent sequence.
+- Initialize on the first eligible nonzero sequence.
+- Equal to highest: increment an equal-to-highest counter.
+- Below highest: increment a below-highest counter.
+- Above highest: update the stored highest sequence.
+- Preserve the full exposed sequence value; do not pack it into a truncated
+  hash tag. Discovery-generation changes must not reset this state.
+- Log both counters per switch/app ingress port per second through existing
+  batches. No first-repeat identity punts are needed. Customer labels may be
+  resolved separately without merging independent app-port sequence states.
 
-**Controller:** log both counts per customer per second, nonzero only.
-Cost is about 2 KB, mostly TCP retransmits on lossy paths: Cam-A, and
-S12 to S13 flows.
-
-**Flow identity (my call):** punt the first repeat of each flow once,
-using a flag bit in the register slot. That gives the flow's addresses
-and protocol, for a few dozen punts per run. Drop this part if it
-doesn't fit; the per-customer counts are the point.
+**Interpretation:** equal-to-highest can be an echo or a retransmission of the
+newest packet. Below-highest can be an older retransmission or injected traffic;
+it does not prove that this exact sequence was previously observed. These are
+observations, not definitive echo/retransmit classifications. Verify the
+one-app-per-port assumption; multiple independent streams sharing a port would
+invalidate this grouping. Sequence resets/wraps require explicit treatment in
+validation rather than silently interpreting them as ordinary retransmissions.
 
 **Stage budget:** all 8 stages are in use. Fold this into existing
 stages, within their instruction and memory-resource limits, and keep
@@ -354,7 +355,7 @@ stage and log budgets; a small final log does not imply zero timer cost.
 | Existing records without LINKS (run 2) | 40,799 |
 | 1: shared pair/class discovery inventory | Pending integrated encoding and measurement |
 | 2 + 5: 100 ms series, ~18 slots | ~9,000 |
-| 3: repeat counts and first-repeat flows | ~2,000 |
+| 3: per-app-port sequence observations | Re-measure; previous estimate ~2,000 |
 | 4: per-host loss | 0 |
 | 7: nonzero transport ports | Pending set/counter choice and measurement |
 | 8: high-TTL totals | Two counts per switch/input interface; encoding to measure |
@@ -371,8 +372,9 @@ stage and log budgets; a small final log does not imply zero timer cost.
     stops for good;
   - for item 5: an on/off sender (3 s on, 1 s off), a late starter,
     and one that stops at 18 s;
-  - for item 3: echo, retransmit, a flow-hash collision, seq 0, and
-    ACKs.
+  - for item 3: multi-source/multi-destination echo and retransmit, independent
+    app ports, initialization, seq 0, full-width sequences, resets/wraps, ACK
+    exclusion and discovery generations preserving sequence state.
   - for item 7: both transport ports zero, source-only/destination-only
     nonzero, both nonzero counting once, repeated/distinct values, physical
     interface zero, absent egress, transit traffic, internal report
@@ -402,7 +404,7 @@ stage and log budgets; a small final log does not imply zero timer cost.
 
 - Tag numbers and exact record layouts (document them in `lib.rs`'s
   header table).
-- The hash and register size for item 3.
+- The register layout and sequence-reset handling for item 3.
 - Where in the existing stages item 3's instructions go.
 - How the controller stores the 100 ms history.
 
@@ -417,13 +419,11 @@ or measured. Existing sections that conflict with these notes still need revisio
   telemetry, repeats, transport-port observations and high-TTL counters against
   stage, instruction, memory, timer input/output and WASM fuel limits. Do not
   assume the isolated prototype's remaining 142 bytes can accommodate them.
-- [ ] **Rewrite repeat detection.** Replace the stale IP-pair hash/first-repeat
-  punt proposal with the proposed highest-sequence state per local app ingress
-  port. Validate the one-app-per-port assumption and multi-source/multi-destination
-  echoes and retransmissions. Specify initialization, sequence-zero handling and
-  sequence width/exhaustion behavior. Name the outputs equal-to-highest and
-  below-highest observations; do not claim they definitively separate echoes
-  from retransmits. Update goals, tests and budget alongside item 3.
+- [x] **Rewrite the repeat-detection design.** Item 3 now uses per-app ingress
+  port sequence state, without IP-pair hashing or first-repeat punts.
+- [ ] **Implement and validate repeat detection.** Verify port ownership,
+  endpoint rotation, initialization, full-width sequences and reset/wrap
+  behavior. Confirm stage/timer fit; the design rewrite is not implementation.
 - [ ] **Choose transport-port sets or counters.** Prefer bounded distinct
   source/destination port sets per interface/direction if they fit; use the
   accepted nonzero-packet counter alternative if materially cheaper. Specify
@@ -438,8 +438,9 @@ or measured. Existing sections that conflict with these notes still need revisio
   or retransmitted data affect it. Decide whether existing per-customer totals
   suffice or actual per-host accounting is required for multi-host cameras;
   revise item 4 and its goal accordingly.
-- [ ] **Clarify UDP destination intent.** Remove the unsupported assertion that
-  the flood destination was Fastly. Resolve whether "NO destination ip ...
+- [x] **Correct UDP destination wording.** The introduction now marks the flood's
+  destination as unconfirmed rather than asserting Fastly.
+- [ ] **Clarify UDP destination intent.** Resolve whether "NO destination ip ...
   explicitly" means no assumed/hardcoded target (compatible with logging
   discovered addresses), or no destination-address logging at all. The current
   discovery inventory records observed source and destination addresses.
@@ -453,3 +454,32 @@ Settled inputs to this work: bucket-generation discovery replaces the old UDP
 punt mechanism; 100 ms bins use the existing logarithmic count codec; high-TTL
 observations use the two run-wide thresholds; emitted LINKS records are disabled
 while their supporting counters remain.
+
+
+## Combined rewrite schedule
+
+This is the shared dependency order for the discovery and logging rewrites;
+no dates are assigned. The discovery spec defines its protocol, while this
+checklist governs integration into `our_logger`.
+
+1. [x] Merge both design documents onto `p3-main`, link the discovery spec,
+   and reconcile the repeat-detection design with app-port identity.
+2. [ ] Establish a combined resource baseline. Allocate tables/registers/counters
+   for discovery and retained telemetry; measure actual serialized timer input
+   and output, stages, instructions and fuel before adding optional state.
+3. [ ] Integrate bucket-generation discovery and its native-table fast path.
+   Replace old discovery punts; retain explicit untracked accounting and all
+   handoff, collision, exhaustion and final-poll tests from the discovery spec.
+4. [ ] Add app-port sequence observations, nonzero transport-port observations
+   and run-wide high-TTL totals. Resolve the set/counter choice using measured
+   costs; verify the combined limits after each addition.
+5. [ ] Add logarithmic 100 ms histories and selection using exact counters.
+   Define deterministic slot limits, retrospective chunking, backlog priority,
+   coverage markers and the final drain. Correct camera ACK-deficit semantics.
+6. [ ] Finalize shared report/log formats and budget. Replace obsolete pair
+   records, suppress LINKS output, preserve supporting counters and reserve room
+   for LATENCY and final records. Resolve destination-logging intent.
+7. [ ] Run combined TinyVM/WASM and replay validation, including bursty discovery,
+   late history selection, missing/delayed updates, maximum report batches and
+   end-of-run delivery. Record measured limits and known coverage gaps before
+   committing the implementation for a truth run.
