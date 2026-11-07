@@ -415,6 +415,8 @@ fn main() {
     let records = resolve::by_customer(decoded).unwrap_or_else(|e| panic!("{log_path}: {e}"));
 
     print_bursts(&records);
+    print_fine_series(&records, detail);
+    print_run3(&records);
 
     // ---- customers ----
     let customers: Vec<(u32, u8)> = records
@@ -1175,11 +1177,10 @@ fn record_kinds(records: &[Record]) -> BTreeMap<&'static str, usize> {
             Record::AddressMap {..} => "address_map",
             Record::LocalTraffic {..} => "local_traffic",
             Record::Bursts(_) => "bursts",
+            Record::Fine(_) => "run3_history",
+            Record::Run3(_) => "run3_totals_inventory",
             Record::Link { .. } => "link",
             Record::Customers(_) => "customers",
-            Record::AddressMap {..} => "address_map",
-            Record::AddressTraffic {..} => "address_traffic",
-            Record::LocalTraffic {..} => "local_traffic",
             Record::Traffic { .. } => "traffic",
             Record::Latency { .. } => "latency",
             Record::Pairs { .. } => "pairs",
@@ -1422,6 +1423,100 @@ fn print_bursts(records: &[Record]) {
                 }
             }
             println!("   Timing matches alone do not establish a route or assign drops to a customer.");
+        }
+    }
+}
+
+
+fn history_bins(bins: &[Option<u8>]) -> String {
+    bins.iter().map(|code| code.map(our_logger::bursts::range).unwrap_or_else(|| "missing".into())).collect::<Vec<_>>().join(" ")
+}
+fn print_fine_series(records: &[Record], detail: bool) {
+    use our_logger::fine_series::Report as H;
+    if !records.iter().any(|r|matches!(r,Record::Fine(_))) {return;}
+    println!("\n== run3 100 ms packet histories ==");
+    println!("  Counts are logarithmic ranges; 0 is exact zero, missing is unavailable. Flags: 1=final, 2=truncated, 4=incomplete.");
+    println!("  History bin labels share nominal 100 ms boundaries; actual sampling offsets are bounded by each switch's TimingBounds record.");
+    println!("  Camera source IP is preserved at both observation points. Host-egress offers are not confirmed host receipt; ACK deficits are not exact loss.");
+    println!("  Link offers and far-end arrivals can differ across bin boundaries due to delay/queueing; link aggregates cannot assign camera loss.");
+    let print_bins=|label:&str,bins:&[Option<u8>]| {
+        println!("    {label}: {}/{} covered bins",bins.iter().filter(|x|x.is_some()).count(),bins.len());
+        if detail {println!("      {}",history_bins(bins));}
+    };
+    for r in records {
+        let Record::Fine(h)=r else{continue};
+        match h {
+            H::Fortnite{switch,id,start,flags,bins}=> {
+                println!("  Fortnite-like UDP S{switch} source app-port {id} [{:.1},{:.1})s flags={flags}",*start as f64/10.0,(*start as usize+bins.len()) as f64/10.0);
+                print_bins("source-host ingress packets",bins);
+            }
+            H::CameraCandidate{switch,port,peer,relevant,offered,received}=> {
+                println!("  network candidate S{switch}:p{port} peer={peer} camera-route={relevant} [15,25)s; not a paired directed-link result");
+                print_bins("outgoing queue offers",offered); print_bins("incoming arrivals on same local port (reverse direction)",received);
+            }
+            H::Camera{from_switch,from_port,to_switch,to_port,flags,offered,received}=> {
+                let far=if *to_switch==255||*to_port==u16::MAX {"unresolved".into()}else{format!("S{to_switch}:p{to_port}")};
+                println!("  camera-relevant directed link S{from_switch}:p{from_port} -> {far} [15,25)s flags={flags}");
+                print_bins("outgoing queue offers",offered);print_bins("far-end incoming arrivals",received);
+            }
+            H::CameraIp{switch,ip:addr,flags,emitted,host_offered}=> {
+                println!("  camera source {} observed at S{switch} [15,25)s flags={flags}; join same source IP across switches",ip(*addr));
+                print_bins("source-host ingress emissions",emitted);print_bins("destination-host queue offers for that source IP",host_offered);
+            }
+            H::End{switch,cutoff,selected,rejected,camera_selected,camera_rejected,flags}=> {
+                println!("  S{switch} final production cutoff={:.1}s Fortnite selected={selected} rejected={rejected}; camera IPs selected={camera_selected} rejected={camera_rejected}; flags={flags} (production, not delivery acknowledgement)",*cutoff as f64/10.0);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod fine_series_print_tests {
+    use super::*;
+    #[test]
+    fn displays_ranges_and_missing_separately_from_zero() {
+        let text=history_bins(&[Some(0),None,Some(our_logger::bursts::encode_count(10000)),Some(255)]);
+        assert!(text.starts_with("0 missing "));assert!(text.contains(".."));assert!(text.contains(">="));
+        assert!(!text.contains(" 255 "));
+    }
+}
+
+fn print_run3(records: &[Record]) {
+    use our_logger::run3::Rows;
+    if !records.iter().any(|r|matches!(r,Record::Run3(_))) {return;}
+    println!("\n== run3 inventory and cumulative observations ==");
+    println!("  Repeated cumulative readings replace older totals; never sum them. Missing reports are unknown. Destinations count locally originating offered traffic, beginning after tracking installation.");
+    println!("  Basic source/host-offer counters include data and ACKs. Interface observations may count a packet at multiple switches/directions. TTL is program-observed after the harness decrement.");
+    for r in records {
+        let Record::Run3(r)=r else{continue};
+        let time=r.tick as f64/10.0+r.offset_ns as f64/1e9;
+        match &r.rows {
+            Rows::SourcePorts(rows)=>for (source,port) in rows {
+                println!("  S{} t={time:.9}s source {} observed at app ingress port {port}; basic port totals aggregate every source sharing that port",r.switch,ip(*source));
+            },
+            Rows::Pairs(rows)=>for (src,dst,class) in rows {
+                let class=match class {0=>"other",1=>"TCP",2=>"UDP",3=>"ACK",_=>"invalid"};
+                println!("  S{} t={time:.9}s pair {} -> {} class={class} (inventory, no attributed pair volume)",r.switch,ip(*src),ip(*dst));
+            },
+            Rows::Destinations(rows)=>for (dst,packets,bytes) in rows {
+                println!("  S{} t={time:.9}s destination {} tracked offered contribution packets={packets} bytes={bytes} since table installation; earlier/untracked traffic is separate",r.switch,ip(*dst));
+            },
+            Rows::Basic(rows)=>for (port,v) in rows {
+                println!("  S{} p{port} t={time:.9}s cumulative source-ingress packets={} bytes={}; host-egress offered packets={} bytes={}",r.switch,v[0],v[1],v[2],v[3]);
+            },
+            Rows::Interfaces(rows)=>for (port,v) in rows {
+                println!("  S{} p{port} cutoff={time:.9}s cumulative nonzero-transport ingress={} offered-egress={}; observed TTL>64={} TTL>66={}",r.switch,v[0],v[1],v[2],v[3]);
+            },
+            Rows::Repeats(rows)=>for (port,v) in rows {
+                println!("  S{} app-port {port} t={time:.9}s cumulative sequence equal-highest={} below-highest={} (observations, not retransmit classifications)",r.switch,v[0],v[1]);
+            },
+            Rows::Status(v)=>println!("  S{} t={time:.9}s discovery generation={} IPs={} pairs={} failed-insertion-attempts={}; cumulative untracked-pair packets={} bytes={}, unknown-destination packets={} bytes={}; flags={} skipped-log-records={} (flags: 1=generation exhausted, 2=malformed snapshots, 4=identity capacity rejected)",r.switch,v[0],v[1],v[2],v[3],v[4],v[5],v[6],v[7],v[8],v[9]),
+            Rows::TimingBounds(v)=>if v[0]<=v[1] {println!("  S{} cutoff={time:.9}s sampling offsets from nominal 100 ms boundaries: min={} ns max={} ns; missing callbacks remain missing coverage",r.switch,v[0],v[1]);}else{println!("  S{} cutoff={time:.9}s no valid sampling-offset coverage (empty bounds)",r.switch);},
+            Rows::PairCoverage(v)=>println!("  S{} t={time:.9}s pair inventory: {} bytes, {} identities logged, {} omitted by log budget; discovery still operates",r.switch,v[0],v[1],v[2]),
+            Rows::SelectionStatus(v)=>println!("  S{} t={time:.9}s global camera qualifying IPs={} selected={} rejected by cap={}; collector skipped log records={}",r.switch,v[0],v[1],v[2],v[3]),
+            Rows::CameraCandidates(rows)|Rows::CameraSelection(rows)=> {
+                println!("  S{} t={time:.9}s camera {}: {}",r.switch,if matches!(&r.rows,Rows::CameraCandidates(_)){"candidates"}else{"selection"},rows.iter().map(|(addr,score)|format!("{} aggregate-source 10s score={score}",ip(*addr))).collect::<Vec<_>>().join(", "));
+            }
         }
     }
 }

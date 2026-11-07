@@ -11,6 +11,8 @@ crate-type = ["cdylib", "rlib"]
 [features]
 default = ["switch", "links", "routes", "ttl"]
 switch = []
+# New bounded telemetry; legacy builds remain available.
+run3 = ["switch", "links"]
 # LINKS records: bytes in per switch port each second. Too big for a claim log.
 links = []
 # ROUTES records (each customer's ports at every switch, on change) and

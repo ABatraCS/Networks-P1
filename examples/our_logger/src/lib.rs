@@ -107,16 +107,23 @@
 //! CUSTOMERS, which the logging switch writes first; latencies are in
 //! microseconds. `src/bin/print.rs` reads it back.
 
-#[cfg(test)]
-mod report_tests;
-pub mod bursts;
 pub mod addressed;
+pub mod bursts;
 pub mod held;
 mod ladder;
 mod low_ttl;
+#[cfg(test)]
+mod report_tests;
+#[cfg(all(test,feature="run3"))]
+mod run3_controller_tests;
 mod size_quintiles;
-pub use size_quintiles::{encode_log_size, decode_log_size, LOG_SIZE_OVERFLOW_BYTES};
+pub use size_quintiles::{LOG_SIZE_OVERFLOW_BYTES, decode_log_size, encode_log_size};
+pub mod fine_series;
 pub mod resolve;
+pub mod run3;
+pub mod run3_discovery;
+#[cfg(all(test, feature="run3"))]
+mod run3_transport;
 mod written;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -407,7 +414,8 @@ impl Route {
     pub fn port_list(&self) -> Vec<u16> {
         (1..=Self::MAX_IDX)
             .filter(|i| self.ports & (1 << i) != 0)
-            .map(|i| if i < Self::FIRST_HOST_IDX { i as u16 - 1 } else { APP_PORT + (i - Self::FIRST_HOST_IDX) as u16 })
+            .map(|i| { if i < Self::FIRST_HOST_IDX { i as u16 - 1 } else { APP_PORT + (i - Self::FIRST_HOST_IDX) as u16
+                } })
             .collect()
     }
 }
@@ -470,6 +478,8 @@ pub struct SizeQuartile {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Record {
+    Run3(run3::Report),
+    Fine(fine_series::Report),
     AddressTraffic { switch: u8, sec: u16, cells: Vec<addressed::AddressCell> },
     AddressMap { first: u8, ranges: Vec<(u32, u8)> },
     LocalTraffic { switch: u8, sec: u16, cells: Vec<Cell> },
@@ -524,6 +534,8 @@ impl Record {
     pub fn encode(&self) -> Vec<u8> {
         let mut b = Vec::new();
         match self {
+            Record::Run3(r) => return r.encode(),
+            Record::Fine(r) => return r.encode(),
             Record::AddressTraffic { .. } | Record::AddressMap { .. } | Record::LocalTraffic { .. } => return addressed::encode(self),
             Record::Bursts(r) => return r.encode(),
             Record::SizeQuartiles { switch, window, rows } => {
@@ -744,6 +756,8 @@ impl Reader<'_> {
     fn record(&mut self, written: &written::Written) -> Option<Record> {
         let tag = self.u8()?;
         Some(match tag {
+            run3::TAG => Record::Run3(run3::Report::read(self)?),
+            fine_series::TAG => Record::Fine(fine_series::Report::read(self)?),
             30..=32 => addressed::decode(tag, self)?,
             33..=36 => Record::Bursts(bursts::Report::read(tag, self)?),
             TAG_LATENCY_DELTA => {
@@ -769,8 +783,9 @@ impl Reader<'_> {
                 let window = self.u8()?;
                 if window > 7 { return None; }
                 let n = self.u8()?;
-                let rows = (0..n).map(|_| Some(SizeQuartile { customer: self.u8()?, samples: self.u8()?,
-                    codes: [self.u8()?, self.u8()?, self.u8()?] })).collect::<Option<_>>()?;
+                let rows = (0..n).map(|_| { Some(SizeQuartile { customer: self.u8()?, samples: self.u8()?,
+                    codes: [self.u8()?, self.u8()?, self.u8()?] })
+                    }).collect::<Option<_>>()?;
                 Record::SizeQuartiles { switch, window, rows }
             }
             TAG_SIZE_QUINTILES | TAG_SIZE_QUINTILES_WINDOW => {
@@ -783,8 +798,9 @@ impl Reader<'_> {
                     }
                 } else { (self.u16()?, self.u16()?) };
                 let n = self.u8()?;
-                let rows = (0..n).map(|_| Some(SizeQuintile { customer: self.u8()?, samples: self.u8()?,
-                    bytes: [self.u16()?, self.u16()?, self.u16()?, self.u16()?, self.u16()?] })).collect::<Option<_>>()?;
+                let rows = (0..n).map(|_| { Some(SizeQuintile { customer: self.u8()?, samples: self.u8()?,
+                    bytes: [self.u16()?, self.u16()?, self.u16()?, self.u16()?, self.u16()?] })
+                    }).collect::<Option<_>>()?;
                 Record::SizeQuintiles { switch, start_s, end_s, rows }
             }
             TAG_LOW_TTL_HOSTS => Record::LowTtlHosts { at_ms: self.u16()?, switch: self.u8()?, port: self.u16()?,
@@ -800,14 +816,16 @@ impl Reader<'_> {
             TAG_TRAFFIC => {
                 let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
                 let cells = (0..n)
-                    .map(|_| Some(Cell { cust: self.u8()?, class: self.u8()?, pkts: self.u16()?, bytes: self.u32()? }))
+                    .map(|_| { Some(Cell { cust: self.u8()?, class: self.u8()?, pkts: self.u16()?, bytes: self.u32()? })
+                    })
                     .collect::<Option<_>>()?;
                 Record::Traffic { switch, sec, cells }
             }
             TAG_TRAFFIC_SHORT | TAG_PORT_TRAFFIC | TAG_CUSTOMER_DELTA => {
                 let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
                 let cells = (0..n)
-                    .map(|_| Some(Cell { cust: self.u8()?, class: self.u8()?, pkts: self.u16()?, bytes: self.u24()? }))
+                    .map(|_| { Some(Cell { cust: self.u8()?, class: self.u8()?, pkts: self.u16()?, bytes: self.u24()? })
+                    })
                     .collect::<Option<_>>()?;
                 match tag { TAG_PORT_TRAFFIC => Record::PortTraffic { switch, sec, cells }, TAG_CUSTOMER_DELTA => Record::CustomerDelta { switch, sec, cells }, _ => Record::Traffic { switch, sec, cells } }
             }
@@ -856,7 +874,8 @@ impl Reader<'_> {
             TAG_DROPS => {
                 let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
                 let ports = (0..n)
-                    .map(|_| Some(Dropped { port: self.u16()?, customer: self.u32()?, report: self.u32()? }))
+                    .map(|_| { Some(Dropped { port: self.u16()?, customer: self.u32()?, report: self.u32()? })
+                    })
                     .collect::<Option<_>>()?;
                 Record::Drops { switch, sec, ports }
             }
@@ -872,7 +891,8 @@ impl Reader<'_> {
             }
             TAG_ROUTES => {
                 let (switch, sec, n) = (self.u8()?, self.u16()?, self.u8()?);
-                let routes = (0..n).map(|_| Some(Route { cust: self.u8()?, dir: self.u8()?, ports: self.u8()? })).collect::<Option<_>>()?;
+                let routes = (0..n).map(|_| { Some(Route { cust: self.u8()?, dir: self.u8()?, ports: self.u8()? })
+                    }).collect::<Option<_>>()?;
                 Record::Routes { switch, sec, routes }
             }
             TAG_MIN_TTL => {
@@ -998,6 +1018,7 @@ fn moved((was_pkts, was_bytes): (u64, u64), (pkts, bytes): (u64, u64)) -> bool {
 }
 
 pub struct OurLogger {
+    run3: Option<run3::State>,
     me: u32,
     local_ports: Vec<u16>,
     /// Each port's link speed from the host, in kbit/s, parallel to
@@ -1076,6 +1097,7 @@ impl OurLogger {
         let customers = counted_ranges(customers);
         let blocks = if DELTA_CUSTOMERS { customers.len() as u32 + 1 } else { MAX_CUSTOMERS as u32 + 1 };
         let mut me = Self {
+            run3: cfg!(feature = "run3").then(run3::State::default),
             me: switch_id,
             local_ports,
             capacity_kbps: Vec::new(),
@@ -1118,6 +1140,10 @@ impl OurLogger {
             link_history: Vec::new(),
             links_written: HashSet::new(),
         };
+        if cfg!(feature = "run3") {
+            let setup = run3::setup(&me.local_ports);
+            return (me, setup);
+        }
         me.last_pkts = vec![0; me.slots() as usize];
         me.last_bytes = vec![0; me.slots() as usize];
         me.sent = vec![(0, 0); me.slots() as usize];
@@ -1527,7 +1553,16 @@ impl OurLogger {
     /// every two seconds. The logger's own records need no network trip.
     fn queue_reports(&mut self, records: Vec<Record>, now_ns: u64, out: &mut Vec<Action>) {
         if self.me == LOGGER {
-            for r in &records { self.log(r, out); }
+            if cfg!(feature="run3") {
+                self.pending_reports.extend(records.iter().map(Record::encode));
+                while let Some(bytes)=self.pending_reports.front() {
+                    let used=switch_program_sdk::__export::postcard::to_allocvec(&*out).unwrap().len();
+                    if used+bytes.len()+24>REPORT_ACTION_BYTES {break;}
+                    let bytes=self.pending_reports.pop_front().unwrap();
+                    for r in Record::decode(&bytes) {self.log(&r,out);}
+                }
+            } else {
+            for r in &records { self.log(r, out); } }
             return;
         }
         self.pending_reports.extend(records.iter().map(Record::encode));
@@ -1570,6 +1605,10 @@ impl OurLogger {
             self.pending_reports.drain(..count);
             self.seq = seq;
             self.seen.insert((self.me, seq));
+            // Reports share a low-priority queue with other controllers' traffic.
+            // Spread locally produced bundles over timer callbacks instead of
+            // injecting the entire two-second accumulation in one burst.
+            if cfg!(feature="run3") && !self.pending_reports.is_empty() {return;}
         }
         self.draining_reports = false;
     }
@@ -1577,6 +1616,9 @@ impl OurLogger {
     /// Write `r` to the log, if it fits under LOG_LIMIT_BYTES; otherwise
     /// skip it. Only the logging switch calls this.
     fn log(&mut self, r: &Record, out: &mut Vec<Action>) {
+        if cfg!(feature = "run3") && run3::log(self, r, out) {
+            return;
+        }
         if let Record::AddressTraffic { switch, sec, cells } = r {
             addressed::write(self, *switch, *sec, cells, out);
             return;
@@ -1605,7 +1647,8 @@ impl OurLogger {
     /// As `write`, if `room` is left under LOG_LIMIT_BYTES after it.
     fn write_leaving(&mut self, r: &Record, room: usize, out: &mut Vec<Action>) -> usize {
         let bytes = self.written.encode(r);
-        let reserve = if bursts::ENABLED && !self.burst_collector.finished && !matches!(r, Record::Bursts(_)) { bursts::LOG_BUDGET } else { 0 };
+        let reserve = if !cfg!(feature = "run3")
+            && bursts::ENABLED && !self.burst_collector.finished && !matches!(r, Record::Bursts(_)) { bursts::LOG_BUDGET } else { 0 };
         if self.logged + bytes.len() + room.max(reserve) > LOG_LIMIT_BYTES {
             return 0;
         }
@@ -1635,14 +1678,16 @@ impl OurLogger {
             if sent >= LATENCY_FLUSH_BYTES {
                 break;
             }
-            let Some(r) = self.held_latency.pop() else { break };
+            let Some(r) = self.held_latency.pop() else { break; };
             // Failsafe: LATENCY stops short of the reserve, so it is the
             // first thing the cap cuts, never anything else.
             sent += self.write_leaving(&r, LATENCY_RESERVE_BYTES, out);
         }
     }
 
-    /// A report out of every port but the one it came in on.
+    /// Flood reports over switch interfaces, excluding the incoming interface.
+    /// A fast inbound beacon cannot establish reverse-direction report service:
+    /// the reverse low-priority queue can be starved by customer traffic.
     fn flood(&self, payload: &[u8], skip: Option<u16>, out: &mut Vec<Action>) {
         for port in self.local_ports.iter().filter(|p| Some(**p) != skip && **p < APP_PORT) {
             out.push(actions::inject_packet(*port, REPORT_IP, REPORT_IP, PROTO_REPORT, 1, payload.to_vec()));
@@ -1658,6 +1703,11 @@ impl OurLogger {
         let seq = u32::from_le_bytes(payload[4..8].try_into().unwrap());
         if !self.seen.insert((origin, seq)) {
             return;
+        }
+        if cfg!(feature = "run3") {
+            for r in Record::decode(&payload[8..]) {
+                run3::receive(self, origin, &r);
+            }
         }
         if self.me == LOGGER {
             // Sequence gaps never block receipt. Each traffic record carries
@@ -1788,7 +1838,8 @@ impl OurLogger {
         let switch = self.me as u8;
         // `chunks` of nothing is nothing; a quiet second still gets one.
         let traffic = if cells.is_empty() { vec![Vec::new()] } else { cells.chunks(MAX_CELLS).map(<[Cell]>::to_vec).collect() };
-        let record = |cells| if DELTA_CUSTOMERS { Record::CustomerDelta { switch, sec: ended, cells } } else { Record::Traffic { switch, sec: ended, cells } };
+        let record = |cells| { if DELTA_CUSTOMERS { Record::CustomerDelta { switch, sec: ended, cells } } else { Record::Traffic { switch, sec: ended, cells,
+                } } };
         if DELTA_CUSTOMERS {
             if address_cells.is_empty() { made.push(Record::AddressTraffic { switch, sec: ended, cells: vec![] }); }
             for chunk in address_cells.chunks(70) {
@@ -1864,7 +1915,7 @@ impl OurLogger {
             let start = block * ROUTE_BLOCK as usize / 2;
             let mut ports = 0u8;
             for (idx, &now) in slots.iter().enumerate() {
-                let Some(last) = self.last_route.get_mut(start + idx) else { break };
+                let Some(last) = self.last_route.get_mut(start + idx) else { break; };
                 if now > *last {
                     ports |= 1 << idx;
                 }
@@ -1999,6 +2050,9 @@ impl SwitchProgram for OurLogger {
     }
 
     fn on_timer(&mut self, ev: TimerEvent) -> Vec<Action> {
+        if cfg!(feature = "run3") {
+            return run3::timer(self, ev);
+        }
         let ev = if DELTA_CUSTOMERS { addressed::unpack_counters(self, ev) } else { ev };
         let mut out = Vec::new();
         if self.me == LOGGER {
@@ -2055,7 +2109,8 @@ impl SwitchProgram for OurLogger {
             // Delay and load on link 1-2, and the port speeds that make
             // the load a fraction; nothing else, from nowhere else.
             let mine = DELAY_SWITCHES.contains(&self.me);
-            made.retain(|r| mine && matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. }));
+            made.retain(|r| { mine && matches!(r, Record::Latency { .. } | Record::Links { .. } | Record::Capacity { .. })
+            });
         }
         if cfg!(feature = "traceroute") {
             // Only low TTLs: MINTTL rows at or under TRACE_LOW_TTL, from
@@ -2080,7 +2135,8 @@ impl SwitchProgram for OurLogger {
             // SILENT and HEARD on the watched links only, from their ends;
             // and every LINKFAIL_RESTATE_TICKS, all of them again.
             let me = self.me as u8;
-            let watched_port = |port: u16| self.heard.get(&port).is_some_and(|&(n, _)| watched_link(me, n as u8));
+            let watched_port = |port: u16| { self.heard.get(&port).is_some_and(|&(n, _)| watched_link(me, n as u8))
+            };
             let mut drops: Vec<Record> = made
                 .iter()
                 .filter_map(|r| match r {
@@ -2247,7 +2303,8 @@ mod tests {
     }
 
     fn routes_in(sent: &[Record]) -> Vec<Route> {
-        sent.iter().flat_map(|r| if let Record::Routes { routes, .. } = r { routes.clone() } else { vec![] }).collect()
+        sent.iter().flat_map(|r| { if let Record::Routes { routes, .. } = r { routes.clone() } else { vec![]
+                } }).collect()
     }
 
     fn timer(now_ns: u64, counters: Vec<CounterSnapshot>, port_drops: Vec<PortDrops>) -> TimerEvent {
@@ -2259,7 +2316,8 @@ mod tests {
         actions
             .iter()
             .filter_map(|a| match a {
-                Action::InjectPacket { port, payload, .. } if port.0 == SWITCH_PORTS[0] => Some(Record::decode(&payload[8..])),
+                Action::InjectPacket { port, payload, .. } if port.0 == SWITCH_PORTS[0] => { Some(Record::decode(&payload[8..]))
+                }
                 _ => None,
             })
             .collect()
@@ -2285,6 +2343,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "run3"))]
     fn a_second_with_nothing_entering_still_reports_its_traffic() {
         let mut me = reporter();
         let sent = sent_at(&mut me, SECOND_NS, counters([0, 0]), vec![]);
@@ -2312,6 +2371,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn the_truth_build_counts_traffic_by_customer_in_and_out() {
         let mut me = with_hosts(3, &contract(3));
         let mut c = counters_for(&me, [0, 0]);
@@ -2327,6 +2387,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn the_truth_build_counts_new_connections_by_customer() {
         let mut me = with_hosts(3, &contract(3));
         let mut c = counters_for(&me, [0, 0]);
@@ -2348,7 +2409,7 @@ mod tests {
             set(&mut c, C_PKTS, slot(&me, 0, 1, 1), total.0);
             set(&mut c, C_BYTES, slot(&me, 0, 1, 1), total.1);
             let sent = sent_at(&mut me, (k as u64 + 1) * SECOND_NS, c, vec![]);
-            seconds.push(sent.into_iter().filter_map(|r| if let Record::CustomerDelta { cells, .. } = r { Some(cells) } else { None }).flatten().collect());
+            seconds.push(sent.into_iter().filter_map(|r| { if let Record::CustomerDelta { cells, .. } = r { Some(cells) } else { None } }).flatten().collect());
         }
         seconds
     }
@@ -2360,6 +2421,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn a_customer_steady_within_a_tenth_is_sent_twice_then_held() {
         let sent = customer_1_tcp_cells(&[(100, 100_000), (105, 105_000), (95, 95_000), (100, 100_000)]);
         assert_eq!(sent, vec![tcp_1(100, 100_000), tcp_1(105, 105_000), vec![], vec![]]);
@@ -2367,6 +2429,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn a_customer_that_moves_more_than_a_tenth_is_sent_again() {
         let sent = customer_1_tcp_cells(&[(100, 100_000), (111, 111_000), (99, 99_000)]);
         assert_eq!(sent, vec![tcp_1(100, 100_000), tcp_1(111, 111_000), tcp_1(99, 99_000)]);
@@ -2374,6 +2437,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn a_customer_that_stops_is_sent_as_a_zero_cell_twice() {
         let sent = customer_1_tcp_cells(&[(100, 100_000), (0, 0), (0, 0), (0, 0)]);
         assert_eq!(sent, vec![tcp_1(100, 100_000), tcp_1(0, 0), tcp_1(0, 0), vec![]]);
@@ -2381,6 +2445,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn a_start_is_sent_twice_but_one_packet_more_is_held() {
         let sent = customer_1_tcp_cells(&[(0, 0), (1, 1_000), (2, 2_000), (2, 2_000)]);
         assert_eq!(sent, vec![vec![], tcp_1(1, 1_000), tcp_1(2, 2_000), vec![]]);
@@ -2388,6 +2453,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn bigger_packets_at_the_same_count_are_sent() {
         let sent = customer_1_tcp_cells(&[(10, 10_000), (10, 15_000)]);
         assert_eq!(sent, vec![tcp_1(10, 10_000), tcp_1(10, 15_000)]);
@@ -2395,6 +2461,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn every_moving_cell_is_sent_again_every_refresh() {
         let sent = customer_1_tcp_cells(&[(100, 100_000); 12]);
         let at: Vec<usize> = sent.iter().enumerate().filter(|(_, cells)| !cells.is_empty()).map(|(k, _)| k).collect();
@@ -2403,6 +2470,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn new_connections_are_sent_every_second_they_move() {
         let mut me = with_hosts(3, &contract(3));
         let news: Vec<Record> = (1..=2u64)
@@ -2419,6 +2487,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "links")]
+    #[cfg(not(feature = "run3"))]
     fn links_report_the_bytes_in_on_every_switch_port_each_second() {
         let mut me = reporter();
         sent_at(&mut me, SECOND_NS, counters([500, 0]), vec![]);
@@ -2513,7 +2582,8 @@ mod tests {
         // Its own low row goes straight into the log.
         let c = with_ttls(&counters([0, 0]), &[(0, TTL_CLASSES - 1)]);
         let writes = me.on_timer(timer(SECOND_NS, c, vec![]));
-        let logged: Vec<u8> = writes.iter().filter_map(|a| if let Action::LogWrite { bytes, .. } = a { Some(bytes.clone()) } else { None }).flatten().collect();
+        let logged: Vec<u8> = writes.iter().filter_map(|a| { if let Action::LogWrite { bytes, .. } = a { Some(bytes.clone()) } else { None
+                } }).flatten().collect();
         assert_eq!(Record::decode(&logged), vec![Record::MinTtl { switch: 4, end_s: 1, ports: vec![(APP_PORT, 0)] }]);
     }
 
@@ -2530,7 +2600,8 @@ mod tests {
     #[cfg(feature = "ladder")]
     fn logged_at(me: &mut OurLogger, now_ns: u64, counters: Vec<CounterSnapshot>) -> Vec<Record> {
         let writes = me.on_timer(timer(now_ns, counters, vec![]));
-        let bytes: Vec<u8> = writes.iter().filter_map(|a| if let Action::LogWrite { bytes, .. } = a { Some(bytes.clone()) } else { None }).flatten().collect();
+        let bytes: Vec<u8> = writes.iter().filter_map(|a| { if let Action::LogWrite { bytes, .. } = a { Some(bytes.clone()) } else { None
+                } }).flatten().collect();
         Record::decode(&bytes)
     }
 
@@ -2580,10 +2651,13 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "run3"))]
     fn drops_are_summed_over_the_second_and_split_customer_from_report() {
         let mut me = reporter();
-        let on_port_1 = || vec![PortDrops { port: 1, dropped: 3, policy: 0, queues: vec![2, 1] }];
-        let no_queues = || vec![PortDrops { port: 100, dropped: 5, policy: 0, queues: vec![] }];
+        let on_port_1 = || { vec![PortDrops { port: 1, dropped: 3, policy: 0, queues: vec![2, 1] }]
+        };
+        let no_queues = || { vec![PortDrops { port: 100, dropped: 5, policy: 0, queues: vec![] }]
+        };
         sent_at(&mut me, SECOND_NS / 2, vec![], on_port_1());
         let sent = sent_at(&mut me, SECOND_NS, counters([0, 0]), [on_port_1(), no_queues()].concat());
         let dropped = vec![Dropped { port: 1, customer: 4, report: 2 }, Dropped { port: 100, customer: 5, report: 0 }];
@@ -2592,6 +2666,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn a_route_goes_out_when_it_changes_and_not_while_the_customer_is_quiet() {
         let mut me = reporter();
         // Customer 2's data leaves by switch port 1 (idx 2), its acks by host port 100 (idx 5).
@@ -2613,6 +2688,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn every_route_goes_out_again_on_a_refresh() {
         let mut me = reporter();
         sent_at(&mut me, SECOND_NS, with_routes(&[(1, 0, 1, 5)]), vec![]);
@@ -2625,6 +2701,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "ttl")]
+    #[cfg(not(feature = "run3"))]
     fn min_ttl_goes_out_every_window_for_each_port_that_saw_a_packet() {
         let mut me = reporter();
         let ttl = |seen: &[(u32, u32, u64)]| {
@@ -2656,7 +2733,8 @@ mod tests {
         logger.burst_collector.finished = true;
         let mut writes = Vec::new();
         let mut keep = |out: Vec<Action>| {
-            writes.extend(out.into_iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(bytes) } else { None }));
+            writes.extend(out.into_iter().filter_map(|a| { if let Action::LogWrite { bytes } = a { Some(bytes) } else { None
+                } }));
         };
         // Every record's delays differ from every other's, as a busy run's do.
         let row = |j: u32| PortLatency { port: 1, neighbour: 2, count: 10, p1: 500 + 10 * j, p50: 550 + 10 * j, p99: 900 + 10 * j };
@@ -2682,12 +2760,14 @@ mod tests {
 
     #[test]
     #[cfg(feature = "links")]
+    #[cfg(not(feature = "run3"))]
     fn latency_goes_in_last_even_windows_first_and_fills_what_is_left() {
         let (logger, writes) = run_logger(1, 4);
         let recs = Record::decode(&writes.concat());
         let first_latency = recs.iter().position(|r| matches!(r, Record::Latency { .. })).unwrap();
         assert!(recs[first_latency..].iter().all(|r| matches!(r, Record::Latency { .. })), "latency is last");
-        let ends: Vec<u16> = recs[first_latency..].iter().map(|r| if let Record::Latency { end_s, .. } = r { *end_s } else { 0 }).collect();
+        let ends: Vec<u16> = recs[first_latency..].iter().map(|r| { if let Record::Latency { end_s, .. } = r { *end_s } else { 0
+                } }).collect();
         let first_odd = ends.iter().position(|e| e % 2 == 1).unwrap_or(ends.len());
         assert!(ends[..first_odd].iter().all(|e| e % 2 == 0) && ends[first_odd..].iter().all(|e| e % 2 == 1), "{ends:?}");
         // Small enough to all fit: every window of every switch is there.
@@ -2704,7 +2784,8 @@ mod tests {
         assert!(total <= LOG_LIMIT_BYTES && total == logger.logged, "{total}");
         let recs = Record::decode(&writes.concat());
         assert_eq!(recs.iter().filter(|r| matches!(r, Record::Traffic { .. })).count(), 39 * 15, "no TRAFFIC lost to LATENCY");
-        let ends: Vec<u16> = recs.iter().filter_map(|r| if let Record::Latency { end_s, .. } = r { Some(*end_s) } else { None }).collect();
+        let ends: Vec<u16> = recs.iter().filter_map(|r| { if let Record::Latency { end_s, .. } = r { Some(*end_s) } else { None
+                } }).collect();
         // It ran out during the even windows: no odd one, and the even ones cover the whole run.
         assert!(!ends.is_empty() && ends.iter().all(|e| e % 2 == 0), "{ends:?}");
         assert!(LOG_LIMIT_BYTES - total >= LATENCY_RESERVE_BYTES - 100, "the reserve is kept: {total}");
@@ -2715,7 +2796,8 @@ mod tests {
         let mut logger = OurLogger::new(LOGGER, vec![0, 1], &[]).0;
         let row = PortLatency { port: 1, neighbour: 2, count: 10, p1: 500, p50: 550, p99: 900 };
         // Unchanged windows: after each switch's first, a 5 B delta each.
-        logger.held_latency = (1..=39u16).flat_map(|end_s| (0..15u8).map(move |switch| Record::Latency { switch, end_s, ports: vec![row; 4] })).collect();
+        logger.held_latency = (1..=39u16).flat_map(|end_s| { (0..15u8).map(move |switch| Record::Latency { switch, end_s, ports: vec![row; 4] })
+            }).collect();
         let out = logger.on_timer(timer(LATENCY_FLUSH_NS, vec![], vec![]));
         let latency = out.iter().filter(|a| matches!(a, Action::LogWrite { bytes } if [TAG_LATENCY_SHORT, TAG_LATENCY_DELTA].contains(&bytes[0]))).count();
         assert_eq!(latency, LATENCY_FLUSH_RECORDS);
@@ -2786,7 +2868,8 @@ mod tests {
         // The big one no longer fits; the small one still does, once room allows.
         logger.log(&big, &mut out);
         logger.log(&small, &mut out);
-        let written: usize = out.iter().map(|a| if let Action::LogWrite { bytes } = a { bytes.len() } else { 0 }).sum();
+        let written: usize = out.iter().map(|a| { if let Action::LogWrite { bytes } = a { bytes.len() } else { 0
+                } }).sum();
         assert!(written <= LOG_LIMIT_BYTES, "{written}");
         assert_eq!(written, logger.logged);
         let fits_small = LOG_LIMIT_BYTES - (written - small.encode().len()) >= small.encode().len();
@@ -2808,7 +2891,8 @@ mod tests {
         logger.logged = LOG_LIMIT_BYTES - 10;
         logger.write(&refused, &mut out);
         logger.write(&later, &mut out);
-        let log: Vec<u8> = out.into_iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(bytes) } else { None }).flatten().collect();
+        let log: Vec<u8> = out.into_iter().filter_map(|a| { if let Action::LogWrite { bytes } = a { Some(bytes) } else { None
+                } }).flatten().collect();
         assert_eq!(Record::decode(&log), [first, later]);
     }
 
@@ -2821,7 +2905,8 @@ mod tests {
         payload.extend(recs.iter().flat_map(Record::encode));
         let mut out = Vec::new();
         logger.on_report(&payload, 0, &mut out);
-        let writes: Vec<Vec<u8>> = out.iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(bytes.clone()) } else { None }).collect();
+        let writes: Vec<Vec<u8>> = out.iter().filter_map(|a| { if let Action::LogWrite { bytes } = a { Some(bytes.clone()) } else { None
+                } }).collect();
         // LATENCY is held back to go in last; everything else is written now.
         let (held, now): (Vec<&Record>, Vec<&Record>) = recs.iter().partition(|r| matches!(r, Record::Latency { .. }));
         assert_eq!(writes, now.iter().map(|r| r.encode()).collect::<Vec<_>>());
@@ -2871,6 +2956,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "run3"))]
     fn a_seconds_records_go_out_in_one_report() {
         let mut me = reporter();
         let drops = vec![PortDrops { port: 1, dropped: 1, policy: 0, queues: vec![1, 0] }];
@@ -2881,6 +2967,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "run3"))]
     fn a_report_never_outgrows_the_largest_record() {
         let mut me = reporter();
         me.new_pairs = (0..250).map(|k| (0x0a00_0001, 0x0b00_0000 + k)).collect();
@@ -2890,12 +2977,14 @@ mod tests {
         let payloads: Vec<usize> = out
             .iter()
             .filter_map(|a| match a {
-                Action::InjectPacket { port, payload, .. } if port.0 == SWITCH_PORTS[0] => Some(payload.len() - 8),
+                Action::InjectPacket { port, payload, .. } if port.0 == SWITCH_PORTS[0] => { Some(payload.len() - 8)
+                }
                 _ => None,
             })
             .collect();
         assert!(payloads.len() > 1 && payloads.iter().all(|&n| n <= BUNDLE_BYTES), "{payloads:?}");
-        let pairs: usize = reports(&out).concat().iter().map(|r| if let Record::Pairs { pairs, .. } = r { pairs.len() } else { 0 }).sum();
+        let pairs: usize = reports(&out).concat().iter().map(|r| { if let Record::Pairs { pairs, .. } = r { pairs.len() } else { 0
+                } }).sum();
         assert_eq!(pairs, 250);
     }
 
@@ -2942,6 +3031,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn the_truth_build_logs_the_whole_contract_and_counts_and_routes_all_sixty_three() {
         let ranges: Vec<(u32, u8)> = contract(63).iter().map(|c| (c.prefix_addr, c.prefix_len)).collect();
         let (me, setup) = OurLogger::new(3, vec![0, 100], &contract(63));
@@ -2956,7 +3046,8 @@ mod tests {
     fn the_logger_writes_the_whole_contract_first() {
         let mut me = OurLogger::new(LOGGER, vec![0, 100], &contract(63)).0;
         let actions: Vec<Action> = (0..2).flat_map(|t| me.on_timer(timer(t * TICK_NS, vec![], vec![]))).collect();
-        let written: Vec<Record> = actions.iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(Record::decode(bytes)) } else { None }).flatten().collect();
+        let written: Vec<Record> = actions.iter().filter_map(|a| { if let Action::LogWrite { bytes } = a { Some(Record::decode(bytes)) } else { None
+                } }).flatten().collect();
         assert!(matches!(&written[..], [Record::Customers(rows)] if rows.len() == 63), "{written:?}");
     }
 
@@ -2967,20 +3058,23 @@ mod tests {
     #[test]
     fn the_program_keeps_the_tinyvm_rules() {
         use wire::InstrW as I;
-        let stages = OurLogger::new(1, vec![0, 1, 100, 101], &contract(3)).1.into_wire().program.stages;
+        let stages = OurLogger::new(1, vec![0, 1, 100, 101], &contract(3)).1
+            .into_wire().program.stages;
         assert!(stages.len() <= 8, "{} stages", stages.len());
         for (s, stage) in stages.iter().enumerate() {
             let alu = stage
                 .instrs
                 .iter()
-                .filter(|i| matches!(i, I::Add { .. } | I::Sub { .. } | I::And { .. } | I::Or { .. } | I::Xor { .. } | I::Eq { .. } | I::Lt { .. } | I::Const { .. }))
+                .filter(|i| { matches!(i, I::Add { .. } | I::Sub { .. } | I::And { .. } | I::Or { .. } | I::Xor { .. } | I::Eq { .. } | I::Lt { .. } | I::Const { .. })
+                })
                 .count();
             let memory: Vec<(u8, u32)> = stage
                 .instrs
                 .iter()
                 .filter_map(|i| match i {
                     I::TableLookup { table_id, .. } => Some((0, table_id.0)),
-                    I::RegisterRead { array, .. } | I::RegisterWrite { array, .. } => Some((1, array.0)),
+                    I::RegisterRead { array, .. } | I::RegisterWrite { array, .. } => { Some((1, array.0))
+                    }
                     I::CounterAdd { counter, .. } => Some((2, counter.0)),
                     _ => None,
                 })
@@ -3017,6 +3111,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "run3"))]
     fn the_program_assembles_and_fits_a_timer() {
         // Stress up to 63 customers and 16 host ports in truth builds. Array sizes
         // depend on the actual contract, not the byte ID space (255).
@@ -3046,7 +3141,7 @@ mod tests {
             values: (0..n).map(|i| if i < hot { v } else { 0 }).collect(),
         };
         let key_start = me.byte_slots() + if bursts::ENABLED {me.blocks} else {0};
-        let byte_values = (0..key_start + if DELTA_CUSTOMERS {addressed::unknown_slots(me.blocks)} else {0}).map(|i| if DELTA_CUSTOMERS && i >= key_start { if addressed::usable_unknown_slot(i-key_start) {(u32::MAX as u64)*16+12} else {0} } else if i < hot_traffic || (bursts::ENABLED && i >= me.byte_slots() && i < me.byte_slots() + host_ports as u32) { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else if size_quintiles::ENABLED && i >= me.slots() + me.blocks && i < me.byte_slots() { size_quintiles::epoch_base(0) + 65535 } else { 0 }).collect();
+        let byte_values = (0..key_start + if DELTA_CUSTOMERS {addressed::unknown_slots(me.blocks)} else {0}).map(|i| { if DELTA_CUSTOMERS && i >= key_start { if addressed::usable_unknown_slot(i-key_start) {(u32::MAX as u64)*16+12} else {0} } else if i < hot_traffic || (bursts::ENABLED && i >= me.byte_slots() && i < me.byte_slots() + host_ports as u32) { bytes } else if i >= me.slots() && i < me.slots() + 16 { pairs } else if size_quintiles::ENABLED && i >= me.slots() + me.blocks && i < me.byte_slots() { size_quintiles::epoch_base(0) + 65535 } else { 0 } }).collect();
         let mut packet_array = array(C_PKTS, me.slots() + if bursts::ENABLED {me.blocks} else {0}, hot_traffic, pkts);
         if bursts::ENABLED {
             for value in packet_array.values.iter_mut().skip(me.slots() as usize).take(host_ports as usize) { *value = pkts; }
@@ -3081,6 +3176,58 @@ mod tests {
         let size = switch_program_sdk::__export::postcard::to_allocvec(&event).unwrap().len();
         println!("{tested_customers} customers: timer {size} B, headroom {} B", 4096i64 - size as i64);
         assert!(size <= 4096, "{tested_customers} customers: {size} B ({} B over the callback input limit)", size.saturating_sub(4096));
+            if DELTA_CUSTOMERS {
+                for c in &event.counters {
+                    let encoded = switch_program_sdk::__export::postcard::to_allocvec(c)
+                        .unwrap()
+                        .len();
+                    println!(
+                        "  counter {}: {} cells, {encoded} B",
+                        c.id.0,
+                        c.values.len()
+                    );
+                }
+                // Auditable additive baseline, not an executable integrated program:
+                // 350 destinations, zero dedicated pair/source volume slots, 16x4
+                // generation buckets, 20 interface transport/high-TTL observations,
+                // 16 app-port sequence observations, and eight link receive counts.
+                let mut combined = event.clone();
+                let mut discovery = vec![u64::from(u16::MAX) << 3];
+                for _ in 0..16 {
+                    discovery.push((u64::from(u16::MAX) << 3) | 4);
+                    for _ in 0..4 {
+                        discovery.extend([u64::MAX, 3]);
+                    }
+                }
+                discovery.extend([pkts, pkts, bytes]); // full attempts, unknown volume
+                let discovery_bytes =
+                    switch_program_sdk::__export::postcard::to_allocvec(&discovery)
+                        .unwrap()
+                        .len();
+                for _ in 0..350 {
+                    discovery.extend([pkts, bytes]);
+                }
+                let destination_bytes = 350
+                    * (switch_program_sdk::__export::postcard::to_allocvec(&pkts)
+                        .unwrap()
+                        .len()
+                        + switch_program_sdk::__export::postcard::to_allocvec(&bytes)
+                            .unwrap()
+                            .len());
+                discovery.extend(std::iter::repeat_n(pkts, 20 * 4 + 16 * 2 + 8));
+                combined.counters.push(CounterSnapshot {
+                    id: wire::CounterArrayIdW(7),
+                    values: discovery,
+                });
+                let combined_size = switch_program_sdk::__export::postcard::to_allocvec(&combined)
+                    .unwrap()
+                    .len();
+                println!(
+                    "  RUN3 additive baseline: discovery {discovery_bytes} B, destination values {destination_bytes} B, observations {} B, combined {combined_size} B ({} over)",
+                    (20 * 4 + 16 * 2 + 8) * 3,
+                    combined_size - 4096
+                );
+            }
         }
     }
 
@@ -3123,7 +3270,8 @@ mod tests {
         // S3 hears S2 and S4 for a second, then neither: SILENT on both,
         // but neither link is watched.
         let mut me = reporter();
-        let sent = linkfail_ticks(&mut me, 1, 60, |t| if t <= 10 { vec![(0, 2), (1, 4)] } else { vec![] });
+        let sent = linkfail_ticks(&mut me, 1, 60, |t| { if t <= 10 { vec![(0, 2), (1, 4)] } else { vec![]
+            } });
         assert_eq!(link_records(&sent), vec![]);
     }
 
@@ -3152,7 +3300,7 @@ mod tests {
         // S11 loses S10 at 1 s and never hears it again: the SILENT goes
         // out when made, and again on every restate tick after.
         let mut me = OurLogger::new(11, vec![SWITCH_PORTS[0], SWITCH_PORTS[1], APP_PORT], &[]).0;
-        let sent = linkfail_ticks(&mut me, 1, 100, |t| if t <= 10 { vec![(1, 10)] } else { vec![] });
+        let sent = linkfail_ticks(&mut me, 1, 100, |t| { if t <= 10 { vec![(1, 10)] } else { vec![] } });
         let ticks: Vec<u64> = sent.iter().filter(|(_, r)| !r.is_empty()).map(|(t, _)| *t).collect();
         let first = ticks[0];
         assert!(ticks[1..].iter().all(|t| t % LINKFAIL_RESTATE_TICKS == 0), "{ticks:?}");
@@ -3220,7 +3368,8 @@ mod tests {
         logger.on_report(&report(2, &[&silent]), 0, &mut out);
         logger.on_report(&report(3, &[&silent, &heard]), 0, &mut out);
         let written: Vec<Vec<u8>> =
-            out.iter().filter_map(|a| if let Action::LogWrite { bytes, .. } = a { Some(bytes.clone()) } else { None }).collect();
+            out.iter().filter_map(|a| { if let Action::LogWrite { bytes, .. } = a { Some(bytes.clone()) } else { None
+                } }).collect();
         assert_eq!(written, vec![silent.encode(), heard.encode()]);
     }
 
@@ -3228,7 +3377,8 @@ mod tests {
     /// `drops` refused on each of ports 0 and 1 every timer.
     #[cfg(feature = "portstats")]
     fn portstats_sent_over(me: &mut OurLogger, secs: u64, drops: u32) -> Vec<Record> {
-        let refused = || (0..2).map(|port| PortDrops { port, dropped: drops, policy: 0, queues: vec![drops, 0] }).collect();
+        let refused = || { (0..2).map(|port| PortDrops { port, dropped: drops, policy: 0, queues: vec![drops, 0] }).collect()
+        };
         (1..=secs * 10).flat_map(|t| sent_at(me, t * TICK_NS, counters([t * 1_000, t * 500]), refused())).collect()
     }
 
@@ -3315,7 +3465,8 @@ mod tests {
         for switch in TRAFFIC_SWITCHES {
             let sent = traffic_sent_over(&mut traffic_switch(switch), 3);
             assert!(sent.iter().all(|r| matches!(r, Record::Traffic { .. })), "{sent:?}");
-            let secs: Vec<u16> = sent.iter().filter_map(|r| if let Record::Traffic { sec, .. } = r { Some(*sec) } else { None }).collect();
+            let secs: Vec<u16> = sent.iter().filter_map(|r| { if let Record::Traffic { sec, .. } = r { Some(*sec) } else { None
+                    } }).collect();
             assert_eq!(secs, [0, 1, 2], "S{switch}");
         }
     }
@@ -3351,7 +3502,8 @@ mod tests {
         let actions: Vec<Action> = (0..30).flat_map(|t| me.on_timer(timer(t * TICK_NS, counters([0, 0]), vec![]))).collect();
         assert!(matches!(actions[0], Action::NameLoggingSwitch), "{:?}", actions[0]);
         let written: Vec<Record> =
-            actions.iter().filter_map(|a| if let Action::LogWrite { bytes } = a { Some(Record::decode(bytes)) } else { None }).flatten().collect();
+            actions.iter().filter_map(|a| { if let Action::LogWrite { bytes } = a { Some(Record::decode(bytes)) } else { None
+                } }).flatten().collect();
         assert_eq!(written, [Record::Customers(vec![(0x0a0b_5c00, 24), (0x0a03_a400, 24), (0x0a05_b200, 24)])]);
         assert!(!actions.iter().any(|a| matches!(a, Action::InjectPacket { .. })), "{actions:?}");
     }
@@ -3407,6 +3559,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "routes")]
+    #[cfg(not(feature = "run3"))]
     fn the_customer_map_and_lookup_ids_agree_above_sixty_three() {
         let (me, setup) = OurLogger::new(3, vec![0, 100], &contract(70));
         assert_eq!(me.customers.len(), 70);

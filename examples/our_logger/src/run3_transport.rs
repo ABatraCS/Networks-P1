@@ -1,0 +1,166 @@
+//! Regressions for paced report flooding. Reports have no delivery ACK: a fast
+//! reverse-direction control packet cannot establish forward report service.
+use super::*;
+
+fn node(id: u32) -> OurLogger {
+    OurLogger::new(id, vec![0, 1, 2, 3, 100], &[]).0
+}
+fn data(origin: u32, seq: u32) -> Vec<u8> {
+    let mut p = origin.to_le_bytes().to_vec();
+    p.extend(seq.to_le_bytes());
+    p.extend(
+        Record::Run3(run3::Report {
+            switch: origin as u8,
+            tick: 390,
+            offset_ns: 0,
+            rows: run3::Rows::Basic(vec![(100, [1, 100, 0, 0])]),
+        })
+        .encode(),
+    );
+    p
+}
+fn recv(me: &mut OurLogger, now: u64, payload: Vec<u8>, ingress: u16) -> Vec<Action> {
+    me.on_punt(PuntEvent {
+        now_ns: now,
+        arrived_ns: now,
+        switch_id: me.me,
+        ingress_port: ingress,
+        reason: PuntReason::Custom(2),
+        ip_src: REPORT_IP,
+        ip_dst: REPORT_IP,
+        ip_proto: PROTO_REPORT,
+        ip_ttl: 1,
+        packet_size: payload.len() as u64,
+        seq: 0,
+        harness_egress: None,
+        payload,
+    })
+}
+fn packets(out: &[Action]) -> Vec<(u16, Vec<u8>)> {
+    out.iter()
+        .filter_map(|a| {
+            if let Action::InjectPacket { port, payload, .. } = a {
+                Some((port.0, payload.clone()))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+fn fits(out: &[Action]) {
+    assert!(
+        switch_program_sdk::__export::postcard::to_allocvec(out)
+            .unwrap()
+            .len()
+            <= 4096
+    );
+}
+
+#[test]
+fn local_queue_paces_one_bundle_per_callback_and_retains_remaining_records() {
+    let mut me = node(3);
+    let rows: Vec<_> = (0..100)
+        .map(|n| {
+            Record::Run3(run3::Report {
+                switch: 3,
+                tick: 20,
+                offset_ns: 0,
+                rows: run3::Rows::Pairs(vec![(n, n + 1, 1); 20]),
+            })
+        })
+        .collect();
+    let mut first = vec![];
+    me.queue_reports(rows, 2_300_000_000, &mut first);
+    fits(&first);
+    assert_eq!(
+        packets(&first).iter().map(|p| p.0).collect::<Vec<_>>(),
+        [0, 1, 2, 3]
+    );
+    assert!(!me.pending_reports.is_empty());
+    let mut previous = me.pending_reports.len();
+    let mut seq = me.seq;
+    for tick in 24..200 {
+        let mut out = vec![];
+        me.queue_reports(vec![], u64::from(tick as u16) * TICK_NS, &mut out);
+        fits(&out);
+        assert!(packets(&out).len() <= 4);
+        assert!(me.seq <= seq + 1);
+        assert!(me.pending_reports.len() <= previous);
+        previous = me.pending_reports.len();
+        seq = me.seq;
+        if previous == 0 {
+            break;
+        }
+    }
+    assert!(me.pending_reports.is_empty());
+}
+
+#[test]
+fn asymmetric_starvation_keeps_alternate_report_path_and_root_deduplicates() {
+    // Actual-world regression: S6->S7 reports can wait >4 seconds behind
+    // customer traffic while S7->S6 control arrives within milliseconds.
+    // Deliver reverse control normally, but hold all direct S6->S7 reports.
+    let mut six = node(6);
+    let mut eleven = node(11);
+    let mut root = node(LOGGER);
+    let reverse = data(LOGGER, 1);
+    assert_eq!(
+        packets(&recv(&mut six, 39 * SECOND_NS, reverse, 2)).len(),
+        3
+    );
+    let final_row = data(1, 200);
+    let sent = recv(&mut six, 39 * SECOND_NS + 100_000_000, final_row.clone(), 0);
+    fits(&sent);
+    assert_eq!(
+        packets(&sent).iter().map(|p| p.0).collect::<Vec<_>>(),
+        [1, 2, 3]
+    );
+    // Port2's direct copy is queued past the end. Port3 carries the same
+    // envelope to S11, whose healthy alternate route reaches the collector.
+    let alternate = packets(&sent).into_iter().find(|p| p.0 == 3).unwrap().1;
+    let relayed = recv(&mut eleven, 39 * SECOND_NS + 110_000_000, alternate, 0);
+    let delivered = recv(
+        &mut root,
+        39 * SECOND_NS + 120_000_000,
+        packets(&relayed)[0].1.clone(),
+        1,
+    );
+    assert!(
+        delivered
+            .iter()
+            .any(|a| matches!(a, Action::LogWrite { .. }))
+    );
+    assert!(packets(&delivered).is_empty());
+    // A later duplicate from another healthy flooded path writes nothing.
+    assert!(recv(&mut root, 39 * SECOND_NS + 130_000_000, final_row, 2).is_empty());
+}
+
+#[test]
+fn floods_exclude_host_and_ingress_ports_and_preserve_unsent_backlog_at_cap() {
+    let mut me = node(3);
+    assert_eq!(
+        packets(&recv(&mut me, SECOND_NS, data(8, 1), 0))
+            .iter()
+            .map(|p| p.0)
+            .collect::<Vec<_>>(),
+        [1, 2, 3]
+    );
+    let row = Record::Run3(run3::Report {
+        switch: 3,
+        tick: 390,
+        offset_ns: 0,
+        rows: run3::Rows::Pairs(vec![(1, 2, 1); 40]),
+    });
+    let mut out = vec![actions::log_write(vec![0; 3900])];
+    let old_seq = me.seq;
+    me.queue_reports(vec![row], 39 * SECOND_NS, &mut out);
+    fits(&out);
+    assert!(packets(&out).is_empty());
+    assert_eq!(me.seq, old_seq);
+    assert_eq!(me.pending_reports.len(), 1);
+    let mut next = vec![];
+    me.queue_reports(vec![], 39 * SECOND_NS + TICK_NS, &mut next);
+    fits(&next);
+    assert_eq!(packets(&next).len(), 4);
+    assert!(me.pending_reports.is_empty());
+}

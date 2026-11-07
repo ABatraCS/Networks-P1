@@ -747,6 +747,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "run3"))]
     fn actual_packets_keep_local_source_destination_and_unknown_full_ips() {
         if !DELTA_CUSTOMERS {
             return;

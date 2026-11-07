@@ -564,6 +564,7 @@ mod tests {
         assert_eq!(c.rows[0].score, 10);
     }
     #[test]
+    #[cfg(not(feature = "run3"))]
     fn actual_pipeline_counts_sources_including_ack_senders_and_offered_transit() {
         if !ENABLED {
             return;
@@ -702,6 +703,7 @@ mod tests {
         assert_eq!(count(link_array, LINK_SLOTS + 1), 1640);
     }
     #[test]
+    #[cfg(not(feature = "run3"))]
     fn final_summaries_fit_the_action_budget_and_latency_waits_one_tick() {
         if !ENABLED {
             return;

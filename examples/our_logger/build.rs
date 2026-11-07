@@ -27,4 +27,16 @@ fn main() {
     let root = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     std::fs::write(root.join("programs.bin"), data).unwrap();
     std::fs::write(root.join("program_offsets.rs"), format!("{:?}", offsets)).unwrap();
+    let run3 = logger::run3_discovery::Pipeline::new(
+        logger::run3_discovery::DEFAULT_BUCKETS,
+        logger::run3_discovery::HOST_LIMIT,
+    )
+    .setup
+    .into_wire()
+    .program;
+    std::fs::write(
+        root.join("run3-program.bin"),
+        switch_program_sdk::__export::postcard::to_allocvec(&run3).unwrap(),
+    )
+    .unwrap();
 }

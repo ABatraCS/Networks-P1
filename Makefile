@@ -392,3 +392,29 @@ check-ddos: sim logger-ddos detector-ddos
 	cargo test --offline --manifest-path examples/ddos/Cargo.toml --lib --no-default-features
 	cargo build --offline --release --manifest-path examples/ddos/Cargo.toml --no-default-features --features audit --bin audit
 	python3 scripts/check-ddos.py
+
+
+# Run-3 implementation and independent controlled stress validation.
+RUN3_OUT ?= runs/run3-validation
+RUN3_CASES ?= baseline heavy-mixed report-pressure delayed-control wire-loss addresses-2
+RUN3_LOAD ?= 1.0
+RUN3_TIMEOUT ?= 300
+RUN3_TARGET ?= $(LOGGER_DIR)/target/run3
+RUN3_WASM = $(abspath $(RUN3_TARGET))/wasm32-unknown-unknown/release/our_logger.wasm
+
+.PHONY: logger-run3 run3-generate run3-unit run3-validation
+logger-run3:
+	cargo build --offline --release --manifest-path $(LOGGER_DIR)/Cargo.toml \
+	    --target wasm32-unknown-unknown --lib --features run3 --target-dir $(RUN3_TARGET)
+
+run3-generate:
+	python3 scripts/run3-validation.py --output "$(RUN3_OUT)"
+
+run3-unit:
+	cargo test --offline --manifest-path $(LOGGER_DIR)/Cargo.toml --features run3
+	python3 -m unittest discover -s scripts -p 'test_run3_*.py'
+
+run3-validation: sim logger-run3
+	python3 scripts/run3-validation.py --output "$(RUN3_OUT)" --run $(RUN3_CASES) \
+	    --program "$(RUN3_WASM)" --sim "$(SIM)" --dump-tool "$(DUMP)" \
+	    --load $(RUN3_LOAD) --timeout $(RUN3_TIMEOUT)

@@ -6,10 +6,30 @@ fn main() {
     let path = args.get(1).cloned().unwrap_or_else(|| "/tmp/routing.simlog".into());
     let switch_filter: Option<u32> = args.get(2).and_then(|s| s.parse().ok());
     let host_traffic = args.iter().any(|s| s == "--host-traffic");
+    // Machine-readable independent audit input. These are simulator observations,
+    // not logger estimates. PacketIngress TTL is before the harness decrement;
+    // PacketEgress is actual transmission (schema v4+), not a queue offer.
+    let run3_oracle = args.iter().any(|s| s == "--run3-oracle");
     let bytes = std::fs::read(&path).expect("read log");
     let frames = sim_log::writer::decode_all(&bytes).expect("decode");
-    println!("# {} frames in {}", frames.len(), path);
+    if !run3_oracle {
+        println!("# {} frames in {}", frames.len(), path);
+    }
     for f in &frames {
+        if run3_oracle {
+            if matches!(&f.event,
+                LogEvent::Header { .. } | LogEvent::AppAdded { .. }
+                | LogEvent::SwitchAdded { .. } | LogEvent::LinkAdded { .. }
+                | LogEvent::PacketIngress { .. } | LogEvent::PacketEgress { .. }
+                | LogEvent::PacketDelivered { .. } | LogEvent::PacketDropped { .. }
+                | LogEvent::ObservationDropped { .. } | LogEvent::TeamLogRefused { .. }
+                | LogEvent::TableEntryInstalled { .. }
+                | LogEvent::TableEntryDeleted { .. }
+            ) {
+                println!("{}", serde_json::json!({"at_ns": f.at_ns, "event": &f.event}));
+            }
+            continue;
+        }
         match &f.event {
             LogEvent::TableEntryInstalled { switch, table, entry } => {
                 if switch_filter.map_or(true, |s| s == *switch) {

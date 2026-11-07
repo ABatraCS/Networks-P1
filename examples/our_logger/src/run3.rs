@@ -1,0 +1,786 @@
+//! Run-3 controller records. All volume rows are exact cumulative observations;
+//! subtract only two available readings, never treat a missing row as zero.
+use super::*;
+use crate::run3_discovery as discovery;
+
+pub const TAG: u8 = 51;
+pub const CAMERA_SLOTS: usize = 8;
+pub const MEASUREMENT_END: u16 = 390;
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Rows {
+    Pairs(Vec<(u32, u32, u8)>),
+    Destinations(Vec<(u32, u64, u64)>),
+    Basic(Vec<(u16, [u64; 4])>),
+    Interfaces(Vec<(u16, [u64; 4])>),
+    Repeats(Vec<(u16, [u64; 2])>),
+    Status([u64; 10]),
+    CameraCandidates(Vec<(u32, u64)>),
+    CameraSelection(Vec<(u32, u64)>),
+    SelectionStatus([u64; 4]),
+    TimingBounds([u64; 2]),
+    SourcePorts(Vec<(u32, u16)>),
+    PairCoverage([u64; 3]),
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Report {
+    pub switch: u8,
+    pub tick: u16,
+    pub offset_ns: u32,
+    pub rows: Rows,
+}
+fn var(b: &mut Vec<u8>, mut n: u64) {
+    loop {
+        let x = (n & 127) as u8;
+        n >>= 7;
+        b.push(x | if n != 0 { 128 } else { 0 });
+        if n == 0 {
+            break;
+        }
+    }
+}
+fn read_var(r: &mut Reader<'_>) -> Option<u64> {
+    let mut n = 0;
+    for i in 0..10 {
+        let b = r.u8()?;
+        if i == 9 && b > 1 {
+            return None;
+        }
+        n |= ((b & 127) as u64) << (7 * i);
+        if b < 128 {
+            if i > 0 && b == 0 {
+                return None;
+            }
+            return Some(n);
+        }
+    }
+    None
+}
+impl Report {
+    pub fn encode(&self) -> Vec<u8> {
+        let (kind, n) = match &self.rows {
+            Rows::Pairs(v) => (0, v.len()),
+            Rows::Destinations(v) => (1, v.len()),
+            Rows::Basic(v) => (2, v.len()),
+            Rows::Interfaces(v) => (3, v.len()),
+            Rows::Repeats(v) => (4, v.len()),
+            Rows::Status(_) => (5, 1),
+            Rows::CameraCandidates(v) => (6, v.len()),
+            Rows::CameraSelection(v) => (7, v.len()),
+            Rows::SelectionStatus(_) => (8, 1),
+            Rows::TimingBounds(_) => (9, 1),
+            Rows::SourcePorts(v) => (10, v.len()),
+            Rows::PairCoverage(_) => (11, 1),
+        };
+        assert!(n <= 255);
+        let mut b = vec![TAG, kind, self.switch];
+        b.extend(self.tick.to_le_bytes());
+        var(&mut b, self.offset_ns as u64);
+        b.push(n as u8);
+        match &self.rows {
+            Rows::Pairs(v) => {
+                for (s, d, c) in v {
+                    b.extend(s.to_le_bytes());
+                    b.extend(d.to_le_bytes());
+                    b.push(*c)
+                }
+            }
+            Rows::Destinations(v) => {
+                for (ip, p, bytes) in v {
+                    b.extend(ip.to_le_bytes());
+                    var(&mut b, *p);
+                    var(&mut b, *bytes)
+                }
+            }
+            Rows::Basic(v) | Rows::Interfaces(v) => {
+                for (p, values) in v {
+                    b.extend(p.to_le_bytes());
+                    for v in values {
+                        var(&mut b, *v)
+                    }
+                }
+            }
+            Rows::Repeats(v) => {
+                for (p, values) in v {
+                    b.extend(p.to_le_bytes());
+                    for v in values {
+                        var(&mut b, *v)
+                    }
+                }
+            }
+            Rows::Status(v) => {
+                for v in v {
+                    var(&mut b, *v)
+                }
+            }
+            Rows::SelectionStatus(v) => {
+                for x in v {
+                    var(&mut b, *x)
+                }
+            }
+            Rows::TimingBounds(v) => {
+                for x in v {
+                    var(&mut b, *x)
+                }
+            }
+            Rows::PairCoverage(v) => {
+                for x in v {
+                    var(&mut b, *x)
+                }
+            }
+            Rows::SourcePorts(v) => {
+                for (ip, port) in v {
+                    b.extend(ip.to_le_bytes());
+                    b.extend(port.to_le_bytes());
+                }
+            }
+            Rows::CameraCandidates(v) | Rows::CameraSelection(v) => {
+                for (ip, score) in v {
+                    b.extend(ip.to_le_bytes());
+                    var(&mut b, *score)
+                }
+            }
+        }
+        b
+    }
+    pub(super) fn read(r: &mut Reader<'_>) -> Option<Self> {
+        let kind = r.u8()?;
+        let switch = r.u8()?;
+        let tick = r.u16()?;
+        let offset_ns = u32::try_from(read_var(r)?).ok()?;
+        if offset_ns as u64 >= TICK_NS {
+            return None;
+        }
+        let n = r.u8()? as usize;
+        if tick > 400 {
+            return None;
+        }
+        let rows = match kind {
+            0 => Rows::Pairs(
+                (0..n)
+                    .map(|_| {
+                        let s = r.u32()?;
+                        let d = r.u32()?;
+                        let c = r.u8()?;
+                        if c > 3 {
+                            return None;
+                        }
+                        Some((s, d, c))
+                    })
+                    .collect::<Option<_>>()?,
+            ),
+            1 => Rows::Destinations(
+                (0..n)
+                    .map(|_| Some((r.u32()?, read_var(r)?, read_var(r)?)))
+                    .collect::<Option<_>>()?,
+            ),
+            2 | 3 => {
+                let v = (0..n)
+                    .map(|_| {
+                        Some((
+                            r.u16()?,
+                            [read_var(r)?, read_var(r)?, read_var(r)?, read_var(r)?],
+                        ))
+                    })
+                    .collect::<Option<_>>()?;
+                if kind == 2 {
+                    Rows::Basic(v)
+                } else {
+                    Rows::Interfaces(v)
+                }
+            }
+            4 => Rows::Repeats(
+                (0..n)
+                    .map(|_| Some((r.u16()?, [read_var(r)?, read_var(r)?])))
+                    .collect::<Option<_>>()?,
+            ),
+            5 => {
+                if n != 1 {
+                    return None;
+                }
+                let mut v = [0; 10];
+                for x in &mut v {
+                    *x = read_var(r)?
+                }
+                Rows::Status(v)
+            }
+            11 => {
+                if n != 1 {
+                    return None;
+                }
+                Rows::PairCoverage([read_var(r)?, read_var(r)?, read_var(r)?])
+            }
+            10 => Rows::SourcePorts(
+                (0..n)
+                    .map(|_| Some((r.u32()?, r.u16()?)))
+                    .collect::<Option<_>>()?,
+            ),
+            9 => {
+                if n != 1 {
+                    return None;
+                }
+                Rows::TimingBounds([read_var(r)?, read_var(r)?])
+            }
+            8 => {
+                if n != 1 {
+                    return None;
+                }
+                Rows::SelectionStatus([read_var(r)?, read_var(r)?, read_var(r)?, read_var(r)?])
+            }
+            6 | 7 => {
+                if kind == 7 && n > CAMERA_SLOTS {
+                    return None;
+                }
+                let v = (0..n)
+                    .map(|_| Some((r.u32()?, read_var(r)?)))
+                    .collect::<Option<_>>()?;
+                if kind == 6 {
+                    Rows::CameraCandidates(v)
+                } else {
+                    Rows::CameraSelection(v)
+                }
+            }
+            _ => return None,
+        };
+        Some(Self {
+            switch,
+            tick,
+            offset_ns,
+            rows,
+        })
+    }
+}
+pub struct State {
+    pub learner: discovery::Learner,
+    pub layout: discovery::Layout,
+    pub history: crate::fine_series::State,
+    pairs_sent: std::collections::BTreeSet<discovery::Pair>,
+    source_ports_sent: std::collections::BTreeSet<(u32, u16)>,
+    dest_sent: BTreeMap<u32, (u64, u64)>,
+    candidates: BTreeMap<u32, u64>,
+    pub selection: Vec<(u32, u64)>,
+    selection_done: bool,
+    finalized: bool,
+    last_tick: Option<u16>,
+    last_now: Option<u64>,
+    cached_control: Vec<Action>,
+    min_offset: u64,
+    max_offset: u64,
+    pub skipped: u64,
+    pair_log_bytes: usize,
+    pair_logged: u64,
+    pair_skipped: u64,
+    final_dest_seen:std::collections::HashSet<Vec<u8>>,
+    malformed: u64,
+    control: Vec<Action>,
+}
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            learner: Default::default(),
+            layout: discovery::Layout::new(discovery::DEFAULT_BUCKETS),
+            history: Default::default(),
+            pairs_sent: Default::default(),
+            source_ports_sent: Default::default(),
+            dest_sent: Default::default(),
+            candidates: Default::default(),
+            selection: vec![],
+            selection_done: false,
+            finalized: false,
+            last_tick: None,
+            last_now: None,
+            cached_control: vec![],
+            min_offset: u64::MAX,
+            max_offset: 0,
+            skipped: 0,
+            pair_log_bytes: 0,
+            pair_logged: 0,
+            pair_skipped: 0,
+            final_dest_seen:Default::default(),
+            malformed: 0,
+            control: vec![],
+        }
+    }
+}
+fn wrap(sw: u8, tick: u16, rows: Rows) -> Record {
+    Record::Run3(Report {
+        switch: sw,
+        tick,
+        offset_ns: 0,
+        rows,
+    })
+}
+/// No counter-array declaration is added to the old profile.
+pub fn setup(local_ports: &[u16]) -> ProgramSetup {
+    assert!(
+        local_ports.iter().all(|p| *p < 4 || (100..116).contains(p)),
+        "run3 supports interswitch ports0..3 and app ports100..115; refusing alias"
+    );
+    discovery::Pipeline::new(discovery::DEFAULT_BUCKETS, 16).setup
+}
+fn iface(p: u16) -> usize {
+    if p < 4 {
+        p as usize
+    } else {
+        4 + (p - 100) as usize
+    }
+}
+fn get<const N: usize>(v: &[u64], start: usize) -> [u64; N] {
+    v[start..start + N].try_into().unwrap()
+}
+fn actions_fit(out: &[Action]) -> bool {
+    switch_program_sdk::__export::postcard::to_allocvec(out)
+        .unwrap()
+        .len()
+        <= REPORT_ACTION_BYTES
+}
+
+/// Inspect controls at every forwarding hop. Only the collector can publish the
+/// global camera selection; one stable map prevents slot reuse across sources.
+pub fn receive(me: &mut OurLogger, origin: u32, r: &Record) {
+    let Some(state) = me.run3.as_mut() else {
+        return;
+    };
+    let Record::Run3(r) = r else { return };
+    match &r.rows {
+        Rows::CameraCandidates(v) if me.me == LOGGER && u32::from(r.switch) == origin => {
+            for (ip, score) in v {
+                state
+                    .candidates
+                    .entry(*ip)
+                    .and_modify(|s| *s = (*s).max(*score))
+                    .or_insert(*score);
+            }
+        }
+        Rows::CameraSelection(v) if origin == LOGGER && u32::from(r.switch) == LOGGER => {
+            if !state.selection_done {
+                state.selection = v.clone();
+                state.selection_done = true;
+                // Never delete/reinstall an active camera slot: that would create
+                // invisible coverage holes. Lost first installs remain missing.
+                for (slot, (ip, _)) in v.iter().enumerate() {
+                    state.control.extend(
+                        discovery::camera_actions(*ip, slot)
+                            .into_iter()
+                            .filter(|a| matches!(a, wire::ActionW::InstallTableEntry { .. })),
+                    );
+                }
+            }
+        }
+        _ => {}
+    }
+}
+pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
+    if let Record::Run3(report) = r {
+        if matches!(report.rows, Rows::CameraCandidates(_)) {
+            receive(me, report.switch as u32, r);
+            return true;
+        }
+    }
+    if let Record::Run3(Report {
+        rows: Rows::Pairs(rows),
+        ..
+    }) = r
+    {
+        let bytes = r.encode().len();
+        let state = me.run3.as_mut().unwrap();
+        if state.pair_log_bytes + bytes > 2048 {
+            state.pair_skipped += rows.len() as u64;
+            state.skipped += 1;
+            return true;
+        }
+        let wrote = me.write_leaving(r, 10 * 1024, out);
+        let state = me.run3.as_mut().unwrap();
+        if wrote > 0 {
+            state.pair_log_bytes += wrote;
+            state.pair_logged += rows.len() as u64;
+        } else {
+            state.pair_skipped += rows.len() as u64;
+            state.skipped += 1;
+        }
+        return true;
+    }
+    let final_dest=matches!(r,Record::Run3(Report{tick,rows:Rows::Destinations(_),..}) if *tick>=MEASUREMENT_END);
+    if final_dest && me.run3.as_ref().unwrap().final_dest_seen.contains(&r.encode()) {return true;}
+    if matches!(r, Record::Run3(_) | Record::Fine(_)) {
+        let reserve = if matches!(
+            r,
+            Record::Fine(crate::fine_series::Report::End { .. })
+                | Record::Run3(Report {
+                    rows: Rows::SelectionStatus(_) | Rows::TimingBounds(_) | Rows::PairCoverage(_),
+                    ..
+                })
+        ) {
+            0
+        } else if matches!(r, Record::Fine(_)) {
+            12 * 1024
+        } else if matches!(r,Record::Run3(Report{tick,rows:Rows::Destinations(_)|Rows::Basic(_)|Rows::Interfaces(_)|Rows::Repeats(_)|Rows::Status(_),..}) if *tick>=MEASUREMENT_END)
+        {
+            2 * 1024
+        } else {
+            10 * 1024
+        };
+        if me.write_leaving(r, reserve, out) == 0 {
+            if let Some(state) = me.run3.as_mut() {state.skipped += 1;}
+        } else if final_dest {me.run3.as_mut().unwrap().final_dest_seen.insert(r.encode());}
+        return true;
+    }
+    false
+}
+pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
+    let mut state = me.run3.take().unwrap();
+    let mut out = Vec::new();
+    let mut made = Vec::new();
+    let tick = (ev.now_ns / TICK_NS).min(400) as u16;
+    let sw = me.me as u8;
+    if state.last_tick.is_some_and(|last| tick <= last) {
+        let mut retry = if state.last_now == Some(ev.now_ns) {
+            state.cached_control.clone()
+        } else {
+            vec![]
+        };
+        if state.last_now.is_some_and(|last| ev.now_ns > last) && tick <= MEASUREMENT_END {
+            if let Some(v) = ev
+                .counters
+                .iter()
+                .find(|c| c.id.0 == 7)
+                .map(|c| c.values.as_slice())
+            {
+                if let Ok(actions) = state
+                    .learner
+                    .timer(v, discovery::DEFAULT_BUCKETS, ev.now_ns)
+                {
+                    retry = actions;
+                    state.cached_control = retry.clone();
+                    state.last_now = Some(ev.now_ns);
+                }
+            }
+        }
+        retry.push(actions::schedule_timer(TICK_NS - ev.now_ns % TICK_NS));
+        me.run3 = Some(state);
+        return retry;
+    }
+    state.last_now = Some(ev.now_ns);
+    state.cached_control.clear();
+    state.last_tick = Some(tick);
+    if me.me == LOGGER {
+        if me.ticks == 0 {
+            out.push(actions::name_logging_switch())
+        } else if me.ticks == 1 {
+            made.push(Record::Customers(me.customers.clone()))
+        }
+    }
+    if me.ticks == CAPACITY_TICK && !me.capacity_kbps.is_empty() {
+        made.push(Record::Capacity {
+            switch: sw,
+            ports: me
+                .local_ports
+                .iter()
+                .copied()
+                .zip(me.capacity_kbps.iter().copied())
+                .collect(),
+        })
+    }
+    me.ticks += 1;
+    me.watch_links(ev.now_ns, &mut made);
+    me.report_latency(ev.now_ns, &mut made);
+    me.count_drops(&ev.port_drops);
+    let snapshot = ev
+        .counters
+        .iter()
+        .find(|c| c.id.0 == 7)
+        .map(|c| c.values.as_slice());
+    let final_due = tick >= MEASUREMENT_END && !state.finalized;
+    if tick <= MEASUREMENT_END || (final_due && tick <= 395) {
+        if let Some(v) = snapshot.filter(|v| v.len() == state.layout.counter_len()) {
+            match state
+                .learner
+                .timer(v, discovery::DEFAULT_BUCKETS, ev.now_ns)
+            {
+                Ok(actions) => {
+                    state.cached_control = actions.clone();
+                    out.extend(actions)
+                }
+                Err(_) => {
+                    state.malformed += 1;
+                    state.history.observe(tick, &[], &[]);
+                    state.history.observe_ips(tick, &[]);
+                    me.run3 = Some(state);
+                    me.queue_reports(made, ev.now_ns, &mut out);
+                    out.push(actions::schedule_timer(TICK_NS - ev.now_ns % TICK_NS));
+                    return out;
+                }
+            }
+            out.append(&mut state.control);
+            let mut fresh = Vec::new();
+            for pair in state.learner.pairs.keys() {
+                if state.pairs_sent.insert(*pair) {
+                    fresh.push((pair.src, pair.dst, pair.class))
+                }
+            }
+            for rows in fresh.chunks(40) {
+                made.push(wrap(sw, tick, Rows::Pairs(rows.to_vec())))
+            }
+            let mut mappings = vec![];
+            for (ip, ports) in &state.learner.source_ports {
+                for port in ports {
+                    if state.source_ports_sent.insert((*ip, *port)) {
+                        mappings.push((*ip, *port));
+                    }
+                }
+            }
+            for rows in mappings.chunks(40) {
+                made.push(wrap(sw, tick, Rows::SourcePorts(rows.to_vec())));
+            }
+            let sources: Vec<_> = me
+                .local_ports
+                .iter()
+                .filter(|p| **p >= 100)
+                .map(|p| {
+                    let i = (*p - 100) as usize;
+                    let c = get::<2>(v, state.layout.classes() + i * 2);
+                    crate::fine_series::SourceSample {
+                        id: *p,
+                        tcp: Some(c[0]),
+                        udp: Some(c[1]),
+                        route_ports: 0,
+                    }
+                })
+                .collect();
+            state.min_offset = state.min_offset.min(ev.now_ns % TICK_NS);
+            state.max_offset = state.max_offset.max(ev.now_ns % TICK_NS);
+            state.history.observe(tick, &sources, &[]);
+            let ips: Vec<_> = state
+                .selection
+                .iter()
+                .enumerate()
+                .map(|(i, (ip, _))| {
+                    let c = get::<2>(v, state.layout.cameras() + i * 2);
+                    crate::fine_series::IpSample {
+                        ip: *ip,
+                        emitted: (c[0] > 0).then_some(c[0]),
+                        host_offered: (c[1] > 0).then_some(c[1]),
+                    }
+                })
+                .collect();
+            state.history.observe_ips(tick, &ips);
+            if tick % 10 == 0 && (100..=120).contains(&tick) {
+                let scores: BTreeMap<_, _> =
+                    state.history.camera_candidates().into_iter().collect();
+                let candidates: Vec<_> = scores
+                    .iter()
+                    .filter_map(|(port, score)| {
+                        state
+                            .learner
+                            .source_ports
+                            .iter()
+                            .find(|(ip, ports)| {
+                                ports.contains(port)
+                                    && state
+                                        .learner
+                                        .pairs
+                                        .keys()
+                                        .any(|pair| pair.src == **ip && pair.class == 1)
+                            })
+                            .map(|(ip, _)| (*ip, *score))
+                    })
+                    .collect();
+                for v in candidates.chunks(40) {
+                    made.push(wrap(sw, tick, Rows::CameraCandidates(v.to_vec())))
+                }
+            }
+            if tick % 40 == 0 || final_due {
+                if tick % 80 == 0 || final_due {
+                    let mut dest = Vec::new();
+                    for (ip, id) in &state.learner.ips {
+                        let counts = get::<2>(v, state.layout.ips() + (*id as usize - 1) * 2);
+                        let counts = (counts[0], counts[1]);
+                        if state.dest_sent.get(ip) != Some(&counts) || final_due {
+                            state.dest_sent.insert(*ip, counts);
+                            dest.push((*ip, counts.0, counts.1));
+                        }
+                    }
+                    for v in dest.chunks(40) {
+                        made.push(wrap(sw, tick, Rows::Destinations(v.to_vec())))
+                    }
+                }
+                let basic = me
+                    .local_ports
+                    .iter()
+                    .filter(|p| **p >= 100)
+                    .map(|p| {
+                        (
+                            *p,
+                            get::<4>(v, state.layout.basic() + (*p - 100) as usize * 4),
+                        )
+                    })
+                    .collect();
+                made.push(wrap(sw, tick, Rows::Basic(basic)));
+                if tick % 80 == 0 || final_due {
+                    made.push(wrap(
+                        sw,
+                        tick,
+                        Rows::Status([
+                            state.learner.generation() as u64,
+                            state.learner.ips.len() as u64,
+                            state.learner.pairs.len() as u64,
+                            v[state.layout.full_attempts()],
+                            v[state.layout.untracked()],
+                            v[state.layout.untracked() + 1],
+                            v[state.layout.unknown_destination()],
+                            v[state.layout.unknown_destination() + 1],
+                            u64::from(state.learner.generation_exhausted)
+                                | (u64::from(state.malformed > 0) << 1)
+                                | (u64::from(state.learner.capacity_rejections > 0) << 2),
+                            state.skipped,
+                        ]),
+                    ));
+                }
+            }
+            if tick > 0 && (tick % 10 == 0 || final_due) {
+                let repeats = me
+                    .local_ports
+                    .iter()
+                    .filter(|p| **p >= 100)
+                    .map(|p| {
+                        (
+                            *p,
+                            get::<2>(v, state.layout.repeats() + (*p - 100) as usize * 2),
+                        )
+                    })
+                    .collect();
+                let repeats: Vec<_> = repeats;
+                let repeats: Vec<_> = repeats
+                    .into_iter()
+                    .filter(|(_, v)| v.iter().any(|v| *v > 0) || final_due)
+                    .collect();
+                if !repeats.is_empty() {
+                    made.push(wrap(sw, tick, Rows::Repeats(repeats)));
+                }
+                let ports = std::mem::take(&mut me.drops)
+                    .into_iter()
+                    .map(|(port, (customer, report))| Dropped {
+                        port,
+                        customer: customer.min(u32::MAX as u64) as u32,
+                        report: report.min(u32::MAX as u64) as u32,
+                    })
+                    .collect();
+                made.push(Record::Drops {
+                    switch: sw,
+                    sec: tick / 10 - 1,
+                    ports,
+                });
+            }
+            if final_due {
+                state.finalized = true;
+                made.push(wrap(
+                    sw,
+                    tick,
+                    Rows::TimingBounds([state.min_offset.min(TICK_NS - 1), state.max_offset]),
+                ));
+                let rows = me
+                    .local_ports
+                    .iter()
+                    .map(|p| (*p, get::<4>(v, state.layout.interfaces() + iface(*p) * 4)))
+                    .collect();
+                made.push(wrap(sw, tick, Rows::Interfaces(rows)));
+            }
+        } else {
+            state.malformed += 1;
+            state.history.observe(tick, &[], &[]);
+            state.history.observe_ips(tick, &[]);
+        }
+    }
+    // Wait through 12s for candidates forwarded in normal staggered batches.
+    if me.me == LOGGER && tick >= 130 && !state.selection_done {
+        let mut candidates: Vec<_> = state
+            .candidates
+            .iter()
+            .map(|(ip, score)| (*ip, *score))
+            .collect();
+        candidates.sort_by_key(|(ip, score)| (std::cmp::Reverse(*score), *ip));
+        candidates.truncate(CAMERA_SLOTS);
+        candidates.sort_by_key(|x| x.0);
+        state.selection = candidates;
+        state.selection_done = true;
+        made.push(wrap(
+            sw,
+            tick,
+            Rows::CameraSelection(state.selection.clone()),
+        ));
+        for (i, (ip, _)) in state.selection.iter().enumerate() {
+            state.control.extend(
+                discovery::camera_actions(*ip, i)
+                    .into_iter()
+                    .filter(|a| matches!(a, wire::ActionW::InstallTableEntry { .. })),
+            );
+        }
+    }
+    if me.me == LOGGER && state.selection_done && (130..=250).contains(&tick) && tick % 10 == 0 {
+        let record = wrap(sw, tick, Rows::CameraSelection(state.selection.clone()));
+        let mut payload = me.me.to_le_bytes().to_vec();
+        let seq = me.seq + 1;
+        payload.extend(seq.to_le_bytes());
+        payload.extend(record.encode());
+        let before = out.len();
+        me.flood(&payload, None, &mut out);
+        if actions_fit(&out) {
+            me.seq = seq;
+            me.seen.insert((me.me, seq));
+        } else {
+            out.truncate(before)
+        }
+    }
+    // Drain history in small batches to share network/action capacity with exact totals.
+    if tick >= 20 {
+        made.extend(
+            state
+                .history
+                .drain(sw, 480, tick >= MEASUREMENT_END)
+                .into_iter()
+                .map(Record::Fine),
+        );
+    }
+    if tick >= 397 {
+        if let Some(r) = state.history.finish(sw) {
+            made.push(Record::Fine(r))
+        }
+    }
+    if me.me == LOGGER && tick >= 398 {
+        made.push(wrap(
+            sw,
+            tick,
+            Rows::PairCoverage([
+                state.pair_log_bytes as u64,
+                state.pair_logged,
+                state.pair_skipped,
+            ]),
+        ));
+        made.push(wrap(
+            sw,
+            tick,
+            Rows::SelectionStatus([
+                state.candidates.len() as u64,
+                state.selection.len() as u64,
+                state.candidates.len().saturating_sub(state.selection.len()) as u64,
+                state.skipped,
+            ]),
+        ));
+    }
+    for r in &mut made {
+        if let Record::Run3(r) = r {
+            if r.tick==tick {r.offset_ns = (ev.now_ns % TICK_NS) as u32;}
+        }
+    }
+    me.run3 = Some(state);
+    me.queue_reports(made, ev.now_ns, &mut out);
+    if me.me == LOGGER
+        && switch_program_sdk::__export::postcard::to_allocvec(&out)
+            .unwrap()
+            .len()
+            < 400
+    {
+        me.flush_latency(ev.now_ns, &mut out);
+    }
+    out.push(actions::schedule_timer(TICK_NS - ev.now_ns % TICK_NS));
+    out
+}

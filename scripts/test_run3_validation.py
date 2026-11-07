@@ -1,0 +1,295 @@
+"""Independent oracle/negative controls; execution tests require an actual WASM."""
+import importlib.util
+import math
+import struct
+from pathlib import Path
+import tempfile
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib
+import unittest
+
+spec=importlib.util.spec_from_file_location('run3',Path(__file__).with_name('run3-validation.py'))
+suite=importlib.util.module_from_spec(spec); spec.loader.exec_module(suite)
+
+
+def event(oracle,ns,kind,**fields):
+    oracle.add(dict(at_ns=ns,event={kind:fields}))
+
+def ingress(oracle,seq=1,ns=1,switch=0,port=100,**packet):
+    p=dict(id=1,kind=0,size_bytes=128,ip_src=1,ip_dst=2,ip_proto=17,ip_ttl=64,seq=seq)
+    p.update(packet)
+    event(oracle,ns,'PacketIngress',switch=switch,port=port,packet=p)
+
+class GeneratorTests(unittest.TestCase):
+    def test_worlds_preserve_baseline_and_parse(self):
+        base=(suite.ROOT/'worlds/truth-like/run1.toml').read_text()
+        cases=suite.variants(base)
+        self.assertEqual(len(cases),12)
+        self.assertEqual(cases,suite.variants(base))
+        for text,_ in cases.values():
+            world=tomllib.loads(text)
+            self.assertEqual(len(world['switch']),15)
+            self.assertGreaterEqual(len(world['app']),53)
+            self.assertEqual(len(set(a['id'] for a in world['app'])),len(world['app']))
+            self.assertEqual(world['params']['duration_ms'],40000)
+        heavy=tomllib.loads(cases['heavy-mixed'][0])
+        self.assertEqual(len(heavy['app']),66)
+        self.assertEqual(heavy['harness']['log_cap_bytes'],65535)
+
+    def test_real_pressure_not_just_different_name(self):
+        cases=suite.variants((suite.ROOT/'worlds/truth-like/run1.toml').read_text())
+        w=tomllib.loads(cases['report-pressure'][0])
+        self.assertEqual(w['observe']['export_bytes_per_s'],4000)
+        self.assertEqual(w['harness']['report_queue_packets'],2)
+        self.assertEqual(tomllib.loads(cases['delayed-control'][0])['params']['control_delay_us'],250000)
+        apps=tomllib.loads(cases['identity-pressure'][0])['app']
+        self.assertEqual(sum(len(a['hosts']) for a in apps if a['id'] in (230,231)),400)
+
+    def test_skew_and_high_rate_are_declared(self):
+        w=tomllib.loads(suite.variants((suite.ROOT/'worlds/truth-like/run1.toml').read_text())['heavy-mixed'][0])
+        a=next(a for a in w['app'] if a['id']==200)
+        self.assertEqual({h & 15 for h in a['hosts']},{1})
+        self.assertGreater(a['rate_mbps']*1e6/(8*a['size_bytes'])/10,255)
+        self.assertTrue(a['echo'])
+
+class OracleTests(unittest.TestCase):
+    def test_app_port_sequence_survives_endpoint_rotation(self):
+        o=suite.Oracle()
+        ingress(o,seq=1,ip_src=10,ip_dst=20)
+        ingress(o,seq=1,ip_src=11,ip_dst=21)
+        ingress(o,seq=2,ip_src=12,ip_dst=22)
+        ingress(o,seq=1,ip_src=13,ip_dst=23)
+        self.assertEqual(o.repeats[0,100,0,'equal'],1)
+        self.assertEqual(o.repeats[0,100,0,'below'],1)
+        self.assertEqual(len(o.pairs),4)
+
+    def test_independent_ports_and_transit_do_not_pollute_repeats(self):
+        o=suite.Oracle()
+        ingress(o,seq=100)
+        ingress(o,seq=1,port=101)
+        ingress(o,seq=1,port=0)
+        ingress(o,seq=1,kind=4)
+        ingress(o,seq=1,kind=5)
+        ingress(o,seq=1,ip_proto=93)
+        ingress(o,seq=0)
+        ingress(o,seq=None)
+        self.assertEqual(sum(o.repeats.values()),0)
+
+    def test_full_width_reset_is_below_not_a_new_epoch(self):
+        o=suite.Oracle()
+        ingress(o,seq=2**63+17)
+        ingress(o,seq=17)
+        ingress(o,seq=2**63+17)
+        self.assertEqual(o.repeats[0,100,0,'below'],1)
+        self.assertEqual(o.repeats[0,100,0,'equal'],1)
+
+    def test_planted_copy_sequence_matches_harness_not_raw_absent(self):
+        o=suite.Oracle()
+        ingress(o,seq=None,id=(1<<61)+27)
+        ingress(o,seq=None,id=(1<<61)+27)
+        self.assertEqual(o.repeats[0,100,0,'equal'],1)
+
+    def test_ttl_decrement_strict_thresholds_and_physical_port_zero(self):
+        o=suite.Oracle()
+        for ttl in [65,66,67,68,255]: ingress(o,ip_ttl=ttl,port=0)
+        self.assertEqual(o.ttl[0,0,0,64],4)
+        self.assertEqual(o.ttl[0,0,0,66],2)
+        ingress(o,ip_ttl=68,port=100)
+        ingress(o,ip_ttl=68,port=0,kind=4)
+        ingress(o,ip_ttl=68,port=0,kind=5)
+        ingress(o,ip_ttl=68,port=0,ip_proto=93)
+        self.assertEqual(o.ttl[0,0,0,66],3)
+        self.assertEqual(o.ttl[0,100,0,66],1)
+
+    def test_ttl_zero_never_reaches_vm(self):
+        o=suite.Oracle(); ingress(o,ip_ttl=0)
+        self.assertEqual(sum(o.host.values()),0)
+
+    def test_actual_transmission_and_delivery_are_separate_events(self):
+        o=suite.Oracle(); ingress(o,id=7)
+        self.assertEqual(sum(o.sent.values()),0)
+        event(o,99_999_999,'PacketEgress',switch=0,port=0,packet_id=7)
+        ingress(o,id=7,ns=100_000_001,switch=1,port=0)
+        self.assertEqual(o.sent[0,0,0],1)
+        self.assertEqual(o.arrived[1,0,1],1)
+        self.assertEqual(sum(o.delivered.values()),0)
+        event(o,200_000_001,'PacketDelivered',app=2,packet_id=7)
+        self.assertEqual(o.delivered[2,2],1)
+
+    def test_selected_camera_ip_keeps_mixed_protocol_data_but_excludes_ack(self):
+        o=suite.Oracle()
+        ingress(o,ip_proto=6,ip_src=123)
+        ingress(o,ip_proto=17,ip_src=123)
+        ingress(o,ip_proto=6,ip_src=123,kind=4)
+        self.assertEqual(o.camera_send[123,0,0],2)
+
+    def test_missing_and_out_of_order_trace_header_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'trace';p.write_text('')
+            with self.assertRaises(ValueError): suite.Oracle.read(p)
+
+class AuditTests(unittest.TestCase):
+    def test_count_ranges_zero_above255_and_overflow(self):
+        self.assertTrue(suite.contains(0,0));self.assertFalse(suite.contains(0,1))
+        for exact in [1,2,254,255,256,800,2**21,2**32,2**63]:
+            codes=[c for c in range(256) if suite.contains(c,exact)]
+            self.assertEqual(len(codes),1)
+        self.assertFalse(suite.contains(255,255))
+        self.assertTrue(suite.contains(255,2**63))
+
+    def test_identical_retries_do_not_sum_and_conflicts_fail(self):
+        o=suite.Oracle();ingress(o,seq=1);ingress(o,seq=1)
+        row=dict(kind='repeat',switch=0,port=100,second=0,equal=1,below=0)
+        self.assertEqual(suite.audit_normalized(o,[row,row])['checked']['repeat'],1)
+        self.assertTrue(suite.audit_normalized(o,[row,dict(row,equal=2)])['errors'])
+
+    def test_cumulative_cutoffs_replace_not_sum(self):
+        o=suite.Oracle();ingress(o,ip_ttl=68);ingress(o,ip_ttl=68,ns=100_000_001)
+        rows=[dict(kind='ttl',switch=0,port=100,cutoff_tick=1,gt64=1,gt66=1),
+              dict(kind='ttl',switch=0,port=100,cutoff_tick=2,gt64=2,gt66=2)]
+        self.assertFalse(suite.audit_normalized(o,rows)['errors'])
+        rows[1]['gt64']=3
+        self.assertTrue(suite.audit_normalized(o,rows)['errors'])
+
+    def test_destination_tracking_has_no_retroactive_credit(self):
+        o=suite.Oracle(); ingress(o,ns=1); ingress(o,ns=101)
+        row=dict(kind='destination',switch=0,dst=2,start_ns=100,cutoff_ns=200,packets=1,bytes=128)
+        self.assertFalse(suite.audit_normalized(o,[row])['errors'])
+        self.assertTrue(suite.audit_normalized(o,[dict(row,packets=2,bytes=256)])['errors'])
+        missing=dict(row);del missing['start_ns']
+        self.assertTrue(suite.audit_normalized(o,[missing])['errors'])
+
+    def test_actual_install_order_controls_destination_conservation(self):
+        o=suite.Oracle();ingress(o,ns=1)
+        event(o,2,'TableEntryInstalled',switch=0,table=7,entry=dict(key=2,action={'SetMeta':{'key':50,'value':1}}))
+        ingress(o,ns=2)
+        row=dict(kind='destination',switch=0,dst=2,from_install_trace=True,cutoff_ns=100_000_000,packets=1,bytes=128)
+        status=dict(kind='status',switch=0,cutoff_tick=1,unknown_packets=1,unknown_bytes=128)
+        self.assertFalse(suite.audit_normalized(o,[row,status])['errors'])
+        self.assertTrue(suite.audit_normalized(o,[dict(row,packets=2),status])['errors'])
+
+    def test_lost_install_after_delete_returns_volume_to_unknown(self):
+        o=suite.Oracle()
+        entry=dict(id=77,key=2,action={'SetMeta':{'key':50,'value':1}})
+        event(o,1,'TableEntryInstalled',switch=0,table=7,entry=entry)
+        ingress(o,ns=2)
+        event(o,3,'TableEntryDeleted',switch=0,table=7,entry_id=77)
+        ingress(o,ns=4)
+        event(o,5,'TableEntryInstalled',switch=0,table=7,entry=entry)
+        ingress(o,ns=6)
+        row=dict(kind='destination',switch=0,dst=2,from_install_trace=True,cutoff_ns=100_000_000,packets=2,bytes=256)
+        status=dict(kind='status',switch=0,cutoff_tick=1,unknown_packets=1,unknown_bytes=128)
+        self.assertFalse(suite.audit_normalized(o,[row,status])['errors'])
+        self.assertTrue(suite.audit_normalized(o,[dict(row,packets=3,bytes=384),status])['errors'])
+
+    def test_known_unknown_destination_partition_cannot_hide_small_flow(self):
+        o=suite.Oracle();ingress(o,ip_dst=2);ingress(o,ip_dst=3,size_bytes=8)
+        row=dict(kind='destination_partition',switch=0,cutoff_ns=100,known_packets=1,known_bytes=128,unknown_packets=1,unknown_bytes=8)
+        self.assertFalse(suite.audit_normalized(o,[row])['errors'])
+        self.assertTrue(suite.audit_normalized(o,[dict(row,unknown_packets=0)])['errors'])
+
+    def test_basic_and_camera_offers_are_not_host_deliveries(self):
+        o=suite.Oracle()
+        o.configure_world('[[app]]\nid=1\nswitch=0\nprefix="0.0.0.0/24"\n')
+        ingress(o,ip_proto=6,ip_src=1000,ip_dst=2,port=0)
+        row=dict(kind='basic',switch=0,port=100,direction='egress',start_tick=0,cutoff_tick=1,packets=1,bytes=128)
+        self.assertFalse(suite.audit_normalized(o,[row])['errors'])
+        self.assertEqual(sum(o.delivered.values()),0)
+        self.assertEqual(o.camera_offered[1000,0,0],1)
+
+    def test_exact_snapshot_offset_counts_only_before_real_cutoff(self):
+        o=suite.Oracle();ingress(o,ns=100_000_001);ingress(o,ns=102_000_001)
+        row=dict(kind='basic',switch=0,port=100,direction='ingress',start_tick=0,cutoff_tick=1,cutoff_ns=102_000_000,packets=1,bytes=128)
+        self.assertFalse(suite.audit_normalized(o,[row])['errors'])
+        self.assertTrue(suite.audit_normalized(o,[dict(row,packets=0,bytes=0)])['errors'])
+
+    def test_recorded_timing_envelope_is_not_a_free_tolerance(self):
+        o=suite.Oracle();ingress(o,ns=101_000_000)
+        timing=dict(kind='timing_bounds',switch=0,min_offset_ns=0,max_offset_ns=2_000_000)
+        row=dict(kind='fine',switch=0,port=100,**{'class':2},tick=0,valid=True,code=1)
+        result=suite.audit_normalized(o,[timing,row])
+        self.assertFalse(result['errors']);self.assertEqual(result['timing_ambiguous_bins'],1)
+        self.assertTrue(suite.audit_normalized(o,[timing,dict(row,code=255)])['errors'])
+        timing['max_offset_ns']=0
+        self.assertTrue(suite.audit_normalized(o,[timing,row])['errors'])
+
+    def test_absent_feature_is_pending_not_pass(self):
+        result=suite.audit_normalized(suite.Oracle(),[])
+        self.assertEqual(result['checked'],{})
+        self.assertIn('fine',result['pending'])
+        self.assertIn('destination',result['pending'])
+
+    def test_invalid_bin_not_converted_to_zero_and_raw_u8_rejected(self):
+        o=suite.Oracle()
+        for _ in range(300): ingress(o)
+        row=dict(kind='fine',switch=0,port=100,**{'class':2},tick=0,valid=False,code=0)
+        self.assertFalse(suite.audit_normalized(o,[row])['errors'])
+        self.assertIn('fine',suite.audit_normalized(o,[row])['pending'])
+        row.update(valid=True,code=255)
+        self.assertTrue(suite.audit_normalized(o,[row,dict(kind='timing_bounds',switch=0,min_offset_ns=0,max_offset_ns=0)])['errors'])
+
+    def test_invented_destination_identity_and_offered_as_actual_rejected(self):
+        o=suite.Oracle();ingress(o)
+        row=dict(kind='pair',switch=0,src=1,dst=999,**{'class':2})
+        self.assertTrue(suite.audit_normalized(o,[row])['errors'])
+        row=dict(kind='camera',switch=0,port=0,tick=0,valid=True,code=0,observation='offered')
+        self.assertTrue(suite.audit_normalized(o,[row])['errors'])
+
+class CoverageTests(unittest.TestCase):
+    def test_true_pause_selection_is_required_even_with_jitter(self):
+        o=suite.Oracle();o.ports.add((0,100))
+        for sec in (0,2):
+            for i in range(30):ingress(o,ns=sec*1_000_000_000+10_000_000+i*1_000_000)
+        rows=[dict(kind='timing_bounds',switch=0,min_offset_ns=0,max_offset_ns=2_000_000),
+              dict(kind='history_end',switch=0,cutoff=390,selected=0,flags=1)]
+        result=suite.audit_coverage(o,rows)
+        self.assertEqual(result['expected_fine_sources'],{'0':[100]})
+        self.assertIn('selection_rule_mismatch',result['missing'])
+
+    def test_camera_empty_metadata_does_not_prove_paired_observation(self):
+        o=suite.Oracle();o.ports.add((0,100))
+        rows=[dict(kind='camera_selection',switch=0,src=1),
+              dict(kind='camera',switch=0,src=1,observation='source_ip_emission',tick=150,valid=False)]
+        result=suite.audit_coverage(o,rows)
+        self.assertEqual(len(result['missing']['camera_direction_without_valid_bins']),2)
+        self.assertIn('timing_switches',result['missing'])
+
+class WireTests(unittest.TestCase):
+    def test_run3_pair_identity_full_width(self):
+        raw=bytes([51,0,7])+struct.pack('<HBB',400,0,1)+struct.pack('<IIB',0xfedcba98,0x89abcdef,2)
+        records,used,sizes=suite.decode_records(raw)
+        self.assertEqual(used,len(raw))
+        row=suite.normalize_records(records)[0]
+        self.assertEqual((row['src'],row['dst']),(0xfedcba98,0x89abcdef))
+
+    def test_varint_full_width_and_overflow(self):
+        prefix=bytes([51,4,0])+struct.pack('<HBBH',10,0,1,100)
+        raw=prefix+bytes([255]*9+[1,0])
+        records,used,_=suite.decode_records(raw)
+        self.assertEqual(suite.normalize_records(records)[0]['equal'],2**64-1)
+        with self.assertRaises(ValueError): suite.decode_records(prefix+bytes([255]*10+[0]))
+
+    def test_history_bitmap_missing_vs_zero(self):
+        raw=bytes([50,0,7])+struct.pack('<HHB',100,0,0)+bytes([2,1,0,0])
+        records,used,_=suite.decode_records(raw)
+        rows=suite.normalize_records(records)
+        self.assertTrue(rows[0]['valid']); self.assertEqual(rows[0]['code'],0)
+        self.assertFalse(rows[1]['valid'])
+        for malformed in [raw[:-1],raw[:-1]+bytes([1]),raw[:-3]+bytes([128,0,0])]:
+            with self.assertRaises(ValueError): suite.decode_records(malformed)
+
+    def test_compact_missing_camera_never_becomes_zero(self):
+        raw=bytes([50,5,7])+struct.pack('<IB',123,4)
+        records,used,_=suite.decode_records(raw)
+        self.assertEqual(used,8)
+        rows=suite.normalize_records(records)
+        self.assertEqual(len(rows),200)
+        self.assertTrue(all(not r['valid'] for r in rows))
+
+    def test_unknown_tags_and_beyond_cutoff_rejected(self):
+        with self.assertRaises(ValueError): suite.decode_records(bytes([254]))
+        with self.assertRaises(ValueError): suite.decode_records(bytes([51,0,0])+struct.pack('<HBB',401,0,0))
+
+if __name__=='__main__': unittest.main()

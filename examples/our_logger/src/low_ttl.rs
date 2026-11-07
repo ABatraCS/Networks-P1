@@ -152,6 +152,8 @@ pub(crate) mod tests {
                 wire::PacketFieldW::IngressPort => PacketField::IngressPort,
                 wire::PacketFieldW::HarnessEgress => PacketField::HarnessEgress,
                 wire::PacketFieldW::Seq => PacketField::Seq,
+                wire::PacketFieldW::SrcPort => PacketField::SrcPort,
+                wire::PacketFieldW::DstPort => PacketField::DstPort,
                 wire::PacketFieldW::IpTtl => PacketField::IpTtl, wire::PacketFieldW::Size => PacketField::Size,
                 wire::PacketFieldW::IpSrc => PacketField::IpSrc, wire::PacketFieldW::IpDst => PacketField::IpDst,
                 wire::PacketFieldW::Kind => PacketField::Kind, wire::PacketFieldW::IpProto => PacketField::IpProto,

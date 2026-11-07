@@ -1,0 +1,705 @@
+#!/usr/bin/env python3
+"""Controlled run3 logger validation; generated worlds are NOT hidden truth.
+
+The packet oracle is independent of the logger. Missing log feature adapters are
+reported as pending, never converted into successful assertions or exact zeros.
+"""
+import argparse
+from array import array
+from bisect import bisect_left
+from collections import Counter, defaultdict
+import hashlib
+import importlib.util
+import json
+import ipaddress
+import math
+from pathlib import Path
+import re
+import subprocess
+import struct
+import sys
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 development machines
+    import tomli as tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    obj = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(obj)
+    return obj
+
+truth = module('truth_suite', ROOT / 'scripts/truth-suite.py')
+
+def add_app(app_id, switch, prefix, peer=None, **fields):
+    fields = dict(id=app_id, switch=switch, prefix=prefix, **fields)
+    if peer is not None:
+        fields['peer'] = peer
+    return '\n[[app]]\n' + ''.join(f'{k} = {json.dumps(v)}\n' for k, v in fields.items())
+
+def variants(base):
+    # Reuse the original suite's syntax-preserving transformations and controls.
+    old = truth.variants(base)
+    heavy = base.replace('log_cap_bytes = 65536', 'log_cap_bytes = 65535')
+    # 4,000 original packets/s plus echoes: nominal 800 packets per 100 ms.
+    # Hosts share the same low nibble, intentionally skewing XOR discovery.
+    heavy += add_app(200, 0, '10.200.0.0/24', 201, name='Shared-sequence echo',
+        preset='amazon', proto='udp', rate_mbps=4.096, size_bytes=128,
+        on_ms=4000, off_ms=1000, hosts=[1,17,33,49,65,81,97,113], echo=True)
+    heavy += add_app(201, 10, '10.201.0.0/24', name='Rotating destinations',
+        hosts=[1,17,33,49,65,81,97,113])
+    # Small active flows coexist with large flows; they must not disappear from
+    # exact aggregate accounting when discovery buckets fill.
+    for i in range(8):
+        heavy += add_app(210+i, 3, f'10.210.{i}.0/24', 201,
+            name=f'Small-{i}', preset='fortnite', proto='udp',
+            rate_mbps=0.001024*(i+1), size_bytes=128, hosts=[1,17,33,49],
+            ttl_start=[65,66,67,68,255,64,1,2][i])
+    # Broad TCP selection, late history, stopped sender and near misses.
+    heavy += add_app(220, 0, '10.220.0.0/24', 201, name='Late steady camera',
+        preset='amazon', proto='tcp', rate_mbps=0.64, size_bytes=256,
+        on_ms=40000, off_ms=1, start_ms=14000)
+    heavy += add_app(221, 0, '10.221.0.0/24', 201, name='Camera near miss',
+        preset='amazon', proto='tcp', rate_mbps=0.64, size_bytes=256,
+        on_ms=3000, off_ms=1000)
+    heavy += add_app(222, 0, '10.222.0.0/24', 201, name='Final-second discovery',
+        preset='amazon', proto='udp', rate_mbps=0.128, size_bytes=128,
+        on_ms=1000, off_ms=40000, start_ms=39000, hosts=[1,17,33,49])
+    cases = {
+        'baseline': (old['baseline'][0], 'Original 53-app observed-pattern approximation.'),
+        'heavy-mixed': (heavy, '66 apps; >255/100ms; skewed buckets; multi-IP/multi-destination shared sequence; small flows; late selection and last-second arrivals.'),
+        'report-pressure': (heavy.replace('export_bytes_per_s = 16000', 'export_bytes_per_s = 4000')
+            .replace('export_burst_bytes = 8000', 'export_burst_bytes = 2000')
+            .replace('[harness]\n', '[harness]\nreport_queue_packets = 2\n'),
+            'Same heavy traffic; two-report queues and 4 KB/s exports. Coverage gaps must be explicit.'),
+        'delayed-control': (heavy.replace('control_delay_us = 2000', 'control_delay_us = 250000'),
+            '250 ms control delivery exceeds the 100 ms discovery epoch; no assumed install time.'),
+        'wire-loss': (old['cam-wire-loss'][0], 'Paired actual transmission/arrival oracle with randomized link loss; ACK deficit is not packet loss.'),
+        'healthy-links': (old['cam-normal-link'][0], 'Camera bottleneck removed; propagation still moves packets across bin edges.'),
+        'addresses-2': (old['addresses-2'][0], 'Deterministic baseline prefix permutation; behavior selections cannot key on literal IPs.'),
+        'late-stop': (old['login-late'][0], 'Traffic continues into final measured second; report drain must record cutoff.'),
+    }
+    # More than 350 distinct addresses at a single source switch, with many
+    # inventory-only identities and contention. Prefixes remain nonoverlapping.
+    identity = heavy + add_app(230, 1, '10.230.0.0/24', 231,
+        name='Identity pressure A', preset='fortnite', proto='udp',
+        rate_mbps=1.024, size_bytes=128, hosts=list(range(1,201)))
+    identity += add_app(231, 11, '10.231.0.0/24', name='Identity pressure B', hosts=list(range(1,201)))
+    cases['identity-pressure'] = (identity, '400 endpoint addresses offered from one app; IP bound and unknown attribution must remain explicit.')
+    # The public on/off generator emits a boundary packet on its first OFF
+    # tick. Keep heavy-mixed's 4-second/1-second pattern as a near miss; use
+    # 4.5-on/1.5-off for an actually empty integer second between busy ones.
+    pause=truth.change(heavy,'app',lambda block:'\nid = 200\n' in block,
+        lambda block:truth.field(truth.field(block,'on_ms',4500),'off_ms',1500))
+    cases['pause-boundary']=(pause,'A nominal fully zero UDP second whose boundary can contain traffic under a 2ms sampling offset; timing near miss.')
+    pause=truth.change(pause,'app',lambda block:'\nid = 200\n' in block,lambda block:truth.field(block,'start_ms',10))
+    cases['pause-qualified']=(pause,'4.5s on/1.5s off with10ms initialphase leaves a genuine full zero sampled second despite boundary packets and2ms controloffset.')
+    selection=heavy
+    for i in range(13):
+        selection+=add_app(240+i,4,f'10.240.{i}.0/24',201,
+            name=f'Qualifying pause {i}',preset='amazon',proto='udp',
+            rate_mbps=0.04096,size_bytes=128,on_ms=4500,off_ms=1500,start_ms=10)
+    cases['selection-pressure']=(selection,'13 qualifying UDP app slots at one switch, exactly16 total host ports; tests deterministic12 limit and explicit rejected count.')
+    return cases
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def count_range(code):
+    if not 0 <= code <= 255:
+        raise ValueError('invalid count code')
+    lower = lambda c: 0 if c == 0 else math.ceil(2 ** ((c-1)/8))
+    return lower(code), None if code == 255 else (0 if code == 0 else lower(code+1)-1)
+
+def contains(code, exact):
+    lo, hi = count_range(code)
+    return exact >= lo and (hi is None or exact <= hi)
+
+class Oracle:
+    """Read simulator lifecycle, with no dependency on logger thresholds/layouts."""
+    def __init__(self):
+        self.host = Counter()  # switch, second -> packets, bytes in separate counters
+        self.host_bytes = Counter()
+        self.fine = Counter()  # switch, app port, class, 100ms -> count
+        self.dest = Counter()  # switch, dst, 100ms -> packet count
+        self.dest_bytes = Counter()
+        self.dest_events = defaultdict(list)
+        self.basic = Counter()
+        self.camera_send = Counter()
+        self.camera_offered = Counter()
+        self.timed = {}
+        self.destinations = []
+        self.destination_cache = {}
+        self.repeats = Counter()  # switch, app port, second, equal/below
+        self.ttl = Counter()  # switch, input, 100ms, gt64/gt66
+        self.highest = {}
+        self.repeats_tick = Counter()
+        self.installs = []
+        self.destination_installed = {}
+        self.destination_active = set()
+        self.destination_entries = {}
+        self.destination_tracked = Counter()
+        self.destination_tracked_bytes = Counter()
+        self.packets = {}
+        self.sent = Counter()  # switch, output, 100ms
+        self.arrived = Counter()  # switch, input, 100ms
+        self.delivered = Counter()  # app, 100ms
+        self.ports = set()
+        self.app_ports = {}
+        self.pairs = set()
+        self.source_ports = set()
+        self.packet_kinds = Counter()
+        self.diagnostics = Counter()
+        self.version = None
+
+    def timed_add(self,name,key,ns,value):
+        arrays=self.timed.setdefault((name,key),(array('Q'),array('Q')))
+        times,sums=arrays
+        if times and times[-1]==ns:
+            sums[-1]+=value
+        else:
+            times.append(ns);sums.append((sums[-1] if sums else 0)+value)
+
+    def timed_sum(self,name,key,start_ns,end_ns):
+        times,sums=self.timed.get((name,key),((),()))
+        a=bisect_left(times,start_ns);b=bisect_left(times,end_ns)
+        return (sums[b-1] if b else 0)-(sums[a-1] if a else 0)
+
+    def configure_world(self, text):
+        # Local destination ownership supplies the harness host route. This
+        # reconstructs offered-to-host, never actual host delivery.
+        ports=Counter()
+        for app in tomllib.loads(text)['app']:
+            sw=app['switch']; port=100+ports[sw]; ports[sw]+=1
+            self.destinations.append((ipaddress.ip_network(app['prefix']),sw,port))
+        self.destinations.sort(key=lambda row: -row[0].prefixlen)
+
+    def add(self, frame):
+        ns = frame['at_ns']; sec = ns // 1_000_000_000; tick = ns // 100_000_000
+        kind, p = next(iter(frame['event'].items()))
+        if kind == 'Header':
+            self.version = p['version']
+        elif kind == 'LinkAdded':
+            for a,b,ap in [('a','b','a_port'),('b','a','b_port')]:
+                if 'Switch' in p[a]:
+                    self.ports.add((p[a]['Switch'],p[ap]))
+                    if 'App' in p[b]:
+                        self.app_ports[p[b]['App']] = (p[a]['Switch'],p[ap])
+        elif kind == 'PacketIngress':
+            packet = p['packet']; sw,port = p['switch'],p['port']
+            self.packets[packet['id']] = packet
+            self.packet_kinds[packet['kind']] += 1
+            # Schema ingress precedes harness_ingress: ttl==0 never reaches VM;
+            # customer data/ACK TTL is decremented exactly once before VM.
+            if packet['kind'] not in (0,4) or packet['ip_proto'] == 93 or packet['ip_ttl'] == 0:
+                return
+            ttl = packet['ip_ttl'] - 1
+            for limit in (64,66):
+                self.ttl[sw,port,tick,limit] += int(ttl > limit)
+                self.timed_add('ttl'+str(limit),(sw,port),ns,int(ttl>limit))
+            self.arrived[sw,port,tick] += 1
+            dst=packet['ip_dst']
+            if dst not in self.destination_cache:
+                destination=ipaddress.ip_address(dst)
+                self.destination_cache[dst]=next(((owner,out_port) for network,owner,out_port in self.destinations if destination in network),None)
+            route=self.destination_cache[dst]
+            if route is not None and route[0]==sw:
+                out_port=route[1]
+                self.basic[sw,out_port,'egress',tick,'packets'] += 1
+                self.basic[sw,out_port,'egress',tick,'bytes'] += packet['size_bytes']
+                self.timed_add('basic_packets',(sw,out_port,'egress'),ns,1)
+                self.timed_add('basic_bytes',(sw,out_port,'egress'),ns,packet['size_bytes'])
+                if packet['kind']==0:
+                    self.camera_offered[packet['ip_src'],sw,tick] += 1
+                    self.timed_add('camera_offered',(packet['ip_src'],sw),ns,1)
+            if port < 100:
+                return
+            cls = 3 if packet['kind'] == 4 else {6:1,17:2}.get(packet['ip_proto'],0)
+            self.host[sw,sec] += 1; self.host_bytes[sw,sec] += packet['size_bytes']
+            self.fine[sw,port,cls,tick] += 1
+            self.timed_add('fine',(sw,port,cls),ns,1)
+            self.dest[sw,packet['ip_dst'],tick] += 1
+            self.dest_bytes[sw,packet['ip_dst'],tick] += packet['size_bytes']
+            self.dest_events[sw,packet['ip_dst']].append((ns,packet['size_bytes']))
+            self.timed_add('destination_packets',(sw,packet['ip_dst']),ns,1)
+            self.timed_add('destination_bytes',(sw,packet['ip_dst']),ns,packet['size_bytes'])
+            if (sw,packet['ip_dst']) in self.destination_active:
+                self.destination_tracked[sw,packet['ip_dst'],tick] += 1
+                self.destination_tracked_bytes[sw,packet['ip_dst'],tick] += packet['size_bytes']
+                self.timed_add('tracked_packets',(sw,packet['ip_dst']),ns,1)
+                self.timed_add('tracked_bytes',(sw,packet['ip_dst']),ns,packet['size_bytes'])
+            self.basic[sw,port,'ingress',tick,'packets'] += 1
+            self.basic[sw,port,'ingress',tick,'bytes'] += packet['size_bytes']
+            self.timed_add('basic_packets',(sw,port,'ingress'),ns,1)
+            self.timed_add('basic_bytes',(sw,port,'ingress'),ns,packet['size_bytes'])
+            if packet['kind']==0:
+                self.camera_send[packet['ip_src'],sw,tick] += 1
+                self.timed_add('camera_send',(packet['ip_src'],sw),ns,1)
+            self.pairs.add((sw,packet['ip_src'],packet['ip_dst'],cls))
+            self.source_ports.add((sw,packet['ip_src'],port))
+            seq = packet['seq']
+            # Planted observation copies expose a synthetic full-width seq.
+            if packet['id'] & (1 << 61):
+                seq = packet['id'] & ((1 << 40)-1)
+            if packet['kind'] != 0 or not seq:
+                return
+            key = sw,port
+            if key in self.highest:
+                if seq == self.highest[key]:
+                    self.repeats[sw,port,sec,'equal'] += 1
+                    self.repeats_tick[sw,port,tick,'equal'] += 1
+                    self.timed_add('repeat_equal',(sw,port),ns,1)
+                if seq < self.highest[key]:
+                    self.repeats[sw,port,sec,'below'] += 1
+                    self.repeats_tick[sw,port,tick,'below'] += 1
+                    self.timed_add('repeat_below',(sw,port),ns,1)
+            self.highest[key] = max(seq,self.highest.get(key,seq))
+        elif kind == 'TableEntryInstalled':
+            self.installs.append((ns,p))
+            entry=p['entry']; action=entry.get('action',{}).get('SetMeta',{})
+            if p['table']==7 and entry['key']<=0xffffffff and action.get('key')==50 and 1<=action.get('value',0)<=350:
+                self.destination_installed.setdefault((p['switch'],entry['key']),ns)
+                key=(p['switch'],entry.get('id',entry['key']))
+                old=self.destination_entries.get(key)
+                if old is not None:self.destination_active.discard((p['switch'],old))
+                self.destination_entries[key]=entry['key']
+                self.destination_active.add((p['switch'],entry['key']))
+        elif kind == 'TableEntryDeleted':
+            if p['table']==7:
+                ip=self.destination_entries.pop((p['switch'],p['entry_id']),None)
+                if ip is not None:self.destination_active.discard((p['switch'],ip))
+        elif kind == 'PacketEgress':
+            packet = self.packets.get(p['packet_id'])
+            if packet and packet['kind'] in (0,4) and packet['ip_proto'] != 93:
+                self.sent[p['switch'],p['port'],tick] += 1
+        elif kind == 'PacketDelivered':
+            packet = self.packets.get(p['packet_id'])
+            if packet and packet['kind'] in (0,4) and packet['ip_proto'] != 93:
+                self.delivered[p['app'],tick] += 1
+        elif kind in ('ObservationDropped','TeamLogRefused'):
+            self.diagnostics[kind] += 1
+
+    @classmethod
+    def read(cls, path, world=None):
+        result = cls()
+        if world is not None: result.configure_world(world)
+        with path.open() as source:
+            for line in source:
+                result.add(json.loads(line))
+        if result.version is None or result.version < 3:
+            raise ValueError('missing or incompatible lifecycle trace version')
+        return result
+
+    def cumulative(self,counter,key,cutoff,tick_index):
+        cache=self._prefix_cache
+        token=id(counter)
+        if token not in cache:
+            groups=defaultdict(lambda:[0]*401)
+            for identity,value in counter.items():
+                tick=identity[tick_index]
+                if 0<=tick<400:
+                    group=identity[:tick_index]+identity[tick_index+1:]
+                    groups[group][tick+1]+=value
+            for values in groups.values():
+                for i in range(1,401): values[i]+=values[i-1]
+            cache[token]=groups
+        return cache[token].get(key,[0]*401)[min(cutoff,400)]
+
+    def summary(self):
+        return dict(host_ingress_packets=sum(self.host.values()), host_ingress_bytes=sum(self.host_bytes.values()),
+            max_100ms_packets=max(self.fine.values(),default=0), pairs=len(self.pairs),
+            equal_to_highest=sum(n for k,n in self.repeats.items() if k[-1]=='equal'),
+            below_highest=sum(n for k,n in self.repeats.items() if k[-1]=='below'),
+            observed_gt64=sum(n for k,n in self.ttl.items() if k[-1]==64),
+            observed_gt66=sum(n for k,n in self.ttl.items() if k[-1]==66),
+            actual_transmissions=sum(self.sent.values()), host_deliveries=sum(self.delivered.values()),
+            diagnostics=dict(self.diagnostics))
+
+def audit_normalized(oracle, rows):
+    """Optional normalized record contract, also usable by independent decoder.
+
+    cutoff_tick is exclusive; cumulative reports REPLACE earlier reports. Fine
+    bins require valid=true; invalid observations never stand for zero. Repeated
+    identical records are idempotent; conflicting duplicates are failures.
+    """
+    errors=[]; checked=Counter(); seen={}
+    oracle._prefix_cache={}
+    timing={r['switch']:(r['min_offset_ns'],r['max_offset_ns']) for r in rows if r['kind']=='timing_bounds'}
+    interval_ambiguities=0
+    for row in rows:
+        kind=row['kind']
+        identity=(kind, row.get('switch'), row.get('port'), row.get('class'), row.get('tick'), row.get('second'), row.get('cutoff_tick'),row.get('direction'),row.get('dst'),row.get('observation'),row.get('cutoff_ns'),row.get('src'))
+        if kind == 'pair': identity=(kind,row['switch'],row['src'],row['dst'],row['class'])
+        if identity in seen:
+            if seen[identity] != row: errors.append(f'conflicting duplicate {identity}')
+            continue
+        seen[identity]=row
+        if kind == 'source_port':
+            if (row['switch'],row['src'],row['port']) not in oracle.source_ports:errors.append('invented source-port mapping '+str(identity))
+        elif kind == 'pair':
+            key=(row['switch'],row['src'],row['dst'],row['class'])
+            if key not in oracle.pairs: errors.append(f'invented pair {key}')
+        elif kind == 'destination':
+            if row.get('from_install_trace'):
+                key=(row['switch'],row['dst'])
+                if key not in oracle.destination_installed:
+                    errors.append('destination never installed in trace'); continue
+                expected_packets=oracle.timed_sum('tracked_packets',key,0,row['cutoff_ns'])
+                expected_bytes=oracle.timed_sum('tracked_bytes',key,0,row['cutoff_ns'])
+            else:
+                if row.get('start_ns') is None:
+                    errors.append('destination coverage start missing'); continue
+                observed=[size for ns,size in oracle.dest_events[row['switch'],row['dst']] if row['start_ns'] <= ns < row['cutoff_ns']]
+                expected_packets,expected_bytes=len(observed),sum(observed)
+            if row['packets'] != expected_packets or row['bytes'] != expected_bytes:
+                errors.append(f'destination {identity}: tracked interval differs from actual local ingress')
+        elif kind == 'destination_partition':
+            observed=[size for (sw,_),events in oracle.dest_events.items() if sw==row['switch'] for ns,size in events if ns < row['cutoff_ns']]
+            if row['known_packets']+row['unknown_packets'] != len(observed) or row['known_bytes']+row['unknown_bytes'] != sum(observed):
+                errors.append(f'destination partition {identity}: known+unknown does not conserve local ingress')
+        elif kind == 'basic':
+            for field in ('packets','bytes'):
+                exact=oracle.timed_sum('basic_'+field,(row['switch'],row['port'],row['direction']),row['start_tick']*100_000_000,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
+                if row[field] != exact: errors.append(f'basic {identity} {field}: {row[field]} != {exact}')
+        elif kind == 'repeat_cumulative':
+            for label in ('equal','below'):
+                exact=oracle.timed_sum('repeat_'+label,(row['switch'],row['port']),0,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
+                if row[label] != exact: errors.append(f'repeat cumulative {identity} {label}: {row[label]} != {exact}')
+            checked['repeat']+=1
+        elif kind == 'status':
+            sw=row['switch'];cutoff=row.get('cutoff_ns',row['cutoff_tick']*100_000_000)
+            total_p=sum(oracle.timed_sum('destination_packets',(s,d),0,cutoff) for s,d in oracle.dest_events if s==sw)
+            total_b=sum(oracle.timed_sum('destination_bytes',(s,d),0,cutoff) for s,d in oracle.dest_events if s==sw)
+            known_p=sum(oracle.timed_sum('tracked_packets',(s,d),0,cutoff) for s,d in oracle.dest_events if s==sw)
+            known_b=sum(oracle.timed_sum('tracked_bytes',(s,d),0,cutoff) for s,d in oracle.dest_events if s==sw)
+            if (row['unknown_packets'],row['unknown_bytes']) != (total_p-known_p,total_b-known_b):
+                errors.append(f'destination partition {identity}: unknown totals do not conserve tracked+unknown ingress')
+            checked['destination_partition']+=1
+            continue
+        elif kind in ('history_end','selection_status','camera_selection','timing_bounds','pair_coverage'):
+            continue
+        elif kind == 'repeat':
+            key=(row['switch'],row['port'],row['second'])
+            for label in ('equal','below'):
+                if row[label] != oracle.repeats[key+(label,)]: errors.append(f'repeat {key} {label}: {row[label]} != {oracle.repeats[key+(label,)]}')
+        elif kind == 'ttl':
+            for limit in (64,66):
+                exact=oracle.timed_sum('ttl'+str(limit),(row['switch'],row['port']),0,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
+                if row[f'gt{limit}'] != exact: errors.append(f'ttl {identity} gt{limit}: {row[f"gt{limit}"]} != {exact}')
+        elif kind == 'fine':
+            if not row['valid']: continue
+            if row['switch'] not in timing: continue
+            low_offset,high_offset=timing[row['switch']]
+            tick=row['tick']; key=(row['switch'],row['port'],row['class'])
+            start_lo=0 if tick==0 else tick*100_000_000+low_offset
+            start_hi=0 if tick==0 else tick*100_000_000+high_offset
+            lower=oracle.timed_sum('fine',key,start_hi,(tick+1)*100_000_000+low_offset)
+            upper=oracle.timed_sum('fine',key,start_lo,(tick+1)*100_000_000+high_offset)
+            lo,hi=count_range(row['code'])
+            if upper<lo or hi is not None and lower>hi: errors.append(f'fine {identity}: code excludes actual timing envelope [{lower},{upper}]')
+            interval_ambiguities+=int(lower!=upper)
+        elif kind == 'camera':
+            if not row['valid']: continue
+            source={'actual_send':oracle.sent,'ingress_receive':oracle.arrived,'source_ip_emission':oracle.camera_send,'source_ip_offered_to_host':oracle.camera_offered}.get(row['observation'])
+            if source is None:
+                errors.append('camera observation lacks an independently available trace hook: '+row['observation']); continue
+            if row['observation'].startswith('source_ip_'):
+                if row['switch'] not in timing: continue
+                low_offset,high_offset=timing[row['switch']];tick=row['tick']
+                name='camera_send' if row['observation']=='source_ip_emission' else 'camera_offered'
+                key=(row['src'],row['switch'])
+                lower=oracle.timed_sum(name,key,tick*100_000_000+high_offset,(tick+1)*100_000_000+low_offset)
+                upper=oracle.timed_sum(name,key,tick*100_000_000+low_offset,(tick+1)*100_000_000+high_offset)
+                lo,hi=count_range(row['code'])
+                if upper<lo or hi is not None and lower>hi:errors.append(f'camera {identity}: code excludes actual timing envelope [{lower},{upper}]')
+                interval_ambiguities+=int(lower!=upper)
+            else:
+                exact=source[row['switch'],row['port'],row['tick']]
+                if not contains(row['code'],exact): errors.append(f'camera {identity}: code excludes {exact}')
+        elif kind == 'ports':
+            # All current public-world generator transport ports are absent/zero.
+            if row['nonzero'] != 0: errors.append(f'ports {identity}: public generator supplied no nonzero transport port')
+        else:
+            errors.append('unsupported normalized record '+kind); continue
+        checked[kind]+=1
+    required={'pair','source_port','destination','destination_partition','basic','repeat','ttl','fine','camera','ports'}
+    return dict(checked=dict(checked),errors=errors,pending=sorted(required-checked.keys()),timing_bounds={str(sw):list(bounds) for sw,bounds in timing.items()},timing_ambiguous_bins=interval_ambiguities)
+
+def audit_coverage(oracle, rows):
+    """Check explicit final coverage independently of numerical correctness."""
+    expected_switches={sw for sw,_ in oracle.ports}
+    expected_host_ports={(sw,p) for sw,p in oracle.ports if p>=100}
+    timing={r['switch']:(r['min_offset_ns'],r['max_offset_ns']) for r in rows if r['kind']=='timing_bounds'}
+    last_basic={};last_ttl={};last_status={};ends={};fine=defaultdict(set)
+    destination_rows=defaultdict(set);camera=defaultdict(set);camera_valid=Counter();selected_ips=set();pair_coverage=[]
+    for row in rows:
+        kind=row['kind'];sw=row.get('switch')
+        if kind=='pair_coverage':pair_coverage.append(row)
+        elif kind=='basic': last_basic[sw,row['port']]=max(row['cutoff_tick'],last_basic.get((sw,row['port']),0))
+        elif kind=='ttl': last_ttl[sw,row['port']]=max(row['cutoff_tick'],last_ttl.get((sw,row['port']),0))
+        elif kind=='status':
+            if sw not in last_status or row['cutoff_tick']>last_status[sw]['cutoff_tick']:last_status[sw]=row
+        elif kind=='history_end':ends[sw]=row
+        elif kind=='fine':fine[sw,row['port']].add(row['tick'])
+        elif kind=='destination':destination_rows[sw,row['cutoff_ns']//100_000_000].add(row['dst'])
+        elif kind=='camera':
+            camera[sw,row['src'],row['observation']].add(row['tick'])
+            camera_valid[row['src'],row['observation']]+=int(row['valid'])
+        elif kind=='camera_selection':selected_ips.add(row['src'])
+    missing={}
+    missing['basic_ports']=[list(k) for k in sorted(expected_host_ports-last_basic.keys())]
+    missing['early_basic_cutoff']=[dict(switch=k[0],port=k[1],cutoff=t) for k,t in last_basic.items() if t<390]
+    missing['early_interface_cutoff']=[dict(switch=k[0],port=k[1],cutoff=t) for k,t in last_ttl.items() if t<390]
+    missing['interface_ports']=[list(k) for k in sorted(oracle.ports-last_ttl.keys())]
+    missing['status_switches']=sorted(expected_switches-last_status.keys())
+    missing['timing_switches']=sorted(expected_switches-timing.keys())
+    if not pair_coverage:missing['pair_coverage_record']=[True]
+    missing['history_end_switches']=sorted(expected_switches-ends.keys())
+    missing['destination_rows']=[dict(switch=sw,cutoff=status['cutoff_tick'],expected=status['ips'],received=len(destination_rows[sw,status['cutoff_tick']])) for sw,status in last_status.items() if len(destination_rows[sw,status['cutoff_tick']])<status['ips']]
+    missing['history_chunks']=[dict(switch=sw,port=port,missing_bins=len(set(range(ends[sw]['cutoff']))-ticks),declared_truncated=bool(ends[sw]['flags']&2)) for (sw,port),ticks in fine.items() if sw in ends and set(range(ends[sw]['cutoff']))-ticks]
+    missing['selected_histories']=[dict(switch=sw,selected=end['selected'],received=sum(s==sw for s,p in fine)) for sw,end in ends.items() if sum(s==sw for s,p in fine)<end['selected']]
+    missing['selected_camera_ips']=sorted(selected_ips-{src for sw,src,obs in camera})
+    missing['camera_direction_without_valid_bins']=[dict(src=ip,observation=obs) for ip in sorted(selected_ips) for obs in ('source_ip_emission','source_ip_offered_to_host') if camera_valid[ip,obs]==0]
+    eligible=defaultdict(list)
+    selection_unknown=[]
+    for sw,port in sorted(expected_host_ports):
+        if sw not in timing:
+            selection_unknown.append([sw,port]);continue
+        lo,hi=timing[sw];key=(sw,port,2)
+        lower=[oracle.timed_sum('fine',key,0 if sec==0 else sec*1_000_000_000+hi,(sec+1)*1_000_000_000+lo) for sec in range(39)]
+        upper=[oracle.timed_sum('fine',key,0 if sec==0 else sec*1_000_000_000+lo,(sec+1)*1_000_000_000+hi) for sec in range(39)]
+        definite=any(lower[i-1]>=20 and upper[i]==0 and lower[i+1]>=20 for i in range(1,38))
+        possible=any(upper[i-1]>=20 and lower[i]==0 and upper[i+1]>=20 for i in range(1,38))
+        if definite:eligible[sw].append(port)
+        elif possible:selection_unknown.append([sw,port])
+    uncertain_switches={sw for sw,_ in selection_unknown}
+    missing['selection_rule_mismatch']=[dict(switch=sw,eligible=ports,expected_selected=min(12,len(ports)),reported=end['selected']) for sw,end in ends.items() if sw in timing and sw not in uncertain_switches and end['selected']!=min(12,len(eligible[sw])) for ports in [eligible[sw]]]
+    missing['selection_rejection_mismatch']=[dict(switch=sw,expected_rejected=max(0,len(eligible[sw])-12),reported=end['rejected']) for sw,end in ends.items() if 'rejected' in end and sw in timing and sw not in uncertain_switches and end['rejected']!=max(0,len(eligible[sw])-12)]
+    cutoffs=sorted(set(last_basic.values())|set(last_ttl.values()))
+    return dict(missing={k:v for k,v in missing.items() if v},reported_cutoff_ticks=cutoffs,
+                unobserved_tail_ms=(400-max(cutoffs))*100 if cutoffs else 40000,
+                explicit_invalid_fine_bins=sum(r['kind']=='fine' and not r['valid'] for r in rows),
+                explicit_invalid_camera_bins=sum(r['kind']=='camera' and not r['valid'] for r in rows),
+                camera_observation_series=len(camera),camera_selected_ips=len(selected_ips),
+                camera_valid_bins=[dict(src=ip,observation=obs,bins=n) for (ip,obs),n in sorted(camera_valid.items())],
+                expected_fine_sources={str(sw):ports for sw,ports in eligible.items() if ports},
+                fine_selection_unknown=selection_unknown,all_history_ends=len(ends)==len(expected_switches),
+                reported_fine_selected=sum(end['selected'] for end in ends.values()),
+                pair_inventory_coverage=pair_coverage)
+
+def decode_records(raw):
+    """Strict byte decoder independent of the Rust formatter.
+
+    Legacy layouts come from the existing stress tool; run3 varints, length
+    bounds, masks and records are checked here directly from team-log bytes.
+    """
+    dec=truth.decoder(); records=[]; sizes=Counter(); pos=0; last_latency={}
+    def take(fmt):
+        nonlocal pos
+        size=struct.calcsize(fmt)
+        if pos+size>len(raw): raise ValueError('truncated record at '+str(pos))
+        row=struct.unpack_from(fmt,raw,pos);pos+=size;return row
+    def varint():
+        value=0
+        for shift in range(0,70,7):
+            byte=take('<B')[0]
+            if shift==63 and byte>1: raise ValueError('u64 varint overflow')
+            value|=(byte&127)<<shift
+            if byte<128:
+                if shift and byte==0: raise ValueError('noncanonical varint')
+                return value
+        raise ValueError('unterminated varint')
+    def bins(maximum):
+        n=take('<B')[0]
+        if n==0 or n>maximum: raise ValueError('invalid history count')
+        masks=take('<'+'B'*((n+7)//8)); codes=take('<'+'B'*n)
+        if n%8 and masks[-1]>>(n%8): raise ValueError('noncanonical validity bitmap')
+        result=[]
+        for i,code in enumerate(codes):
+            valid=bool(masks[i//8]&(1<<(i%8)))
+            if not valid and code: raise ValueError('nonzero code in missing bin')
+            result.append(code if valid else None)
+        return result
+    while pos<len(raw):
+        begin=pos;tag=take('<B')[0]
+        if tag==51:
+            subtype,sw,tick=take('<BBH');offset_ns=varint();n=take('<B')[0]
+            if offset_ns>=100_000_000: raise ValueError('invalid cutoff offset')
+            if tick>400 or subtype>12: raise ValueError('invalid run3 header')
+            rows=[]
+            for _ in range(n):
+                if subtype==0: rows.append(take('<IIB'))
+                elif subtype==10: rows.append(take('<IH'))
+                elif subtype in (1,6,7):
+                    ip=take('<I')[0]; rows.append((ip,)+tuple(varint() for _ in range(2 if subtype==1 else 1)))
+                elif subtype in (2,3,4):
+                    port=take('<H')[0];rows.append((port,)+tuple(varint() for _ in range(2 if subtype==4 else 4)))
+                else: rows.append(tuple(varint() for _ in range(1 if subtype==12 else 3 if subtype==11 else 2 if subtype==9 else 4 if subtype==8 else 10)))
+            if subtype in (5,8,9,11,12) and n!=1: raise ValueError('invalid status row count')
+            records.append((tag,(subtype,sw,tick,offset_ns),rows)); sizes['run3_'+str(subtype)]+=pos-begin
+        elif tag==50:
+            subtype=take('<B')[0]
+            if subtype==0:
+                sw,identity,start,flags=take('<BHHB'); first=bins(20)
+                if start+len(first)>400: raise ValueError('history beyond run')
+                head=dict(subtype=subtype,switch=sw,id=identity,start=start,flags=flags,first=first)
+            elif subtype in (4,5):
+                sw,ip,flags=take('<BIB')
+                first=bins(100) if subtype==4 else [None]*100
+                second=bins(100) if subtype==4 else [None]*100
+                head=dict(subtype=subtype,switch=sw,ip=ip,flags=flags,first=first,second=second)
+            elif subtype==3:
+                sw,cutoff,selected,rejected,cam_selected,cam_rejected,flags=take('<BHHHHHB')
+                head=dict(subtype=subtype,switch=sw,cutoff=cutoff,selected=selected,rejected=rejected,camera_selected=cam_selected,camera_rejected=cam_rejected,flags=flags)
+            elif subtype==1:
+                sw,port,peer,relevant=take('<BHBB');first=bins(100);second=bins(100)
+                head=dict(subtype=subtype,switch=sw,port=port,peer=peer,relevant=relevant,first=first,second=second)
+            elif subtype==2:
+                sw,port,peer,peer_port,flags=take('<BHBHB');first=bins(100);second=bins(100)
+                head=dict(subtype=subtype,switch=sw,port=port,peer=peer,peer_port=peer_port,flags=flags,first=first,second=second)
+            else: raise ValueError('unknown history subtype')
+            if head.get('flags',0)&~7: raise ValueError('invalid history flags')
+            if subtype in (1,2,4) and (len(first)!=100 or len(second)!=100): raise ValueError('camera slice not100bins')
+            records.append((tag,head,[]));sizes['fine_history']+=pos-begin
+        else:
+            if tag==26:
+                result=dec.read_delta(raw,begin,last_latency)
+                if result is None: raise ValueError('invalid latency delta')
+                head,cells,pos=result;last_latency[head[0]]=cells
+                records.append((12,head,cells));sizes['latency']+=pos-begin;continue
+            if tag not in dec.HEAD: raise ValueError(f'unknown tag {tag} at {begin}')
+            hf,cf=dec.HEAD[tag];head=take(hf);cells=[take(cf) for _ in range(head[-1])] if cf else []
+            sizes[dec.NAMES[tag]]+=pos-begin
+            if tag==12: last_latency[head[0]]=cells
+            if tag in dec.SHORT:
+                tag,widen=dec.SHORT[tag];cells=[widen(c) for c in cells]
+            records.append((tag,head,cells))
+    return records,pos,sizes
+
+
+def normalize_records(records):
+    rows=[]
+    for tag,head,cells in records:
+        if tag==51:
+            subtype,sw,tick,offset_ns=head
+            for cell in cells:
+                base=dict(switch=sw,cutoff_tick=tick,cutoff_ns=tick*100_000_000+offset_ns)
+                if subtype==11:
+                    rows.append(dict(kind='pair_coverage',**base,logged_bytes=cell[0],logged_rows=cell[1],omitted_rows=cell[2]))
+                elif subtype==10:
+                    rows.append(dict(kind='source_port',**base,src=cell[0],port=cell[1]))
+                elif subtype==0:
+                    rows.append(dict(kind='pair',switch=sw,src=cell[0],dst=cell[1],**{'class':cell[2]}))
+                elif subtype==1:
+                    rows.append(dict(kind='destination',switch=sw,dst=cell[0],packets=cell[1],bytes=cell[2],cutoff_ns=tick*100_000_000+offset_ns,start_ns=None,from_install_trace=True))
+                elif subtype==2:
+                    for direction,p,b in [('ingress',cell[1],cell[2]),('egress',cell[3],cell[4])]:
+                        rows.append(dict(kind='basic',**base,port=cell[0],direction=direction,start_tick=0,packets=p,bytes=b))
+                elif subtype==3:
+                    for direction,count in [('ingress',cell[1]),('egress',cell[2])]: rows.append(dict(kind='ports',**base,port=cell[0],direction=direction,nonzero=count))
+                    rows.append(dict(kind='ttl',**base,port=cell[0],gt64=cell[3],gt66=cell[4]))
+                elif subtype==4:
+                    rows.append(dict(kind='repeat_cumulative',**base,port=cell[0],equal=cell[1],below=cell[2]))
+                elif subtype==7:
+                    rows.append(dict(kind='camera_selection',**base,src=cell[0],score=cell[1]))
+                elif subtype==9:
+                    if not 0<=cell[0]<=cell[1]<100_000_000:raise ValueError('invalid timing bounds')
+                    rows.append(dict(kind='timing_bounds',**base,min_offset_ns=cell[0],max_offset_ns=cell[1]))
+                elif subtype==8:
+                    rows.append(dict(kind='selection_status',**base,candidates=cell[0],selected=cell[1],rejected=cell[2],collector_skipped=cell[3]))
+                elif subtype==5:
+                    rows.append(dict(kind='status',**base,generation=cell[0],ips=cell[1],pairs=cell[2],full_attempts=cell[3],untracked_packets=cell[4],untracked_bytes=cell[5],unknown_packets=cell[6],unknown_bytes=cell[7],flags=cell[8],collector_skipped=cell[9]))
+        elif tag==50:
+            sw=head['switch'];subtype=head['subtype']
+            if subtype==0:
+                for offset,code in enumerate(head['first']): rows.append(dict(kind='fine',switch=sw,port=head['id'],**{'class':2},tick=head['start']+offset,valid=code is not None,code=code or 0,flags=head['flags']))
+            elif subtype in (4,5):
+                for key,observation in [('first','source_ip_emission'),('second','source_ip_offered_to_host')]:
+                    for offset,code in enumerate(head[key]): rows.append(dict(kind='camera',switch=sw,src=head['ip'],tick=150+offset,valid=code is not None,code=code or 0,observation=observation,flags=head['flags']))
+            elif subtype==3: rows.append(dict(kind='history_end',**{k:v for k,v in head.items() if k!='subtype'}))
+    return rows
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',type=Path,default=ROOT/'runs/run3-validation')
+    parser.add_argument('--run',nargs='+',default=[],help='case names or all; omission generates only')
+    parser.add_argument('--program',type=Path,default=ROOT/'examples/our_logger/target/wasm32-unknown-unknown/release/our_logger.wasm')
+    parser.add_argument('--sim',type=Path,default=ROOT/'target/release/competitive_net_sim')
+    parser.add_argument('--dump-tool',type=Path,default=ROOT/'target/release/simlog_dump')
+    parser.add_argument('--load',type=float,default=1.0)
+    parser.add_argument('--timeout',type=int,default=300)
+    args=parser.parse_args(); args.output.mkdir(parents=True,exist_ok=True)
+    cases=variants((ROOT/'worlds/truth-like/run1.toml').read_text())
+    selected=list(cases) if args.run==['all'] else args.run
+    if set(selected)-cases.keys(): parser.error('unknown cases')
+    manifest={}
+    for name,(world,description) in cases.items():
+        parsed=tomllib.loads(world)
+        path=args.output/(name+'.toml'); path.write_text(world)
+        manifest[name]=dict(description=description,world_sha256=digest(path),apps=len(parsed['app']),switches=len(parsed['switch']),seed=parsed['world']['seed'],status='generated; execution pending')
+    (args.output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    if not selected:
+        print(f'Generated {len(cases)} controlled worlds in {args.output}'); return 0
+    program=args.program.read_bytes(); frozen=args.output/(hashlib.sha256(program).hexdigest()+'.wasm'); frozen.write_bytes(program)
+    # A rebuild during a long suite must not silently change its simulator or
+    # decoder between cases. Freeze both tools just like the submitted program.
+    for field,suffix in [('sim','.sim'),('dump_tool','.dump-tool')]:
+        original=getattr(args,field);data=original.read_bytes()
+        path=args.output/(hashlib.sha256(data).hexdigest()+suffix)
+        path.write_bytes(data);path.chmod(0o755);setattr(args,field,path)
+    harness_sha256=digest(Path(__file__))
+    failed=False
+    for name in selected:
+        stem=args.output/f'{name}-load{args.load}'
+        paths={suffix:Path(str(stem)+'.'+suffix) for suffix in ['team','simlog','dump','oracle.jsonl','out','audit.json','normalized.jsonl']}
+        try:
+            with paths['out'].open('w') as out:
+                subprocess.run([str(args.sim.resolve()),'run-world',str((args.output/(name+'.toml')).resolve()),'--program',str(frozen.resolve()),'--load-scale',str(args.load),'--team-log',str(paths['team']),'--log',str(paths['simlog'])],stdout=out,stderr=subprocess.STDOUT,check=True,timeout=args.timeout)
+            for suffix,flag in [('dump','--host-traffic'),('oracle.jsonl','--run3-oracle')]:
+                with paths[suffix].open('w') as out:
+                    subprocess.run([str(args.dump_tool.resolve()),str(paths['simlog']),flag],stdout=out,check=True,timeout=args.timeout)
+            oracle=Oracle.read(paths['oracle.jsonl'],cases[name][0])
+            report=dict(execution={'simulator_exit':0,'trace_decode':'complete'},oracle=oracle.summary(),harness_sha256=harness_sha256,program_sha256=digest(frozen),world_sha256=manifest[name]['world_sha256'],sim_sha256=digest(args.sim),dump_tool_sha256=digest(args.dump_tool),load=args.load)
+            records,used,by_kind=decode_records(paths['team'].read_bytes())
+            report['aggregate']=truth.audit(paths['team'],paths['dump'],cases[name][0]) if not any(tag==51 for tag,_,_ in records) else {'status':'replaced by basic/destination oracle'}
+            report['decoded_bytes']=used
+            report['log_bytes']=paths['team'].stat().st_size
+            report['bytes_by_kind']=dict(by_kind)
+            report['integrity_errors']=[]
+            if any(tag==51 and head[0] in (6,12) for tag,head,_ in records):report['integrity_errors'].append('network-only run3 control record leaked into team log')
+            if used!=paths['team'].stat().st_size: report['integrity_errors'].append('incomplete decode')
+            if paths['team'].stat().st_size>65535: report['integrity_errors'].append('log exceeds 65535 B')
+            if by_kind.get('links',0): report['integrity_errors'].append('obsolete LINKS emitted')
+            if not by_kind.get('latency',0): report['integrity_errors'].append('LATENCY absent')
+            if re.search(r'OutOfFuel|out of fuel|panicked|timer.*(?:exceed|too large)|trap',paths['out'].read_text(),re.I): report['integrity_errors'].append('execution diagnostic requires inspection')
+            # Never read leftover normalized output: it could belong to another
+            # program/world. The decoder adapter must consume this exact log.
+            rows=normalize_records(records)
+            paths['normalized.jsonl'].write_text(''.join(json.dumps(row)+'\n' for row in rows))
+            report['team_sha256']=digest(paths['team'])
+            report['features']=audit_normalized(oracle,rows)
+            pair_marks=[row for row in rows if row['kind']=='pair_coverage']
+            if pair_marks:
+                final=max(pair_marks,key=lambda row:row['cutoff_ns'])
+                pair_rows=sum(row['kind']=='pair' for row in rows)
+                if final['logged_rows']!=pair_rows or final['logged_bytes']!=by_kind.get('run3_0',0):
+                    report['features']['errors'].append('pair coverage totals disagree with actual binary inventory bytes/rows')
+            report['coverage']=audit_coverage(oracle,rows)
+            if report['coverage']['missing']: report['features']['pending'].append('final coverage')
+            if not report['coverage']['expected_fine_sources'] and report['coverage']['all_history_ends'] and report['coverage']['reported_fine_selected']==0:
+                report['features']['pending']=[kind for kind in report['features']['pending'] if kind!='fine']
+                report['features']['fine_negative_control_verified']=not report['coverage']['fine_selection_unknown']
+                report['features']['fine_selection_ambiguous']=bool(report['coverage']['fine_selection_unknown'])
+            report['status']='fail' if report['integrity_errors'] or report['features']['errors'] else 'pending' if report['features']['pending'] else 'audited'
+            failed |= report['status']!='audited'
+        except (subprocess.SubprocessError, OSError, ValueError, KeyError) as error:
+            report=dict(status='execution-or-audit-error',error=str(error),program_sha256=digest(frozen),world_sha256=manifest[name]['world_sha256'],sim_sha256=digest(args.sim),dump_tool_sha256=digest(args.dump_tool),harness_sha256=harness_sha256,load=args.load); failed=True
+        paths['audit.json'].write_text(json.dumps(report,indent=2)+'\n')
+        manifest[name].update(status=report['status'],audit=str(paths['audit.json']),program_sha256=report['program_sha256'],load=args.load)
+        (args.output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+        print(name+': '+report['status'],flush=True)
+    return int(failed)
+
+if __name__=='__main__': sys.exit(main())

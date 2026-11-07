@@ -226,6 +226,7 @@ mod tests {
 mod window_tests {
     use super::*;
     #[test]
+    #[cfg(not(feature = "run3"))]
     fn windows_emit_once_with_explicit_partial_final_interval() {
         if !ENABLED { return; }
         let contract = vec![Customer { prefix_addr: 0x0a000000, prefix_len: 24, cca: wire::CcaW::Withheld, ask_bps: None }];

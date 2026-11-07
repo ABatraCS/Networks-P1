@@ -9,6 +9,70 @@ questions runs 1 and 2 left open.
 Marked **(decided)**: settled with the team. Marked **(my call)**:
 the designer's choice; challenge it before building if it looks wrong.
 
+## Implementation decisions (2026-11-07)
+
+The measured additive design needs about 7,600 bytes per timer against 4,096.
+The user approved prioritizing new telemetry in a separate `run3` build, with
+these requirements overriding older retained-feature assumptions below:
+
+- Preserve **basic sent/received packet and byte counters**, using app attachment
+  ports or an equivalent identifiable grouping. Distinguish source-host ingress
+  and offered-to-host output; the latter is not confirmed host delivery.
+- Preserve destination-IP totals, LATENCY, CAPACITY and port drops. Replace old
+  bulk customer detail, route and packet-size telemetry as needed; dedicated
+  pair-volume counters are lower priority than destination totals.
+- Keep the existing logger build available unchanged. Measure the new build's
+  full stage, timer, callback-output, log and fuel envelope.
+- For camera debugging, prefer a small selected **per-IP [15 s,25 s)** sample
+  with both source-observed sends and receiver-switch **offered-to-host** counts,
+  accompanied by shared-link drops. The user approved this proxy explicitly.
+  Do not claim confirmed host delivery or infer individual camera losses from
+  link-wide drops. Use data-driven selection and explicit missing coverage.
+- Discovery supports fewer than 16 buckets if needed for the measured budget;
+  document actual capacity and collision/coverage costs. Full buckets preserve
+  existing entries and unknown traffic remains explicit.
+
+## Measured implementation choices
+
+The isolated `run3` profile implements the approved replacement with eight
+four-way discovery buckets (32 pending records) and 350 shared IP identities.
+There are no pair-volume counters. Destination totals take precedence even if
+512 pair identities are already learned. The stressed combined input is 3,841 B;
+the eight native stages fit with one stage at the 64-instruction limit.
+
+Coarse destination snapshots use 8-second cadence and basic app-port totals use
+4-second cadence, both with final cumulative snapshots. Counter collection and
+selected fine histories remain at 100 ms; network batches remain staggered every
+2 seconds. Transport ports use the accepted nonzero-packet counter alternative.
+
+To preserve destination/basic/fine/final records under heavy traffic, the logged
+pair inventory has a global 2,048-byte quota with explicit logged/omitted counts;
+this does not stop native discovery. Final cumulative rows may consume reserved
+space while retaining 2 KiB; coverage records have priority. Actual end-to-end
+coverage, not merely fitting the cap, is required by the validation suite.
+Heavy replay exposed export losses in final flooded reports. Sources now pace
+batches at one bundle per callback. A beacon-parent tree was tested and rejected:
+fast reverse-direction beacons can select a forward report queue starved by
+customer traffic. Multipath flooding remains, with sequence deduplication and
+bounded callback output. Optional final destination retries were removed because
+they crowded the final drain. Native final queues drain in the combined fixture;
+end-to-end final coverage remains under validation. Customer forwarding is unchanged.
+
+The user also approved phase-independent Fortnite selection: nine consecutive
+covered quiet 100 ms bins, with active periods before and after, instead of an
+aligned whole quiet second. Exact counters determine selection before quantization.
+
+The selected camera sample is globally bounded to eight source IPs, one candidate
+per qualifying app attachment, selected at 13 seconds for the 15–25 s window.
+Late qualifying sources are outside this sample. Receive is explicitly a host
+queue offer. Actual callback offsets and history sampling-offset bounds are
+recorded; nominal 100 ms labels do not claim perfect grid-aligned observation.
+
+See [the implementation guide](../../../examples/our_logger/RUN3.md),
+[resource measurements](../../../examples/our_logger/RUN3_RESOURCES.md) and
+[test coverage matrix](../../../worlds/run3-validation/README.md). These measured
+choices supersede conflicting estimates in the original proposal below.
+
 ## Goals
 
 1. **Destination-IP visibility:** preserve actual source and destination IPs
@@ -536,24 +600,26 @@ stage and log budgets; a small final log does not imply zero timer cost.
 
 ## TODO: unresolved decisions and integration
 
-This checklist records outstanding work; proposals below are not yet implemented
-or measured. Existing sections that conflict with these notes still need revision.
+This checklist tracks the isolated `run3` implementation. Checked items have
+implementation and focused tests; they do not imply complete end-to-end delivery.
+The measured choices at the top supersede older estimates below. Combined replay
+and the remaining transport/coverage work are tracked separately in the schedule.
 
-- [ ] **Measure the combined TinyVM budget.** The isolated discovery prototype
+- [x] **Measure the combined TinyVM budget.** The isolated discovery prototype
   uses 3,954 / 4,096 timer-input bytes. Measure discovery together with existing
   telemetry, repeats, transport-port observations and high-TTL counters against
   stage, instruction, memory, timer input/output and WASM fuel limits. Do not
   assume the isolated prototype's remaining 142 bytes can accommodate them.
 - [x] **Rewrite the repeat-detection design.** Item 3 now uses per-app ingress
   port sequence state, without IP-pair hashing or first-repeat punts.
-- [ ] **Implement and validate repeat detection.** Verify port ownership,
+- [x] **Implement and validate repeat detection.** Verify port ownership,
   endpoint rotation, initialization, full-width sequences and reset/wrap
   behavior. Confirm stage/timer fit; the design rewrite is not implementation.
-- [ ] **Choose transport-port sets or counters.** Prefer bounded distinct
+- [x] **Choose transport-port sets or counters.** Prefer bounded distinct
   source/destination port sets per interface/direction if they fit; use the
   accepted nonzero-packet counter alternative if materially cheaper. Specify
   bounds, overflow/completeness markers and measured cost.
-- [ ] **Specify retrospective history delivery and final drain.** Define bounded
+- [x] **Specify retrospective history delivery and final drain.** Define bounded
   chunks for late-selected 100 ms series, backlog versus live-report priority,
   end-of-run scheduling and deterministic selection when more than 12 slots
   qualify. Report missing coverage and truncation explicitly; never turn missing
@@ -561,13 +627,13 @@ or measured. Existing sections that conflict with these notes still need revisio
 - [x] **Set camera scope and semantics.** Prefer per-IP send/receive histories;
   permit selected-link aggregation and a 15–25 s slice to fit the budget. ACK
   deficits are not exact loss. Both observation directions are required.
-- [ ] **Measure camera observation feasibility.** Choose bounded IP/link coverage,
+- [x] **Measure camera observation feasibility.** Choose bounded IP/link coverage,
   verify actual send/receive hooks versus offered-traffic proxies, and measure
   timer and log costs. Document aggregation and coverage limitations.
 - [x] **Clarify destination logging.** Keep actual destination IPs in the
   general pair/class inventory; no special UDP-sender destination report or
   assumed flood destination. Goal 1 and item 1 now state this requirement.
-- [ ] **Implement destination totals ahead of pair volume.** Allocate packet/byte
+- [x] **Implement destination totals ahead of pair volume.** Allocate packet/byte
   counters for every learned destination within the identity bound; reclaim pair
   counter space first. Validate IP reconstruction, late installation, explicit
   unknown totals and useful report cadence under the combined budget.
@@ -591,16 +657,16 @@ govern integration into `our_logger`.
 
 1. [x] Merge both designs into this single specification on `p3-main`,
    and reconcile the repeat-detection design with app-port identity.
-2. [ ] Establish a combined resource baseline. Allocate tables/registers/counters
+2. [x] Establish a combined resource baseline. Allocate tables/registers/counters
    for discovery and retained telemetry; measure actual serialized timer input
    and output, stages, instructions and fuel before adding optional state.
-3. [ ] Integrate bucket-generation discovery and its native-table fast path.
+3. [x] Integrate bucket-generation discovery and its native-table fast path.
    Replace old discovery punts; retain explicit untracked accounting and all
    handoff, collision, exhaustion and final-poll tests from the discovery spec.
-4. [ ] Add app-port sequence observations, nonzero transport-port observations
+4. [x] Add app-port sequence observations, nonzero transport-port observations
    and run-wide high-TTL totals. Resolve the set/counter choice using measured
    costs; verify the combined limits after each addition.
-5. [ ] Add logarithmic 100 ms histories and selection using exact counters.
+5. [x] Add logarithmic 100 ms histories and selection using exact counters.
    Define deterministic slot limits, retrospective chunking, backlog priority,
    coverage markers and the final drain. Correct camera ACK-deficit semantics.
 6. [ ] Finalize shared report/log formats and budget. Replace obsolete pair
