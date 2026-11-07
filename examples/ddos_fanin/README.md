@@ -1,6 +1,8 @@
 # ddos_fanin: many-to-one UDP flood at S7 (Egg 11)
 
-A copy of the rule another team won Egg 11 (DDoS) with. The module doc in
+A copy of the rule another team won Egg 11 (DDoS) with. **Won as claim
+17 (Nov 7, 2026): Egg 11 · Traffic · Cloudflare DDoS**
+([RESULT.txt](../../runs/submit/claim-ddos-fanin/RESULT.txt)). The module doc in
 [src/lib.rs](src/lib.rs) is the design; this page is the summary and the
 evidence.
 
@@ -73,11 +75,12 @@ and run10 sit right on the slot boundary on purpose.
 - Truth logs do not carry this record format, so the detector cannot be
   replayed on `submissions/run*/team.log`. Truth evidence is in
   `submissions/egg-hunt-nov6/CANDIDATES.md` #1: 2,000 and 2,500 pkt/s
-  from about 155 Home users hosts (all 16 slots) for 15 s.
+  from about 155 Home users hosts (all 16 slots, inferred) for 15 s.
 - Buckets are coarse. Two S7 hosts sharing low bits add up (run06 is a
   yes), and many attackers on 7 residues count as 7 slots.
 - If the hidden flood targets a host outside S7, this logger sees
   nothing.
-- The truth-like background (run20) has about 2,000 pkt/s of UDP into
-  bucket 1 all run from 2 slots: "Fortnite player" at S2 to Mapper's
-  target. Only the slot test keeps it out.
+- The truth-like world (run20) carries run 1's flood as first guessed:
+  about 2,000 pkt/s of UDP into bucket 1 for 15-30 s, from 2 slots
+  ("Fortnite player" at S2 to Mapper's target). Only the slot test
+  keeps it out.

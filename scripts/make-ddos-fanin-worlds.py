@@ -113,7 +113,7 @@ WORLDS = [
      customers(), flood(HOME, start=15000, stop=19000) + flood(HOME, start=20000, stop=24000)),
     ("run19.toml", True, "truth-like world (worlds/truth-like/run1.toml) plus the truth flood: Home users -> Fastly, 2,000 pkt/s, 15-30 s",
      None, flood(112, to=124)),
-    ("run20.toml", False, "negative: truth-like world (worlds/truth-like/run1.toml) without the flood",
+    ("run20.toml", False, "negative: truth-like world (worlds/truth-like/run1.toml); its flood comes from 2 source slots",
      None, ""),
 ]
 

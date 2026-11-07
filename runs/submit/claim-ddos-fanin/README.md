@@ -1,6 +1,8 @@
 # Claim: many-to-one UDP flood at S7 (Egg 11, Traffic)
 
-Copies the rule another team won Egg 11 (DDoS) with. Not submitted yet.
+Copies the rule another team won Egg 11 (DDoS) with. **Won as claim 17
+(Nov 7, 2026): Egg 11 · Traffic · Cloudflare DDoS.** The reply is in
+`RESULT.txt`.
 
 **Rule.** Some destination bucket (low 4 bits of the destination address)
 gets at least 600 UDP packets/s from at least 8 source slots (low 4 bits
@@ -9,8 +11,10 @@ must pass, and at most one second may be unlogged. The counts are taken
 at S7's host-port egress. Design and [user]/[claude] choices:
 [examples/ddos_fanin/README.md](../../../examples/ddos_fanin/README.md).
 
-**Truth.** Runs 1-2: about 155 Home users hosts at S2 (all 16 slots) send
-2,000 and 2,500 pkt/s of 64 B UDP for 15 s to Fastly, on an S7 host.
+**Truth.** Runs 1-2: about 155 Home users hosts at S2 (all 16 slots,
+inferred: no truth log counts senders) send 2,000 and 2,500 pkt/s of
+64 B UDP for 15 s to an S7 host the logger couldn't name. It is not
+Fastly's server; the egg's name points to Cloudflare.
 
 ## Files
 

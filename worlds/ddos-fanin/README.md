@@ -24,4 +24,4 @@ authored locally, not the hidden grader's. Each world runs at loads 1.0, 1.25 an
 | [run17.toml](run17.toml) | off | near miss: the flood over TCP |
 | [run18.toml](run18.toml) | off | near miss: two 4 s floods, 15-19 s and 20-24 s, with one quiet logged second between |
 | [run19.toml](run19.toml) | on | truth-like world (worlds/truth-like/run1.toml) plus the truth flood: Home users -> Fastly, 2,000 pkt/s, 15-30 s |
-| [run20.toml](run20.toml) | off | negative: truth-like world (worlds/truth-like/run1.toml) without the flood |
+| [run20.toml](run20.toml) | off | negative: truth-like world (worlds/truth-like/run1.toml); its flood comes from 2 source slots |
