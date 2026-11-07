@@ -249,3 +249,38 @@ existing S2 final-destination gap. Both have zero numerical mismatches and no
 execution failures. [Audit records](results/2026-11-07-dictionary.json) and
 [TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md) include hashes, test counts,
 and the first implementation's fuel failure and subsequent correction.
+
+## Late-pair and distributed-dictionary challenges
+
+Three additional controlled worlds exercise collector receipt, not just sender
+queue drain or serializer round trips:
+
+- `late-flood`: adds 32 rotating UDP source IPs on S0, one destination on S10,
+  2,500 packets/s from 15 s for 14 s, after the original baseline has already
+  consumed pair inventory space.
+- `late-flood-echo`: the same world with real generator echoes. The independent
+  oracle requires equal-sequence observations on that app's ingress port; the
+  ordinary numerical audit also checks every received repeat counter.
+- `dictionary-distributed`: adds 384 endpoints spread over three source switches
+  and three UDP peers at 64 packets/s per source app. It requires more than 512
+  distinct exact IPs in the decoded log while checking that no switch observes
+  more than 350 distinct host-ingress endpoints. This separates collector
+  dictionary overflow from native IP-table exhaustion.
+
+`audit_challenge` independently compares late flood pair identities with the
+packet oracle, checks that all 32 sources actually sent traffic after 15 s, and
+rejects absent echo fixtures. Missing late pairs produce `pending` / nonzero exit
+status even if all normal counters are correct. Complete late inventory is a
+stress objective beyond the current bounded pair quota, not an existing delivery
+guarantee. The reports retain each missing identity instead of inferring it from
+an omission count. The final destination coverage audit counts distinct IPs at
+the final cutoff: duplicate rows or an older snapshot cannot fill a missing row.
+
+Run with:
+
+```sh
+make run3-validation RUN3_CASES="late-flood late-flood-echo dictionary-distributed"
+```
+
+See [TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md) for actual outcomes and
+[the audits](results/2026-11-07-expanded-challenges.json) for exact artifact hashes.

@@ -7,6 +7,61 @@ Every received record checked by the independent oracle matches its numerical
 expectation. Missing records are unknown, not zero, and are not counted as passes.
 These are public-simulator models based on runs 1/2, not hidden truth 3 or claim results.
 
+## Additional stress and negative-control tests
+
+This follow-up adds **three native regressions, four independent Python tests,
+and three actual WASM replays**. Current suites pass: **152 run3 library**, **12
+printer**, and **45 Python** tests. The unchanged legacy results above remain
+historical; that build was not rerun for these test-only edits. Rebuilding the
+production WASM still yields
+`d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628`.
+
+New regressions check:
+
+- Rejected pair-quota writes cannot define dictionary IDs used by subsequent
+  destination records.
+- A failed collector final write can be retried under a new report envelope;
+  IDs and final-content deduplication commit only after the successful write.
+  The test restores log capacity artificially to exercise that transaction;
+  production does not reclaim log space or implement this source retry.
+- The simulator's actual export bucket can reject every final report copy even
+  while the sender queue is empty. This characterizes the existing no-ACK gap,
+  not successful transport.
+- Duplicated pairs, duplicate final destination rows and older snapshots cannot
+  disguise missing identities. Scenario fixtures must actually generate all
+  32 late sources and the requested echo; dictionary pressure must exceed 512
+  distinct logged addresses without exceeding 350 observed endpoints per switch.
+
+| New replay | Log bytes | Pair rows / bytes | Required observation | Result |
+|---|---:|---:|---|---|
+| late-flood | 46,181 | 760 / 4,092 | 32 sources begin at 15 s | INCOMPLETE: 0/32 late pairs saved |
+| late-flood-echo | 46,527 | 760 / 4,092 | Same sources; 34,999 equal-sequence observations | INCOMPLETE: 0/32 late pairs saved |
+| dictionary-distributed | 54,457 | 738 / 4,094 | 737 exact logged IPs; maximum 273 observed per switch | Dictionary challenge passes; overall INCOMPLETE final coverage |
+
+All three decode completely with **zero numerical errors and no execution
+failures**. Both late-flood worlds satisfy the existing required counter/history
+coverage; the new stronger late-inventory check is what makes them incomplete.
+Their coverage markers report 86 omitted received pair rows. This demonstrates
+that the larger dictionary-compressed quota still gives no protection to late
+pairs. It does not mean destination volume is missing.
+
+The distributed case reports 269 omitted received pair rows. S1's latest basic
+cutoff is 36 s, final interface/timing/history-end records are absent, and only
+68/136 destination rows accompany its latest 32 s status. S2 has 21/221 final
+destinations. These gaps remain unknown despite correct received values and a
+log below the global cap. The harness exits nonzero for incomplete coverage;
+none of these three replays is recorded as a full pass.
+
+[Full audits](../../worlds/run3-validation/results/2026-11-07-expanded-challenges.json)
+include world, simulator, decoder, team-log and frozen program hashes. Reproduce:
+
+```sh
+make run3-validation RUN3_CASES="late-flood late-flood-echo dictionary-distributed"
+```
+
+Raw captures stay local under `runs/local-run3/expanded-challenges/`. These are
+controlled public-model tests, not new truth runs or claims.
+
 ## Collector dictionary follow-up (testing)
 
 The user approved a 4,096-byte pair-log allowance and about 500 shared output

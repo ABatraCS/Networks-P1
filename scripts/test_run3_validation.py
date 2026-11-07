@@ -26,7 +26,7 @@ class GeneratorTests(unittest.TestCase):
     def test_worlds_preserve_baseline_and_parse(self):
         base=(suite.ROOT/'worlds/truth-like/run1.toml').read_text()
         cases=suite.variants(base)
-        self.assertEqual(len(cases),16)
+        self.assertEqual(len(cases),19)
         self.assertEqual(cases,suite.variants(base))
         for text,_ in cases.values():
             world=tomllib.loads(text)
@@ -37,6 +37,20 @@ class GeneratorTests(unittest.TestCase):
         heavy=tomllib.loads(cases['heavy-mixed'][0])
         self.assertEqual(len(heavy['app']),66)
         self.assertEqual(heavy['harness']['log_cap_bytes'],65535)
+
+    def test_late_flood_and_distributed_dictionary_fixture_constraints(self):
+        cases=suite.variants((suite.ROOT/'worlds/truth-like/run1.toml').read_text())
+        for name in ('late-flood','late-flood-echo'):
+            world=tomllib.loads(cases[name][0])
+            source=next(a for a in world['app'] if a['id']==300)
+            self.assertEqual(source['start_ms'],15000)
+            self.assertEqual(len(source['hosts']),32)
+            self.assertEqual(source.get('echo',False),name.endswith('-echo'))
+        world=tomllib.loads(cases['dictionary-distributed'][0])
+        added=[a for a in world['app'] if 320<=a['id']<=325]
+        self.assertEqual(sum(len(a['hosts']) for a in added),384)
+        self.assertEqual(len({a['switch'] for a in added}),6)
+        self.assertLessEqual(max(suite.Counter(a['switch'] for a in world['app']).values()),16)
 
     def test_arrival_ttl_world_exercises_real_harness_boundaries(self):
         cases=suite.variants((suite.ROOT/'worlds/truth-like/run1.toml').read_text())
@@ -256,6 +270,41 @@ class AuditTests(unittest.TestCase):
         self.assertTrue(suite.audit_normalized(o,[row])['errors'])
 
 class CoverageTests(unittest.TestCase):
+    def test_late_pair_coverage_rejects_duplicates_and_missing_fixture(self):
+        world='[[app]]\nid=300\nswitch=0\nprefix="10.253.0.0/24"\n'
+        o=suite.Oracle()
+        rows=[]
+        for host in range(1,33):
+            src=0x0afd0000+host
+            ingress(o,seq=host,ns=15_000_000_000,ip_src=src,ip_dst=0x0afd0108)
+            rows.append(dict(kind='pair',switch=0,src=src,dst=0x0afd0108,**{'class':2}))
+        check=lambda rows:suite.audit_challenge('late-flood',o,rows,world)
+        self.assertFalse(check(rows)['missing'])
+        self.assertEqual(len(check(rows[:-1]+rows[:1])['missing']['late_pairs']),1)
+        self.assertIn('fixture_sources',suite.audit_challenge('late-flood',suite.Oracle(),[],world)['missing'])
+        self.assertIn('fixture_echo_absent',suite.audit_challenge('late-flood-echo',o,rows,world)['missing'])
+        # A same-sequence copy on the correct source port exercises the echo control.
+        ingress(o,seq=32,ns=15_000_000_001,ip_src=src,ip_dst=0x0afd0108)
+        self.assertFalse(suite.audit_challenge('late-flood-echo',o,rows,world)['missing'])
+
+    def test_dictionary_challenge_requires_global_overflow_not_local_exhaustion(self):
+        o=suite.Oracle()
+        rows=[dict(kind='destination',dst=i) for i in range(513)]
+        self.assertFalse(suite.audit_challenge('dictionary-distributed',o,rows,'')['missing'])
+        self.assertIn('dictionary_overflow_not_exercised',suite.audit_challenge('dictionary-distributed',o,rows[:-1]+rows[:1],'')['missing'])
+        o.pairs={(0,i,999,2) for i in range(350)}
+        self.assertIn('fixture_native_ip_pressure',suite.audit_challenge('dictionary-distributed',o,rows,'')['missing'])
+
+    def test_final_destination_duplicate_or_old_snapshot_cannot_fill_missing_row(self):
+        o=suite.Oracle()
+        status=dict(kind='status',switch=2,cutoff_tick=390,ips=2)
+        rows=[status]+[dict(kind='destination',switch=2,dst=ip,cutoff_ns=39_000_000_000) for ip in (1,2)]
+        self.assertNotIn('destination_rows',suite.audit_coverage(o,rows)['missing'])
+        rows[-1]=rows[-2].copy()
+        self.assertEqual(suite.audit_coverage(o,rows)['missing']['destination_rows'][0]['received'],1)
+        rows.append(dict(kind='destination',switch=2,dst=2,cutoff_ns=32_000_000_000))
+        self.assertIn('destination_rows',suite.audit_coverage(o,rows)['missing'])
+
     def test_nine_quiet_bins_accept_phase_shift_and_reject_short_gap(self):
         for phase in range(10):
             values=[0]*phase+[2]*10+[0]*9+[2]*10

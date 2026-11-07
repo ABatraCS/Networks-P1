@@ -125,3 +125,17 @@ floods. [Pair analysis](../../../examples/our_logger/RUN3_PAIR_CAPACITY.md) and
 Port-only sequence mixing, coarse 4/8 s volume reporting, one camera source per
 reserved attachment and the unobserved tail remain visible limitations. The
 retracted 500-counter-per-switch proposal is not an open implementation task.
+
+## Additional coverage tests (2026-11-07)
+
+Test-only follow-up adds a late 32-source UDP flood, its numbered-echo control,
+and distributed collector dictionary pressure. New native regressions check
+pair-quota rejection followed by dictionary use, final-write retry/deduplication,
+and the actual simulator export bucket rejecting every final report copy despite
+an empty sender queue. The last test documents the transport limitation; it does
+not establish successful delivery. Independent audit mutation tests reject
+missing identities hidden by duplicates or older destination snapshots.
+
+The current production WASM is byte-identical to the dictionary checkpoint.
+[TEST_RUNS.md](../../../examples/our_logger/TEST_RUNS.md) records new results,
+including missing late pairs rather than treating valid decoding as completeness.

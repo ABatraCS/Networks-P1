@@ -126,7 +126,58 @@ def variants(base):
     cases['camera-pinned-competition']=(pinned,'Run2 camera attachments compete against ten busier steady TCP sources; both source and remote offer windows must survive.')
     remapped=truth.variants(pinned)['addresses-2'][0]
     cases['camera-pinned-addresses']=(remapped,'Same reserved attachments and competing TCP sources after IP prefix permutation; no camera IP may be hardcoded.')
+    late = base + add_app(300, 0, '10.253.0.0/24', 301,
+        name='Late many-source UDP flood', preset='amazon', proto='udp',
+        rate_mbps=2.56, size_bytes=128, hosts=list(range(1,33)),
+        start_ms=15000, on_ms=14000, off_ms=40000)
+    late += add_app(301, 10, '10.253.1.0/24', name='Late flood destination', hosts=[8])
+    cases['late-flood'] = (late, '32 source IPs first appear at15s after baseline pair pressure; require their identities at the collector.')
+    echo = truth.change(late, 'app', lambda b:'\nid = 300\n' in b,
+        lambda b:truth.field(b, 'echo', 'true'))
+    cases['late-flood-echo'] = (echo, 'Same late flood with real generator echoes; require observed duplicate sequences and late pair coverage.')
+    distributed = base
+    for i, (source, peer) in enumerate([(0,10),(1,11),(3,13)]):
+        distributed += add_app(320+2*i, source, f'10.254.{2*i}.0/24', 321+2*i,
+            name=f'Dictionary source {i}', preset='amazon', proto='udp',
+            rate_mbps=0.065536, size_bytes=128, hosts=list(range(1,65)),
+            on_ms=40000, off_ms=1)
+        distributed += add_app(321+2*i, peer, f'10.254.{2*i+1}.0/24',
+            name=f'Dictionary destination {i}', hosts=list(range(1,65)))
+    cases['dictionary-distributed'] = (distributed, '384 added endpoints spread over three source switches; require >512 exact logged IPs without exceeding350 observed ingress endpoints at one switch.')
     return cases
+
+def audit_challenge(name, oracle, rows, world_text):
+    """Stronger scenario-specific coverage; never infer receipt from producer state.
+
+    Full late-pair retention is a stress objective, not a promise of the bounded
+    inventory. Failing it makes this challenge incomplete, not numerically wrong.
+    """
+    missing = {}
+    result = dict(missing=missing)
+    if name.startswith('late-flood'):
+        app=next(a for a in tomllib.loads(world_text)['app'] if a['id']==300)
+        network=ipaddress.ip_network(app['prefix'])
+        expected={p for p in oracle.pairs if p[0]==app['switch'] and p[3]==2
+                  and ipaddress.ip_address(p[1]) in network}
+        logged={(r['switch'],r['src'],r['dst'],r['class']) for r in rows if r['kind']=='pair'}
+        ports={port for sw,src,port in oracle.source_ports if sw==app['switch'] and ipaddress.ip_address(src) in network}
+        echoes=sum(n for (sw,port,tick,kind),n in oracle.repeats_tick.items()
+                   if sw==app['switch'] and port in ports and kind=='equal')
+        result.update(expected_pairs=len(expected), received_pairs=len(expected & logged),
+                      source_ips=len({p[1] for p in expected}), equal_sequences=echoes)
+        if len({p[1] for p in expected})!=32:missing['fixture_sources']=32
+        if any(oracle.pair_first_ns.get(p,0)<15_000_000_000 for p in expected):missing['fixture_started_early']=True
+        if expected-logged:missing['late_pairs']=[list(p) for p in sorted(expected-logged)]
+        if name.endswith('-echo') and not echoes:missing['fixture_echo_absent']=True
+        if not name.endswith('-echo') and echoes:missing['fixture_unexpected_echo']=echoes
+    elif name=='dictionary-distributed':
+        observed=defaultdict(set)
+        for sw,src,dst,cls in oracle.pairs:observed[sw].update((src,dst))
+        logged={r[k] for r in rows for k in ('src','dst') if k in r and r[k] is not None}
+        result.update(logged_exact_ips=len(logged), observed_ips_by_switch={str(sw):len(ips) for sw,ips in sorted(observed.items())})
+        if len(logged)<=512:missing['dictionary_overflow_not_exercised']=len(logged)
+        if any(len(ips)>350 for ips in observed.values()):missing['fixture_native_ip_pressure']=True
+    return result
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -174,6 +225,7 @@ class Oracle:
         self.ports = set()
         self.app_ports = {}
         self.pairs = set()
+        self.pair_first_ns = {}
         self.source_ports = set()
         self.packet_kinds = Counter()
         self.diagnostics = Counter()
@@ -265,7 +317,9 @@ class Oracle:
             if packet['kind']==0:
                 self.camera_send[packet['ip_src'],sw,tick] += 1
                 self.timed_add('camera_send',(packet['ip_src'],sw),ns,1)
-            self.pairs.add((sw,packet['ip_src'],packet['ip_dst'],cls))
+            pair=(sw,packet['ip_src'],packet['ip_dst'],cls)
+            self.pairs.add(pair)
+            self.pair_first_ns.setdefault(pair,ns)
             self.source_ports.add((sw,packet['ip_src'],port))
             seq = packet['seq']
             # Planted observation copies expose a synthetic full-width seq.
@@ -829,6 +883,8 @@ def main():
             report['fortnite_rule']=args.fortnite_rule
             report['coverage']=audit_coverage(oracle,rows,args.fortnite_rule,require_camera_pins=name.startswith('camera-pinned-'))
             if report['coverage']['missing']: report['features']['pending'].append('final coverage')
+            report['challenge']=audit_challenge(name,oracle,rows,cases[name][0])
+            if report['challenge']['missing']:report['features']['pending'].append('challenge coverage')
             if not report['coverage']['expected_fine_sources'] and report['coverage']['all_history_ends'] and report['coverage']['reported_fine_selected']==0:
                 report['features']['pending']=[kind for kind in report['features']['pending'] if kind!='fine']
                 report['features']['fine_negative_control_verified']=not report['coverage']['fine_selection_unknown']

@@ -381,13 +381,22 @@ coverage. See [pair capacity and provenance](../../../examples/our_logger/RUN3_P
 
 The tested current WASM SHA256 is
 `d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628`.
-A final rebuild matched it. Current native suites: **149 run3 library**, **12
-printer**, **41 independent Python**, and **146 legacy library** tests pass.
+A final rebuild matched it. Current suites: **152 run3 library**, **12 printer**,
+and **45 independent Python** tests pass. The last legacy library check passed **146 tests**; it was
+not rerun for the latest test-only additions.
 These overlapping suite counts are not a count of distinct new tests.
 
 The current camera-competition replay passes all required coverage and numerical
 checks. Heavy mixed traffic has no numerical mismatch or execution failure,
 but S2 delivered **101/221 final destination rows**. It remains incomplete.
+Three new replays expose additional limits: both 15 s, 32-source UDP flood
+controls save **0/32 late pairs**, despite complete normal counter/history
+coverage. The echo control observes 34,999 equal sequence numbers. Distributed
+pressure logs **737 exact IPs** with a per-switch observed maximum of **273**, but
+misses final S1 coverage and records only **21/221 final S2 destinations**.
+All three have zero numerical errors; all remain incomplete. See
+[expanded challenge audits](../../../worlds/run3-validation/results/2026-11-07-expanded-challenges.json).
+
 The initial 13-case checkpoint had five complete and eight incomplete cases.
 Focused TTL and IP-permuted camera replays passed on their documented earlier
 binaries; the entire historical matrix has not been rerun on the current one.
@@ -422,7 +431,8 @@ Open work, not silently marked complete:
 - [ ] **Lost/delayed control coverage:** retain missing-side semantics and assess
   a safe repair if stronger camera-install coverage is required. No duplicate
   install-only retry workaround is approved by the current design.
-- [ ] **Late pair coverage:** 4 KiB still omits 62 received pair rows in the camera
+- [ ] **Late pair coverage:** both new 32-source late-flood controls save zero
+  late pairs. 4 KiB also omits 62 received pair rows in the camera
   workload and 133 in heavy-mixed. Quantify true-run demand and consider explicit
   admission/prioritization if late flows must be guaranteed; no such guarantee
   or special UDP quota is currently implemented.

@@ -471,4 +471,37 @@ mod tests {
             "dictionary rows really use the new byte allowance"
         );
     }
+    #[test]
+    fn quota_rejected_pair_cannot_define_ids_used_by_later_destination() {
+        let mut me = OurLogger::new(LOGGER, vec![], &[]).0;
+        let mut out = vec![];
+        let fill = report(run3::Rows::Pairs(vec![(123, 456, 2); 40]));
+        for _ in 0..100 {
+            run3::log(&mut me, &fill, &mut out);
+        }
+        let rejected = report(run3::Rows::Pairs(vec![(0xfedcba98, 0xabcdef01, 2); 40]));
+        let before = out.len();
+        run3::log(&mut me, &rejected, &mut out);
+        assert_eq!(
+            out.len(),
+            before,
+            "must actually exercise a quota rejection"
+        );
+        let accepted = report(run3::Rows::Destinations(vec![
+            (0xfedcba98, 17, 2176),
+            (0xabcdef01, 3, 384),
+        ]));
+        run3::log(&mut me, &accepted, &mut out);
+        let bytes: Vec<_> = out
+            .into_iter()
+            .flat_map(|a| match a {
+                Action::LogWrite { bytes } => bytes,
+                _ => vec![],
+            })
+            .collect();
+        let (decoded, used) = Record::decode_with_consumed(&bytes);
+        assert_eq!(used, bytes.len());
+        assert_eq!(decoded.last(), Some(&accepted));
+        assert!(!decoded.contains(&rejected));
+    }
 }
