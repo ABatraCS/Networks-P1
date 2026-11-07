@@ -1,8 +1,8 @@
 # Remaining recording decisions: evidence and recommendations
 
-2026-11-07. This memo supports decisions; it does not silently approve or
-implement the options below. The periodic-summary/38.5 s freeze and scoped Sync
-capture are already approved in the design, but are not in the tested binary.
+2026-11-07. Historical decision evidence: the recommendations and hypothetical
+budgets below predate the implemented profile. The current design and
+`examples/our_logger/TEST_RUNS.md` supersede its implementation status.
 
 I re-decoded both original truth logs, ran eight focused TCP controls through
 the unchanged run3 WASM, rebuilt a direct experiment using the actual FlowEngine,
@@ -15,9 +15,10 @@ and measured hypothetical counter additions with the real timer serializer.
 The user approved directional general ACK totals, **20 seconds** for Fortnite,
 a **five-second early camera reference**, the late-flood pair reservation and
 existing port/TTL counters. See the design's approved-recording section for the
-pending implementation requirements. The recommendations below are the original
-options, not implemented behavior; the duration choice now supersedes the
-recommendation to retain 39 seconds. The echo threshold remains undecided.
+implemented requirements. The recommendations below are the original options;
+the duration choice supersedes the recommendation to retain 39 seconds. The user
+subsequently chose raw sequence counts without an echo threshold. The 20-second,
+pause-qualified Fortnite capture with no additional punts was reconfirmed.
 
 ## Echo threshold options
 

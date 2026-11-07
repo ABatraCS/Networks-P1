@@ -9,15 +9,54 @@ admitted under the unchanged 4 KiB quota. All observations, sampling windows,
 cutoffs, masks, exhaustion accounting and full-IP network reports are unchanged.
 Historical tag54 explicit-ID frames and tags52/53 remain readable.
 
-Native verification passes **184 run3 library + 12 printer**, **163 legacy
+Native verification passes **183 run3 library + 12 printer**, **163 legacy
 library + 12 printer**, and **52 independent Python** tests. The cases include
 all 2,048 IDs, old/new mixed frames, exact savings, truncation at every byte,
 duplicate/reordered/unused/oversized definitions, failed writes without phantom
 IDs, quota bounds and rejecting log dictionary formats in network reports.
 The HTML calculator passes seven exact-size checks, including camera/reference
 windows with and without their first-use definition. `git diff --check` passes.
-Actual-WASM replay results for tag57 are pending; the results below belong to
-the prior tag54 artifact and are not new-format measurements.
+All **seven actual-WASM replays pass** on source commit `f8b7dff` and SHA256
+`f1bea42b9a45c17971c81e7cb453e2462ebbbdd7c261fd034d1ff55782f9e61f`.
+The independent audits find no numerical, integrity or required-coverage errors.
+Trace scans find zero controller-event, export-byte, report-size or team-log
+refusals. Redundant controller packet copies still suffer link/queue losses;
+this is complete required telemetry coverage, not delivery of every copy.
+
+| Case | Load | Log bytes / 65,535 | Pair rows retained | Pair rows omitted |
+|---|---:|---:|---:|---:|
+| baseline | 2× | 40,264 | 632 | 258 |
+| camera-pinned-competition | 2× | 50,677 | 618 | 293 |
+| dictionary-distributed | 1× | 44,850 | 526 | 483 |
+| heavy-mixed | 2× | 44,783 | 603 | 383 |
+| identity-pressure | 1× | 49,629 | 545 | 534 |
+| late-flood-echo | 1× | 40,822 | 630 | 216 |
+| selection-pressure | 1× | 63,541 | 571 | 442 |
+
+All logs decode completely. The largest leaves **1,994 B**. The baseline improves
+from **506 retained / 384 omitted** to **632 / 258** under the same pair quota.
+The late-flood challenge retains all **32/32** required associations. Pair
+omissions remain a bounded-inventory limitation, not a claim of zero lost flows.
+The distributed fixture retains its 737-IP coverage, and all required camera,
+Fortnite and Sync bins pass their independent checks.
+
+Summary writing completes at **39.2–39.5 s**, with zero pending identities in all
+seven cases. Required source cutoffs are checked against the oracle: basic,
+interface and ACK snapshots normally cover 36 s; destination snapshots cover
+32 s. The 38.5 s freeze does not imply measurements through 40 s, and an empty
+cache alone is not used as proof of source receipt.
+
+The current rerun passed **183 run3 library + 12 printer and 52 Python tests**;
+183 corrects the earlier 184-library count. The current native printer also
+fully decodes the 40,264-byte baseline. The unchanged legacy suite's previous
+163 library + 12 printer pass remains recorded separately.
+
+[Exact audits, loss events and artifact hashes](../../worlds/run3-validation/results/2026-11-07-implicit-ids.json).
+Local raw captures: `runs/local-run3/tag57-load2/` and `tag57-pressure/`.
+Use the same seven case/load combinations as the tag54 reproduction below,
+with this SHA256. No hidden truth run or claim was performed. WASMs and raw
+traces remain local.
+
 
 ## ID-only output format (revision after cca912a)
 

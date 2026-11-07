@@ -5,13 +5,15 @@ atomic definitions with implicit sequential IDs (tag57), fixed three-byte pair
 rows and two-byte other IP fields. This removes 2 B per definition; existing
 tag54 logs retain their original decoding.
 There are no endpoint modes or literal fallbacks in new records. Existing
-350-IP native counters and full-IP network reports are unchanged. The 4ebd035
-replay tables below describe the prior format; see the latest TEST_RUNS entry
-for the new artifact's measurements. The prior explicit-ID artifact `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`
-passes seven replays (including 2× heavy/camera traffic), with 40,457–63,543 B
-logs and no observation-limit/log refusal diagnostics. First-use definitions
-reduce baseline pair inventory to 506 rows versus 683 under the unchanged quota;
-this is a measured tradeoff, not a silent increase in the allowance.
+350-IP native counters and full-IP network reports are unchanged. The current
+tag57 artifact passes seven replays, including 2× baseline/heavy/camera traffic,
+with **40,264–63,541 B** logs and zero observation-budget/log refusals. Baseline
+pair retention is **632 rows, 258 omitted**, improved from tag54's 506/384 under
+the unchanged 4 KiB quota. All 32 required late-flood associations survive.
+Summaries finish by 39.2–39.5 s with required source-cutoff coverage; this is not
+proof that every report copy arrives or every pair fits. See the latest
+[TEST_RUNS entry](../../../examples/our_logger/TEST_RUNS.md) for exact artifacts.
+The 4ebd035 and tag54 replay tables below remain historical.
 
 Reconciled on **2026-11-07** against the current combined implementation.
 Periodic summaries, Sync, directional ACKs, bounded Fortnite histories, the early

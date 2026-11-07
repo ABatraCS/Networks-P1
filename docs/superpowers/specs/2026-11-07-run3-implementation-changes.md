@@ -308,3 +308,15 @@ The earlier memo compared 25%, 40% and 45% equal-repeat thresholds as explorator
 controls. The user subsequently requested **raw numbers only**. No numerical
 threshold or echo classification is part of this logger, and no threshold
 choice remains pending.
+
+## Tag57 validation on f8b7dff
+
+Seven current-artifact replays pass, including 2× baseline, heavy mixed traffic
+and pinned-camera competition. Logs occupy 40,264–63,541 B. The same 4 KiB pair
+quota now retains 632 baseline rows (258 omitted), versus 506 (384 omitted).
+All 32 required late-flood associations survive. No observation-budget or log
+refusal occurs; redundant report copies still suffer network drops. Required
+summary cutoffs are complete and writing ends by 39.2–39.5 s with zero pending
+identities. Full evidence is in the latest TEST_RUNS entry and implicit-IDs JSON.
+The Fortnite decision was reconfirmed: 20 seconds around a qualifying pause,
+100 ms bins, existing selection cap, and no extra punts.
