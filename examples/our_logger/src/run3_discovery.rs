@@ -1345,6 +1345,19 @@ pub(crate) mod tests {
                 values[layout.basic() + 4 * i + 1] = bytes;
                 values[layout.basic() + 4 * i + 3] = bytes;
             }
+            // Planning probe: append hypothetical 21-bit packet counters only.
+            // This measures serialization, not instruction/stage feasibility or
+            // an implemented ACK/Sync pipeline. It deliberately assumes no reuse.
+            if buckets == DEFAULT_BUCKETS {
+                let baseline = timer_bytes(values.clone(), true);
+                for extra in [16, 32, 48, 64, 80, 96] {
+                    let mut augmented = values.clone();
+                    augmented.extend(std::iter::repeat_n(pkts, extra));
+                    let measured = timer_bytes(augmented, true);
+                    println!("planning extra packet counters {extra}: timer {measured} B (baseline {baseline})");
+                    assert_eq!(measured, baseline + 3 * extra);
+                }
+            }
             let bytes = timer_bytes(values, true);
             println!("run3 {buckets} buckets,350 destinations,zero pair volume: timer {bytes} B");
             assert!(bytes <= 4096 || buckets == 16);

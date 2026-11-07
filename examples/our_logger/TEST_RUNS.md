@@ -10,6 +10,20 @@ These are public-simulator models based on runs 1/2, not hidden truth 3 or claim
 For what these recordings can establish about the remaining candidate eggs, see
 [the observability review](../../worlds/run3-validation/EGG_OBSERVABILITY.md).
 
+## Focused decision controls
+
+Eight isolated Vault-like TCP controls ran on the unchanged dictionary WASM.
+Seven pass the broad audit; the5-packet/s loss control remains pending solely
+because the generic audit expects a camera series although no camera qualifies.
+All eight have zero numerical/integrity errors and complete required coverage
+according to the coverage audit. See [DECISIONS.md](../../worlds/run3-validation/DECISIONS.md)
+for scope, exact counters, adversarial counterexamples and raw-audit provenance.
+These are mechanism controls, not a completed release stress matrix.
+
+The existing resource test also measures hypothetical added packet counters:
+32 extra yields3,937 B;48 yields3,985 B;96 exceeds the4,096 B input limit at4,129 B.
+This tests serialization only, not an implemented ACK/Sync pipeline or stage fit.
+
 ## Additional stress and negative-control tests
 
 This follow-up adds **three native regressions, four independent Python tests,

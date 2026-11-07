@@ -1,0 +1,2840 @@
+{
+  "truth": {
+    "1": {
+      "bytes": 64509,
+      "sha256": "034037e30545102f77bbfa4be78b9a3dbe6a5f355cb1ffe89d1169569c301c89",
+      "fortnite": [],
+      "zero_sequence_explicit": [
+        {
+          "name": "Cam-B",
+          "switch": 7,
+          "class_code": 131,
+          "packets": 1,
+          "bytes": 40
+        },
+        {
+          "name": "Vault",
+          "switch": 7,
+          "class_code": 131,
+          "packets": 2,
+          "bytes": 80
+        },
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "class_code": 128,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "class_code": 129,
+          "packets": 1,
+          "bytes": 1000
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "class_code": 128,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "class_code": 129,
+          "packets": 2,
+          "bytes": 1000
+        }
+      ],
+      "held_totals": [
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "received": false,
+          "class_code": 1,
+          "packets": 5105,
+          "bytes": 5105000
+        },
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "received": true,
+          "class_code": 3,
+          "packets": 1669,
+          "bytes": 66760
+        },
+        {
+          "name": "Cam-B",
+          "switch": 7,
+          "received": false,
+          "class_code": 3,
+          "packets": 1670,
+          "bytes": 66800
+        },
+        {
+          "name": "Cam-B",
+          "switch": 7,
+          "received": true,
+          "class_code": 1,
+          "packets": 1671,
+          "bytes": 1671000
+        },
+        {
+          "name": "Cloudflare users",
+          "switch": 2,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Cloudflare users",
+          "switch": 2,
+          "received": false,
+          "class_code": 1,
+          "packets": 13651,
+          "bytes": 1365100
+        },
+        {
+          "name": "Cloudflare users",
+          "switch": 2,
+          "received": true,
+          "class_code": 3,
+          "packets": 13650,
+          "bytes": 546000
+        },
+        {
+          "name": "Cloudflare users",
+          "switch": 7,
+          "received": false,
+          "class_code": 3,
+          "packets": 13650,
+          "bytes": 546000
+        },
+        {
+          "name": "Cloudflare users",
+          "switch": 7,
+          "received": true,
+          "class_code": 1,
+          "packets": 13651,
+          "bytes": 1365100
+        },
+        {
+          "name": "Sync",
+          "switch": 1,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Sync",
+          "switch": 1,
+          "received": false,
+          "class_code": 1,
+          "packets": 235,
+          "bytes": 235000
+        },
+        {
+          "name": "Sync",
+          "switch": 1,
+          "received": true,
+          "class_code": 3,
+          "packets": 235,
+          "bytes": 9400
+        },
+        {
+          "name": "Sync",
+          "switch": 6,
+          "received": false,
+          "class_code": 3,
+          "packets": 235,
+          "bytes": 9400
+        },
+        {
+          "name": "Sync",
+          "switch": 6,
+          "received": true,
+          "class_code": 1,
+          "packets": 235,
+          "bytes": 235000
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "received": false,
+          "class_code": 1,
+          "packets": 4096,
+          "bytes": 2048000
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "received": true,
+          "class_code": 3,
+          "packets": 4096,
+          "bytes": 163840
+        },
+        {
+          "name": "Vault",
+          "switch": 7,
+          "received": false,
+          "class_code": 3,
+          "packets": 4096,
+          "bytes": 163840
+        },
+        {
+          "name": "Vault",
+          "switch": 7,
+          "received": true,
+          "class_code": 1,
+          "packets": 4096,
+          "bytes": 2048000
+        }
+      ],
+      "camera_drop_series": {
+        "0": 107,
+        "1": 145,
+        "2": 84,
+        "3": 84,
+        "4": 84,
+        "5": 84,
+        "6": 84,
+        "7": 84,
+        "8": 84,
+        "9": 84,
+        "10": 84,
+        "11": 84,
+        "12": 84,
+        "13": 84,
+        "14": 84,
+        "15": 84,
+        "16": 84,
+        "17": 84,
+        "18": 84,
+        "19": 107,
+        "20": 145,
+        "21": 84,
+        "22": 84,
+        "23": 84,
+        "24": 84,
+        "25": 84,
+        "26": 84,
+        "27": 84,
+        "28": 84,
+        "29": 84,
+        "30": 84,
+        "31": 84,
+        "32": 84,
+        "33": 84,
+        "34": 84,
+        "35": 84,
+        "36": 84,
+        "37": 84,
+        "38": 107
+      },
+      "camera_link_series": {
+        "0": 258000,
+        "1": 259000,
+        "2": 258000,
+        "3": 205000,
+        "4": 196000,
+        "5": 196000,
+        "6": 196000,
+        "7": 196000,
+        "8": 196000,
+        "9": 196000,
+        "10": 196000,
+        "11": 196000,
+        "12": 196000,
+        "13": 196000,
+        "14": 196000,
+        "15": 196000,
+        "16": 196000,
+        "17": 196000,
+        "18": 196000,
+        "19": 258000,
+        "20": 259000,
+        "21": 258000,
+        "22": 205000,
+        "23": 196000,
+        "24": 196000,
+        "25": 196000,
+        "26": 196000,
+        "27": 196000,
+        "28": 196000,
+        "29": 196000,
+        "30": 196000,
+        "31": 196000,
+        "32": 196000,
+        "33": 196000,
+        "34": 196000,
+        "35": 196000,
+        "36": 196000,
+        "37": 196000,
+        "38": 258000
+      },
+      "camera_lag19": {
+        "drops": {
+          "compared": 20,
+          "equal": 20
+        },
+        "link_bytes": {
+          "compared": 20,
+          "equal": 20
+        }
+      },
+      "pair_rows": 535,
+      "pairs_first_2s": 265,
+      "home_to_fastly_pairs": 155
+    },
+    "2": {
+      "bytes": 50490,
+      "sha256": "f272f10a34727443e2843aad65f25138f994a5445057a3afffd8b07d68056a75",
+      "fortnite": [
+        {
+          "cidr": "10.42.152.200/32",
+          "switch": 2,
+          "bins": [
+            0,
+            94,
+            47,
+            47,
+            47,
+            0,
+            94,
+            47,
+            46,
+            46,
+            0,
+            94,
+            47,
+            47,
+            47,
+            0,
+            93,
+            47,
+            47,
+            47,
+            0,
+            94,
+            47,
+            47,
+            47,
+            0,
+            94,
+            47,
+            47,
+            47,
+            0,
+            94,
+            46,
+            47,
+            47,
+            0,
+            94,
+            47,
+            47
+          ],
+          "cycles": [
+            235,
+            233,
+            235,
+            234,
+            235,
+            235,
+            234
+          ],
+          "first_20": 937,
+          "first_35": 1641
+        }
+      ],
+      "zero_sequence_explicit": [
+        {
+          "name": "Vault's peer",
+          "switch": 7,
+          "class_code": 128,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Vault's peer",
+          "switch": 7,
+          "class_code": 131,
+          "packets": 2,
+          "bytes": 80
+        },
+        {
+          "name": "Steam",
+          "switch": 7,
+          "class_code": 128,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Steam",
+          "switch": 7,
+          "class_code": 129,
+          "packets": 1,
+          "bytes": 1000
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "class_code": 128,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "class_code": 129,
+          "packets": 2,
+          "bytes": 1000
+        },
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "class_code": 128,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "class_code": 129,
+          "packets": 1,
+          "bytes": 1000
+        }
+      ],
+      "held_totals": [
+        {
+          "name": "Cam-A",
+          "switch": 6,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Cam-A",
+          "switch": 6,
+          "received": false,
+          "class_code": 1,
+          "packets": 6786,
+          "bytes": 6786000
+        },
+        {
+          "name": "Cam-A",
+          "switch": 6,
+          "received": true,
+          "class_code": 3,
+          "packets": 2120,
+          "bytes": 84800
+        },
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "received": false,
+          "class_code": 1,
+          "packets": 6335,
+          "bytes": 6335000
+        },
+        {
+          "name": "Cam-B",
+          "switch": 6,
+          "received": true,
+          "class_code": 3,
+          "packets": 6303,
+          "bytes": 252120
+        },
+        {
+          "name": "Cloudflare",
+          "switch": 7,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Cloudflare",
+          "switch": 7,
+          "received": false,
+          "class_code": 1,
+          "packets": 10657,
+          "bytes": 10657000
+        },
+        {
+          "name": "Cloudflare",
+          "switch": 7,
+          "received": false,
+          "class_code": 3,
+          "packets": 17073,
+          "bytes": 682920
+        },
+        {
+          "name": "Cloudflare",
+          "switch": 7,
+          "received": true,
+          "class_code": 1,
+          "packets": 14919,
+          "bytes": 1491900
+        },
+        {
+          "name": "Cloudflare users",
+          "switch": 2,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Cloudflare users",
+          "switch": 2,
+          "received": false,
+          "class_code": 1,
+          "packets": 17074,
+          "bytes": 1707400
+        },
+        {
+          "name": "Cloudflare users",
+          "switch": 2,
+          "received": true,
+          "class_code": 1,
+          "packets": 17072,
+          "bytes": 17072000
+        },
+        {
+          "name": "Cloudflare users",
+          "switch": 2,
+          "received": true,
+          "class_code": 3,
+          "packets": 17073,
+          "bytes": 682920
+        },
+        {
+          "name": "Fastly",
+          "switch": 7,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Fastly",
+          "switch": 7,
+          "received": false,
+          "class_code": 1,
+          "packets": 3354,
+          "bytes": 670800
+        },
+        {
+          "name": "Fastly",
+          "switch": 7,
+          "received": false,
+          "class_code": 3,
+          "packets": 3354,
+          "bytes": 134160
+        },
+        {
+          "name": "Fastly",
+          "switch": 7,
+          "received": true,
+          "class_code": 1,
+          "packets": 3354,
+          "bytes": 670800
+        },
+        {
+          "name": "Fortnite player",
+          "switch": 2,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Fortnite player",
+          "switch": 2,
+          "received": false,
+          "class_code": 2,
+          "packets": 1829,
+          "bytes": 365800
+        },
+        {
+          "name": "Home users",
+          "switch": 2,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Home users",
+          "switch": 2,
+          "received": false,
+          "class_code": 1,
+          "packets": 3346,
+          "bytes": 669200
+        },
+        {
+          "name": "Home users",
+          "switch": 2,
+          "received": false,
+          "class_code": 2,
+          "packets": 37504,
+          "bytes": 2400256
+        },
+        {
+          "name": "Home users",
+          "switch": 2,
+          "received": true,
+          "class_code": 1,
+          "packets": 3354,
+          "bytes": 670800
+        },
+        {
+          "name": "Home users",
+          "switch": 2,
+          "received": true,
+          "class_code": 3,
+          "packets": 3354,
+          "bytes": 134160
+        },
+        {
+          "name": "Steam",
+          "switch": 7,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Steam",
+          "switch": 7,
+          "received": false,
+          "class_code": 1,
+          "packets": 12405,
+          "bytes": 12405000
+        },
+        {
+          "name": "Steam",
+          "switch": 7,
+          "received": true,
+          "class_code": 3,
+          "packets": 12422,
+          "bytes": 496880
+        },
+        {
+          "name": "Sync",
+          "switch": 1,
+          "received": false,
+          "class_code": 0,
+          "packets": 2,
+          "bytes": 0
+        },
+        {
+          "name": "Sync",
+          "switch": 1,
+          "received": false,
+          "class_code": 1,
+          "packets": 560,
+          "bytes": 560000
+        },
+        {
+          "name": "Sync",
+          "switch": 1,
+          "received": true,
+          "class_code": 3,
+          "packets": 560,
+          "bytes": 22400
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "received": false,
+          "class_code": 1,
+          "packets": 5128,
+          "bytes": 2564000
+        },
+        {
+          "name": "Vault",
+          "switch": 3,
+          "received": true,
+          "class_code": 3,
+          "packets": 5099,
+          "bytes": 203960
+        },
+        {
+          "name": "Vault's peer",
+          "switch": 7,
+          "received": false,
+          "class_code": 0,
+          "packets": 1,
+          "bytes": 0
+        },
+        {
+          "name": "Vault's peer",
+          "switch": 7,
+          "received": false,
+          "class_code": 3,
+          "packets": 2,
+          "bytes": 80
+        },
+        {
+          "name": "Vault's peer",
+          "switch": 7,
+          "received": true,
+          "class_code": 1,
+          "packets": 5128,
+          "bytes": 2564000
+        }
+      ],
+      "camera_drop_series": {
+        "0": 139,
+        "1": 176,
+        "2": 141,
+        "3": 114,
+        "4": 114,
+        "5": 114,
+        "6": 114,
+        "7": 114,
+        "8": 114,
+        "9": 114,
+        "10": 114,
+        "11": 114,
+        "12": 114,
+        "13": 114,
+        "14": 114,
+        "15": 114,
+        "16": 114,
+        "17": 114,
+        "18": 114,
+        "19": 139,
+        "20": 176,
+        "21": 141,
+        "22": 114,
+        "23": 114,
+        "24": 114,
+        "25": 114,
+        "26": 114,
+        "27": 114,
+        "28": 114,
+        "29": 114,
+        "30": 114,
+        "31": 114,
+        "32": 114,
+        "33": 114,
+        "34": 114,
+        "35": 114,
+        "36": 114,
+        "37": 114,
+        "38": 139
+      },
+      "camera_link_series": {
+        "0": 266000,
+        "1": 267000,
+        "2": 266000,
+        "3": 221000,
+        "4": 204000,
+        "5": 204000,
+        "6": 204000,
+        "7": 204000,
+        "8": 204000,
+        "9": 204000,
+        "10": 204000,
+        "11": 204000,
+        "12": 204000,
+        "13": 204000,
+        "14": 204000,
+        "15": 204000,
+        "16": 204000,
+        "17": 204000,
+        "18": 204000,
+        "19": 266000,
+        "20": 267000,
+        "21": 266000,
+        "22": 221000,
+        "23": 204000,
+        "24": 204000,
+        "25": 204000,
+        "26": 204000,
+        "27": 204000,
+        "28": 204000,
+        "29": 204000,
+        "30": 204000,
+        "31": 204000,
+        "32": 204000,
+        "33": 204000,
+        "34": 204000,
+        "35": 204000,
+        "36": 204000,
+        "37": 204000,
+        "38": 266000
+      },
+      "camera_lag19": {
+        "drops": {
+          "compared": 20,
+          "equal": 20
+        },
+        "link_bytes": {
+          "compared": 20,
+          "equal": 20
+        }
+      },
+      "pair_rows": 596,
+      "pairs_first_2s": 307,
+      "home_to_fastly_pairs": 162
+    }
+  },
+  "vault": {
+    "vault-delayed-acks": {
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 10613,
+          "host_ingress_bytes": 2851200,
+          "max_100ms_packets": 14,
+          "pairs": 55,
+          "equal_to_highest": 57,
+          "below_highest": 2576,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 31660,
+          "host_deliveries": 10540,
+          "diagnostics": {}
+        },
+        "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+        "world_sha256": "7211daccb914a02184fe5f85f62ce57bab18dbd55f3083d410aef77b9f1386e0",
+        "harness_sha256": "07791c26813bad86577072800dfbb7d61ddc3a0c78d61f2e80516e6641eff5f8",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 17816,
+        "log_bytes": 17816,
+        "bytes_by_kind": {
+          "run3_2": 5079,
+          "run3_5": 1782,
+          "customers": 7,
+          "run3_0": 358,
+          "run3_10": 277,
+          "capacity": 627,
+          "drops": 2925,
+          "run3_4": 860,
+          "run3_1": 680,
+          "run3_14": 15,
+          "run3_7": 13,
+          "fine_history": 756,
+          "silent": 7,
+          "heard": 7,
+          "run3_9": 195,
+          "run3_13": 717,
+          "latency": 3459,
+          "run3_11": 26,
+          "run3_8": 26
+        },
+        "integrity_errors": [],
+        "team_sha256": "b6f3166cd69cfb571cd30bca7759e983f66f0116b5c5458b169e2f62e1ecf073",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 90,
+            "pair": 41,
+            "source_port": 40,
+            "repeat": 91,
+            "repeat_cumulative": 91,
+            "destination": 90,
+            "camera_pin": 2,
+            "camera": 200,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2017472
+            ],
+            "6": [
+              0,
+              2013248
+            ],
+            "12": [
+              0,
+              2013248
+            ],
+            "3": [
+              0,
+              2013248
+            ],
+            "10": [
+              0,
+              2005568
+            ],
+            "0": [
+              0,
+              2005536
+            ],
+            "9": [
+              0,
+              2007624
+            ],
+            "13": [
+              0,
+              2010432
+            ],
+            "11": [
+              0,
+              2010432
+            ],
+            "1": [
+              0,
+              2018960
+            ],
+            "4": [
+              0,
+              2010432
+            ],
+            "8": [
+              0,
+              2013248
+            ],
+            "2": [
+              0,
+              2013248
+            ],
+            "14": [
+              0,
+              2005264
+            ],
+            "5": [
+              0,
+              2007144
+            ]
+          },
+          "timing_ambiguous_bins": 80,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 2800,
+          "camera_observation_series": 30,
+          "camera_selected_ips": 1,
+          "camera_valid_bins": [
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            }
+          ]
+        },
+        "challenge": {
+          "missing": {}
+        },
+        "status": "audited"
+      },
+      "collector": {
+        "packets": 5150,
+        "equal": 57,
+        "below": 2515,
+        "windows": [
+          {
+            "start": 4.0,
+            "end": 8.0,
+            "packets": 528,
+            "equal": 5,
+            "below": 260
+          },
+          {
+            "start": 8.0,
+            "end": 12.0,
+            "packets": 528,
+            "equal": 7,
+            "below": 256
+          },
+          {
+            "start": 12.0,
+            "end": 16.0,
+            "packets": 528,
+            "equal": 5,
+            "below": 259
+          },
+          {
+            "start": 16.0,
+            "end": 20.0,
+            "packets": 528,
+            "equal": 7,
+            "below": 256
+          },
+          {
+            "start": 20.0,
+            "end": 24.0,
+            "packets": 528,
+            "equal": 5,
+            "below": 259
+          },
+          {
+            "start": 24.0,
+            "end": 28.0,
+            "packets": 528,
+            "equal": 7,
+            "below": 257
+          },
+          {
+            "start": 28.0,
+            "end": 32.0,
+            "packets": 528,
+            "equal": 5,
+            "below": 258
+          },
+          {
+            "start": 32.0,
+            "end": 36.0,
+            "packets": 528,
+            "equal": 7,
+            "below": 257
+          }
+        ]
+      }
+    },
+    "vault-echo": {
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 21173,
+          "host_ingress_bytes": 5702400,
+          "max_100ms_packets": 28,
+          "pairs": 55,
+          "equal_to_highest": 5279,
+          "below_highest": 0,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 63360,
+          "host_deliveries": 21120,
+          "diagnostics": {}
+        },
+        "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+        "world_sha256": "85c315fa49544174f866274b3fe9909d437a06433ba532e1a3d4d91764503192",
+        "harness_sha256": "07791c26813bad86577072800dfbb7d61ddc3a0c78d61f2e80516e6641eff5f8",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 17824,
+        "log_bytes": 17824,
+        "bytes_by_kind": {
+          "run3_2": 5087,
+          "run3_5": 1784,
+          "customers": 7,
+          "run3_0": 358,
+          "run3_10": 277,
+          "capacity": 627,
+          "drops": 2925,
+          "run3_4": 862,
+          "run3_1": 682,
+          "run3_14": 15,
+          "run3_7": 13,
+          "fine_history": 756,
+          "silent": 7,
+          "heard": 7,
+          "run3_9": 195,
+          "run3_13": 717,
+          "latency": 3453,
+          "run3_11": 26,
+          "run3_8": 26
+        },
+        "integrity_errors": [],
+        "team_sha256": "21c40af232c09baf37f869ea81dc282eaf78429800bb5f05abdd4f420728ae8e",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 90,
+            "pair": 41,
+            "source_port": 40,
+            "repeat": 91,
+            "repeat_cumulative": 91,
+            "destination": 90,
+            "camera_pin": 2,
+            "camera": 200,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2017472
+            ],
+            "6": [
+              0,
+              2013248
+            ],
+            "12": [
+              0,
+              2013248
+            ],
+            "3": [
+              0,
+              2013248
+            ],
+            "10": [
+              0,
+              2005568
+            ],
+            "0": [
+              0,
+              2005536
+            ],
+            "9": [
+              0,
+              2007624
+            ],
+            "13": [
+              0,
+              2010432
+            ],
+            "1": [
+              0,
+              2018960
+            ],
+            "11": [
+              0,
+              2010432
+            ],
+            "4": [
+              0,
+              2010432
+            ],
+            "8": [
+              0,
+              2013248
+            ],
+            "2": [
+              0,
+              2013248
+            ],
+            "5": [
+              0,
+              2007144
+            ],
+            "14": [
+              0,
+              2005264
+            ]
+          },
+          "timing_ambiguous_bins": 100,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 2800,
+          "camera_observation_series": 30,
+          "camera_selected_ips": 1,
+          "camera_valid_bins": [
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            }
+          ]
+        },
+        "challenge": {
+          "missing": {}
+        },
+        "status": "audited"
+      },
+      "collector": {
+        "packets": 10299,
+        "equal": 5148,
+        "below": 0,
+        "windows": [
+          {
+            "start": 4.0,
+            "end": 8.0,
+            "packets": 1056,
+            "equal": 528,
+            "below": 0
+          },
+          {
+            "start": 8.0,
+            "end": 12.0,
+            "packets": 1056,
+            "equal": 528,
+            "below": 0
+          },
+          {
+            "start": 12.0,
+            "end": 16.0,
+            "packets": 1056,
+            "equal": 528,
+            "below": 0
+          },
+          {
+            "start": 16.0,
+            "end": 20.0,
+            "packets": 1056,
+            "equal": 528,
+            "below": 0
+          },
+          {
+            "start": 20.0,
+            "end": 24.0,
+            "packets": 1056,
+            "equal": 528,
+            "below": 0
+          },
+          {
+            "start": 24.0,
+            "end": 28.0,
+            "packets": 1056,
+            "equal": 528,
+            "below": 0
+          },
+          {
+            "start": 28.0,
+            "end": 32.0,
+            "packets": 1056,
+            "equal": 528,
+            "below": 0
+          },
+          {
+            "start": 32.0,
+            "end": 36.0,
+            "packets": 1056,
+            "equal": 528,
+            "below": 0
+          }
+        ]
+      }
+    },
+    "vault-echo-loss": {
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 17967,
+          "host_ingress_bytes": 5574160,
+          "max_100ms_packets": 28,
+          "pairs": 55,
+          "equal_to_highest": 4495,
+          "below_highest": 2154,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 45084,
+          "host_deliveries": 12462,
+          "diagnostics": {}
+        },
+        "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+        "world_sha256": "69dbcb87b391f856ab14ebdae9693af7a29f07cb17f0b9ab479ed96664a86315",
+        "harness_sha256": "07791c26813bad86577072800dfbb7d61ddc3a0c78d61f2e80516e6641eff5f8",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 18187,
+        "log_bytes": 18187,
+        "bytes_by_kind": {
+          "run3_2": 5085,
+          "run3_5": 1784,
+          "customers": 7,
+          "run3_0": 358,
+          "run3_10": 277,
+          "capacity": 627,
+          "drops": 2925,
+          "run3_4": 898,
+          "run3_1": 682,
+          "run3_14": 15,
+          "run3_7": 13,
+          "fine_history": 756,
+          "silent": 7,
+          "heard": 7,
+          "run3_9": 195,
+          "run3_13": 717,
+          "latency": 3782,
+          "run3_11": 26,
+          "run3_8": 26
+        },
+        "integrity_errors": [],
+        "team_sha256": "450b892d98a36579a8baa5dd5b0dd644dc24de40d467269d8c26436f35defb4e",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 90,
+            "pair": 41,
+            "source_port": 40,
+            "repeat": 91,
+            "repeat_cumulative": 91,
+            "destination": 90,
+            "camera_pin": 2,
+            "camera": 200,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2017472
+            ],
+            "6": [
+              0,
+              2013248
+            ],
+            "12": [
+              0,
+              2013248
+            ],
+            "0": [
+              0,
+              2005536
+            ],
+            "10": [
+              0,
+              2005568
+            ],
+            "9": [
+              0,
+              2007624
+            ],
+            "3": [
+              0,
+              2013248
+            ],
+            "1": [
+              0,
+              2018960
+            ],
+            "13": [
+              0,
+              2010432
+            ],
+            "11": [
+              0,
+              2010432
+            ],
+            "8": [
+              0,
+              2013248
+            ],
+            "2": [
+              0,
+              2013248
+            ],
+            "4": [
+              0,
+              2010432
+            ],
+            "5": [
+              0,
+              2007144
+            ],
+            "14": [
+              0,
+              2005264
+            ]
+          },
+          "timing_ambiguous_bins": 90,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 2800,
+          "camera_observation_series": 30,
+          "camera_selected_ips": 1,
+          "camera_valid_bins": [
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            }
+          ]
+        },
+        "challenge": {
+          "missing": {}
+        },
+        "status": "audited"
+      },
+      "collector": {
+        "packets": 10299,
+        "equal": 4383,
+        "below": 2104,
+        "windows": [
+          {
+            "start": 4.0,
+            "end": 8.0,
+            "packets": 1056,
+            "equal": 449,
+            "below": 218
+          },
+          {
+            "start": 8.0,
+            "end": 12.0,
+            "packets": 1056,
+            "equal": 445,
+            "below": 218
+          },
+          {
+            "start": 12.0,
+            "end": 16.0,
+            "packets": 1056,
+            "equal": 450,
+            "below": 242
+          },
+          {
+            "start": 16.0,
+            "end": 20.0,
+            "packets": 1056,
+            "equal": 448,
+            "below": 222
+          },
+          {
+            "start": 20.0,
+            "end": 24.0,
+            "packets": 1056,
+            "equal": 448,
+            "below": 214
+          },
+          {
+            "start": 24.0,
+            "end": 28.0,
+            "packets": 1056,
+            "equal": 452,
+            "below": 208
+          },
+          {
+            "start": 28.0,
+            "end": 32.0,
+            "packets": 1056,
+            "equal": 453,
+            "below": 204
+          },
+          {
+            "start": 32.0,
+            "end": 36.0,
+            "packets": 1056,
+            "equal": 459,
+            "below": 196
+          }
+        ]
+      }
+    },
+    "vault-loss": {
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 8989,
+          "host_ingress_bytes": 2786240,
+          "max_100ms_packets": 14,
+          "pairs": 55,
+          "equal_to_highest": 940,
+          "below_highest": 1834,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 22407,
+          "host_deliveries": 6159,
+          "diagnostics": {}
+        },
+        "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+        "world_sha256": "ea13824c4e3ece48191e376ed03e1336837f8e832bfe547dfd3a7ff13ec4761a",
+        "harness_sha256": "07791c26813bad86577072800dfbb7d61ddc3a0c78d61f2e80516e6641eff5f8",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 18100,
+        "log_bytes": 18100,
+        "bytes_by_kind": {
+          "run3_2": 5074,
+          "run3_5": 1782,
+          "customers": 7,
+          "run3_0": 358,
+          "run3_10": 277,
+          "capacity": 627,
+          "drops": 2925,
+          "run3_4": 894,
+          "run3_1": 680,
+          "run3_14": 15,
+          "run3_7": 13,
+          "fine_history": 756,
+          "silent": 7,
+          "heard": 7,
+          "run3_9": 195,
+          "run3_13": 717,
+          "latency": 3714,
+          "run3_11": 26,
+          "run3_8": 26
+        },
+        "integrity_errors": [],
+        "team_sha256": "2f8af6ecd05a186f66ce3f588a94b752811a345886c8c5aa41c3ca0611b61da3",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 90,
+            "pair": 41,
+            "source_port": 40,
+            "repeat": 91,
+            "repeat_cumulative": 91,
+            "destination": 90,
+            "camera_pin": 2,
+            "camera": 200,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2017472
+            ],
+            "6": [
+              0,
+              2013248
+            ],
+            "12": [
+              0,
+              2013248
+            ],
+            "0": [
+              0,
+              2005536
+            ],
+            "10": [
+              0,
+              2005568
+            ],
+            "9": [
+              0,
+              2007624
+            ],
+            "3": [
+              0,
+              2013248
+            ],
+            "1": [
+              0,
+              2018960
+            ],
+            "13": [
+              0,
+              2010432
+            ],
+            "11": [
+              0,
+              2010432
+            ],
+            "8": [
+              0,
+              2013248
+            ],
+            "2": [
+              0,
+              2013248
+            ],
+            "4": [
+              0,
+              2010432
+            ],
+            "5": [
+              0,
+              2007144
+            ],
+            "14": [
+              0,
+              2005264
+            ]
+          },
+          "timing_ambiguous_bins": 64,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 2800,
+          "camera_observation_series": 30,
+          "camera_selected_ips": 1,
+          "camera_valid_bins": [
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            }
+          ]
+        },
+        "challenge": {
+          "missing": {}
+        },
+        "status": "audited"
+      },
+      "collector": {
+        "packets": 5150,
+        "equal": 919,
+        "below": 1791,
+        "windows": [
+          {
+            "start": 4.0,
+            "end": 8.0,
+            "packets": 528,
+            "equal": 102,
+            "below": 185
+          },
+          {
+            "start": 8.0,
+            "end": 12.0,
+            "packets": 528,
+            "equal": 85,
+            "below": 179
+          },
+          {
+            "start": 12.0,
+            "end": 16.0,
+            "packets": 528,
+            "equal": 99,
+            "below": 184
+          },
+          {
+            "start": 16.0,
+            "end": 20.0,
+            "packets": 528,
+            "equal": 92,
+            "below": 179
+          },
+          {
+            "start": 20.0,
+            "end": 24.0,
+            "packets": 528,
+            "equal": 86,
+            "below": 180
+          },
+          {
+            "start": 24.0,
+            "end": 28.0,
+            "packets": 528,
+            "equal": 100,
+            "below": 191
+          },
+          {
+            "start": 28.0,
+            "end": 32.0,
+            "packets": 528,
+            "equal": 113,
+            "below": 183
+          },
+          {
+            "start": 32.0,
+            "end": 36.0,
+            "packets": 528,
+            "equal": 94,
+            "below": 188
+          }
+        ]
+      }
+    },
+    "vault-plain": {
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 10613,
+          "host_ingress_bytes": 2851200,
+          "max_100ms_packets": 14,
+          "pairs": 55,
+          "equal_to_highest": 0,
+          "below_highest": 0,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 31680,
+          "host_deliveries": 10560,
+          "diagnostics": {}
+        },
+        "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+        "world_sha256": "83f4a47390a1b1008471f5a102afa99f845074d5bb6f00cfe584913deae4b2b4",
+        "harness_sha256": "07791c26813bad86577072800dfbb7d61ddc3a0c78d61f2e80516e6641eff5f8",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 17279,
+        "log_bytes": 17279,
+        "bytes_by_kind": {
+          "run3_2": 5079,
+          "run3_5": 1782,
+          "customers": 7,
+          "run3_0": 358,
+          "run3_10": 277,
+          "capacity": 627,
+          "drops": 2925,
+          "run3_1": 680,
+          "run3_14": 15,
+          "run3_7": 13,
+          "fine_history": 756,
+          "silent": 7,
+          "heard": 7,
+          "run3_4": 329,
+          "run3_9": 195,
+          "run3_13": 717,
+          "latency": 3453,
+          "run3_11": 26,
+          "run3_8": 26
+        },
+        "integrity_errors": [],
+        "team_sha256": "1e54bb91e7551cbd8e409c729cc7310511154e43835a4ff24a036e7268c3feb9",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 90,
+            "pair": 41,
+            "source_port": 40,
+            "destination": 90,
+            "camera_pin": 2,
+            "camera": 200,
+            "repeat": 53,
+            "repeat_cumulative": 53,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2017472
+            ],
+            "6": [
+              0,
+              2013248
+            ],
+            "12": [
+              0,
+              2013248
+            ],
+            "3": [
+              0,
+              2013248
+            ],
+            "10": [
+              0,
+              2005568
+            ],
+            "0": [
+              0,
+              2005536
+            ],
+            "9": [
+              0,
+              2007624
+            ],
+            "13": [
+              0,
+              2010432
+            ],
+            "1": [
+              0,
+              2018960
+            ],
+            "11": [
+              0,
+              2010432
+            ],
+            "4": [
+              0,
+              2010432
+            ],
+            "8": [
+              0,
+              2013248
+            ],
+            "2": [
+              0,
+              2013248
+            ],
+            "5": [
+              0,
+              2007144
+            ],
+            "14": [
+              0,
+              2005264
+            ]
+          },
+          "timing_ambiguous_bins": 80,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 2800,
+          "camera_observation_series": 30,
+          "camera_selected_ips": 1,
+          "camera_valid_bins": [
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            }
+          ]
+        },
+        "challenge": {
+          "missing": {}
+        },
+        "status": "audited"
+      },
+      "collector": {
+        "packets": 5150,
+        "equal": 0,
+        "below": 0,
+        "windows": [
+          {
+            "start": 4.0,
+            "end": 8.0,
+            "packets": 528,
+            "equal": 0,
+            "below": 0
+          },
+          {
+            "start": 8.0,
+            "end": 12.0,
+            "packets": 528,
+            "equal": 0,
+            "below": 0
+          },
+          {
+            "start": 12.0,
+            "end": 16.0,
+            "packets": 528,
+            "equal": 0,
+            "below": 0
+          },
+          {
+            "start": 16.0,
+            "end": 20.0,
+            "packets": 528,
+            "equal": 0,
+            "below": 0
+          },
+          {
+            "start": 20.0,
+            "end": 24.0,
+            "packets": 528,
+            "equal": 0,
+            "below": 0
+          },
+          {
+            "start": 24.0,
+            "end": 28.0,
+            "packets": 528,
+            "equal": 0,
+            "below": 0
+          },
+          {
+            "start": 28.0,
+            "end": 32.0,
+            "packets": 528,
+            "equal": 0,
+            "below": 0
+          },
+          {
+            "start": 32.0,
+            "end": 36.0,
+            "packets": 528,
+            "equal": 0,
+            "below": 0
+          }
+        ]
+      }
+    },
+    "vault-echo-delayed-acks": {
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 21173,
+          "host_ingress_bytes": 5702400,
+          "max_100ms_packets": 28,
+          "pairs": 55,
+          "equal_to_highest": 2759,
+          "below_highest": 5152,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 63320,
+          "host_deliveries": 21080,
+          "diagnostics": {}
+        },
+        "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+        "world_sha256": "3ee144d45f018ec20c813aca14bd6805107b9b30230c57ef0a0cdb4ec5eda237",
+        "harness_sha256": "07791c26813bad86577072800dfbb7d61ddc3a0c78d61f2e80516e6641eff5f8",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 17867,
+        "log_bytes": 17867,
+        "bytes_by_kind": {
+          "run3_2": 5087,
+          "run3_5": 1784,
+          "customers": 7,
+          "run3_0": 358,
+          "run3_10": 277,
+          "capacity": 627,
+          "drops": 2925,
+          "run3_4": 899,
+          "run3_1": 682,
+          "run3_14": 15,
+          "run3_7": 13,
+          "fine_history": 756,
+          "silent": 7,
+          "heard": 7,
+          "run3_9": 195,
+          "run3_13": 717,
+          "latency": 3459,
+          "run3_11": 26,
+          "run3_8": 26
+        },
+        "integrity_errors": [],
+        "team_sha256": "5a390b3f1cc1798e8cf1a27096e919896bb659ebc029442a65c68b90178540d4",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 90,
+            "pair": 41,
+            "source_port": 40,
+            "repeat": 91,
+            "repeat_cumulative": 91,
+            "destination": 90,
+            "camera_pin": 2,
+            "camera": 200,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2017472
+            ],
+            "6": [
+              0,
+              2013248
+            ],
+            "12": [
+              0,
+              2013248
+            ],
+            "3": [
+              0,
+              2013248
+            ],
+            "10": [
+              0,
+              2005568
+            ],
+            "0": [
+              0,
+              2005536
+            ],
+            "9": [
+              0,
+              2007624
+            ],
+            "13": [
+              0,
+              2010432
+            ],
+            "11": [
+              0,
+              2010432
+            ],
+            "1": [
+              0,
+              2018960
+            ],
+            "4": [
+              0,
+              2010432
+            ],
+            "8": [
+              0,
+              2013248
+            ],
+            "2": [
+              0,
+              2013248
+            ],
+            "14": [
+              0,
+              2005264
+            ],
+            "5": [
+              0,
+              2007144
+            ]
+          },
+          "timing_ambiguous_bins": 100,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 2800,
+          "camera_observation_series": 30,
+          "camera_selected_ips": 1,
+          "camera_valid_bins": [
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            }
+          ]
+        },
+        "challenge": {
+          "missing": {}
+        },
+        "status": "audited"
+      },
+      "collector": {
+        "packets": 10299,
+        "equal": 2689,
+        "below": 5030,
+        "windows": [
+          {
+            "start": 4.0,
+            "end": 8.0,
+            "packets": 1056,
+            "equal": 273,
+            "below": 520
+          },
+          {
+            "start": 8.0,
+            "end": 12.0,
+            "packets": 1056,
+            "equal": 279,
+            "below": 512
+          },
+          {
+            "start": 12.0,
+            "end": 16.0,
+            "packets": 1056,
+            "equal": 274,
+            "below": 518
+          },
+          {
+            "start": 16.0,
+            "end": 20.0,
+            "packets": 1056,
+            "equal": 279,
+            "below": 512
+          },
+          {
+            "start": 20.0,
+            "end": 24.0,
+            "packets": 1056,
+            "equal": 274,
+            "below": 518
+          },
+          {
+            "start": 24.0,
+            "end": 28.0,
+            "packets": 1056,
+            "equal": 278,
+            "below": 514
+          },
+          {
+            "start": 28.0,
+            "end": 32.0,
+            "packets": 1056,
+            "equal": 275,
+            "below": 516
+          },
+          {
+            "start": 32.0,
+            "end": 36.0,
+            "packets": 1056,
+            "equal": 278,
+            "below": 514
+          }
+        ]
+      }
+    },
+    "vault-heavy-loss": {
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 7467,
+          "host_ingress_bytes": 2725360,
+          "max_100ms_packets": 14,
+          "pairs": 55,
+          "equal_to_highest": 1991,
+          "below_highest": 2439,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 14662,
+          "host_deliveries": 2980,
+          "diagnostics": {}
+        },
+        "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+        "world_sha256": "d2ea89808238ea20496c999da4a9cdd534193f6dc7aff262544b9622bddc02d0",
+        "harness_sha256": "07791c26813bad86577072800dfbb7d61ddc3a0c78d61f2e80516e6641eff5f8",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 18084,
+        "log_bytes": 18084,
+        "bytes_by_kind": {
+          "run3_2": 5069,
+          "run3_5": 1782,
+          "customers": 7,
+          "run3_0": 358,
+          "run3_10": 277,
+          "capacity": 627,
+          "drops": 2925,
+          "run3_4": 897,
+          "silent": 14,
+          "heard": 14,
+          "run3_1": 680,
+          "run3_14": 15,
+          "run3_7": 13,
+          "fine_history": 756,
+          "run3_9": 195,
+          "run3_13": 717,
+          "latency": 3686,
+          "run3_11": 26,
+          "run3_8": 26
+        },
+        "integrity_errors": [],
+        "team_sha256": "52aebb9f6e24b2ed450da1b0bdb1e46544656e8c542f9d20eb5e44b95b47f6b7",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 90,
+            "pair": 41,
+            "source_port": 40,
+            "repeat": 91,
+            "repeat_cumulative": 91,
+            "destination": 90,
+            "camera_pin": 2,
+            "camera": 200,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2017472
+            ],
+            "6": [
+              0,
+              2013248
+            ],
+            "12": [
+              0,
+              2013248
+            ],
+            "0": [
+              0,
+              2005536
+            ],
+            "10": [
+              0,
+              2005568
+            ],
+            "9": [
+              0,
+              2007624
+            ],
+            "3": [
+              0,
+              2013248
+            ],
+            "1": [
+              0,
+              2018960
+            ],
+            "13": [
+              0,
+              2010432
+            ],
+            "11": [
+              0,
+              2010432
+            ],
+            "8": [
+              0,
+              2013248
+            ],
+            "2": [
+              0,
+              2013248
+            ],
+            "4": [
+              0,
+              2010432
+            ],
+            "5": [
+              0,
+              2007144
+            ],
+            "14": [
+              0,
+              2005264
+            ]
+          },
+          "timing_ambiguous_bins": 50,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 2800,
+          "camera_observation_series": 30,
+          "camera_selected_ips": 1,
+          "camera_valid_bins": [
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            }
+          ]
+        },
+        "challenge": {
+          "missing": {}
+        },
+        "status": "audited"
+      },
+      "collector": {
+        "packets": 5150,
+        "equal": 1945,
+        "below": 2381,
+        "windows": [
+          {
+            "start": 4.0,
+            "end": 8.0,
+            "packets": 528,
+            "equal": 203,
+            "below": 244
+          },
+          {
+            "start": 8.0,
+            "end": 12.0,
+            "packets": 528,
+            "equal": 207,
+            "below": 244
+          },
+          {
+            "start": 12.0,
+            "end": 16.0,
+            "packets": 528,
+            "equal": 211,
+            "below": 244
+          },
+          {
+            "start": 16.0,
+            "end": 20.0,
+            "packets": 528,
+            "equal": 207,
+            "below": 237
+          },
+          {
+            "start": 20.0,
+            "end": 24.0,
+            "packets": 528,
+            "equal": 205,
+            "below": 242
+          },
+          {
+            "start": 24.0,
+            "end": 28.0,
+            "packets": 528,
+            "equal": 203,
+            "below": 240
+          },
+          {
+            "start": 28.0,
+            "end": 32.0,
+            "packets": 528,
+            "equal": 206,
+            "below": 241
+          },
+          {
+            "start": 32.0,
+            "end": 36.0,
+            "packets": 528,
+            "equal": 199,
+            "below": 240
+          }
+        ]
+      }
+    },
+    "vault-slow-loss": {
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 400,
+          "host_ingress_bytes": 105880,
+          "max_100ms_packets": 1,
+          "pairs": 55,
+          "equal_to_highest": 86,
+          "below_highest": 0,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 897,
+          "host_deliveries": 256,
+          "diagnostics": {}
+        },
+        "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+        "world_sha256": "2fb1ca2275f917f8d1f082557ff2aa91ac3038902d4a613573a4e7648662fe05",
+        "harness_sha256": "07791c26813bad86577072800dfbb7d61ddc3a0c78d61f2e80516e6641eff5f8",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 17378,
+        "log_bytes": 17378,
+        "bytes_by_kind": {
+          "run3_2": 5018,
+          "run3_5": 1764,
+          "customers": 7,
+          "run3_0": 358,
+          "run3_10": 277,
+          "capacity": 627,
+          "drops": 2925,
+          "run3_4": 810,
+          "run3_1": 666,
+          "run3_14": 15,
+          "run3_7": 9,
+          "silent": 7,
+          "heard": 7,
+          "run3_9": 195,
+          "run3_13": 717,
+          "fine_history": 210,
+          "latency": 3714,
+          "run3_11": 26,
+          "run3_8": 26
+        },
+        "integrity_errors": [],
+        "team_sha256": "5725700d3ce4cb7044546667e4cc2433851efcf7261b150ede916d0a4c9cba3c",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 90,
+            "pair": 41,
+            "source_port": 40,
+            "repeat": 90,
+            "repeat_cumulative": 90,
+            "destination": 90,
+            "camera_pin": 2,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [
+            "camera"
+          ],
+          "timing_bounds": {
+            "7": [
+              0,
+              2017472
+            ],
+            "6": [
+              0,
+              2013248
+            ],
+            "12": [
+              0,
+              2013248
+            ],
+            "0": [
+              0,
+              2005536
+            ],
+            "10": [
+              0,
+              2005568
+            ],
+            "9": [
+              0,
+              2007624
+            ],
+            "3": [
+              0,
+              2013248
+            ],
+            "1": [
+              0,
+              2018960
+            ],
+            "13": [
+              0,
+              2010432
+            ],
+            "11": [
+              0,
+              2010432
+            ],
+            "8": [
+              0,
+              2013248
+            ],
+            "2": [
+              0,
+              2013248
+            ],
+            "4": [
+              0,
+              2010432
+            ],
+            "5": [
+              0,
+              2007144
+            ],
+            "14": [
+              0,
+              2005136
+            ]
+          },
+          "timing_ambiguous_bins": 0,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 0,
+          "camera_observation_series": 0,
+          "camera_selected_ips": 0,
+          "camera_valid_bins": [],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 358,
+              "logged_rows": 41,
+              "omitted_rows": 0
+            }
+          ]
+        },
+        "challenge": {
+          "missing": {}
+        },
+        "status": "pending"
+      },
+      "collector": {
+        "packets": 197,
+        "equal": 84,
+        "below": 0,
+        "windows": [
+          {
+            "start": 4.0,
+            "end": 8.0,
+            "packets": 20,
+            "equal": 10,
+            "below": 0
+          },
+          {
+            "start": 8.0,
+            "end": 12.0,
+            "packets": 20,
+            "equal": 9,
+            "below": 0
+          },
+          {
+            "start": 12.0,
+            "end": 16.0,
+            "packets": 20,
+            "equal": 7,
+            "below": 0
+          },
+          {
+            "start": 16.0,
+            "end": 20.0,
+            "packets": 20,
+            "equal": 8,
+            "below": 0
+          },
+          {
+            "start": 20.0,
+            "end": 24.0,
+            "packets": 20,
+            "equal": 11,
+            "below": 0
+          },
+          {
+            "start": 24.0,
+            "end": 28.0,
+            "packets": 20,
+            "equal": 5,
+            "below": 0
+          },
+          {
+            "start": 28.0,
+            "end": 32.0,
+            "packets": 20,
+            "equal": 9,
+            "below": 0
+          },
+          {
+            "start": 32.0,
+            "end": 36.0,
+            "packets": 20,
+            "equal": 9,
+            "below": 0
+          }
+        ]
+      }
+    }
+  },
+  "provenance": {
+    "scripts/run3-decision-evidence.py": "417aaab69e19a9d7fad8e406e7684129e32430d071119cdad5dc394d8af0ab59",
+    "scripts/stress-check.py": "b92ab2352f15545b339072c650fa8a8d1b699b9b9cb5c8fd885f5487ec55a330",
+    "scripts/run3-validation.py": "07791c26813bad86577072800dfbb7d61ddc3a0c78d61f2e80516e6641eff5f8",
+    "scripts/run3-decision-replays.py": "be31382790d0d09f7251a4eecfb22bfca953f5f631979586ae55399cfd1ee1ae",
+    "src/flow.rs": "44bfaa0d7f24541766d09a2e00a36f4291a812bfb4296eca040c5f303acec1f2",
+    "src/app.rs": "3185fb6bb0a4f91d16af74242a502a5c40018f87686ee95876fd1f012d0bb180",
+    "src/sim/plant.rs": "ee72e9a37f533461a7c626e99724095666872c3f75170e6cce527b38986b01fd"
+  }
+}

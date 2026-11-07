@@ -68,11 +68,13 @@ and is not keyed by protocol. Mixed independent sequence streams sharing an
 attachment can interfere. Basic packet totals include ACKs/other eligible traffic;
 a repeat fraction from those totals is cleanest for an isolated data sender.
 
-**Missing test:** the base world named `Vault` is a plain Netflix-preset TCP flow,
+**Follow-up:** [eight focused TCP controls](DECISIONS.md) now exercise echo, loss
+and delayed ACKs, including counterexamples to a universal repeat threshold.
+The base world named `Vault` is a plain Netflix-preset TCP flow,
 with no `echo=true`. It produces **4,097 basic packets and zero repeats** here.
 That is a negative model, not evidence against the real Vault hypothesis.
-Before treating the Vault interpretation as validated, compare TCP echo on/off,
-loss-induced retransmissions and reordering, at matched rates with real ACKs.
+These isolated controls validate the recording and expose interpretation limits;
+a heavy mixed-traffic TCP echo/reordering matrix is still needed for a release.
 The historical claim lead is repeated seq0 evidence; these tests establish a
 way to confirm later repeats, not that the hidden Vault actually emits them.
 

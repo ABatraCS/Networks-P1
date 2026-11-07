@@ -541,6 +541,11 @@ coverage. See [pair capacity and provenance](../../../examples/our_logger/RUN3_P
 
 ## Validation status and remaining work
 
+For evidence supporting the remaining choices (ACK coverage, echo interpretation,
+Fortnite/camera duration and late-pair admission), see the
+[decision memo and measured controls](../../../worlds/run3-validation/DECISIONS.md).
+Recommendations there are not additional approved implementation requirements.
+
 The tested current WASM SHA256 is
 `d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628`.
 A final rebuild matched it. Current suites: **152 run3 library**, **12 printer**,

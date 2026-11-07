@@ -1,0 +1,11 @@
+run3 1 buckets,350 destinations,zero pair volume: timer 3512 B
+run3 2 buckets,350 destinations,zero pair volume: timer 3559 B
+run3 4 buckets,350 destinations,zero pair volume: timer 3653 B
+planning extra packet counters 16: timer 3889 B (baseline 3841)
+planning extra packet counters 32: timer 3937 B (baseline 3841)
+planning extra packet counters 48: timer 3985 B (baseline 3841)
+planning extra packet counters 64: timer 4033 B (baseline 3841)
+planning extra packet counters 80: timer 4081 B (baseline 3841)
+planning extra packet counters 96: timer 4129 B (baseline 3841)
+run3 8 buckets,350 destinations,zero pair volume: timer 3841 B
+run3 16 buckets,350 destinations,zero pair volume: timer 4217 B
