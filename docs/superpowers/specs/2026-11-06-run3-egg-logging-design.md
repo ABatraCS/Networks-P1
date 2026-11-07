@@ -80,9 +80,10 @@ choices supersede conflicting estimates in the original proposal below.
    can be associated with their destination IPs during offline DDoS analysis.
    No separate one-way-UDP sender selection or destination report is needed
    **(decided, user clarification 2026-11-07)**.
-2. **Fortnite-like pauses at 100 ms:** a UDP sender that goes silent
-   between busy seconds gets its sending logged per 100 ms, to measure
-   the pause interval exactly. Run 2's Fortnite player cycles 4 s on,
+2. **Fortnite-like pauses at 100 ms:** a UDP sender with at least nine
+   covered quiet bins between active periods gets its sending logged per
+   100 ms. Selection works across second boundaries; measured sampling offsets
+   bound timing precision. Run 2's Fortnite player cycles 4 s on,
    1 s off, then a double second.
 3. **Repeated sequence numbers:** count, per sending customer per
    second, equal-to-highest and below-highest sequence observations at each
@@ -378,7 +379,7 @@ Fortnite selection and history remain separate.
 
 | Item | Picks a slot that... | Run 2 result |
 |---|---|---|
-| 2, Fortnite-like | sends UDP, with a second of 0 packets between two seconds of at least 20 packets each | the Fortnite player only |
+| 2, Fortnite-like | sends UDP, with at least nine consecutive covered zero 100 ms bins between covered ten-bin windows containing at least 20 exact packets each; windows may include quiet padding | broadened to catch phase-shifted pauses; replay validation below |
 | 5, camera-like (broad, decided) | sends TCP data every second for 10 s in a row, at least 20 pkt/s on average, with a per-second standard deviation under 30% of its mean | 17 series: both cameras, Netflix, Offsite, Ledger, Vault, 5 Cloudflare hosts, Cloudflare users, Home users, Fastly host, Amazon Prime member, Login, one unknown S7 sender |
 
 The run 2 result for item 5 was checked over 1 to 38 s. The 10 s

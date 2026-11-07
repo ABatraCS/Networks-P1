@@ -394,9 +394,9 @@ impl Channel {
     }
 }
 /// Nine covered quiet bins, between immediately adjacent covered ten-bin
-/// windows containing at least twenty exact UDP packets each. The quiet run
-/// may include initial quiet padding in its preceding activity window; this
-/// preserves early-run bursts and works across second boundaries.
+/// windows containing at least twenty exact UDP packets each. Either activity
+/// window may include covered quiet padding. Search historical windows as well
+/// as the latest so later missing samples cannot erase an earlier qualification.
 fn fortnite(bins: &[Option<u64>]) -> bool {
     let active = |window: &[Option<u64>]| {
         window
@@ -414,13 +414,19 @@ fn fortnite(bins: &[Option<u64>]) -> bool {
         while i < bins.len() && bins[i] == Some(0) {
             i += 1;
         }
-        let start = start.max(10);
-        if i.saturating_sub(start) >= 9
-            && i + 10 <= bins.len()
-            && active(&bins[start - 10..start])
-            && active(&bins[i..i + 10])
-        {
-            return true;
+        // Activity windows can overlap the quiet run by up to nine bins;
+        // a full ten-bin overlap would contain no active packets. This bounds
+        // the search to at most100 window pairs per zero run.
+        for left in start.max(10)..=i.saturating_sub(9).min(start + 9) {
+            if !active(&bins[left - 10..left]) {
+                continue;
+            }
+            for right in (left + 9).max(i.saturating_sub(9))..=i.min(bins.len().saturating_sub(10))
+            {
+                if active(&bins[right..right + 10]) {
+                    return true;
+                }
+            }
         }
     }
     false
@@ -1023,6 +1029,37 @@ mod tests {
         assert!(!fortnite(&[vec![Some(2); 10], vec![Some(0); 100]].concat()));
         assert!(!fortnite(&[vec![Some(0); 100], vec![Some(2); 10]].concat()));
         assert!(!fortnite(&valid[..28])); // Requires the complete following window.
+    }
+    #[test]
+    fn final_burst_uses_only_observed_quiet_padding_and_selection_is_monotone() {
+        let mut bins = vec![Some(0); 30];
+        bins[9] = Some(20);
+        bins[29] = Some(20);
+        assert!(!fortnite(&bins[..29]));
+        assert!(fortnite(&bins)); // No invented samples beyond the last burst.
+        let mut s = State::default();
+        let mut cumulative = 0;
+        for (i, n) in bins.iter().enumerate() {
+            cumulative += n.unwrap();
+            s.observe(i as u16 + 1, &[source(100, 0, cumulative)], &[]);
+        }
+        assert_eq!(s.selected, 1);
+        for tick in 31..=50 {
+            bins.push(None);
+            s.observe(tick, &[], &[]);
+            assert!(fortnite(&bins));
+            assert_eq!(s.selected, 1);
+        }
+        // Missing early samples can be outside the covered preceding window.
+        let mut shifted = vec![Some(0); 31];
+        shifted[0] = None;
+        shifted[1] = Some(20);
+        shifted[30] = Some(20);
+        assert!(fortnite(&shifted));
+        // Eight quiet bins remain insufficient even with activity padding.
+        assert!(!fortnite(
+            &[vec![Some(2); 10], vec![Some(0); 8], vec![Some(2); 10]].concat()
+        ));
     }
     #[test]
     fn late_pick_retrospective_live_same_codec_bounded_chunks_and_missing() {

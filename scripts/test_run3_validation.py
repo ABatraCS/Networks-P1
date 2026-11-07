@@ -26,7 +26,7 @@ class GeneratorTests(unittest.TestCase):
     def test_worlds_preserve_baseline_and_parse(self):
         base=(suite.ROOT/'worlds/truth-like/run1.toml').read_text()
         cases=suite.variants(base)
-        self.assertEqual(len(cases),12)
+        self.assertEqual(len(cases),13)
         self.assertEqual(cases,suite.variants(base))
         for text,_ in cases.values():
             world=tomllib.loads(text)
@@ -238,6 +238,22 @@ class AuditTests(unittest.TestCase):
         self.assertTrue(suite.audit_normalized(o,[row])['errors'])
 
 class CoverageTests(unittest.TestCase):
+    def test_nine_quiet_bins_accept_phase_shift_and_reject_short_gap(self):
+        for phase in range(10):
+            values=[0]*phase+[2]*10+[0]*9+[2]*10
+            self.assertTrue(suite.quiet_gap_qualifies(values,values))
+        for gap in range(9):
+            values=[2]*10+[0]*gap+[2]*10
+            self.assertFalse(suite.quiet_gap_qualifies(values,values))
+        self.assertFalse(suite.quiet_gap_qualifies([2]*400,[2]*400))
+        self.assertFalse(suite.quiet_gap_qualifies([2]*10+[0]*380,[2]*10+[0]*380))
+
+    def test_activity_windows_allow_quiet_padding_at_capture_edges(self):
+        values=[20]+[0]*27+[20]
+        self.assertTrue(suite.quiet_gap_qualifies(values,values))
+        values=[19]+[0]*27+[20]
+        self.assertFalse(suite.quiet_gap_qualifies(values,values))
+
     def test_true_pause_selection_is_required_even_with_jitter(self):
         o=suite.Oracle();o.ports.add((0,100))
         for sec in (0,2):

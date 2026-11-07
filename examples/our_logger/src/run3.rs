@@ -269,7 +269,7 @@ pub struct State {
     pair_log_bytes: usize,
     pair_logged: u64,
     pair_skipped: u64,
-    final_dest_seen:std::collections::HashSet<Vec<u8>>,
+    final_dest_seen: std::collections::HashSet<Vec<u8>>,
     malformed: u64,
     control: Vec<Action>,
 }
@@ -295,7 +295,7 @@ impl Default for State {
             pair_log_bytes: 0,
             pair_logged: 0,
             pair_skipped: 0,
-            final_dest_seen:Default::default(),
+            final_dest_seen: Default::default(),
             malformed: 0,
             control: vec![],
         }
@@ -399,8 +399,17 @@ pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
         }
         return true;
     }
-    let final_dest=matches!(r,Record::Run3(Report{tick,rows:Rows::Destinations(_),..}) if *tick>=MEASUREMENT_END);
-    if final_dest && me.run3.as_ref().unwrap().final_dest_seen.contains(&r.encode()) {return true;}
+    let final_dest = matches!(r,Record::Run3(Report{tick,rows:Rows::Destinations(_),..}) if *tick>=MEASUREMENT_END);
+    if final_dest
+        && me
+            .run3
+            .as_ref()
+            .unwrap()
+            .final_dest_seen
+            .contains(&r.encode())
+    {
+        return true;
+    }
     if matches!(r, Record::Run3(_) | Record::Fine(_)) {
         let reserve = if matches!(
             r,
@@ -420,8 +429,12 @@ pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
             10 * 1024
         };
         if me.write_leaving(r, reserve, out) == 0 {
-            if let Some(state) = me.run3.as_mut() {state.skipped += 1;}
-        } else if final_dest {me.run3.as_mut().unwrap().final_dest_seen.insert(r.encode());}
+            if let Some(state) = me.run3.as_mut() {
+                state.skipped += 1;
+            }
+        } else if final_dest {
+            me.run3.as_mut().unwrap().final_dest_seen.insert(r.encode());
+        }
         return true;
     }
     false
@@ -768,7 +781,9 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
     }
     for r in &mut made {
         if let Record::Run3(r) = r {
-            if r.tick==tick {r.offset_ns = (ev.now_ns % TICK_NS) as u32;}
+            if r.tick == tick {
+                r.offset_ns = (ev.now_ns % TICK_NS) as u32;
+            }
         }
     }
     me.run3 = Some(state);

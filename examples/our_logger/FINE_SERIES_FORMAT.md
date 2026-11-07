@@ -42,11 +42,13 @@ The integrated run3 profile currently uses the per-IP representation.
 Selection uses exact cumulative-counter deltas before encoding. The UDP rule
 requires at least nine consecutive covered zero-packet 100 ms bins between
 covered ten-bin windows containing at least 20 packets each. Windows need not
-align with integer seconds. For an early-run pause, the preceding window may
-include initial quiet bins so long as nine quiet bins remain after that window.
-The following window starts when traffic resumes and must contain ten covered
-bins. Missing bins break coverage; a permanent stop or never-active sender does
-not qualify. Selection is checked every 100 ms and keeps the deterministic cap.
+align with integer seconds. Either activity window may include covered quiet
+padding, provided at least nine covered quiet bins still separate the windows.
+This permits a final observed 20-packet burst to qualify without fabricating
+future observations. Both activity windows must contain ten already observed,
+covered bins. Missing bins break coverage; a permanent stop or never-active
+sender does not qualify. Historical qualifying windows remain valid when later
+samples are missing. Selection is checked every 100 ms and keeps the deterministic cap.
 The camera rule requires ten consecutive nonzero TCP seconds, mean at least
 20 packets/s, and population standard deviation strictly below 30% of the mean.
 Counter resets, missing snapshots, and gaps invalidate the affected deltas;

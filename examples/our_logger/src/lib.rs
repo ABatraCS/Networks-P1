@@ -1689,7 +1689,14 @@ impl OurLogger {
     /// A fast inbound beacon cannot establish reverse-direction report service:
     /// the reverse low-priority queue can be starved by customer traffic.
     fn flood(&self, payload: &[u8], skip: Option<u16>, out: &mut Vec<Action>) {
-        for port in self.local_ports.iter().filter(|p| Some(**p) != skip && **p < APP_PORT) {
+        let direct = if cfg!(feature="run3") {
+            self.local_ports.iter().copied().find(|p| Some(*p)!=skip && *p<APP_PORT && self.heard.get(p).is_some_and(|(peer,_)|*peer==LOGGER))
+        } else {None};
+        // Each injected copy spends export tokens in action order. Prefer an
+        // observed direct collector neighbour before the redundant copies, so
+        // an almost-empty bucket does not discard our shortest delivery path.
+        // Still send every alternate: a direct report queue can be starved.
+        for port in direct.iter().chain(self.local_ports.iter().filter(|p| Some(**p) != skip && **p < APP_PORT && Some(**p)!=direct)) {
             out.push(actions::inject_packet(*port, REPORT_IP, REPORT_IP, PROTO_REPORT, 1, payload.to_vec()));
         }
     }

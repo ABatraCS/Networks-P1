@@ -57,6 +57,86 @@ fn fits(out: &[Action]) {
 }
 
 #[test]
+fn direct_collector_copy_survives_constrained_actual_export_bucket() {
+    use competitive_net_sim::observe::{ExportBucket, REPORT_HEADER_BYTES};
+    use std::time::Duration;
+    let mut me = node(2);
+    // This is learned from a real keepalive callback, not a topology oracle.
+    let now = 39 * SECOND_NS;
+    let payload = switch_program_sdk::__export::postcard::to_allocvec(&Keepalive {
+        switch: LOGGER,
+        port: 0,
+        seq: 1,
+        sent_ns: now - 500_000,
+    })
+    .unwrap();
+    me.on_punt(PuntEvent {
+        now_ns: now,
+        arrived_ns: now,
+        switch_id: 2,
+        ingress_port: 2,
+        reason: PuntReason::Custom(1),
+        ip_src: 0,
+        ip_dst: 0,
+        ip_proto: 0,
+        ip_ttl: 1,
+        packet_size: 64,
+        seq: 0,
+        harness_egress: None,
+        payload,
+    });
+    let row = Record::Run3(run3::Report {
+        switch: 2,
+        tick: 390,
+        offset_ns: 0,
+        rows: run3::Rows::Destinations(vec![(0xabcdef12, 50000, 70000000); 40]),
+    });
+    let mut out = vec![];
+    me.queue_reports(vec![row], now, &mut out);
+    fits(&out);
+    let copies = packets(&out);
+    assert_eq!(copies.iter().map(|p| p.0).collect::<Vec<_>>(), [2, 0, 1, 3]);
+    let cost = REPORT_HEADER_BYTES + copies[0].1.len() as u64;
+    // The v9 replay lost the last (direct-root) copy after spending tokens on
+    // ports0/1. Use the simulator's actual token bucket with only one copy left.
+    let mut budget = ExportBucket::new(16000, 8000);
+    assert!(budget.take(Duration::ZERO, 8000 - cost));
+    let surviving: Vec<_> = copies
+        .iter()
+        .filter(|(_, p)| budget.take(Duration::ZERO, REPORT_HEADER_BYTES + p.len() as u64))
+        .map(|p| p.0)
+        .collect();
+    assert_eq!(surviving, [2]);
+    // A root-origin incoming report still excludes the ingress port and all
+    // host ports. Root ordering never removes the alternate flood paths.
+    assert_eq!(
+        packets(&recv(&mut me, now + 1, data(8, 1), 2))
+            .iter()
+            .map(|p| p.0)
+            .collect::<Vec<_>>(),
+        [0, 1, 3]
+    );
+}
+
+#[test]
+fn direct_port_zero_and_host_lookalike_preserve_full_fanout() {
+    let mut me = node(2);
+    me.heard.insert(0, (LOGGER, SECOND_NS));
+    me.heard.insert(100, (LOGGER, SECOND_NS));
+    let out = recv(&mut me, SECOND_NS, data(8, 1), 3);
+    assert_eq!(
+        packets(&out).iter().map(|p| p.0).collect::<Vec<_>>(),
+        [0, 1, 2]
+    );
+    me.heard.remove(&0);
+    let out = recv(&mut me, SECOND_NS + 1, data(8, 2), 3);
+    assert_eq!(
+        packets(&out).iter().map(|p| p.0).collect::<Vec<_>>(),
+        [0, 1, 2]
+    );
+}
+
+#[test]
 fn local_queue_paces_one_bundle_per_callback_and_retains_remaining_records() {
     let mut me = node(3);
     let rows: Vec<_> = (0..100)

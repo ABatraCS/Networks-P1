@@ -89,11 +89,12 @@ def variants(base):
     identity += add_app(231, 11, '10.231.0.0/24', name='Identity pressure B', hosts=list(range(1,201)))
     cases['identity-pressure'] = (identity, '400 endpoint addresses offered from one app; IP bound and unknown attribution must remain explicit.')
     # The public on/off generator emits a boundary packet on its first OFF
-    # tick. Keep heavy-mixed's 4-second/1-second pattern as a near miss; use
+    # tick. Heavy-mixed was a whole-second near miss and now exercises the
+    # approved phase-independent nine-bin rule. Use
     # 4.5-on/1.5-off for an actually empty integer second between busy ones.
     pause=truth.change(heavy,'app',lambda block:'\nid = 200\n' in block,
         lambda block:truth.field(truth.field(block,'on_ms',4500),'off_ms',1500))
-    cases['pause-boundary']=(pause,'A nominal fully zero UDP second whose boundary can contain traffic under a 2ms sampling offset; timing near miss.')
+    cases['pause-boundary']=(pause,'Phase-shifted pause: positive under nine-quiet-bin rule, formerly ambiguous under integer-second sampling.')
     pause=truth.change(pause,'app',lambda block:'\nid = 200\n' in block,lambda block:truth.field(block,'start_ms',10))
     cases['pause-qualified']=(pause,'4.5s on/1.5s off with10ms initialphase leaves a genuine full zero sampled second despite boundary packets and2ms controloffset.')
     selection=heavy
@@ -102,6 +103,8 @@ def variants(base):
             name=f'Qualifying pause {i}',preset='amazon',proto='udp',
             rate_mbps=0.04096,size_bytes=128,on_ms=4500,off_ms=1500,start_ms=10)
     cases['selection-pressure']=(selection,'13 qualifying UDP app slots at one switch, exactly16 total host ports; tests deterministic12 limit and explicit rejected count.')
+    short=truth.change(pause,'app',lambda block:'\nid = 200\n' in block,lambda block:truth.field(block,'off_ms',800))
+    cases['short-pause']=(short,'Only800ms quiet between large UDP bursts: must not satisfy nine consecutive quiet100ms bins.')
     return cases
 
 def digest(path):
@@ -427,7 +430,26 @@ def audit_normalized(oracle, rows):
     required={'pair','source_port','destination','destination_partition','basic','repeat','ttl','fine','camera','ports'}
     return dict(checked=dict(checked),errors=errors,pending=sorted(required-checked.keys()),timing_bounds={str(sw):list(bounds) for sw,bounds in timing.items()},timing_ambiguous_bins=interval_ambiguities)
 
-def audit_coverage(oracle, rows):
+def quiet_gap_qualifies(activity, quiet):
+    """Independent exhaustive window oracle for the approved UDP rule.
+
+    Select two disjoint 10-bin activity windows with sums >=20 and at least
+    nine zero bins between. Prefix sums make this bounded reference search
+    independent of the production maximal-run implementation.
+    """
+    n=len(activity)
+    totals=[0];nonzero=[0]
+    for active,zero in zip(activity,quiet):
+        totals.append(totals[-1]+active)
+        nonzero.append(nonzero[-1]+int(zero!=0))
+    for left_end in range(10,n-18):
+        if totals[left_end]-totals[left_end-10]<20:continue
+        for right_start in range(left_end+9,n-9):
+            if nonzero[right_start]!=nonzero[left_end]:break
+            if totals[right_start+10]-totals[right_start]>=20:return True
+    return False
+
+def audit_coverage(oracle, rows, fortnite_rule="quiet9"):
     """Check explicit final coverage independently of numerical correctness."""
     expected_switches={sw for sw,_ in oracle.ports}
     expected_host_ports={(sw,p) for sw,p in oracle.ports if p>=100}
@@ -468,10 +490,15 @@ def audit_coverage(oracle, rows):
         if sw not in timing:
             selection_unknown.append([sw,port]);continue
         lo,hi=timing[sw];key=(sw,port,2)
-        lower=[oracle.timed_sum('fine',key,0 if sec==0 else sec*1_000_000_000+hi,(sec+1)*1_000_000_000+lo) for sec in range(39)]
-        upper=[oracle.timed_sum('fine',key,0 if sec==0 else sec*1_000_000_000+lo,(sec+1)*1_000_000_000+hi) for sec in range(39)]
-        definite=any(lower[i-1]>=20 and upper[i]==0 and lower[i+1]>=20 for i in range(1,38))
-        possible=any(upper[i-1]>=20 and lower[i]==0 and upper[i+1]>=20 for i in range(1,38))
+        count,span=(390,100_000_000) if fortnite_rule=='quiet9' else (39,1_000_000_000)
+        lower=[oracle.timed_sum('fine',key,0 if tick==0 else tick*span+hi,(tick+1)*span+lo) for tick in range(count)]
+        upper=[oracle.timed_sum('fine',key,0 if tick==0 else tick*span+lo,(tick+1)*span+hi) for tick in range(count)]
+        if fortnite_rule=='quiet9':
+            definite=quiet_gap_qualifies(lower,upper)
+            possible=quiet_gap_qualifies(upper,lower)
+        else:
+            definite=any(lower[i-1]>=20 and upper[i]==0 and lower[i+1]>=20 for i in range(1,38))
+            possible=any(upper[i-1]>=20 and lower[i]==0 and upper[i+1]>=20 for i in range(1,38))
         if definite:eligible[sw].append(port)
         elif possible:selection_unknown.append([sw,port])
     uncertain_switches={sw for sw,_ in selection_unknown}
@@ -625,43 +652,70 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=ROOT/'runs/run3-validation')
     parser.add_argument('--run',nargs='+',default=[],help='case names or all; omission generates only')
+    parser.add_argument('--audit-only',action='store_true',help='refresh completed captures with the current oracle; preserve prior audit and verify artifact hashes')
     parser.add_argument('--program',type=Path,default=ROOT/'examples/our_logger/target/wasm32-unknown-unknown/release/our_logger.wasm')
     parser.add_argument('--sim',type=Path,default=ROOT/'target/release/competitive_net_sim')
     parser.add_argument('--dump-tool',type=Path,default=ROOT/'target/release/simlog_dump')
     parser.add_argument('--load',type=float,default=1.0)
     parser.add_argument('--timeout',type=int,default=300)
+    parser.add_argument('--fortnite-rule',choices=['quiet9','seconds'],default='quiet9',help='quiet9 is current; seconds audits historical pre-broadening programs')
     args=parser.parse_args(); args.output.mkdir(parents=True,exist_ok=True)
     cases=variants((ROOT/'worlds/truth-like/run1.toml').read_text())
     selected=list(cases) if args.run==['all'] else args.run
     if set(selected)-cases.keys(): parser.error('unknown cases')
-    manifest={}
+    manifest=json.loads((args.output/'manifest.json').read_text()) if args.audit_only and (args.output/'manifest.json').exists() else {}
     for name,(world,description) in cases.items():
+        path=args.output/(name+'.toml')
+        if args.audit_only:
+            if not path.exists():
+                if name in selected:parser.error('audit-only world missing: '+str(path))
+                continue
+            world=path.read_text();cases[name]=(world,description)
+        else:path.write_text(world)
         parsed=tomllib.loads(world)
-        path=args.output/(name+'.toml'); path.write_text(world)
         manifest[name]=dict(description=description,world_sha256=digest(path),apps=len(parsed['app']),switches=len(parsed['switch']),seed=parsed['world']['seed'],status='generated; execution pending')
     (args.output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     if not selected:
         print(f'Generated {len(cases)} controlled worlds in {args.output}'); return 0
-    program=args.program.read_bytes(); frozen=args.output/(hashlib.sha256(program).hexdigest()+'.wasm'); frozen.write_bytes(program)
-    # A rebuild during a long suite must not silently change its simulator or
-    # decoder between cases. Freeze both tools just like the submitted program.
-    for field,suffix in [('sim','.sim'),('dump_tool','.dump-tool')]:
-        original=getattr(args,field);data=original.read_bytes()
-        path=args.output/(hashlib.sha256(data).hexdigest()+suffix)
-        path.write_bytes(data);path.chmod(0o755);setattr(args,field,path)
+    tool_hashes={}
+    if args.audit_only:
+        first=args.output/f'{selected[0]}-load{args.load}.audit.json'
+        previous=json.loads(first.read_text())
+        program_hash=previous['program_sha256']
+        if not re.fullmatch('[0-9a-f]{64}',program_hash):parser.error('invalid recorded program hash')
+        frozen=args.output/(program_hash+'.wasm')
+        if digest(frozen)!=program_hash:parser.error('frozen program hash changed')
+    else:
+        program=args.program.read_bytes(); frozen=args.output/(hashlib.sha256(program).hexdigest()+'.wasm'); frozen.write_bytes(program)
+        # A rebuild during a suite cannot silently change the running tools.
+        for field,suffix in [('sim','.sim'),('dump_tool','.dump-tool')]:
+            original=getattr(args,field);data=original.read_bytes()
+            path=args.output/(hashlib.sha256(data).hexdigest()+suffix)
+            path.write_bytes(data);path.chmod(0o755);setattr(args,field,path)
+        tool_hashes=dict(sim_sha256=digest(args.sim),dump_tool_sha256=digest(args.dump_tool))
     harness_sha256=digest(Path(__file__))
     failed=False
     for name in selected:
         stem=args.output/f'{name}-load{args.load}'
         paths={suffix:Path(str(stem)+'.'+suffix) for suffix in ['team','simlog','dump','oracle.jsonl','out','audit.json','normalized.jsonl']}
+        provenance=dict(program_sha256=digest(frozen),world_sha256=manifest[name]['world_sha256'],harness_sha256=harness_sha256,load=args.load,**tool_hashes)
+        prior=None
         try:
-            with paths['out'].open('w') as out:
-                subprocess.run([str(args.sim.resolve()),'run-world',str((args.output/(name+'.toml')).resolve()),'--program',str(frozen.resolve()),'--load-scale',str(args.load),'--team-log',str(paths['team']),'--log',str(paths['simlog'])],stdout=out,stderr=subprocess.STDOUT,check=True,timeout=args.timeout)
-            for suffix,flag in [('dump','--host-traffic'),('oracle.jsonl','--run3-oracle')]:
-                with paths[suffix].open('w') as out:
-                    subprocess.run([str(args.dump_tool.resolve()),str(paths['simlog']),flag],stdout=out,check=True,timeout=args.timeout)
+            if args.audit_only:
+                old_bytes=paths['audit.json'].read_bytes();prior=json.loads(old_bytes)
+                if prior.get('program_sha256')!=provenance['program_sha256'] or prior.get('world_sha256')!=provenance['world_sha256'] or prior.get('team_sha256')!=digest(paths['team']):
+                    raise ValueError('audit-only artifact hash mismatch or incomplete prior audit')
+                previous_hash=hashlib.sha256(old_bytes).hexdigest()
+                Path(str(stem)+'.audit-prior-'+previous_hash[:16]+'.json').write_bytes(old_bytes)
+                provenance.update(sim_sha256=prior['sim_sha256'],dump_tool_sha256=prior['dump_tool_sha256'],prior_audit_sha256=previous_hash,prior_harness_sha256=prior.get('harness_sha256'),audit_refreshed=True)
+            else:
+                with paths['out'].open('w') as out:
+                    subprocess.run([str(args.sim.resolve()),'run-world',str((args.output/(name+'.toml')).resolve()),'--program',str(frozen.resolve()),'--load-scale',str(args.load),'--team-log',str(paths['team']),'--log',str(paths['simlog'])],stdout=out,stderr=subprocess.STDOUT,check=True,timeout=args.timeout)
+                for suffix,flag in [('dump','--host-traffic'),('oracle.jsonl','--run3-oracle')]:
+                    with paths[suffix].open('w') as out:
+                        subprocess.run([str(args.dump_tool.resolve()),str(paths['simlog']),flag],stdout=out,check=True,timeout=args.timeout)
             oracle=Oracle.read(paths['oracle.jsonl'],cases[name][0])
-            report=dict(execution={'simulator_exit':0,'trace_decode':'complete'},oracle=oracle.summary(),harness_sha256=harness_sha256,program_sha256=digest(frozen),world_sha256=manifest[name]['world_sha256'],sim_sha256=digest(args.sim),dump_tool_sha256=digest(args.dump_tool),load=args.load)
+            report=dict(execution=prior.get('execution',{'note':'completed prior capture'}) if prior else {'simulator_exit':0,'trace_decode':'complete'},oracle=oracle.summary(),**provenance)
             records,used,by_kind=decode_records(paths['team'].read_bytes())
             report['aggregate']=truth.audit(paths['team'],paths['dump'],cases[name][0]) if not any(tag==51 for tag,_,_ in records) else {'status':'replaced by basic/destination oracle'}
             report['decoded_bytes']=used
@@ -686,7 +740,8 @@ def main():
                 pair_rows=sum(row['kind']=='pair' for row in rows)
                 if final['logged_rows']!=pair_rows or final['logged_bytes']!=by_kind.get('run3_0',0):
                     report['features']['errors'].append('pair coverage totals disagree with actual binary inventory bytes/rows')
-            report['coverage']=audit_coverage(oracle,rows)
+            report['fortnite_rule']=args.fortnite_rule
+            report['coverage']=audit_coverage(oracle,rows,args.fortnite_rule)
             if report['coverage']['missing']: report['features']['pending'].append('final coverage')
             if not report['coverage']['expected_fine_sources'] and report['coverage']['all_history_ends'] and report['coverage']['reported_fine_selected']==0:
                 report['features']['pending']=[kind for kind in report['features']['pending'] if kind!='fine']
@@ -695,7 +750,7 @@ def main():
             report['status']='fail' if report['integrity_errors'] or report['features']['errors'] else 'pending' if report['features']['pending'] else 'audited'
             failed |= report['status']!='audited'
         except (subprocess.SubprocessError, OSError, ValueError, KeyError) as error:
-            report=dict(status='execution-or-audit-error',error=str(error),program_sha256=digest(frozen),world_sha256=manifest[name]['world_sha256'],sim_sha256=digest(args.sim),dump_tool_sha256=digest(args.dump_tool),harness_sha256=harness_sha256,load=args.load); failed=True
+            report=dict(status='execution-or-audit-error',error=str(error),**provenance); failed=True
         paths['audit.json'].write_text(json.dumps(report,indent=2)+'\n')
         manifest[name].update(status=report['status'],audit=str(paths['audit.json']),program_sha256=report['program_sha256'],load=args.load)
         (args.output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')

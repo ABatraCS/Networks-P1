@@ -79,6 +79,10 @@ reports drain at most one bundle per timer callback, spreading the regular
 two-second accumulation over multiple callbacks. Unsent records remain queued
 when the serialized action limit prevents transmission. Actual controller tests
 check four-port batches stay below 4,096 B and retain unsent backlog under load.
+When keepalives identify a direct collector neighbour, that port's copy is
+injected first, before all alternate copies. This gives the direct copy priority
+when the export token bucket can fund only part of a flood. A regression uses
+the simulator's actual export bucket with only one copy's tokens remaining.
 A directional-starvation regression delivers a report over an alternate path
 while its shortest-path copy is held beyond the simulation deadline. A tree
 selected by reverse beacon timing was rejected: actual replay showed that a
