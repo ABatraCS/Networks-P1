@@ -1,14 +1,86 @@
 # Run3 implementation test runs — 2026-11-07
 
 **Testing checkpoint; not ready for a truth run.** The implementation was pushed
-to `p3-main` at the user's request while testing was in progress. All 13 controlled
-replays have now finished: **5 have complete required coverage; 8 are incomplete**.
+to `p3-main` at the user's request while testing was in progress. The initial 13 controlled
+replays finished with **5 having complete required coverage; 8 incomplete**.
+Subsequent checkpoint results are recorded separately below.
 Every received record checked by the independent oracle matches its numerical
 expectation. Missing records are unknown, not zero, and are not counted as passes.
 These are public-simulator models based on runs 1/2, not hidden truth 3 or claim results.
 
 For what these recordings can establish about the remaining candidate eggs, see
 [the observability review](../../worlds/run3-validation/EGG_OBSERVABILITY.md).
+
+## 2× offered-load check (2026-11-07)
+
+Four new real-WASM replays use the unchanged dictionary build
+`d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628`.
+**Two have complete required coverage; two are incomplete.** No numerical audit
+mismatches, execution diagnostics, oversized-report refusals or team-log write
+refusals were observed. All four logs decode completely and retain LATENCY.
+The pending ACK/Sync capture, shortened Fortnite history, early camera reference,
+late-pair reservation and 38.5 s collector freeze are **not in this binary**.
+
+| Case at 2× | Log bytes | Controller event-limit losses | Export-budget refusals | Required coverage |
+|---|---:|---:|---:|---|
+| baseline | 46,655 | 0 | 5 | Complete |
+| heavy-mixed | 51,438 | 0 | 17 | S2 final destinations: 101/221 |
+| camera-pinned-competition | 55,519 | 0 | 12 | Complete, including both reserved cameras in both directions |
+| report-pressure | 46,477 | 0 | 300 | Missing/stale basic, interface, destination and camera observations |
+
+Normal-budget cases keep 80 events/s, backlog 64, 16,000 export B/s and an
+8,000 B export burst. All their export refusals occur in second 39. The separate
+report-pressure control lowers export capacity to 4,000 B/s, burst to 2,000 B,
+and report queues to two packets; it loses exports throughout the run. It is
+an intentionally tighter-budget control, not the normal 2× configuration.
+The heavy replay reaches 977 source-ingress packets in a 100 ms interval.
+
+The 80-event/s limiter is not rejecting events in these captures. End-of-run
+export pressure still loses required data even with log space remaining. In the
+restricted case, S6 basic counters never advance beyond the startup reading;
+interface records are missing from S0/S1/S6/S8/S11; two selected camera source
+emission series have no valid bins. A smaller file is not evidence of success.
+The final-second destination gap alone is less severe than those whole-series
+losses, and remains separate from the approved tolerance for the final tail.
+
+Bounded pair inventory is not complete discovery: respectively **114, 192, 120,
+151 received pair rows** were explicitly omitted by its 4 KiB quota. Complete
+required coverage above does not mean all pairs were saved or the last second
+was observed; normal final cutoffs remain 39 s.
+
+### Packet-copy drops versus missing measurements
+
+| Case | Controller-injected copies: link down | Controller-injected copies: queue full | Non-controller queue drops |
+|---|---:|---:|---:|
+| baseline | 432 | 299 | 27,171 |
+| heavy-mixed | 417 | 347 | 299,897 |
+| camera-pinned-competition | 406 | 772 | 110,240 |
+| report-pressure | 359 | 320 | 299,897 |
+
+These are simulator `PacketDropped` events, not unique lost measurements or
+unique application packets. Controller-injected traffic is identified by the
+simulator's bit-63 report ID; it includes report/control copies. Redundancy and
+later cumulative reports can preserve a measurement despite a dropped copy.
+Non-controller traffic includes customer data/ACKs and must not be conflated
+with logging events. TTL and additional link-drop counts are retained in the
+[evidence JSON](../../worlds/run3-validation/results/2026-11-07-load2.json).
+
+Reproduce from the repository/worktree root (substitute the recorded artifacts):
+
+```sh
+python3 scripts/run3-validation.py --output runs/local-run3/load2-review \
+  --run baseline heavy-mixed camera-pinned-competition report-pressure \
+  --program /tmp/run3-wasm-target/wasm32-unknown-unknown/release/our_logger.wasm \
+  --sim /tmp/run3-sim-target/release/competitive_net_sim \
+  --dump-tool /tmp/run3-sim-target/release/simlog_dump --load 2 --timeout 300
+python3 scripts/run3-loss-summary.py runs/local-run3/load2-review
+```
+
+The validation command exits 1 because two coverage audits are incomplete;
+all four simulator invocations succeeded. The compact evidence records exact
+world, WASM, simulator, decoder, audit and team-log hashes. Frozen binaries and
+raw traces remain local under `runs/local-run3/load2-review/`; they are not
+committed. No hidden truth run or claim was made.
 
 ## Focused decision controls
 
