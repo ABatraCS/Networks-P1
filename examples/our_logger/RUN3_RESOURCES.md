@@ -17,6 +17,11 @@ There are two exact tables: table 7 has capacity 1,024 for up to 350 IP identiti
 has eight selected camera source-IP entries. Register array 7 has 145 cells:
 one generation watermark, eight padded 16-cell buckets, and 16 independent
 full-width app-port sequence maxima. Camera entries do not select by hardcoded IP.
+The S6 p101/p102 reservations consume two existing slots, leaving six general
+slots; they add no TinyVM stages, instructions or counter cells. A two-resolved-IP
+reservation control adds 14 payload bytes plus the variable-size report header
+(21 B total when the sample offset is zero); it is sent at seconds 10, 11 and 12.
+The collector logs one final resolved/missing map at selection.
 
 Counter array 7 contains 1,002 cells:
 
@@ -69,7 +74,9 @@ A measured full eight-bucket identity-install batch is 1,588 B. Independent actu
 `OurLogger::on_timer` tests combine full discovery, camera control, normal report
 queues, local writes and final LATENCY across 400 callbacks. Their largest output
 is **3,966 B** at the collector and **3,937 B** at a reporting switch with four
-switch ports using paced flooding.
+switch ports using paced flooding. The reservation follow-up also exercises S6
+candidate controls under the same mixed load (3,334 B maximum), and the collector
+now selects both reserved sources plus six general sources in that fixture.
 These are tested cases, not a proof over arbitrary report/input contents. Actual
 WASM fuel and world replay results are recorded separately by the integration
 validation; native assembly success alone does not establish fuel health.

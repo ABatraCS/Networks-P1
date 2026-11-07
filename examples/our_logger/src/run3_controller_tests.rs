@@ -99,7 +99,7 @@ fn snapshot(logger: &OurLogger, tick: u16, fresh: bool) -> Vec<u64> {
 
 #[test]
 fn actual_timer_combines_discovery_reports_control_and_latency_under_output_limit() {
-    for id in [LOGGER, 3] {
+    for id in [LOGGER, 3, run3::CAMERA_SWITCH] {
         let mut logger = logger(id);
         let mut maxima = 0;
         let mut final_sent = std::collections::BTreeSet::new();
@@ -126,7 +126,29 @@ fn actual_timer_combines_discovery_reports_control_and_latency_under_output_limi
                         (0..8).map(|i| (0xe0000000 + i * 256, 1000)).collect(),
                     ),
                 });
-                run3::receive(&mut logger, LOGGER, &r);
+                if id == LOGGER {
+                    let pins = Record::Run3(run3::Report {
+                        switch: run3::CAMERA_SWITCH as u8,
+                        tick,
+                        offset_ns: 0,
+                        rows: run3::Rows::CameraPins(vec![
+                            (101, Some(0xe0000000)),
+                            (102, Some(0xe0000100)),
+                        ]),
+                    });
+                    run3::receive(&mut logger, run3::CAMERA_SWITCH, &pins);
+                    let candidates = Record::Run3(run3::Report {
+                        switch: 3,
+                        tick,
+                        offset_ns: 0,
+                        rows: run3::Rows::CameraCandidates(
+                            (0..20).map(|i| (0xe0000000 + i * 256, 1000)).collect(),
+                        ),
+                    });
+                    run3::receive(&mut logger, 3, &candidates);
+                } else {
+                    run3::receive(&mut logger, LOGGER, &r);
+                }
             }
             let values = snapshot(&logger, tick, true);
             let out = logger.on_timer(event(tick, Some(values)));

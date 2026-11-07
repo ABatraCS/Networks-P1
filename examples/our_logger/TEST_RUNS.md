@@ -7,6 +7,37 @@ Every received record checked by the independent oracle matches its numerical
 expectation. Missing records are unknown, not zero, and are not counted as passes.
 These are public-simulator models based on runs 1/2, not hidden truth 3 or claim results.
 
+## Exact camera attachment follow-up
+
+Two existing slots are reserved for S6 p101 (Cam-B) and p102 (Cam-A), with six
+remaining general slots. Source IPs are learned at runtime; reservations bypass
+steady-TCP qualification and traffic ranking. Missing attachment discovery stays
+explicitly missing. The sample still freezes at 13 s for the [15,25) window.
+
+- WASM SHA256: `039638f4c8f6c15489c0a8b2586ef20a7593cd2f5471fd4fc61f98629f9289d4`.
+- Native run3 library: **144 passed**; printer: **12 passed**; independent Python:
+  **39 passed**. Tests cover competing scores, IP/arrival-order permutations,
+  ACK-only sources, wrong-switch controls, missing/late attachments, malformed
+  reservation wire records, and a missing-bin negative control.
+- Mixed callback maxima remain 3,966 B collector and 3,937 B four-port sender;
+  the additional S6 reservation-producer fixture reaches 3,334 B. No native
+  stages, instructions, camera entries or counter cells were added.
+- **camera-pinned-competition: PASS**, 50,942 B log. Ten extra 500-packet/s TCP
+  sources outrank both cameras; selection retains both cameras plus six competitors.
+- **camera-pinned-addresses: PASS**, 50,999 B log. The same assertion holds after
+  changing IP prefixes. Both replays have zero numerical errors and no required
+  coverage gaps. Each camera has all 100 distinct source-emission bins on S6 and
+  all 100 receiver-side host-offer bins on S7. These are offers, not proven host
+  delivery, and numerical checks respect recorded sampling-time offsets.
+- [Full audits and explicit per-camera coverage](../../worlds/run3-validation/results/2026-11-07-camera-pins.json).
+- Reproduce: `make run3-validation RUN3_CASES="camera-pinned-competition camera-pinned-addresses"`.
+  Local frozen artifacts and detailed traces are in `runs/local-run3/run3-camera-pins/`.
+
+These controlled replays fix and test camera selection under competing candidates;
+they do not resolve the earlier heavy-load final-report gaps below. The old
+inferred baseline uses a different S6 app order, so only the two new fixtures
+explicitly match the recorded run2 camera attachments.
+
 ## TTL correction follow-up
 
 The user requested arrival TTL thresholds on 2026-11-07. The corrected program

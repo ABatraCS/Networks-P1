@@ -26,7 +26,7 @@ class GeneratorTests(unittest.TestCase):
     def test_worlds_preserve_baseline_and_parse(self):
         base=(suite.ROOT/'worlds/truth-like/run1.toml').read_text()
         cases=suite.variants(base)
-        self.assertEqual(len(cases),14)
+        self.assertEqual(len(cases),16)
         self.assertEqual(cases,suite.variants(base))
         for text,_ in cases.values():
             world=tomllib.loads(text)
@@ -44,6 +44,17 @@ class GeneratorTests(unittest.TestCase):
         sources=[a for a in world['app'] if 250<=a['id']<=254]
         self.assertEqual([a['ttl_start'] for a in sources],[64,65,66,67,255])
         self.assertTrue(all(a['switch']==0 and a['peer']==127 for a in sources))
+
+    def test_camera_competition_uses_exact_attachments_and_changes_ips(self):
+        cases=suite.variants((suite.ROOT/'worlds/truth-like/run1.toml').read_text())
+        addresses=[]
+        for name in ['camera-pinned-competition','camera-pinned-addresses']:
+            world=tomllib.loads(cases[name][0])
+            apps=[a for a in world['app'] if a['switch']==6]
+            self.assertEqual([a['id'] for a in apps[:3]],[130,132,133])
+            self.assertEqual(len([a for a in world['app'] if 260<=a['id']<=269]),10)
+            addresses.append([a['prefix'] for a in apps[1:3]])
+        self.assertNotEqual(addresses[0],addresses[1])
 
     def test_real_pressure_not_just_different_name(self):
         cases=suite.variants((suite.ROOT/'worlds/truth-like/run1.toml').read_text())
@@ -279,7 +290,31 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(result['missing']['camera_direction_without_valid_bins']),2)
         self.assertIn('timing_switches',result['missing'])
 
+    def test_reserved_cameras_require_selection_and_every_bin_both_directions(self):
+        o=suite.Oracle()
+        pins=[dict(kind='camera_pin',switch=7,port=p,src=ip) for p,ip in [(101,1),(102,2)]]
+        selected=[dict(kind='camera_selection',switch=7,src=ip) for ip in (1,2)]
+        windows=[dict(kind='camera',switch=sw,src=ip,observation=obs,tick=t,valid=True)
+                 for ip in (1,2) for sw,obs in [(6,'source_ip_emission'),(7,'source_ip_offered_to_host')] for t in range(150,250)]
+        def missing(rows):return suite.audit_coverage(o,rows,require_camera_pins=True)['missing']
+        self.assertNotIn('reserved_camera_windows',missing(pins+selected+windows))
+        self.assertIn('reserved_camera_selection',missing(pins+windows))
+        # Duplicate observations must not disguise one missing 100 ms bin.
+        self.assertIn('reserved_camera_windows',missing(pins+selected+windows[:-1]+windows[:1]))
+        self.assertIn('unresolved_camera_pins',missing(selected+windows))
+
 class WireTests(unittest.TestCase):
+    def test_camera_reservations_preserve_zero_ip_and_missing_and_reject_bad_ports(self):
+        prefix=bytes([51,14,7])+struct.pack('<HBB',130,0,2)
+        raw=prefix+struct.pack('<HBIHB',101,1,0,102,0)
+        records,used,_=suite.decode_records(raw)
+        rows=suite.normalize_records(records)
+        self.assertEqual(used,len(raw))
+        self.assertEqual([(r['port'],r['src']) for r in rows],[(101,0),(102,None)])
+        for malformed in [raw[:-1],prefix+struct.pack('<HB',100,0),prefix+struct.pack('<HB',101,2),prefix+struct.pack('<HBHB',101,0,101,0)]:
+            with self.assertRaises(ValueError):suite.decode_records(malformed)
+
+
     def test_ttl_arrival_boundaries_and_legacy_record_semantics(self):
         oracle=suite.Oracle()
         for ttl in [64,65,66,67,255]:

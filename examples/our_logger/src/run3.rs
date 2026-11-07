@@ -5,6 +5,9 @@ use crate::run3_discovery as discovery;
 
 pub const TAG: u8 = 51;
 pub const CAMERA_SLOTS: usize = 8;
+pub const CAMERA_SWITCH: u32 = 6;
+pub const CAMERA_PORTS: [u16; 2] = [101, 102];
+pub const GENERAL_CAMERA_SLOTS: usize = CAMERA_SLOTS - CAMERA_PORTS.len();
 pub const MEASUREMENT_END: u16 = 390;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Rows {
@@ -19,6 +22,8 @@ pub enum Rows {
     Status([u64; 10]),
     CameraCandidates(Vec<(u32, u64)>),
     CameraSelection(Vec<(u32, u64)>),
+    /// S6 attachment candidates; collector emits its final resolved/missing map.
+    CameraPins(Vec<(u16, Option<u32>)>),
     SelectionStatus([u64; 4]),
     TimingBounds([u64; 2]),
     SourcePorts(Vec<(u32, u16)>),
@@ -70,6 +75,7 @@ impl Report {
             Rows::Status(_) => (5, 1),
             Rows::CameraCandidates(v) => (6, v.len()),
             Rows::CameraSelection(v) => (7, v.len()),
+            Rows::CameraPins(v) => (14, v.len()),
             Rows::SelectionStatus(_) => (8, 1),
             Rows::TimingBounds(_) => (9, 1),
             Rows::SourcePorts(v) => (10, v.len()),
@@ -129,6 +135,15 @@ impl Report {
             Rows::PairCoverage(v) => {
                 for x in v {
                     var(&mut b, *x)
+                }
+            }
+            Rows::CameraPins(v) => {
+                for (port, ip) in v {
+                    b.extend(port.to_le_bytes());
+                    b.push(u8::from(ip.is_some()));
+                    if let Some(ip) = ip {
+                        b.extend(ip.to_le_bytes());
+                    }
                 }
             }
             Rows::SourcePorts(v) => {
@@ -232,6 +247,25 @@ impl Report {
                 }
                 Rows::SelectionStatus([read_var(r)?, read_var(r)?, read_var(r)?, read_var(r)?])
             }
+            14 => {
+                if n > CAMERA_PORTS.len() {
+                    return None;
+                }
+                let mut rows = Vec::new();
+                for _ in 0..n {
+                    let port = r.u16()?;
+                    if !CAMERA_PORTS.contains(&port) || rows.iter().any(|(p, _)| *p == port) {
+                        return None;
+                    }
+                    let ip = match r.u8()? {
+                        0 => None,
+                        1 => Some(r.u32()?),
+                        _ => return None,
+                    };
+                    rows.push((port, ip));
+                }
+                Rows::CameraPins(rows)
+            }
             6 | 7 => {
                 if kind == 7 && n > CAMERA_SLOTS {
                     return None;
@@ -263,6 +297,7 @@ pub struct State {
     source_ports_sent: std::collections::BTreeSet<(u32, u16)>,
     dest_sent: BTreeMap<u32, (u64, u64)>,
     candidates: BTreeMap<u32, u64>,
+    pinned_candidates: BTreeMap<u16, u32>,
     pub selection: Vec<(u32, u64)>,
     selection_done: bool,
     finalized: bool,
@@ -289,6 +324,7 @@ impl Default for State {
             source_ports_sent: Default::default(),
             dest_sent: Default::default(),
             candidates: Default::default(),
+            pinned_candidates: Default::default(),
             selection: vec![],
             selection_done: false,
             finalized: false,
@@ -357,6 +393,26 @@ pub fn receive(me: &mut OurLogger, origin: u32, r: &Record) {
                     .or_insert(*score);
             }
         }
+        Rows::CameraPins(rows)
+            if me.me == LOGGER
+                && origin == CAMERA_SWITCH
+                && u32::from(r.switch) == CAMERA_SWITCH
+                && !state.selection_done =>
+        {
+            for (port, ip) in rows {
+                if !CAMERA_PORTS.contains(port) {
+                    continue;
+                }
+                if let Some(ip) = ip {
+                    state
+                        .pinned_candidates
+                        .entry(*port)
+                        .and_modify(|old| *old = (*old).min(*ip))
+                        .or_insert(*ip);
+                    state.candidates.entry(*ip).or_insert(0);
+                }
+            }
+        }
         Rows::CameraSelection(v) if origin == LOGGER && u32::from(r.switch) == LOGGER => {
             if !state.selection_done {
                 state.selection = v.clone();
@@ -377,8 +433,15 @@ pub fn receive(me: &mut OurLogger, origin: u32, r: &Record) {
 }
 pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
     if let Record::Run3(report) = r {
-        if matches!(report.rows, Rows::CameraCandidates(_)) {
-            receive(me, report.switch as u32, r);
+        if matches!(report.rows, Rows::CameraCandidates(_))
+            || matches!(report.rows, Rows::CameraPins(_))
+                && u32::from(report.switch) == CAMERA_SWITCH
+        {
+            // Remote controls were already authenticated by on_report using
+            // their envelope origin. Only local candidates need this path.
+            if u32::from(report.switch) == me.me {
+                receive(me, me.me, r);
+            }
             return true;
         }
     }
@@ -421,7 +484,10 @@ pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
             r,
             Record::Fine(crate::fine_series::Report::End { .. })
                 | Record::Run3(Report {
-                    rows: Rows::SelectionStatus(_) | Rows::TimingBounds(_) | Rows::PairCoverage(_),
+                    rows: Rows::SelectionStatus(_)
+                        | Rows::TimingBounds(_)
+                        | Rows::PairCoverage(_)
+                        | Rows::CameraPins(_),
                     ..
                 })
         ) {
@@ -585,24 +651,34 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
             if tick % 10 == 0 && (100..=120).contains(&tick) {
                 let scores: BTreeMap<_, _> =
                     state.history.camera_candidates().into_iter().collect();
+                let source_for_port = |port: u16| {
+                    state
+                        .learner
+                        .source_ports
+                        .iter()
+                        .find(|(ip, ports)| {
+                            ports.contains(&port)
+                                && state
+                                    .learner
+                                    .pairs
+                                    .keys()
+                                    .any(|pair| pair.src == **ip && pair.class == 1)
+                        })
+                        .map(|(ip, _)| *ip)
+                };
                 let candidates: Vec<_> = scores
                     .iter()
-                    .filter_map(|(port, score)| {
-                        state
-                            .learner
-                            .source_ports
-                            .iter()
-                            .find(|(ip, ports)| {
-                                ports.contains(port)
-                                    && state
-                                        .learner
-                                        .pairs
-                                        .keys()
-                                        .any(|pair| pair.src == **ip && pair.class == 1)
-                            })
-                            .map(|(ip, _)| (*ip, *score))
-                    })
+                    .filter_map(|(port, score)| source_for_port(*port).map(|ip| (ip, *score)))
                     .collect();
+                if me.me == CAMERA_SWITCH {
+                    // Fixed attachments bypass the steady-TCP qualification and
+                    // global traffic ranking. They still require an observed TCP source.
+                    let pins = CAMERA_PORTS
+                        .iter()
+                        .map(|p| (*p, source_for_port(*p)))
+                        .collect();
+                    made.push(wrap(sw, tick, Rows::CameraPins(pins)));
+                }
                 for v in candidates.chunks(40) {
                     made.push(wrap(sw, tick, Rows::CameraCandidates(v.to_vec())))
                 }
@@ -717,7 +793,21 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
             .map(|(ip, score)| (*ip, *score))
             .collect();
         candidates.sort_by_key(|(ip, score)| (std::cmp::Reverse(*score), *ip));
-        candidates.truncate(CAMERA_SLOTS);
+        let pins: Vec<_> = CAMERA_PORTS
+            .iter()
+            .map(|port| (*port, state.pinned_candidates.get(port).copied()))
+            .collect();
+        let reserved: std::collections::BTreeSet<_> =
+            pins.iter().filter_map(|(_, ip)| *ip).collect();
+        candidates.retain(|(ip, _)| !reserved.contains(ip));
+        candidates.truncate(GENERAL_CAMERA_SLOTS);
+        candidates.extend(
+            reserved
+                .into_iter()
+                .map(|ip| (ip, *state.candidates.get(&ip).unwrap_or(&0))),
+        );
+        // Unresolved reserved slots remain empty, never silently reassigned.
+        made.push(wrap(sw, tick, Rows::CameraPins(pins)));
         candidates.sort_by_key(|x| x.0);
         state.selection = candidates;
         state.selection_done = true;

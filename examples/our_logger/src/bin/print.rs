@@ -1517,6 +1517,9 @@ fn print_run3(records: &[Record]) {
             Rows::TimingBounds(v)=>if v[0]<=v[1] {println!("  S{} cutoff={time:.9}s sampling offsets from nominal 100 ms boundaries: min={} ns max={} ns; missing callbacks remain missing coverage",r.switch,v[0],v[1]);}else{println!("  S{} cutoff={time:.9}s no valid sampling-offset coverage (empty bounds)",r.switch);},
             Rows::PairCoverage(v)=>println!("  S{} t={time:.9}s pair inventory: {} bytes, {} identities logged, {} omitted by log budget; discovery still operates",r.switch,v[0],v[1],v[2]),
             Rows::SelectionStatus(v)=>println!("  S{} t={time:.9}s global camera qualifying IPs={} selected={} rejected by cap={}; collector skipped log records={}",r.switch,v[0],v[1],v[2],v[3]),
+            Rows::CameraPins(rows)=>for (port,source) in rows {
+                println!("  S6 p{port} reserved camera attachment at {time:.9}s: {}",source.map(ip).unwrap_or_else(||"missing (reserved slot left empty)".into()));
+            },
             Rows::CameraCandidates(rows)|Rows::CameraSelection(rows)=> {
                 println!("  S{} t={time:.9}s camera {}: {}",r.switch,if matches!(&r.rows,Rows::CameraCandidates(_)){"candidates"}else{"selection"},rows.iter().map(|(addr,score)|format!("{} aggregate-source 10s score={score}",ip(*addr))).collect::<Vec<_>>().join(", "));
             }

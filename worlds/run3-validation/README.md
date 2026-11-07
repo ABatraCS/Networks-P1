@@ -24,7 +24,7 @@ submissions occur. Program and simulator/dump-tool bytes are copied to SHA256-na
 world, program, simulator, dump and team-log hashes are recorded in the audit.
 A failed case does not stop the remaining requested cases.
 
-The runner generates twelve worlds and a manifest with descriptions and hashes:
+The runner generates sixteen worlds and a manifest with descriptions and hashes:
 
 | Case | Challenge |
 |---|---|
@@ -40,6 +40,10 @@ The runner generates twelve worlds and a manifest with descriptions and hashes:
 | healthy-links | Existing camera bottleneck ablation; timing skew remains possible |
 | addresses-2 | Seeded full-prefix permutation preserving baseline structure |
 | late-stop | Existing Login stream continues into the final second |
+| short-pause | 800 ms pause negative control for nine quiet sampled bins |
+| ttl-boundaries | Real harness arrival TTL 64/65/66/67/255 threshold controls |
+| camera-pinned-competition | Exact S6 p101/p102 cameras against ten busier steady TCP sources |
+| camera-pinned-addresses | Same competing-source workload with all IP prefixes permuted |
 
 ## Oracle and outcome meanings
 
@@ -212,3 +216,21 @@ they do not imply missing mandatory totals. The audit verifies those explicit
 inventory byte/row counts against the actual binary log. Missing final totals,
 history chunks or either camera observation direction remain coverage gaps even
 when all received rows agree numerically.
+
+## Reserved-camera validation
+
+The camera-pinned cases explicitly reorder the inferred baseline's S6 app blocks
+to match the recorded run2 attachments: p101 Cam-B and p102 Cam-A. The original
+baseline world is unchanged. Both cases require the logged attachment map, both
+reserved IPs in the selection, at most six general IPs, and every one of the 100
+bins at both source-emission and receiver-side host-offer observations. The oracle
+also validates the observed TCP source/attachment and numerical history values.
+Deleting a camera selection or even one valid bin fails coverage; duplicate bins
+cannot hide missing time. These assertions test camera identity, not just eight
+arbitrary valid selections.
+
+Both cases passed with complete required coverage on 2026-11-07; their log sizes
+were 50,942 B and 50,999 B. See [the audits](results/2026-11-07-camera-pins.json)
+for frozen artifact hashes, numerical checks, and the explicit 100-bin source
+and receiver-side observations for each camera. Historical stress gaps remain
+listed in [TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md).

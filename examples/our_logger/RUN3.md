@@ -33,10 +33,14 @@ The suite exits nonzero for numerical failure **or missing required coverage**.
 - Nonzero transport-port ingress/egress packet counts and arrival TTL >64/>66
   (before this switch decrements TTL) per physical input port are exported as final cumulative totals with covered
   zeros. Transport-port values are not collected as sets in this allocation.
-- Camera selection uses ten consecutive qualifying TCP-data seconds at an app
-  port, picks one observed TCP source IP per qualifying port, and globally ranks
-  up to eight samples by exact traffic score at 13 seconds. This is a bounded
-  early sample, not every camera-like flow in the world. `[15,25)` histories show
+- Camera selection reserves two of eight slots for **S6 p101 (Cam-B) and p102
+  (Cam-A)**. Their source IPs are learned from observed TCP data, bypassing steady
+  traffic qualification and score ranking. The remaining six slots rank qualifying
+  steady TCP sources by exact traffic score. Selection freezes at 13 seconds;
+  unresolved reservations remain empty and are logged explicitly. Each attachment
+  contributes its smallest learned TCP source IP, not every host in a multi-host
+  app. These fixed attachments must match the world; IP addresses are not fixed.
+  `[15,25)` histories show
   data emission and receiver-switch queue offers for the same source IP; all data
   protocols from that IP are counted, not just TCP. ACKs are excluded. Source and
   receiver observations can be independently missing. Camera slots are installed
@@ -112,6 +116,7 @@ wrap or saturate in the encoding. Each field below marked `v` is ULEB64.
 | 5 | ten v fields, row_count=1 | Generation, learned IPs, learned pairs, full attempts, untracked pair packets/bytes, unknown destination packets/bytes, flags, collector skipped records |
 | 6 | IP:u32, score:v | Network-only camera candidate |
 | 7 | IP:u32, score:v | Collector selection; logged once and rebroadcast for delivery |
+| 14 | port:u16, present:u8, optional IP:u32 | S6 p101/p102 reservations: S6 sends candidate control; collector logs final resolved/missing map once. Presence is 0 or 1. |
 | 8 | four v fields, row_count=1 | Candidate/selected/rejected IP counts, collector skipped record count |
 | 9 | min_offset_ns:v, max_offset_ns:v; row_count=1 | Measured sample-time bounds; inverted means unavailable |
 | 10 | src:u32, port:u16 | Observed source attachment association |

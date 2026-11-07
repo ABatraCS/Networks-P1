@@ -62,8 +62,14 @@ The user also approved phase-independent Fortnite selection: nine consecutive
 covered quiet 100 ms bins, with active periods before and after, instead of an
 aligned whole quiet second. Exact counters determine selection before quantization.
 
-The selected camera sample is globally bounded to eight source IPs, one candidate
-per qualifying app attachment, selected at 13 seconds for the 15–25 s window.
+The selected camera sample is globally bounded to eight source IPs, selected at
+13 seconds for the 15–25 s window. The user approved reserving two slots for exact
+physical attachments **S6 p101 (Cam-B) and p102 (Cam-A)**. Their smallest learned
+TCP source IPs bypass the steady-traffic qualification and global score ranking;
+the remaining six slots use the existing qualifying app-port ranking. IPs remain
+learned at runtime and are used at both observation ends. Missing reservations
+are logged explicitly and left empty; late discovery cannot repoint the sample.
+This samples one IP per attachment, not all hosts of a multi-host app.
 Late qualifying sources are outside this sample. Receive is explicitly a host
 queue offer. Actual callback offsets and history sampling-offset bounds are
 recorded; nominal 100 ms labels do not claim perfect grid-aligned observation.
@@ -366,7 +372,9 @@ Fortnite selection and history remain separate.
   individual camera loss. Send/receive bins can differ because of propagation
   and queueing across bin boundaries, even without loss.
 - Select a small bounded set based on camera-like traffic and observed routes,
-  without hardcoded IPs or link IDs. Use common simulation-time bins, explicit
+  without hardcoded IPs. The later approved S6 p101/p102 reservations above are
+  an explicit attachment-based exception to general traffic ranking; other worlds
+  must preserve those camera attachments or change the configuration. Use common simulation-time bins, explicit
   missing coverage, and deterministic selection. The exact cap and choice of
   per-IP versus per-link detail are implementation decisions based on measured
   timer, instruction and log budgets.

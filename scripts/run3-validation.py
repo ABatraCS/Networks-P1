@@ -112,6 +112,20 @@ def variants(base):
             rate_mbps=0.01024,size_bytes=128,on_ms=40000,off_ms=1,
             ttl_start=ttl,hosts=[1])
     cases['ttl-boundaries']=(ttl_case,'Arrival TTL64/65/66/67/255 across real harness decrements and multiple switch inputs; subtype13 must count pre-decrement arrival thresholds.')
+    # Match the recorded run2 attachments explicitly: S6 p101 Cam-B, p102 Cam-A.
+    # The old inferred run1 baseline has different app ordering and stays unchanged.
+    blocks=truth.sections(base)
+    s6=[b for b in blocks if b.startswith('[[app]]') and '\nswitch = 6\n' in b]
+    by_id={int(re.search(r'^id = (\d+)',b,re.M).group(1)):b for b in s6}
+    ordered=iter(by_id[i] for i in [130,132,133,131])
+    pinned=''.join(next(ordered) if b in s6 else b for b in blocks)
+    for i in range(10):
+        pinned+=add_app(260+i,4,f'10.252.{i}.0/24',126,
+            name=f'Busier camera distractor {i}',preset='netflix',proto='tcp',
+            rate_mbps=0.512,size_bytes=128,hosts=[1])
+    cases['camera-pinned-competition']=(pinned,'Run2 camera attachments compete against ten busier steady TCP sources; both source and remote offer windows must survive.')
+    remapped=truth.variants(pinned)['addresses-2'][0]
+    cases['camera-pinned-addresses']=(remapped,'Same reserved attachments and competing TCP sources after IP prefix permutation; no camera IP may be hardcoded.')
     return cases
 
 def digest(path):
@@ -352,6 +366,11 @@ def audit_normalized(oracle, rows):
         seen[identity]=row
         if kind == 'source_port':
             if (row['switch'],row['src'],row['port']) not in oracle.source_ports:errors.append('invented source-port mapping '+str(identity))
+        elif kind == 'camera_pin':
+            if row['switch']!=7:errors.append('camera reservation was not recorded by collector')
+            if row['src'] is not None:
+                if (6,row['src'],row['port']) not in oracle.source_ports:errors.append('camera reservation lacks observed attachment')
+                if not any(sw==6 and src==row['src'] and cls==1 for sw,src,dst,cls in oracle.pairs):errors.append('camera reservation lacks TCP source')
         elif kind == 'pair':
             key=(row['switch'],row['src'],row['dst'],row['class'])
             if key not in oracle.pairs: errors.append(f'invented pair {key}')
@@ -461,13 +480,13 @@ def quiet_gap_qualifies(activity, quiet):
             if totals[right_start+10]-totals[right_start]>=20:return True
     return False
 
-def audit_coverage(oracle, rows, fortnite_rule="quiet9"):
+def audit_coverage(oracle, rows, fortnite_rule="quiet9", require_camera_pins=False):
     """Check explicit final coverage independently of numerical correctness."""
     expected_switches={sw for sw,_ in oracle.ports}
     expected_host_ports={(sw,p) for sw,p in oracle.ports if p>=100}
     timing={r['switch']:(r['min_offset_ns'],r['max_offset_ns']) for r in rows if r['kind']=='timing_bounds'}
     last_basic={};last_ttl={};last_status={};ends={};fine=defaultdict(set)
-    destination_rows=defaultdict(set);camera=defaultdict(set);camera_valid=Counter();selected_ips=set();pair_coverage=[]
+    destination_rows=defaultdict(set);camera=defaultdict(set);camera_valid=Counter();camera_valid_ticks=defaultdict(set);selected_ips=set();pair_coverage=[]
     for row in rows:
         kind=row['kind'];sw=row.get('switch')
         if kind=='pair_coverage':pair_coverage.append(row)
@@ -481,6 +500,7 @@ def audit_coverage(oracle, rows, fortnite_rule="quiet9"):
         elif kind=='camera':
             camera[sw,row['src'],row['observation']].add(row['tick'])
             camera_valid[row['src'],row['observation']]+=int(row['valid'])
+            if row['valid']:camera_valid_ticks[row['src'],row['observation']].add(row['tick'])
         elif kind=='camera_selection':selected_ips.add(row['src'])
     missing={}
     missing['basic_ports']=[list(k) for k in sorted(expected_host_ports-last_basic.keys())]
@@ -496,6 +516,16 @@ def audit_coverage(oracle, rows, fortnite_rule="quiet9"):
     missing['selected_histories']=[dict(switch=sw,selected=end['selected'],received=sum(s==sw for s,p in fine)) for sw,end in ends.items() if sum(s==sw for s,p in fine)<end['selected']]
     missing['selected_camera_ips']=sorted(selected_ips-{src for sw,src,obs in camera})
     missing['camera_direction_without_valid_bins']=[dict(src=ip,observation=obs) for ip in sorted(selected_ips) for obs in ('source_ip_emission','source_ip_offered_to_host') if camera_valid[ip,obs]==0]
+    pin_rows=[r for r in rows if r['kind']=='camera_pin']
+    pins={r['port']:r['src'] for r in pin_rows}
+    if pin_rows or require_camera_pins:
+        missing['camera_pin_status']=[p for p in (101,102) if p not in pins]
+        missing['reserved_camera_selection']=[dict(port=p,src=src) for p,src in pins.items() if src is not None and src not in selected_ips]
+        resolved={src for src in pins.values() if src is not None}
+        if len(selected_ips-resolved)>6:missing['general_camera_slot_limit']=[len(selected_ips-resolved)]
+        if require_camera_pins:
+            missing['unresolved_camera_pins']=[p for p in (101,102) if pins.get(p) is None]
+            missing['reserved_camera_windows']=[dict(port=p,src=src,observation=obs,bins=len(camera_valid_ticks[src,obs]&set(range(150,250)))) for p,src in pins.items() if src is not None for obs in ('source_ip_emission','source_ip_offered_to_host') if not set(range(150,250))<=camera_valid_ticks[src,obs]]
     eligible=defaultdict(list)
     selection_unknown=[]
     for sw,port in sorted(expected_host_ports):
@@ -566,11 +596,15 @@ def decode_records(raw):
         if tag==51:
             subtype,sw,tick=take('<BBH');offset_ns=varint();n=take('<B')[0]
             if offset_ns>=100_000_000: raise ValueError('invalid cutoff offset')
-            if tick>400 or subtype>13: raise ValueError('invalid run3 header')
+            if tick>400 or subtype>14: raise ValueError('invalid run3 header')
             rows=[]
             for _ in range(n):
                 if subtype==0: rows.append(take('<IIB'))
                 elif subtype==10: rows.append(take('<IH'))
+                elif subtype==14:
+                    port,present=take('<HB')
+                    if n>2 or port not in (101,102) or present not in (0,1) or any(row[0]==port for row in rows):raise ValueError('invalid camera reservation')
+                    rows.append((port,take('<I')[0] if present else None))
                 elif subtype in (1,6,7):
                     ip=take('<I')[0]; rows.append((ip,)+tuple(varint() for _ in range(2 if subtype==1 else 1)))
                 elif subtype in (2,3,4,13):
@@ -641,6 +675,8 @@ def normalize_records(records):
                     rows.append(dict(kind='ttl',**base,port=cell[0],gt64=cell[3],gt66=cell[4],ttl_semantics='arrival' if subtype==13 else 'observed'))
                 elif subtype==4:
                     rows.append(dict(kind='repeat_cumulative',**base,port=cell[0],equal=cell[1],below=cell[2]))
+                elif subtype==14:
+                    rows.append(dict(kind='camera_pin',**base,source_switch=6,port=cell[0],src=cell[1]))
                 elif subtype==7:
                     rows.append(dict(kind='camera_selection',**base,src=cell[0],score=cell[1]))
                 elif subtype==9:
@@ -753,7 +789,7 @@ def main():
                 if final['logged_rows']!=pair_rows or final['logged_bytes']!=by_kind.get('run3_0',0):
                     report['features']['errors'].append('pair coverage totals disagree with actual binary inventory bytes/rows')
             report['fortnite_rule']=args.fortnite_rule
-            report['coverage']=audit_coverage(oracle,rows,args.fortnite_rule)
+            report['coverage']=audit_coverage(oracle,rows,args.fortnite_rule,require_camera_pins=name.startswith('camera-pinned-'))
             if report['coverage']['missing']: report['features']['pending'].append('final coverage')
             if not report['coverage']['expected_fine_sources'] and report['coverage']['all_history_ends'] and report['coverage']['reported_fine_selected']==0:
                 report['features']['pending']=[kind for kind in report['features']['pending'] if kind!='fine']

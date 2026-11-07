@@ -49,7 +49,7 @@ future observations. Both activity windows must contain ten already observed,
 covered bins. Missing bins break coverage; a permanent stop or never-active
 sender does not qualify. Historical qualifying windows remain valid when later
 samples are missing. Selection is checked every 100 ms and keeps the deterministic cap.
-The camera rule requires ten consecutive nonzero TCP seconds, mean at least
+The general camera qualification rule requires ten consecutive nonzero TCP seconds, mean at least
 20 packets/s, and population standard deviation strictly below 30% of the mean.
 Counter resets, missing snapshots, and gaps invalidate the affected deltas;
 recovery establishes a new baseline before claiming a covered interval.
@@ -60,11 +60,17 @@ is delivered in bounded, round-robin chunks, so a small report budget cannot
 starve higher-numbered sources. Final-drain status describes **production**;
 it does not acknowledge network delivery or override collector log-cap status.
 
-The integrated camera controller proposes one learned source IP with observed
-TCP-data pair evidence per qualifying app port during seconds 10–12. The collector freezes a sample of at most eight
-IPs at 13 seconds, ordered by exact ten-second aggregate source score and IP
-as a tie-break. This excludes later-qualifying sources. A score belongs to the
-qualifying app port and is not necessarily the individual IP's rate. Stable
+The integrated camera controller reserves two slots for S6 p101 (Cam-B) and
+p102 (Cam-A), using the smallest learned source IP with observed TCP data on
+each attachment. These reservations bypass steady-traffic qualification. During
+seconds 10–12, S6 reports the attachment mappings (tag 51/subtype 14), and switches
+propose general candidates from qualifying app ports. At 13 seconds the collector
+freezes at most six general IPs, ranked by exact ten-second source score with IP
+ties, plus the two resolved reservations. Reserved IPs do not consume general
+slots. Missing reservations stay empty, and the collector logs their status.
+Later discovery cannot repoint a frozen slot. A general score belongs to the app
+port, not necessarily the individual IP. Selection uses fixed physical camera
+attachments but no hardcoded camera IPs. Stable
 camera slots install once. Until a side's counter has been observed positive,
 its installation/coverage remains unknown; its first positive snapshot is a
 baseline, and subsequent adjacent observations can establish exact zero deltas.
