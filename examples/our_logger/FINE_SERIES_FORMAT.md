@@ -1,6 +1,7 @@
 # Run 3 packet histories and attribution
 
-`fine_series.rs` uses tag **50** for both network reports and stored records.
+`fine_series.rs` uses tag **50** for network reports and plain log records.
+Collector-compressed camera records use tag **53**, as specified below.
 All fixed-width integers are little-endian. Packet counts use
 `bursts::{encode_count, lower, range}`: zero is exact zero, nonzero codes are
 ranges, and 255 is an overflow lower bound. A count code is never an exact
@@ -85,8 +86,8 @@ higher priority. The collector separately reports skipped log records.
 ## Attribution records and printer
 
 Tag 51 subtype 10 (`Rows::SourcePorts`) exports full source-IP/app-port mappings.
-Its common header is `51, kind u8, switch u8, tick u16, row_count u8,
-offset_ns canonical u64 varint`, followed by `source_IP u32, app_port u16` rows.
+Its common header is `51, kind u8, switch u8, tick u16, offset_ns canonical u64 varint,
+row_count u8`, followed by `source_IP u32, app_port u16` rows.
 Mappings are observations, not volume allocations: basic port totals aggregate
 all source IPs sharing that app port. Missing mappings must remain unresolved.
 
