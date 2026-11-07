@@ -10,6 +10,55 @@ and measured hypothetical counter additions with the real timer serializer.
 
 ![Decision evidence](decision-evidence/decisions.svg)
 
+## Subsequent user choices
+
+The user approved directional general ACK totals, **20 seconds** for Fortnite,
+a **five-second early camera reference**, the late-flood pair reservation and
+existing port/TTL counters. See the design's approved-recording section for the
+pending implementation requirements. The recommendations below are the original
+options, not implemented behavior; the duration choice now supersedes the
+recommendation to retain 39 seconds. The echo threshold remains undecided.
+
+## Echo threshold options
+
+Use **four-second windows** and report `equal-to-highest / TCP data sends` for
+an eligible TCP attachment. Keep below-highest separately. The following ranges
+come directly from eight collector windows, [4,8) through [32,36), per control:
+
+| Control | TCP data sends per 4 s | Equal-repeat fraction range |
+|---|---:|---:|
+| Healthy, no echo | 528 | 0% |
+| Echo | 1,056 | 50% |
+| Echo + 30% loss | 1,056 | 42.14–43.47% |
+| Echo + 150 ms reverse delay | 1,056 | 25.85–26.42% |
+| No echo + 30% loss | 528 | 16.10–21.40% |
+| No echo + 60% loss | 528 | 37.69–39.96% |
+| No echo + 150 ms reverse delay | 528 | 0.95–1.33% |
+| No echo, 5 packets/s + 30% loss | 20 | 25–55% |
+
+For a possible screening rule, require **at least 200 TCP data sends per window**
+and **three consecutive qualifying windows (12 seconds)**. Both gates are
+proposals, not user-approved thresholds. Under that rule:
+
+| Equal-repeat threshold | What these controls flag | What they miss or confuse |
+|---|---|---|
+| **25%** | All three echo controls | Also flags severe 60% loss without echo |
+| **40%** | Healthy echo and echo with 30% loss | Misses echo with delayed ACKs; severe-loss control reaches 39.96%, so the observed separation is narrow |
+| **45%** | Healthy echo | Misses both impaired echo controls |
+
+Each flagged case qualifies in all eight measured windows, so these outcomes
+also hold for the proposed three-consecutive-window requirement. The volume gate
+excludes the slow non-echo control; it necessarily also excludes slow real echoes.
+These are screening tradeoffs, not proof of mechanism. In these isolated controls
+basic traffic deltas equal TCP data sends after startup. In mixed traffic, use
+actual TCP-data counts rather than aggregate packets, and mark interpretation
+ambiguous when the existing port-only sequence state mixes protocols/streams.
+No threshold is installed or used to suppress logged evidence.
+
+Source: `vault.*.collector.windows` in the committed
+[evidence JSON](results/2026-11-07-decision-evidence.json). Percentages are rounded
+for display; threshold comparisons use exact counts.
+
 ## Recommended choices
 
 | Decision | Recommendation | Evidence that changes the choice |

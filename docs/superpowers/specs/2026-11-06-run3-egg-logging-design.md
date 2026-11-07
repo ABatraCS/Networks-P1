@@ -1,7 +1,8 @@
 # Run 3 egg logging: current design
 
 Reconciled on **2026-11-07** against implementation **`e38d4d1`** on `p3-main`.
-The periodic-summary revision below was approved on **2026-11-07** and remains
+The approved revisions below (periodic summaries, Sync, directional ACKs, shorter
+Fortnite histories, camera reference and late-pair reservation) remain
 **pending implementation**; the current-code tables and measured results still
 describe the tested build.
 This is the current combined design for `examples/our_logger`, incorporating
@@ -63,9 +64,62 @@ The new native allocation is measured as a whole. The implemented profile has
 no separate returned-ACK series or route-per-tick series; basic/destination counts
 include ACKs and other eligible traffic, while fine histories and sequence
 observations count data packets. The approved Sync revision below adds a bounded
-class-separated capture, including ACKs, for those attachments only; it does not
-yet restore general ACK-volume logging. Internal logger reports and keepalives
+class-separated capture for those attachments. The additional approved revision
+below restores general ACK packet totals in both attachment directions; neither
+revision is yet in the tested build. Internal logger reports and keepalives
 are excluded.
+
+## Approved recording choices (2026-11-07; pending implementation)
+
+These choices supersede the corresponding current-code behavior described below.
+They do not change the reported resource measurements or claim test completion.
+
+- **General ACK counts:** exact cumulative ACK packet counts at every local app
+  attachment, separately for app-to-switch ingress and switch-to-app queue offers.
+  Preserve switch, physical port, direction, source cutoff and coverage. Refresh
+  every four seconds under the periodic-summary scheme; never merge directions.
+  Exclude internal reports and keepalives. These are attachment totals, not
+  per-IP ACK attribution or proof of host delivery. Sync additionally retains its
+  already approved class-separated 100 ms capture.
+- **Fortnite:** retain **20 seconds at 100 ms** per selected attachment, rather
+  than the current up-to-39-second series. Keep the existing pause qualification,
+  retrospective coverage and count codec. Place the contiguous sample around
+  the first qualifying pause with a pre-pause baseline and recovery; record its
+  actual start and any missing/truncated bins. Do not require 20 future seconds
+  after a late selection. The exact deterministic placement must be documented
+  and tested, including late qualification. At current chunk sizes, 200 bins use
+  about **320 B versus 629 B for 390 bins**, before outer envelopes.
+- **Camera reference:** add **[1,6) seconds** for the two reserved camera IPs,
+  retaining **[15,25)** and both observation directions. Compare the reference
+  with **[20,25)** to test the observed 19-second recurrence. This adds 200 count
+  codes before validity/header overhead. Early IP binding or actual retrospective
+  instrumentation is required: the current 13-second install cannot reconstruct
+  the reference. Preserve explicit unresolved identities/missing sides. General
+  camera candidates do not receive this additional reference allocation.
+- **Late flood associations:** reserve **512 encoded bytes inside the existing
+  4,096-byte pair allowance**, leaving at most 3,584 B for the unrestricted pool.
+  Early traffic must not consume the reserve. Use it for a bounded sample of
+  newly discovered late UDP associations, without a fixed destination IP. Count
+  headers and dictionary literals against the allowance, preserve omission counts,
+  and test competing origins as well as the 32-source flood. The implementation
+  must specify the late-discovery cutoff and admission ordering; report arrival
+  time alone must not turn an old delayed batch into a new flow. This reserves
+  logging space, not guaranteed discovery or unlimited fan-in coverage.
+- **Ports/TTL:** retain the existing nonzero-port packet counts and high-arrival-
+  TTL thresholds, with periodic refreshes as approved above. No port-value set or
+  full TTL histogram is added.
+- **Echo interpretation:** retain equal-to-highest and below-highest separately.
+  The user will choose a threshold after reviewing the measured four-second
+  options in the [decision memo](../../../worlds/run3-validation/DECISIONS.md#echo-threshold-options).
+  No numerical echo threshold is approved by this update. Preserve raw counts
+  regardless of the eventual interpretation threshold.
+
+Budget and validation: two ACK counters for each of 16 attachment slots add 32
+counters. The existing serializer probe measures 3,937 B for that hypothetical
+addition, or 3,985 B with 16 more Sync counters. This is not proof of pipeline,
+output, fuel or total-log fit. Re-measure the combined implementation and test
+ACK direction/class boundaries, 20-second sample placement, early camera binding,
+late-pair competition and collector loss/reordering before release.
 
 ## Limits, identity scopes and cadence
 
@@ -544,7 +598,8 @@ coverage. See [pair capacity and provenance](../../../examples/our_logger/RUN3_P
 For evidence supporting the remaining choices (ACK coverage, echo interpretation,
 Fortnite/camera duration and late-pair admission), see the
 [decision memo and measured controls](../../../worlds/run3-validation/DECISIONS.md).
-Recommendations there are not additional approved implementation requirements.
+The approved choices above supersede the memo recommendations where noted;
+other recommendations, including a numerical echo threshold, remain unapproved.
 
 The tested current WASM SHA256 is
 `d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628`.
@@ -592,7 +647,10 @@ Open work, not silently marked complete:
 - [ ] **Sync burst/ACK capture:** implement the bounded ten-second, 100 ms,
   two-direction class-separated capture above, validate attachment bindings,
   and measure the combined native/wire/log budget. This remains distinct from
-  restoring ACK counters for every app.
+  the separately approved general directional ACK counters.
+- [ ] **Approved recording choices:** implement directional ACK totals, bounded
+  20-second Fortnite histories, the five-second early reserved-camera reference
+  and the 512-byte late-UDP pair reservation; validate their combined budget.
 
 - [ ] **Periodic summaries / collector freeze:** implement the approved revision
   above: periodic cumulative refreshes (including unchanged values), collector
@@ -609,8 +667,8 @@ Open work, not silently marked complete:
   install-only retry workaround is approved by the current design.
 - [ ] **Late pair coverage:** both new 32-source late-flood controls save zero
   late pairs. 4 KiB also omits 62 received pair rows in the camera
-  workload and 133 in heavy-mixed. Quantify true-run demand and consider explicit
-  admission/prioritization if late flows must be guaranteed; no such guarantee
+  workload and 133 in heavy-mixed. Implement the approved 512-byte reservation
+  and test admission under competing late flows. No completeness guarantee
   or special UDP quota is currently implemented.
 - [ ] **Release validation:** run the required combined matrix on the exact final
   WASM, verify both numerical correctness and mandatory receipt, and preserve

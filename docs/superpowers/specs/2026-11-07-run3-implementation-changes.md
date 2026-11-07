@@ -117,8 +117,9 @@ floods. [Pair analysis](../../../examples/our_logger/RUN3_PAIR_CAPACITY.md) and
    open until a current rerun establishes coverage.
 3. Preserve or safely improve missing camera/control-side observations; naive
    install-only retry is not a solution.
-4. Decide whether explicit admission priority is needed for late pairs. The 4 KiB
-   cap still omits rows and is not a discovery-completeness guarantee.
+4. Implement the approved 512-byte late-UDP reservation within the 4 KiB
+   pair cap; specify admission and test competition. It is not a discovery-
+   completeness guarantee.
 5. Run the required release matrix on one exact final artifact and preserve it.
    No new hidden truth run or claim was performed as part of these changes.
 
@@ -164,3 +165,19 @@ The initial [18,28) sample targets the observed burst timing; attachment binding
 and phase controls must be verified. Generic ACK logging is not restored by this
 scoped proposal. Additional native counters and the complete output budget still
 need implementation and measurement; no logger code changed here.
+
+## Approved follow-up choices (pending implementation)
+
+The user selected general ACK totals in both attachment directions, a 20-second
+Fortnite history for savings, a five-second early reference for the two reserved
+cameras, and a late-flood pair reservation. The design records the reference as
+[1,6), compared with [20,25), and reserves 512 encoded bytes within the existing
+4 KiB pair budget. Existing port/TTL counters remain the chosen representation.
+These are documentation decisions; the tested runtime and resource totals have
+not changed. Early camera binding, exact history placement and late admission
+must be implemented and validated, not inferred from old replay results.
+
+Echo thresholds remain the user's decision. The memo now gives actual per-window
+ranges and the effects of 25%, 40% and 45% equal-repeat thresholds, evaluated in
+four-second windows with a minimum-volume gate. Severe loss and delayed ACKs
+prevent a universal echo/retransmission separator in these measurements.
