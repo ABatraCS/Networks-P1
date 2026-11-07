@@ -1,6 +1,9 @@
 # Run 3 egg logging: current design
 
 Reconciled on **2026-11-07** against implementation **`e38d4d1`** on `p3-main`.
+The periodic-summary revision below was approved on **2026-11-07** and remains
+**pending implementation**; the current-code tables and measured results still
+describe the tested build.
 This is the current combined design for `examples/our_logger`, incorporating
 Arnav's original proposal, timer-based bucket-generation discovery, subsequent
 user decisions, and measured implementation changes. The original proposal is
@@ -89,6 +92,87 @@ readings; missing reports are not zeros. Destination totals begin at effective
 identity installation and never retroactively assign earlier unknown packets.
 A source switch's destination totals are locally originating offered traffic,
 not an end-host delivery count or a sum over every transit hop.
+
+## Approved revision: periodic summaries and a 38.5 s collector freeze
+
+**Pending implementation.** The user accepts losing the last second or two of
+traffic. The goal is to avoid losing whole-run measurements merely because a
+final remote report disappears, not to guarantee an exact 39 s snapshot from
+every switch. This section supersedes the final-only summary policy as the
+implementation target; the cadence table above documents the existing code.
+
+### Periodic source reports
+
+- Send cumulative basic/interface/status summaries every **4 s**, including
+  nonzero transport-port and high-TTL counts that are currently final-only.
+  Retain the existing one-second repeat observations used for time analysis.
+- Initially keep the larger destination-IP updates every **8 s**. Increasing
+  their frequency requires a combined export/event/fuel budget measurement.
+- Stagger switches and use the existing **2 s report batches**, with bounded
+  chunks and output per callback. A reporting epoch must not create one
+  simultaneous network-wide burst or one oversized report.
+- Periodically resend unchanged cumulative values, including covered zeros.
+  Do not rely solely on change suppression: a lost change must be recoverable
+  even if the counter subsequently stays constant. ACK-based repair is an
+  alternative future design, not required by this revision.
+- Preserve each row's source measurement cutoff. Chunked destination reports
+  must retain per-row coverage; receiving one chunk does not establish receipt
+  of every identity in that snapshot. No new counter cells are implied by
+  periodically reporting counters already sampled every 100 ms.
+
+### Collector aggregation and time histories
+
+Continuously maintain the newest received cumulative value and its measurement
+cutoff, keyed by **origin switch, record type and port/IP identity**. Replace
+older readings; **never sum cumulative snapshots**. Ignore duplicate or delayed
+older updates. Keep counter resets and missing coverage explicit rather than
+merging distinct counter lifetimes or treating missing values as zero.
+
+This cache is for final totals. Preserve timestamped observations needed for
+rate analysis, including basic traffic readings, repeat observations and the
+Fortnite/camera histories. Any future Sync history follows the same rule.
+Histories may be compressed or emitted incrementally, but must not be reduced
+to only their newest counter. Repeated unchanged snapshots need not consume
+repeated final-log rows; the collector can combine them while preserving the
+actual coverage interval.
+
+### Freeze and bounded final logging
+
+At the collector's **38.5 s callback**, freeze the summary view accumulated from
+reports already received. Updates arriving after the freeze do not mutate that
+view. No synchronization with a last report from each switch is required.
+For example, a counter last measured at 36 s is exported as **through 36 s**,
+not relabeled as through 38.5 s. Log never-received and stale coverage explicitly.
+
+Serialize and write the frozen summary over bounded callbacks before the
+**40 s** run ends. Do not attempt one giant LogWrite/action batch or defer all
+aggregation work to the freeze callback. Preserve room and callback budget for
+this drain alongside any history/latency work. Final ordering must obey the
+shared dictionary's commit-on-write rules, and chunk progress must not advance
+when an output cannot be emitted. The exact reserve and per-callback budget
+must be measured; this design does not assume that 1.5 s is automatically enough.
+
+The frozen totals and retained histories may have different cutoffs. Coverage
+metadata must describe what the collector actually recorded, not just what a
+source produced. Failure to receive a final update should leave a usable earlier
+summary, rather than erase the measurement or manufacture a zero tail.
+
+### Required validation
+
+- Drop the final remote update: an earlier TTL/port/destination total must still
+  appear with its original cutoff.
+- Drop a changed update, then keep the value constant: a periodic resend must
+  repair the collector's state.
+- Deliver duplicates, reordered updates and partial destination chunks: no
+  double counting, stale overwrite or false whole-snapshot coverage.
+- Verify counter resets, covered zeros and never-observed entries remain
+  distinguishable; preserve history bins and rate changes through aggregation.
+- Test reports just before/after 38.5 s, freeze callback delays, and a busy
+  collector during the drain. Verify bounded serialization/fuel and completion
+  before 40 s on the exact WASM, including reserved log capacity.
+- Rerun combined stress cases and report received cutoffs. Missing the accepted
+  tail alone is not a release blocker; missing whole-run summaries or silently
+  truncating the collector drain remains a coverage failure.
 
 ## Timer-based IP and pair discovery
 
@@ -422,9 +506,13 @@ Completed integration:
 
 Open work, not silently marked complete:
 
-- [ ] **Final-report export loss:** fix S2's heavy-replay 101/221 destination
-  coverage. Direct-neighbor prioritization does not save a bundle when no export
-  tokens remain. Validate a bounded scheduling/transport solution end to end.
+- [ ] **Periodic summaries / collector freeze:** implement the approved revision
+  above: periodic cumulative refreshes (including unchanged values), collector
+  replacement by source cutoff, a **38.5 s** summary freeze and bounded writes
+  before 40 s. Preserve time histories. Recover earlier whole-run measurements
+  when final updates are lost; exact last-second coverage is no longer required.
+  The historical S2 101/221 result remains evidence of the current limitation,
+  not a requirement to deliver every final 39 s update.
 - [ ] **Global log pressure:** rerun identity/selection-pressure cases with the
   current codec; ensure required final/basic/history coverage and LATENCY fit.
   Compression helps but does not retroactively resolve earlier saturation gaps.

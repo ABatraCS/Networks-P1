@@ -139,3 +139,17 @@ missing identities hidden by duplicates or older destination snapshots.
 The current production WASM is byte-identical to the dictionary checkpoint.
 [TEST_RUNS.md](../../../examples/our_logger/TEST_RUNS.md) records new results,
 including missing late pairs rather than treating valid decoding as completeness.
+
+## Approved periodic-summary revision (pending implementation)
+
+The user accepts losing the final second or two, but not whole-run TTL/nonzero-
+port measurements whose only report is sent at the end. The design now specifies
+4 s cumulative summary refreshes, initially 8 s destination refreshes, unchanged-
+value resends, and collector aggregation keyed by identity and source cutoff.
+The collector freezes its summary view at **38.5 s**, then writes bounded chunks
+before 40 s; earlier cutoffs remain explicit. Time histories remain time histories.
+
+This replaces exact-final-update delivery as the target. Validation must cover
+lost/reordered refreshes, partial chunks, reset/zero/missing semantics, freeze
+boundaries and the combined drain budget. No logger code, wire format, existing
+measurements or test outcomes changed in this documentation update.
