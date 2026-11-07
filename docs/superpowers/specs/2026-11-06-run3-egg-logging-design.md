@@ -111,7 +111,7 @@ checkpoint as ready for the hidden truth run.
    no per-customer or time-series breakdown is required **(decided,
    user clarification 2026-11-07)**.
 8. **High TTLs:** two run-wide packet counters at each switch input
-   interface: observed TTL strictly greater than 64, and strictly greater
+   interface: arrival TTL strictly greater than 64, and strictly greater
    than 66. No per-customer or time-series breakdown **(decided,
    user clarification 2026-11-07)**.
 
@@ -507,18 +507,20 @@ unsampled packets. The counter alternative avoids that discovery cost.
 
 Keep two cumulative packet counters for every `(switch, ingress_port)`:
 
-- `ttl_gt64`: increment when `IpTtl > 64`.
-- `ttl_gt66`: increment when `IpTtl > 66`.
+- `ttl_gt64`: arrival TTL >64; increment when VM-visible `IpTtl >= 64`.
+- `ttl_gt66`: arrival TTL >66; increment when VM-visible `IpTtl >= 66`.
 
-These overlap: TTL 64 increments neither; 65 or 66 increments only
+These overlap: arrival TTL 64 increments neither; 65 or 66 increments only
 `ttl_gt64`; 67 through 255 increments both. Thus `ttl_gt64 - ttl_gt66`
-also gives the number observed at TTL 65 or 66. No exact TTL set or
+also gives the number arriving at TTL 65 or 66. No exact TTL set or
 histogram is required.
 
-Use the raw `IpTtl` exposed to TinyVM, before the existing TTL histogram's
-clamp to 64. The current harness decrements TTL before invoking TinyVM
-(`src/sim.rs::harness_ingress`), so these are explicitly **program-observed
-TTLs**, not reconstructed sender or pre-decrement wire TTLs.
+The harness decrements TTL before invoking TinyVM (`src/sim.rs::harness_ingress`).
+Compare the raw VM value against 64 and 66 inclusively to count **arrival TTLs
+before this switch's decrement**. This is the user-requested correction on
+2026-11-07; it does not reconstruct the original sender's TTL across hops.
+New interface records use tag51/subtype13. Legacy subtype3 retains its original
+program-observed strict-threshold meaning when decoding saved logs.
 
 Observe customer data and ACKs, excluding logger reports and keepalives.
 Keep each physical input interface distinct, including port zero, host

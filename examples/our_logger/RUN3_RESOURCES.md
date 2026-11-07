@@ -30,7 +30,7 @@ Counter array 7 contains 1,002 cells:
 | 778–841 | 16 app ports × sent packets/bytes, offered received packets/bytes | 224 B |
 | 842–873 | App-port TCP/UDP data packets | 96 B |
 | 874–905 | App-port equal-to-highest/below-highest observations | 96 B |
-| 906–985 | 20 interfaces × nonzero-port ingress/egress, TTL >64/>66 | 240 B |
+| 906–985 | 20 interfaces × nonzero-port ingress/egress, arrival TTL >64/>66 | 240 B |
 | 986–1001 | Eight camera source IPs × emission/host-egress-offer data packets | 48 B |
 | | Counter values subtotal | **3,550 B** |
 | | Twenty full port-drop rows | 280 B |
@@ -120,3 +120,10 @@ Reproduce the native checks:
 ```sh
 cargo test --manifest-path examples/our_logger/Cargo.toml --features run3 --lib run3_ -- --nocapture
 ```
+
+## TTL threshold correction
+
+The current build compares VM-visible TTL >=64 and >=66, equivalent to arrival
+TTL >64 and >66 before the harness decrements it. The two threshold constants
+changed; stages, counter slots, instruction count and wire row sizes did not.
+Subtype13 distinguishes these records from legacy subtype3 post-decrement counts.

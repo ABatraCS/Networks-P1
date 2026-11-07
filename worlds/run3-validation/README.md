@@ -124,10 +124,19 @@ The raw tag 50/tag 51 decoder and normalized adapters are implemented. Final com
 | LATENCY preserved; reserve/full log cap | decoded LATENCY and ≤65,535 B checks | Executable; saturation priority stress pending |
 | Nonzero SrcPort/DstPort, both count once, absent egress | public worlds supply zero transport ports only | Implemented native `nonzero_transport_counts_once_per_direction_and_missing_egress_never_is_port_zero` |
 | Physical port0/host/transit separated and internal exclusions | TTL/sequence oracle negative tests, small-flow traffic | Oracle |
-| TTL observed64/65/66/67, 255, strict overlapping thresholds | world starts65/66/67/68; `test_ttl_decrement_strict_thresholds_and_physical_port_zero` | Observed 255 impossible in TOML; implemented native `ttl_thresholds_raw_at_each_input_and_internal_packets_are_excluded` |
+| TTL observed64/65/66/67, 255, strict overlapping thresholds | world starts65/66/67/68; `test_ttl_decrement_strict_thresholds_and_physical_port_zero` | Observed 255 impossible in TOML; implemented native `ttl_thresholds_account_for_harness_decrement_and_exclude_internal_packets` |
 | TTL cumulative retry replacement, generation survival, cutoff/zeros | `test_cumulative_cutoffs_replace_not_sum` | Oracle; generation survival Core |
 | 8 stages,≤64instructions, one memoryresource/stage,≤4096B input/output | full-width combined program tests | Core; not inferred from small final log |
 | Fuel, report congestion and final drain | actual WASM simulator run; out diagnostics; pressure/late worlds | Actual new-program runs pending |
+
+## TTL correction follow-up
+
+The `ttl-boundaries` case adds senders starting at TTL64/65/66/67/255 to the
+baseline and audits counters after real harness forwarding/decrement. Current
+subtype13 counts arrival TTL >64/>66; legacy subtype3 keeps post-decrement
+semantics. The independent decoder/oracle tests both formats. See the follow-up
+in [TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md) for its separate artifact
+and result; earlier13-case results below remain historical.
 
 ## Current completed execution
 

@@ -26,7 +26,7 @@ class GeneratorTests(unittest.TestCase):
     def test_worlds_preserve_baseline_and_parse(self):
         base=(suite.ROOT/'worlds/truth-like/run1.toml').read_text()
         cases=suite.variants(base)
-        self.assertEqual(len(cases),13)
+        self.assertEqual(len(cases),14)
         self.assertEqual(cases,suite.variants(base))
         for text,_ in cases.values():
             world=tomllib.loads(text)
@@ -37,6 +37,13 @@ class GeneratorTests(unittest.TestCase):
         heavy=tomllib.loads(cases['heavy-mixed'][0])
         self.assertEqual(len(heavy['app']),66)
         self.assertEqual(heavy['harness']['log_cap_bytes'],65535)
+
+    def test_arrival_ttl_world_exercises_real_harness_boundaries(self):
+        cases=suite.variants((suite.ROOT/'worlds/truth-like/run1.toml').read_text())
+        world=tomllib.loads(cases['ttl-boundaries'][0])
+        sources=[a for a in world['app'] if 250<=a['id']<=254]
+        self.assertEqual([a['ttl_start'] for a in sources],[64,65,66,67,255])
+        self.assertTrue(all(a['switch']==0 and a['peer']==127 for a in sources))
 
     def test_real_pressure_not_just_different_name(self):
         cases=suite.variants((suite.ROOT/'worlds/truth-like/run1.toml').read_text())
@@ -273,6 +280,22 @@ class CoverageTests(unittest.TestCase):
         self.assertIn('timing_switches',result['missing'])
 
 class WireTests(unittest.TestCase):
+    def test_ttl_arrival_boundaries_and_legacy_record_semantics(self):
+        oracle=suite.Oracle()
+        for ttl in [64,65,66,67,255]:
+            ingress(oracle,ip_ttl=ttl,port=100)
+        for subtype,counts,meaning in [(3,(3,1),'observed'),(13,(4,2),'arrival')]:
+            raw=bytes([51,subtype,0])+struct.pack('<HBBH',1,0,1,100)+bytes([0,0,*counts])
+            records,used,_=suite.decode_records(raw)
+            rows=suite.normalize_records(records)
+            ttl_row=next(r for r in rows if r['kind']=='ttl')
+            self.assertEqual(used,len(raw))
+            self.assertEqual(ttl_row['ttl_semantics'],meaning)
+            self.assertEqual(suite.audit_normalized(oracle,[ttl_row])['errors'],[])
+        self.assertEqual(oracle.arrival_ttl[0,100,0,64],4)
+        self.assertEqual(oracle.arrival_ttl[0,100,0,66],2)
+
+
     def test_run3_pair_identity_full_width(self):
         raw=bytes([51,0,7])+struct.pack('<HBB',400,0,1)+struct.pack('<IIB',0xfedcba98,0x89abcdef,2)
         records,used,sizes=suite.decode_records(raw)
@@ -306,6 +329,7 @@ class WireTests(unittest.TestCase):
 
     def test_unknown_tags_and_beyond_cutoff_rejected(self):
         with self.assertRaises(ValueError): suite.decode_records(bytes([254]))
+        with self.assertRaises(ValueError): suite.decode_records(bytes([50,13])+struct.pack('<BHHHHHB',7,390,0,0,0,0,0))
         with self.assertRaises(ValueError): suite.decode_records(bytes([51,0,0])+struct.pack('<HBB',401,0,0))
 
 if __name__=='__main__': unittest.main()

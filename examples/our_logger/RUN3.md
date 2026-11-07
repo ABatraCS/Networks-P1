@@ -30,8 +30,8 @@ The suite exits nonzero for numerical failure **or missing required coverage**.
 - Equal-to-highest/below-highest sequence observations are per app ingress port,
   cumulative, with nonzero rows each second and all ports at the final cutoff.
   They are not definitive echo/retransmission classifications.
-- Nonzero transport-port ingress/egress packet counts and observed TTL >64/>66
-  per physical input port are exported as final cumulative totals with covered
+- Nonzero transport-port ingress/egress packet counts and arrival TTL >64/>66
+  (before this switch decrements TTL) per physical input port are exported as final cumulative totals with covered
   zeros. Transport-port values are not collected as sets in this allocation.
 - Camera selection uses ten consecutive qualifying TCP-data seconds at an app
   port, picks one observed TCP source IP per qualifying port, and globally ranks
@@ -106,7 +106,8 @@ wrap or saturate in the encoding. Each field below marked `v` is ULEB64.
 | 0 | src:u32, dst:u32, class:u8 | Observed directed pair/class; globally budgeted |
 | 1 | dst:u32, packets:v, bytes:v | Tracked destination contribution |
 | 2 | port:u16, source_packets:v, source_bytes:v, host_offer_packets:v, host_offer_bytes:v | Basic cumulative traffic |
-| 3 | port:u16, nonzero_in:v, nonzero_out:v, ttl_gt64:v, ttl_gt66:v | Run-wide interface observations |
+| 3 | port:u16, nonzero_in:v, nonzero_out:v, ttl_gt64:v, ttl_gt66:v | Legacy post-decrement interface observations; decode only |
+| 13 | same fields as subtype3 | Current interface observations: arrival TTL >64/>66, before this switch decrements it |
 | 4 | port:u16, equal:v, below:v | Cumulative sequence observations |
 | 5 | ten v fields, row_count=1 | Generation, learned IPs, learned pairs, full attempts, untracked pair packets/bytes, unknown destination packets/bytes, flags, collector skipped records |
 | 6 | IP:u32, score:v | Network-only camera candidate |

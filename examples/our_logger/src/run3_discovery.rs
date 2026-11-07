@@ -545,11 +545,11 @@ fn ingress_stage(l: Layout) -> StageProgram {
     const r3,2
     add r2,r2,r3
     load r3,ip_ttl
-    const r5,64
+    const r5,63
     lt r5,r5,r3
     counter c7[r2],r5
     add r2,r2,r1
-    const r5,66
+    const r5,65
     lt r5,r5,r3
     counter c7[r2],r5
     bif r4 -> @end
@@ -1537,7 +1537,7 @@ pub(crate) mod tests {
                 Some(1),
                 6,
                 PacketKind::Data,
-                64,
+                63,
                 ports,
             ));
         }
@@ -1550,7 +1550,7 @@ pub(crate) mod tests {
             Some(1),
             6,
             PacketKind::Ack,
-            64,
+            63,
             (Some(1), Some(2)),
         ));
         assert_eq!(p.snapshot()[at + 4 * 4], 1);
@@ -1558,11 +1558,12 @@ pub(crate) mod tests {
         assert_eq!(p.snapshot()[p.layout.basic()], 1); // physical port0 never aliases app100
     }
     #[test]
-    fn ttl_thresholds_raw_at_each_input_and_internal_packets_are_excluded() {
+    fn ttl_thresholds_account_for_harness_decrement_and_exclude_internal_packets() {
         let mut p = Probe::new(8, 16);
         let at = p.layout.interfaces();
         for port in [0, 1, 100, 115] {
-            for ttl in [64, 65, 66, 67, 255] {
+            // These are VM-visible values for arrival TTLs 64,65,66,67,255.
+            for ttl in [63, 64, 65, 66, 254] {
                 p.run(observed(
                     1,
                     2,

@@ -186,7 +186,10 @@ fn actual_timer_combines_discovery_reports_control_and_latency_under_output_limi
                 "every learned destination final snapshot must be sent once"
             );
             assert!(end_sent, "required history End must be sent before cutoff");
-            assert!(logger.pending_reports.is_empty(),"normal report final drain unfinished");
+            assert!(
+                logger.pending_reports.is_empty(),
+                "normal report final drain unfinished"
+            );
         } else {
             assert!(
                 logger.pending_reports.is_empty(),
@@ -246,7 +249,7 @@ fn zero_and_missing_snapshots_have_distinct_coverage_and_end_is_explicit() {
         ),
         "malformed/missing coverage must be surfaced"
     );
-    assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:390,rows:run3::Rows::Interfaces(v),..})if v.len()==20&&v.iter().all(|(_,c)|*c==[0;4]))));
+    assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:390,rows:run3::Rows::ArrivalInterfaces(v),..})if v.len()==20&&v.iter().all(|(_,c)|*c==[0;4]))));
     assert!(all.iter().any(|r|matches!(r,Record::Fine(fine_series::Report::End{cutoff:390,flags,..})if flags&fine_series::INCOMPLETE!=0)));
 }
 
@@ -337,7 +340,7 @@ fn missed_final_boundary_exports_actual_late_cutoff_and_drains_when_finish_tick_
         fit(&out, tick, LOGGER);
         all.extend(records(&out));
     }
-    assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:391,offset_ns:23,rows:run3::Rows::Interfaces(v),..})if v.len()==20)));
+    assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:391,offset_ns:23,rows:run3::Rows::ArrivalInterfaces(v),..})if v.len()==20)));
     assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:391,offset_ns:23,rows:run3::Rows::Destinations(v),..})if !v.is_empty())));
     assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:391,offset_ns:23,rows:run3::Rows::Basic(v),..})if v.len()==16)));
     assert!(all.iter().any(|r|matches!(r,Record::Run3(run3::Report{tick:391,offset_ns:23,rows:run3::Rows::Repeats(v),..})if v.len()==16&&v[0].1[0]==391)),"final repeat snapshot must not require exact second boundary");
@@ -378,7 +381,7 @@ fn invalid_final_snapshot_does_not_prevent_next_valid_final_poll() {
             r,
             Record::Run3(run3::Report {
                 tick: 390,
-                rows: run3::Rows::Interfaces(_),
+                rows: run3::Rows::ArrivalInterfaces(_),
                 ..
             })
         )),
@@ -389,10 +392,28 @@ fn invalid_final_snapshot_does_not_prevent_next_valid_final_poll() {
             r,
             Record::Run3(run3::Report {
                 tick: 391,
-                rows: run3::Rows::Interfaces(_),
+                rows: run3::Rows::ArrivalInterfaces(_),
                 ..
             })
         )),
         "next valid callback must complete final snapshot"
     );
+}
+
+#[test]
+fn interface_wire_tags_preserve_old_ttl_semantics() {
+    for (rows, tag) in [
+        (run3::Rows::Interfaces(vec![(0, [1, 2, 3, 4])]), 3),
+        (run3::Rows::ArrivalInterfaces(vec![(0, [1, 2, 3, 4])]), 13),
+    ] {
+        let record = Record::Run3(run3::Report {
+            switch: 7,
+            tick: 390,
+            offset_ns: 0,
+            rows,
+        });
+        let bytes = record.encode();
+        assert_eq!(bytes[1], tag);
+        assert_eq!(Record::decode(&bytes), vec![record]);
+    }
 }

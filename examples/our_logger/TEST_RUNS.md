@@ -7,6 +7,25 @@ Every received record checked by the independent oracle matches its numerical
 expectation. Missing records are unknown, not zero, and are not counted as passes.
 These are public-simulator models based on runs 1/2, not hidden truth 3 or claim results.
 
+## TTL correction follow-up
+
+The user requested arrival TTL thresholds on 2026-11-07. The corrected program
+uses VM-visible TTL >=64/>=66, since the harness already decremented it. New
+interface records use subtype13; subtype3 remains decodable with its original
+post-decrement semantics. Repeat-detection keys are unchanged.
+
+- New WASM SHA256: `d89edaa60d28b870214322c479f4cc9cf38d76e4ed11d9ad2edc5e46a3c1745f`.
+- Native run3 library: 141 passed; printer: 12 passed; independent Python: 36 passed.
+- Real-harness `ttl-boundaries` replay: **PASS**, 49,323 B log, 102 interface-TTL
+  observations checked, zero numerical errors and no required coverage gaps.
+- Arrival TTL 64 increments neither bucket; 65/66 increment only >64; 67/255 increment
+  both. The source fixtures each emit 391 packets by the final observed cutoff.
+- [Full follow-up audit](../../worlds/run3-validation/results/2026-11-07-ttl-arrival.json).
+- Reproduce with `make run3-validation RUN3_CASES=ttl-boundaries`.
+
+This focused follow-up does not resolve the historical heavy-load coverage gaps
+below. The earlier 13-case artifact and results are preserved separately.
+
 ## Artifact and checks
 
 - Implementation source: `4705b96`; initial main testing checkpoint: `97a6986`.

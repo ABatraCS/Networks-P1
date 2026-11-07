@@ -11,7 +11,10 @@ pub enum Rows {
     Pairs(Vec<(u32, u32, u8)>),
     Destinations(Vec<(u32, u64, u64)>),
     Basic(Vec<(u16, [u64; 4])>),
+    /// Legacy subtype 3: program-observed (post-decrement) TTL.
     Interfaces(Vec<(u16, [u64; 4])>),
+    /// Subtype 13: arrival TTL before this switch decrements it.
+    ArrivalInterfaces(Vec<(u16, [u64; 4])>),
     Repeats(Vec<(u16, [u64; 2])>),
     Status([u64; 10]),
     CameraCandidates(Vec<(u32, u64)>),
@@ -62,6 +65,7 @@ impl Report {
             Rows::Destinations(v) => (1, v.len()),
             Rows::Basic(v) => (2, v.len()),
             Rows::Interfaces(v) => (3, v.len()),
+            Rows::ArrivalInterfaces(v) => (13, v.len()),
             Rows::Repeats(v) => (4, v.len()),
             Rows::Status(_) => (5, 1),
             Rows::CameraCandidates(v) => (6, v.len()),
@@ -91,7 +95,7 @@ impl Report {
                     var(&mut b, *bytes)
                 }
             }
-            Rows::Basic(v) | Rows::Interfaces(v) => {
+            Rows::Basic(v) | Rows::Interfaces(v) | Rows::ArrivalInterfaces(v) => {
                 for (p, values) in v {
                     b.extend(p.to_le_bytes());
                     for v in values {
@@ -173,7 +177,7 @@ impl Report {
                     .map(|_| Some((r.u32()?, read_var(r)?, read_var(r)?)))
                     .collect::<Option<_>>()?,
             ),
-            2 | 3 => {
+            2 | 3 | 13 => {
                 let v = (0..n)
                     .map(|_| {
                         Some((
@@ -184,6 +188,8 @@ impl Report {
                     .collect::<Option<_>>()?;
                 if kind == 2 {
                     Rows::Basic(v)
+                } else if kind == 13 {
+                    Rows::ArrivalInterfaces(v)
                 } else {
                     Rows::Interfaces(v)
                 }
@@ -422,7 +428,7 @@ pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
             0
         } else if matches!(r, Record::Fine(_)) {
             12 * 1024
-        } else if matches!(r,Record::Run3(Report{tick,rows:Rows::Destinations(_)|Rows::Basic(_)|Rows::Interfaces(_)|Rows::Repeats(_)|Rows::Status(_),..}) if *tick>=MEASUREMENT_END)
+        } else if matches!(r,Record::Run3(Report{tick,rows:Rows::Destinations(_)|Rows::Basic(_)|Rows::Interfaces(_)|Rows::ArrivalInterfaces(_)|Rows::Repeats(_)|Rows::Status(_),..}) if *tick>=MEASUREMENT_END)
         {
             2 * 1024
         } else {
@@ -695,7 +701,7 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
                     .iter()
                     .map(|p| (*p, get::<4>(v, state.layout.interfaces() + iface(*p) * 4)))
                     .collect();
-                made.push(wrap(sw, tick, Rows::Interfaces(rows)));
+                made.push(wrap(sw, tick, Rows::ArrivalInterfaces(rows)));
             }
         } else {
             state.malformed += 1;

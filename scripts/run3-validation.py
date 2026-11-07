@@ -105,6 +105,13 @@ def variants(base):
     cases['selection-pressure']=(selection,'13 qualifying UDP app slots at one switch, exactly16 total host ports; tests deterministic12 limit and explicit rejected count.')
     short=truth.change(pause,'app',lambda block:'\nid = 200\n' in block,lambda block:truth.field(block,'off_ms',800))
     cases['short-pause']=(short,'Only800ms quiet between large UDP bursts: must not satisfy nine consecutive quiet100ms bins.')
+    ttl_case=base
+    for index,ttl in enumerate([64,65,66,67,255]):
+        ttl_case+=add_app(250+index,0,f'10.250.{index}.0/24',127,
+            name=f'Arrival TTL {ttl}',preset='amazon',proto='udp',
+            rate_mbps=0.01024,size_bytes=128,on_ms=40000,off_ms=1,
+            ttl_start=ttl,hosts=[1])
+    cases['ttl-boundaries']=(ttl_case,'Arrival TTL64/65/66/67/255 across real harness decrements and multiple switch inputs; subtype13 must count pre-decrement arrival thresholds.')
     return cases
 
 def digest(path):
@@ -136,7 +143,8 @@ class Oracle:
         self.destinations = []
         self.destination_cache = {}
         self.repeats = Counter()  # switch, app port, second, equal/below
-        self.ttl = Counter()  # switch, input, 100ms, gt64/gt66
+        self.ttl = Counter()  # legacy post-decrement thresholds
+        self.arrival_ttl = Counter()  # current pre-decrement arrival thresholds
         self.highest = {}
         self.repeats_tick = Counter()
         self.installs = []
@@ -202,6 +210,9 @@ class Oracle:
             for limit in (64,66):
                 self.ttl[sw,port,tick,limit] += int(ttl > limit)
                 self.timed_add('ttl'+str(limit),(sw,port),ns,int(ttl>limit))
+                arrival_high=int(packet['ip_ttl']>limit)
+                self.arrival_ttl[sw,port,tick,limit] += arrival_high
+                self.timed_add('arrival_ttl'+str(limit),(sw,port),ns,arrival_high)
             self.arrived[sw,port,tick] += 1
             dst=packet['ip_dst']
             if dst not in self.destination_cache:
@@ -389,7 +400,8 @@ def audit_normalized(oracle, rows):
                 if row[label] != oracle.repeats[key+(label,)]: errors.append(f'repeat {key} {label}: {row[label]} != {oracle.repeats[key+(label,)]}')
         elif kind == 'ttl':
             for limit in (64,66):
-                exact=oracle.timed_sum('ttl'+str(limit),(row['switch'],row['port']),0,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
+                prefix='arrival_ttl' if row.get('ttl_semantics')=='arrival' else 'ttl'
+                exact=oracle.timed_sum(prefix+str(limit),(row['switch'],row['port']),0,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
                 if row[f'gt{limit}'] != exact: errors.append(f'ttl {identity} gt{limit}: {row[f"gt{limit}"]} != {exact}')
         elif kind == 'fine':
             if not row['valid']: continue
@@ -554,14 +566,14 @@ def decode_records(raw):
         if tag==51:
             subtype,sw,tick=take('<BBH');offset_ns=varint();n=take('<B')[0]
             if offset_ns>=100_000_000: raise ValueError('invalid cutoff offset')
-            if tick>400 or subtype>12: raise ValueError('invalid run3 header')
+            if tick>400 or subtype>13: raise ValueError('invalid run3 header')
             rows=[]
             for _ in range(n):
                 if subtype==0: rows.append(take('<IIB'))
                 elif subtype==10: rows.append(take('<IH'))
                 elif subtype in (1,6,7):
                     ip=take('<I')[0]; rows.append((ip,)+tuple(varint() for _ in range(2 if subtype==1 else 1)))
-                elif subtype in (2,3,4):
+                elif subtype in (2,3,4,13):
                     port=take('<H')[0];rows.append((port,)+tuple(varint() for _ in range(2 if subtype==4 else 4)))
                 else: rows.append(tuple(varint() for _ in range(1 if subtype==12 else 3 if subtype==11 else 2 if subtype==9 else 4 if subtype==8 else 10)))
             if subtype in (5,8,9,11,12) and n!=1: raise ValueError('invalid status row count')
@@ -624,9 +636,9 @@ def normalize_records(records):
                 elif subtype==2:
                     for direction,p,b in [('ingress',cell[1],cell[2]),('egress',cell[3],cell[4])]:
                         rows.append(dict(kind='basic',**base,port=cell[0],direction=direction,start_tick=0,packets=p,bytes=b))
-                elif subtype==3:
+                elif subtype in (3,13):
                     for direction,count in [('ingress',cell[1]),('egress',cell[2])]: rows.append(dict(kind='ports',**base,port=cell[0],direction=direction,nonzero=count))
-                    rows.append(dict(kind='ttl',**base,port=cell[0],gt64=cell[3],gt66=cell[4]))
+                    rows.append(dict(kind='ttl',**base,port=cell[0],gt64=cell[3],gt66=cell[4],ttl_semantics='arrival' if subtype==13 else 'observed'))
                 elif subtype==4:
                     rows.append(dict(kind='repeat_cumulative',**base,port=cell[0],equal=cell[1],below=cell[2]))
                 elif subtype==7:

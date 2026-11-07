@@ -1486,7 +1486,7 @@ fn print_run3(records: &[Record]) {
     if !records.iter().any(|r|matches!(r,Record::Run3(_))) {return;}
     println!("\n== run3 inventory and cumulative observations ==");
     println!("  Repeated cumulative readings replace older totals; never sum them. Missing reports are unknown. Destinations count locally originating offered traffic, beginning after tracking installation.");
-    println!("  Basic source/host-offer counters include data and ACKs. Interface observations may count a packet at multiple switches/directions. TTL is program-observed after the harness decrement.");
+    println!("  Basic source/host-offer counters include data and ACKs. Interface observations may count a packet at multiple switches/directions. TTL rows label arrival (pre-decrement) or legacy program-observed (post-decrement) semantics. Neither reconstructs the original sender TTL across hops.");
     for r in records {
         let Record::Run3(r)=r else{continue};
         let time=r.tick as f64/10.0+r.offset_ns as f64/1e9;
@@ -1506,6 +1506,9 @@ fn print_run3(records: &[Record]) {
             },
             Rows::Interfaces(rows)=>for (port,v) in rows {
                 println!("  S{} p{port} cutoff={time:.9}s cumulative nonzero-transport ingress={} offered-egress={}; observed TTL>64={} TTL>66={}",r.switch,v[0],v[1],v[2],v[3]);
+            },
+            Rows::ArrivalInterfaces(rows)=>for (port,v) in rows {
+                println!("  S{} p{port} cutoff={time:.9}s cumulative nonzero-transport ingress={} offered-egress={}; arrival TTL>64={} TTL>66={} (before this switch decrements TTL)",r.switch,v[0],v[1],v[2],v[3]);
             },
             Rows::Repeats(rows)=>for (port,v) in rows {
                 println!("  S{} app-port {port} t={time:.9}s cumulative sequence equal-highest={} below-highest={} (observations, not retransmit classifications)",r.switch,v[0],v[1]);
