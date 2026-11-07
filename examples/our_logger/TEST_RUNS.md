@@ -1,46 +1,92 @@
 # Run3 implementation test runs — 2026-11-07
 
-**Testing in progress.** This checkpoint is integrated into `p3-main` at the
-user's request before heavy replay validation is complete. These are controlled
-public-simulator worlds modeled on runs1/2, not hidden truth3 or claim results.
+**Testing checkpoint; not ready for a truth run.** The implementation was pushed
+to `p3-main` at the user's request while testing was in progress. All 13 controlled
+replays have now finished: **5 have complete required coverage; 8 are incomplete**.
+Every received record checked by the independent oracle matches its numerical
+expectation. Missing records are unknown, not zero, and are not counted as passes.
+These are public-simulator models based on runs 1/2, not hidden truth 3 or claim results.
 
-## Tested artifact
+## Artifact and checks
 
-- Implementation source: `4705b96`.
+- Implementation source: `4705b96`; initial main testing checkpoint: `97a6986`.
 - WASM SHA256: `c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859`.
-- Build: `cargo build --manifest-path examples/our_logger/Cargo.toml --release --target wasm32-unknown-unknown --lib --features run3`.
-- Final UDP selection uses nine covered quiet100ms bins between covered ten-bin
-  activity windows, each containing at least20 exact packets. Quiet padding is allowed.
+- Build: `make logger-run3` (opt-in `run3` Cargo feature).
+- Native suites: 140 run3 library tests, 12 printer tests, 34 independent Python
+  tests, and 146 legacy default-library tests passed. These suites overlap;
+  their counts are not a count of distinct new tests.
+- Stressed timer input: 3,841/4,096 B. Combined callback maxima: 3,966 B collector,
+  3,937 B four-port sender. Full setup: 1,669 B. These are measured envelopes,
+  not bounds for arbitrary counter growth.
+- The native final-drain fixture emits all 350 destination rows, End and LATENCY.
+  Replay separately checks whether the collector actually received them.
 
-## Native checks completed
+[Machine-readable results](../../worlds/run3-validation/results/2026-11-07.json)
+contain each world's hash, simulator/decoder/harness/program/team-log hashes,
+all missing-coverage details, checked record counts and instrumentation drops.
+All records use the final `quiet9` selection oracle. Baseline/network captures
+were re-audited with artifact checks; their previous audit hashes are preserved.
 
-- Run3 library:140 passed.
-- Printer:12 passed.
-- Independent Python workload/oracle checks:34 passed.
-- Legacy default library:146 passed.
-- Measured stressed timer input:3,841/4,096B.
-- Combined callback maxima:3,966B collector and3,937B four-port sender.
-- Native final-drain fixture emits all350 destination rows plus End and LATENCY.
-  Emission alone does not prove collector delivery; replay checks receipt.
+## Completed replays
 
-## Replay checkpoints
+| Case | Load | Log bytes | Coverage result | Remaining gap |
+|---|---:|---:|---|---|
+| baseline | 1× | 48,514 | PASS | none |
+| addresses-2 | 1× | 48,518 | PASS | none |
+| wire-loss | 1× | 48,086 | PASS | none |
+| late-stop | 1× | 48,514 | PASS | none |
+| healthy-links | 1× | 47,054 | PASS | none |
+| heavy-mixed | 1× | 56,345 | INCOMPLETE | S2 final destinations: 101/221 |
+| identity-pressure | 1× | 63,658 | INCOMPLETE | final basics/interfaces/destinations; one history chunk |
+| selection-pressure | 1× | 63,800 | INCOMPLETE | final totals, histories and camera coverage |
+| pause-boundary | 3× | 60,719 | INCOMPLETE | S2 final destinations: 101/221 |
+| pause-qualified | 3× | 60,723 | INCOMPLETE | S2 final destinations: 101/221 |
+| short-pause | 3× | 56,896 | INCOMPLETE | S2 final destinations: 101/221 |
+| report-pressure | 1× | 51,006 | INCOMPLETE | final totals, some camera directions |
+| delayed-control | 1× | 31,178 | INCOMPLETE | final totals and history End records |
 
-| Case | Load | Log bytes | Numerical errors | Required coverage gaps | Status |
-|---|---:|---:|---:|---|---|
-| baseline |1×|48,514|0|none|audited|
-| addresses-2 |1×|48,518|0|none|audited|
-| wire-loss |1×|48,086|0|none|audited|
-| late-stop |1×|48,514|0|none|audited; current selection-oracle refresh running|
-| healthy-links |1×|47,054|0|none|audited; current selection-oracle refresh running|
+All 13 logs decode completely, stay below 65,535 B, retain LATENCY, omit obsolete
+LINKS, and have no reported fuel/trap/ABI execution failures or numerical oracle
+mismatches. Coverage gaps remain distinct from those checks.
 
-All five logs decode completely, retain LATENCY, omit obsolete LINKS, and fit
-the65,535B cap. Baseline, addresses-2 and wire-loss have been refreshed under
-the final quiet9 selection oracle; the other refreshes are running.
+## What the stress tests established
 
-Heavy-mixed, identity-pressure, selection-pressure, report-pressure, delayed-control,
-pause-boundary3×, pause-qualified3× and short-pause3× are running. Their results
-will be recorded here separately; missing coverage will not be described as a pass.
+- The shifted-pause 3× case qualifies under the new rule and checks all 390 UDP
+  history bins plus 1,600 selected camera observations. The ordinary heavy case
+  also checks 390 UDP bins and 1,600 camera observations.
+- The 800 ms short-pause 3× control does **not** qualify. Its negative selection
+  check is unambiguous; its final destination gap still makes the run incomplete.
+- Identity pressure reaches the 350-IP limit and keeps unknown volume explicit.
+  All received totals match, but final recording coverage is incomplete.
+- Thirteen qualifying UDP attachments exercise the 12-series per-switch cap.
+  This workload also exposes global log pressure; the cap is not a guarantee
+  that every selected series fits the 65,535 B team log.
+- 4 KB/s exports with two-report queues and 250 ms controller delay are deliberate
+  degradation controls. Their incomplete coverage is recorded, not relabeled as
+  successful delivery.
 
-Local detailed audits and traces are under `runs/local-run3/run3-root-v10/`,
+## Unresolved before a truth run
+
+1. **Final-report export loss.** In mixed heavy traffic S2 delivers 101 of 221
+   final destination rows. Trace events show all copies of a source bundle can
+   exceed the export budget. Prioritizing the direct collector copy helps when
+   some tokens remain; it does not defer a bundle when no copy can be funded.
+   Final scheduling or a bounded budget-aware outbound queue still needs work.
+2. **Global log saturation.** Identity/selection pressure approaches the cap and
+   loses required final/basic/camera/history coverage. Adjust global allocation
+   and reserved space while preserving explicit omissions.
+3. **Delayed/lost control coverage.** Some camera sides and history windows remain
+   unknown under delayed or lost installation/snapshot events. Do not interpret
+   a missing side as zero traffic or infer per-camera drops from link totals.
+
+## Reproduction and local evidence
+
+Use `make run3-unit`. Run `make run3-validation RUN3_CASES="baseline heavy-mixed identity-pressure"`
+and `make run3-validation RUN3_CASES="pause-boundary pause-qualified short-pause" RUN3_LOAD=3`.
+The replay command exits nonzero for incomplete coverage as well as numerical
+failures. `scripts/run3-validation.py --audit-only --output <capture-dir> --run <cases>`
+refreshes completed captures with the current oracle after checking their hashes.
+
+Local detailed audits/traces are under `runs/local-run3/run3-root-v10/`,
 `run3-heavy-final/`, `run3-pause-final/` and `run3-degradation-final/` in the
-implementation worktree. Generated WASMs and large traces are not committed.
+implementation worktree. Generated WASMs and large packet traces remain local.

@@ -73,6 +73,15 @@ See [the implementation guide](../../../examples/our_logger/RUN3.md),
 [test coverage matrix](../../../worlds/run3-validation/README.md). These measured
 choices supersede conflicting estimates in the original proposal below.
 
+## Testing checkpoint
+
+The implementation is on `p3-main`, explicitly marked testing. All 13 controlled
+replays finished: five have complete required coverage and eight stress/degradation
+cases have missing coverage, despite zero numerical mismatches in received records.
+[TEST_RUNS.md](../../../examples/our_logger/TEST_RUNS.md) records the tested artifact,
+all results and unresolved final-export/log-allocation issues. Do not treat this
+checkpoint as ready for the hidden truth run.
+
 ## Goals
 
 1. **Destination-IP visibility:** preserve actual source and destination IPs

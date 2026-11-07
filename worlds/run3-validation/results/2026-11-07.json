@@ -1,0 +1,4834 @@
+{
+  "date": "2026-11-07",
+  "implementation_commit": "4705b96",
+  "main_testing_checkpoint": "97a6986",
+  "status": "testing; incomplete stress coverage",
+  "native_tests": {
+    "run3_library": 140,
+    "printer": 12,
+    "independent_python": 34,
+    "legacy_default_library": 146
+  },
+  "resource_bytes": {
+    "timer_input": 3841,
+    "timer_limit": 4096,
+    "collector_callback_max": 3966,
+    "four_port_sender_callback_max": 3937,
+    "setup": 1669
+  },
+  "runs": [
+    {
+      "case": "baseline",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-root-v10/baseline-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 327352,
+          "host_ingress_bytes": 131915396,
+          "max_100ms_packets": 200,
+          "pairs": 848,
+          "equal_to_highest": 388,
+          "below_highest": 5352,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 765722,
+          "host_deliveries": 323861,
+          "diagnostics": {
+            "ObservationDropped": 3
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "2c737f118426fcee43b039e7fbc5df868f1647d9d92bccde02e999d499d777c2",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "prior_audit_sha256": "9fe5af7e45cfe1099762c59106c92528f443016e449c5fdf2ba52da1e2064713",
+        "prior_harness_sha256": "b68c0a5c78455c783ce396570db1269e9f606c7ca4bc6bb9682971c02938b54d",
+        "audit_refreshed": true,
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 48514,
+        "log_bytes": 48514,
+        "bytes_by_kind": {
+          "run3_2": 7852,
+          "run3_5": 2103,
+          "customers": 162,
+          "run3_0": 2043,
+          "run3_10": 2400,
+          "capacity": 627,
+          "run3_4": 2056,
+          "drops": 3375,
+          "run3_1": 15835,
+          "silent": 140,
+          "heard": 161,
+          "run3_7": 57,
+          "fine_history": 4818,
+          "run3_9": 195,
+          "run3_3": 717,
+          "latency": 5915,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "b1b27188f2177c4210b7a322614c26010a6ca18d70793946ac52e106e7819740",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 89,
+            "pair": 212,
+            "source_port": 304,
+            "repeat": 200,
+            "repeat_cumulative": 200,
+            "destination": 2124,
+            "camera": 1600,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2092096
+            ],
+            "3": [
+              0,
+              2049856
+            ],
+            "10": [
+              0,
+              2008128
+            ],
+            "0": [
+              0,
+              2008128
+            ],
+            "9": [
+              0,
+              2008128
+            ],
+            "6": [
+              0,
+              2027008
+            ],
+            "12": [
+              0,
+              2040000
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "5": [
+              0,
+              2008128
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "2": [
+              0,
+              2069568
+            ]
+          },
+          "timing_ambiguous_bins": 997,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            }
+          ]
+        },
+        "status": "audited"
+      }
+    },
+    {
+      "case": "addresses-2",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-root-v10/addresses-2-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 327348,
+          "host_ingress_bytes": 131915236,
+          "max_100ms_packets": 200,
+          "pairs": 848,
+          "equal_to_highest": 388,
+          "below_highest": 5356,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 765707,
+          "host_deliveries": 323853,
+          "diagnostics": {
+            "ObservationDropped": 3
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "22b3ae8a540c05aafd4244d8a3ecc73d67581026504cc0c386c2e8e06ead3138",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "prior_audit_sha256": "41be864f669c3966c42f56d0901b3afcb6334922bcf2b6395354e849a1a4e94d",
+        "prior_harness_sha256": "b68c0a5c78455c783ce396570db1269e9f606c7ca4bc6bb9682971c02938b54d",
+        "audit_refreshed": true,
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 48518,
+        "log_bytes": 48518,
+        "bytes_by_kind": {
+          "run3_2": 7852,
+          "run3_5": 2103,
+          "customers": 162,
+          "run3_0": 2043,
+          "run3_10": 2400,
+          "capacity": 627,
+          "run3_4": 2056,
+          "drops": 3375,
+          "run3_1": 15835,
+          "silent": 140,
+          "heard": 161,
+          "run3_7": 57,
+          "fine_history": 4818,
+          "run3_9": 195,
+          "run3_3": 717,
+          "latency": 5919,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "e59ee62fe7a241ef36e635af89278329a48876169e3b0191dcb02eecc3133f48",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 89,
+            "pair": 212,
+            "source_port": 304,
+            "repeat": 200,
+            "repeat_cumulative": 200,
+            "destination": 2124,
+            "camera": 1600,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2092096
+            ],
+            "3": [
+              0,
+              2049856
+            ],
+            "10": [
+              0,
+              2008128
+            ],
+            "0": [
+              0,
+              2008128
+            ],
+            "9": [
+              0,
+              2008128
+            ],
+            "6": [
+              0,
+              2027008
+            ],
+            "12": [
+              0,
+              2040000
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "5": [
+              0,
+              2008128
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "2": [
+              0,
+              2069568
+            ]
+          },
+          "timing_ambiguous_bins": 1001,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168010871,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168010871,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 168635251,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168635251,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081613,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081613,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169322796,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169322796,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169541128,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169541128,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557495,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557495,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169782206,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169782206,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 170201612,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 170201612,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            }
+          ]
+        },
+        "status": "audited"
+      }
+    },
+    {
+      "case": "wire-loss",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-root-v10/wire-loss-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 321300,
+          "host_ingress_bytes": 131679076,
+          "max_100ms_packets": 200,
+          "pairs": 848,
+          "equal_to_highest": 4925,
+          "below_highest": 9418,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 746195,
+          "host_deliveries": 309194,
+          "diagnostics": {
+            "ObservationDropped": 6
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "94504aa59c62c9368844d38ece1d37daefc8647a5885494cdb8c1a77470eb8b7",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "prior_audit_sha256": "542d0932484c919805da8a0be1910f136e1dcf9d3852da8c13c25a4eb4ccac19",
+        "prior_harness_sha256": "b68c0a5c78455c783ce396570db1269e9f606c7ca4bc6bb9682971c02938b54d",
+        "audit_refreshed": true,
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 48086,
+        "log_bytes": 48086,
+        "bytes_by_kind": {
+          "run3_2": 7824,
+          "run3_5": 2103,
+          "customers": 162,
+          "run3_0": 2043,
+          "run3_10": 2400,
+          "capacity": 627,
+          "run3_4": 2147,
+          "drops": 2985,
+          "run3_1": 15834,
+          "silent": 168,
+          "heard": 189,
+          "run3_7": 57,
+          "fine_history": 4818,
+          "run3_9": 195,
+          "run3_3": 717,
+          "latency": 5759,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "095879d53db7c1fa3a72cf6b9ab5d858b1b6da017152eb662adb0c15e49ad9a7",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 89,
+            "pair": 212,
+            "source_port": 304,
+            "repeat": 200,
+            "repeat_cumulative": 200,
+            "destination": 2124,
+            "camera": 1600,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2092096
+            ],
+            "6": [
+              0,
+              2026496
+            ],
+            "3": [
+              0,
+              2049856
+            ],
+            "10": [
+              0,
+              2008128
+            ],
+            "0": [
+              0,
+              2008128
+            ],
+            "9": [
+              0,
+              2008128
+            ],
+            "12": [
+              0,
+              2040000
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "5": [
+              0,
+              2008128
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "2": [
+              0,
+              2069568
+            ]
+          },
+          "timing_ambiguous_bins": 919,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            }
+          ]
+        },
+        "status": "audited"
+      }
+    },
+    {
+      "case": "late-stop",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-root-v10/late-stop-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 327890,
+          "host_ingress_bytes": 131969196,
+          "max_100ms_packets": 200,
+          "pairs": 848,
+          "equal_to_highest": 388,
+          "below_highest": 5352,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 766798,
+          "host_deliveries": 324399,
+          "diagnostics": {
+            "ObservationDropped": 3
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "b69ac7358513504acbc8e0877a82c454717efb8d29a131c9c5d6ee3c50169a3a",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "prior_audit_sha256": "7fdfd992c102a26875804a45598875222dd0675fbe09fd1873bf5e7e93d13add",
+        "prior_harness_sha256": "b68c0a5c78455c783ce396570db1269e9f606c7ca4bc6bb9682971c02938b54d",
+        "audit_refreshed": true,
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 48514,
+        "log_bytes": 48514,
+        "bytes_by_kind": {
+          "run3_2": 7852,
+          "run3_5": 2103,
+          "customers": 162,
+          "run3_0": 2043,
+          "run3_10": 2400,
+          "capacity": 627,
+          "run3_4": 2056,
+          "drops": 3375,
+          "run3_1": 15835,
+          "silent": 140,
+          "heard": 161,
+          "run3_7": 57,
+          "fine_history": 4818,
+          "run3_9": 195,
+          "run3_3": 717,
+          "latency": 5915,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "9f7cb0455350e9f291c1d5b13db331b9edf9cf40b4b3a11c2049f28d4cbe6734",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 89,
+            "pair": 212,
+            "source_port": 304,
+            "repeat": 200,
+            "repeat_cumulative": 200,
+            "destination": 2124,
+            "camera": 1600,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2092096
+            ],
+            "3": [
+              0,
+              2049856
+            ],
+            "10": [
+              0,
+              2008128
+            ],
+            "0": [
+              0,
+              2008128
+            ],
+            "9": [
+              0,
+              2008128
+            ],
+            "6": [
+              0,
+              2027008
+            ],
+            "12": [
+              0,
+              2040000
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "5": [
+              0,
+              2008128
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "2": [
+              0,
+              2069568
+            ]
+          },
+          "timing_ambiguous_bins": 997,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            }
+          ]
+        },
+        "status": "audited"
+      }
+    },
+    {
+      "case": "healthy-links",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-root-v10/healthy-links-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 328547,
+          "host_ingress_bytes": 131964156,
+          "max_100ms_packets": 200,
+          "pairs": 848,
+          "equal_to_highest": 388,
+          "below_highest": 4163,
+          "observed_gt64": 0,
+          "observed_gt66": 0,
+          "actual_transmissions": 770499,
+          "host_deliveries": 326251,
+          "diagnostics": {
+            "ObservationDropped": 3
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "7edb2838061d52580ba22ced7fc2c9bf2c615a5e46192dd2b5100d7b9ff88dba",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "prior_audit_sha256": "f04bdc361adcdd43f105c32a8fcc8dd5088dcef201409f7878fee82066877ee5",
+        "prior_harness_sha256": "b68c0a5c78455c783ce396570db1269e9f606c7ca4bc6bb9682971c02938b54d",
+        "audit_refreshed": true,
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 47054,
+        "log_bytes": 47054,
+        "bytes_by_kind": {
+          "run3_2": 7852,
+          "run3_5": 2103,
+          "customers": 162,
+          "run3_0": 2043,
+          "run3_10": 2400,
+          "capacity": 627,
+          "run3_4": 1352,
+          "drops": 2985,
+          "run3_1": 15835,
+          "silent": 140,
+          "heard": 161,
+          "run3_7": 57,
+          "fine_history": 4818,
+          "run3_9": 195,
+          "run3_3": 717,
+          "latency": 5549,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "59dfb456a7e413e5956222a33749d9ac6e665a94767bb490f87a8c2621cab82b",
+        "features": {
+          "checked": {
+            "basic": 1166,
+            "destination_partition": 89,
+            "pair": 212,
+            "source_port": 304,
+            "repeat": 124,
+            "repeat_cumulative": 124,
+            "destination": 2124,
+            "camera": 1600,
+            "ports": 194,
+            "ttl": 97
+          },
+          "errors": [],
+          "pending": [],
+          "timing_bounds": {
+            "7": [
+              0,
+              2092096
+            ],
+            "6": [
+              0,
+              2025152
+            ],
+            "3": [
+              0,
+              2049856
+            ],
+            "10": [
+              0,
+              2008128
+            ],
+            "0": [
+              0,
+              2008128
+            ],
+            "9": [
+              0,
+              2008128
+            ],
+            "12": [
+              0,
+              2040000
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "5": [
+              0,
+              2008128
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "2": [
+              0,
+              2069568
+            ]
+          },
+          "timing_ambiguous_bins": 985,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {},
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2043,
+              "logged_rows": 212,
+              "omitted_rows": 600
+            }
+          ]
+        },
+        "status": "audited"
+      }
+    },
+    {
+      "case": "heavy-mixed",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-heavy-final/heavy-mixed-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 617410,
+          "host_ingress_bytes": 169967836,
+          "max_100ms_packets": 800,
+          "pairs": 959,
+          "equal_to_highest": 129166,
+          "below_highest": 7489,
+          "observed_gt64": 2050,
+          "observed_gt66": 1410,
+          "actual_transmissions": 1594267,
+          "host_deliveries": 578672,
+          "diagnostics": {
+            "ObservationDropped": 17
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "3b8328013fbdcdabf1b6a1d39cc0efc2ce353adc4cbadcc9519c4d12c6586319",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 56345,
+        "log_bytes": 56345,
+        "bytes_by_kind": {
+          "run3_2": 9075,
+          "run3_5": 2132,
+          "customers": 222,
+          "run3_0": 2043,
+          "run3_10": 2799,
+          "capacity": 705,
+          "run3_4": 2767,
+          "drops": 3505,
+          "fine_history": 8554,
+          "run3_1": 16429,
+          "silent": 112,
+          "heard": 133,
+          "run3_7": 57,
+          "run3_9": 195,
+          "run3_3": 807,
+          "latency": 6752,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "decd2ac177933c43defd8c9933ed18fd88f4af0dc8fba69c8164641e11cc6cc6",
+        "features": {
+          "checked": {
+            "basic": 1452,
+            "destination_partition": 89,
+            "pair": 209,
+            "source_port": 348,
+            "repeat": 267,
+            "repeat_cumulative": 267,
+            "fine": 390,
+            "destination": 2180,
+            "camera": 1600,
+            "ports": 220,
+            "ttl": 110
+          },
+          "errors": [],
+          "pending": [
+            "final coverage"
+          ],
+          "timing_bounds": {
+            "7": [
+              0,
+              2092096
+            ],
+            "3": [
+              0,
+              2052672
+            ],
+            "10": [
+              0,
+              2013248
+            ],
+            "9": [
+              0,
+              2008128
+            ],
+            "6": [
+              0,
+              2027008
+            ],
+            "0": [
+              0,
+              2041408
+            ],
+            "12": [
+              0,
+              2040000
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "5": [
+              0,
+              2008128
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "2": [
+              0,
+              2069568
+            ]
+          },
+          "timing_ambiguous_bins": 1349
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {
+            "destination_rows": [
+              {
+                "switch": 2,
+                "cutoff": 390,
+                "expected": 221,
+                "received": 101
+              }
+            ]
+          },
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [
+            [
+              0,
+              101
+            ]
+          ],
+          "all_history_ends": true,
+          "reported_fine_selected": 1,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2043,
+              "logged_rows": 209,
+              "omitted_rows": 699
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2043,
+              "logged_rows": 209,
+              "omitted_rows": 699
+            }
+          ]
+        },
+        "status": "pending"
+      }
+    },
+    {
+      "case": "identity-pressure",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-heavy-final/identity-pressure-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 657231,
+          "host_ingress_bytes": 175072916,
+          "max_100ms_packets": 800,
+          "pairs": 1161,
+          "equal_to_highest": 129167,
+          "below_highest": 7495,
+          "observed_gt64": 2032,
+          "observed_gt66": 1392,
+          "actual_transmissions": 1793723,
+          "host_deliveries": 613182,
+          "diagnostics": {
+            "ObservationDropped": 61
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "8d5b2e99c4cd64331ed50e86b8bb746a36f332f68c3154910ee0294f010e6411",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 63658,
+        "log_bytes": 63658,
+        "bytes_by_kind": {
+          "run3_2": 9073,
+          "run3_5": 2033,
+          "customers": 227,
+          "run3_0": 2043,
+          "run3_10": 3999,
+          "capacity": 717,
+          "run3_4": 2671,
+          "drops": 3510,
+          "fine_history": 8444,
+          "run3_1": 23848,
+          "silent": 105,
+          "heard": 126,
+          "run3_7": 57,
+          "run3_9": 182,
+          "run3_3": 641,
+          "latency": 5924,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "a0653b697363d40bc4906aa3176feb0083d0b4a9cc5ac3de6dfecc06489e7193",
+        "features": {
+          "checked": {
+            "basic": 1464,
+            "destination_partition": 84,
+            "pair": 211,
+            "source_port": 521,
+            "repeat": 253,
+            "repeat_cumulative": 253,
+            "fine": 380,
+            "destination": 3205,
+            "camera": 1500,
+            "ports": 178,
+            "ttl": 89
+          },
+          "errors": [],
+          "pending": [
+            "final coverage"
+          ],
+          "timing_bounds": {
+            "7": [
+              0,
+              2092096
+            ],
+            "3": [
+              0,
+              2052672
+            ],
+            "10": [
+              0,
+              2013248
+            ],
+            "9": [
+              0,
+              2008128
+            ],
+            "6": [
+              0,
+              2027008
+            ],
+            "0": [
+              0,
+              2041408
+            ],
+            "12": [
+              0,
+              2040000
+            ],
+            "11": [
+              0,
+              2021696
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "5": [
+              0,
+              2008128
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "2": [
+              0,
+              2069568
+            ]
+          },
+          "timing_ambiguous_bins": 1236
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {
+            "early_basic_cutoff": [
+              {
+                "switch": 1,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 103,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 104,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 103,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 104,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 105,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 106,
+                "cutoff": 360
+              }
+            ],
+            "interface_ports": [
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                1,
+                100
+              ],
+              [
+                1,
+                101
+              ],
+              [
+                1,
+                102
+              ],
+              [
+                1,
+                103
+              ],
+              [
+                1,
+                104
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                100
+              ],
+              [
+                2,
+                101
+              ],
+              [
+                2,
+                102
+              ],
+              [
+                2,
+                103
+              ],
+              [
+                2,
+                104
+              ],
+              [
+                2,
+                105
+              ],
+              [
+                2,
+                106
+              ],
+              [
+                5,
+                0
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                5,
+                2
+              ],
+              [
+                14,
+                0
+              ],
+              [
+                14,
+                1
+              ]
+            ],
+            "timing_switches": [
+              1
+            ],
+            "destination_rows": [
+              {
+                "switch": 1,
+                "cutoff": 320,
+                "expected": 350,
+                "received": 174
+              },
+              {
+                "switch": 2,
+                "cutoff": 320,
+                "expected": 221,
+                "received": 29
+              }
+            ],
+            "history_chunks": [
+              {
+                "switch": 0,
+                "port": 101,
+                "missing_bins": 10,
+                "declared_truncated": false
+              }
+            ]
+          },
+          "reported_cutoff_ticks": [
+            360,
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [
+            [
+              0,
+              101
+            ],
+            [
+              1,
+              100
+            ],
+            [
+              1,
+              101
+            ],
+            [
+              1,
+              102
+            ],
+            [
+              1,
+              103
+            ],
+            [
+              1,
+              104
+            ]
+          ],
+          "all_history_ends": true,
+          "reported_fine_selected": 1,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2043,
+              "logged_rows": 211,
+              "omitted_rows": 868
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2043,
+              "logged_rows": 211,
+              "omitted_rows": 868
+            }
+          ]
+        },
+        "status": "pending"
+      }
+    },
+    {
+      "case": "selection-pressure",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-heavy-final/selection-pressure-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 633366,
+          "host_ingress_bytes": 172023156,
+          "max_100ms_packets": 800,
+          "pairs": 1076,
+          "equal_to_highest": 128544,
+          "below_highest": 7891,
+          "observed_gt64": 2144,
+          "observed_gt66": 1504,
+          "actual_transmissions": 1694541,
+          "host_deliveries": 591196,
+          "diagnostics": {
+            "ObservationDropped": 61
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "8460a8a672717fb9ae8b57041a97e72fb9fcbf026a185ea745c9141ba4fcb0e3",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 63800,
+        "log_bytes": 63800,
+        "bytes_by_kind": {
+          "run3_2": 7057,
+          "run3_5": 1580,
+          "customers": 287,
+          "run3_0": 2043,
+          "run3_10": 2889,
+          "capacity": 783,
+          "run3_4": 1897,
+          "drops": 3595,
+          "fine_history": 27269,
+          "run3_1": 13451,
+          "silent": 112,
+          "heard": 133,
+          "run3_7": 57,
+          "run3_9": 195,
+          "run3_3": 449,
+          "latency": 1945,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "c611df1ae0587289c68507ea398248f2828971e1387239fa4647414217f0fc2b",
+        "features": {
+          "checked": {
+            "basic": 1224,
+            "destination_partition": 67,
+            "pair": 208,
+            "source_port": 360,
+            "repeat": 186,
+            "repeat_cumulative": 186,
+            "fine": 3191,
+            "destination": 1810,
+            "ports": 126,
+            "ttl": 63
+          },
+          "errors": [],
+          "pending": [
+            "camera",
+            "final coverage"
+          ],
+          "timing_bounds": {
+            "7": [
+              0,
+              2092096
+            ],
+            "3": [
+              0,
+              2052672
+            ],
+            "10": [
+              0,
+              2013248
+            ],
+            "9": [
+              0,
+              2008128
+            ],
+            "6": [
+              0,
+              2027008
+            ],
+            "0": [
+              0,
+              2041408
+            ],
+            "12": [
+              0,
+              2040000
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "4": [
+              0,
+              2030144
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "5": [
+              0,
+              2008128
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "2": [
+              0,
+              2069568
+            ]
+          },
+          "timing_ambiguous_bins": 208
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {
+            "early_basic_cutoff": [
+              {
+                "switch": 1,
+                "port": 100,
+                "cutoff": 240
+              },
+              {
+                "switch": 1,
+                "port": 101,
+                "cutoff": 240
+              },
+              {
+                "switch": 1,
+                "port": 102,
+                "cutoff": 240
+              },
+              {
+                "switch": 1,
+                "port": 103,
+                "cutoff": 240
+              },
+              {
+                "switch": 2,
+                "port": 100,
+                "cutoff": 240
+              },
+              {
+                "switch": 2,
+                "port": 101,
+                "cutoff": 240
+              },
+              {
+                "switch": 2,
+                "port": 102,
+                "cutoff": 240
+              },
+              {
+                "switch": 2,
+                "port": 103,
+                "cutoff": 240
+              },
+              {
+                "switch": 2,
+                "port": 104,
+                "cutoff": 240
+              },
+              {
+                "switch": 2,
+                "port": 105,
+                "cutoff": 240
+              },
+              {
+                "switch": 2,
+                "port": 106,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 100,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 101,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 102,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 103,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 104,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 105,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 106,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 107,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 108,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 109,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 110,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 111,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 112,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 113,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 114,
+                "cutoff": 240
+              },
+              {
+                "switch": 4,
+                "port": 115,
+                "cutoff": 240
+              },
+              {
+                "switch": 8,
+                "port": 100,
+                "cutoff": 240
+              },
+              {
+                "switch": 8,
+                "port": 101,
+                "cutoff": 240
+              },
+              {
+                "switch": 8,
+                "port": 102,
+                "cutoff": 240
+              },
+              {
+                "switch": 8,
+                "port": 103,
+                "cutoff": 240
+              },
+              {
+                "switch": 11,
+                "port": 100,
+                "cutoff": 240
+              },
+              {
+                "switch": 11,
+                "port": 101,
+                "cutoff": 240
+              },
+              {
+                "switch": 11,
+                "port": 102,
+                "cutoff": 240
+              },
+              {
+                "switch": 13,
+                "port": 100,
+                "cutoff": 240
+              },
+              {
+                "switch": 13,
+                "port": 101,
+                "cutoff": 240
+              },
+              {
+                "switch": 13,
+                "port": 102,
+                "cutoff": 240
+              }
+            ],
+            "interface_ports": [
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                1,
+                100
+              ],
+              [
+                1,
+                101
+              ],
+              [
+                1,
+                102
+              ],
+              [
+                1,
+                103
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                100
+              ],
+              [
+                2,
+                101
+              ],
+              [
+                2,
+                102
+              ],
+              [
+                2,
+                103
+              ],
+              [
+                2,
+                104
+              ],
+              [
+                2,
+                105
+              ],
+              [
+                2,
+                106
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                4,
+                100
+              ],
+              [
+                4,
+                101
+              ],
+              [
+                4,
+                102
+              ],
+              [
+                4,
+                103
+              ],
+              [
+                4,
+                104
+              ],
+              [
+                4,
+                105
+              ],
+              [
+                4,
+                106
+              ],
+              [
+                4,
+                107
+              ],
+              [
+                4,
+                108
+              ],
+              [
+                4,
+                109
+              ],
+              [
+                4,
+                110
+              ],
+              [
+                4,
+                111
+              ],
+              [
+                4,
+                112
+              ],
+              [
+                4,
+                113
+              ],
+              [
+                4,
+                114
+              ],
+              [
+                4,
+                115
+              ],
+              [
+                5,
+                0
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                5,
+                2
+              ],
+              [
+                8,
+                0
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                8,
+                2
+              ],
+              [
+                8,
+                3
+              ],
+              [
+                8,
+                100
+              ],
+              [
+                8,
+                101
+              ],
+              [
+                8,
+                102
+              ],
+              [
+                8,
+                103
+              ],
+              [
+                11,
+                0
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                11,
+                2
+              ],
+              [
+                11,
+                100
+              ],
+              [
+                11,
+                101
+              ],
+              [
+                11,
+                102
+              ],
+              [
+                13,
+                0
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                13,
+                2
+              ],
+              [
+                13,
+                100
+              ],
+              [
+                13,
+                101
+              ],
+              [
+                13,
+                102
+              ],
+              [
+                14,
+                0
+              ],
+              [
+                14,
+                1
+              ]
+            ],
+            "destination_rows": [
+              {
+                "switch": 1,
+                "cutoff": 240,
+                "expected": 8,
+                "received": 4
+              },
+              {
+                "switch": 2,
+                "cutoff": 240,
+                "expected": 221,
+                "received": 29
+              },
+              {
+                "switch": 4,
+                "cutoff": 240,
+                "expected": 26,
+                "received": 10
+              },
+              {
+                "switch": 8,
+                "cutoff": 240,
+                "expected": 10,
+                "received": 6
+              },
+              {
+                "switch": 11,
+                "cutoff": 240,
+                "expected": 6,
+                "received": 3
+              },
+              {
+                "switch": 13,
+                "cutoff": 240,
+                "expected": 6,
+                "received": 3
+              }
+            ],
+            "history_chunks": [
+              {
+                "switch": 0,
+                "port": 101,
+                "missing_bins": 150,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 103,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 104,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 105,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 106,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 107,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 108,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 109,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 110,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 111,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 112,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 113,
+                "missing_bins": 144,
+                "declared_truncated": false
+              },
+              {
+                "switch": 4,
+                "port": 114,
+                "missing_bins": 145,
+                "declared_truncated": false
+              }
+            ],
+            "selected_camera_ips": [
+              168904819,
+              169081719,
+              169557005,
+              169608716,
+              169667575,
+              169810732,
+              171087624,
+              171865278
+            ],
+            "camera_direction_without_valid_bins": [
+              {
+                "src": 168904819,
+                "observation": "source_ip_emission"
+              },
+              {
+                "src": 168904819,
+                "observation": "source_ip_offered_to_host"
+              },
+              {
+                "src": 169081719,
+                "observation": "source_ip_emission"
+              },
+              {
+                "src": 169081719,
+                "observation": "source_ip_offered_to_host"
+              },
+              {
+                "src": 169557005,
+                "observation": "source_ip_emission"
+              },
+              {
+                "src": 169557005,
+                "observation": "source_ip_offered_to_host"
+              },
+              {
+                "src": 169608716,
+                "observation": "source_ip_emission"
+              },
+              {
+                "src": 169608716,
+                "observation": "source_ip_offered_to_host"
+              },
+              {
+                "src": 169667575,
+                "observation": "source_ip_emission"
+              },
+              {
+                "src": 169667575,
+                "observation": "source_ip_offered_to_host"
+              },
+              {
+                "src": 169810732,
+                "observation": "source_ip_emission"
+              },
+              {
+                "src": 169810732,
+                "observation": "source_ip_offered_to_host"
+              },
+              {
+                "src": 171087624,
+                "observation": "source_ip_emission"
+              },
+              {
+                "src": 171087624,
+                "observation": "source_ip_offered_to_host"
+              },
+              {
+                "src": 171865278,
+                "observation": "source_ip_emission"
+              },
+              {
+                "src": 171865278,
+                "observation": "source_ip_offered_to_host"
+              }
+            ]
+          },
+          "reported_cutoff_ticks": [
+            240,
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 0,
+          "camera_observation_series": 0,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [],
+          "expected_fine_sources": {
+            "4": [
+              103,
+              104,
+              105,
+              106,
+              107,
+              108,
+              109,
+              110,
+              111,
+              112,
+              113,
+              114,
+              115
+            ]
+          },
+          "fine_selection_unknown": [
+            [
+              0,
+              101
+            ]
+          ],
+          "all_history_ends": true,
+          "reported_fine_selected": 13,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2043,
+              "logged_rows": 208,
+              "omitted_rows": 805
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2043,
+              "logged_rows": 208,
+              "omitted_rows": 805
+            }
+          ]
+        },
+        "status": "pending"
+      }
+    },
+    {
+      "case": "pause-boundary",
+      "load": 3.0,
+      "local_audit": "runs/local-run3/run3-pause-final/pause-boundary-load3.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 1153853,
+          "host_ingress_bytes": 360668487,
+          "max_100ms_packets": 977,
+          "pairs": 1119,
+          "equal_to_highest": 2903,
+          "below_highest": 95439,
+          "observed_gt64": 6593,
+          "observed_gt66": 4673,
+          "actual_transmissions": 2637538,
+          "host_deliveries": 1018846,
+          "diagnostics": {
+            "ObservationDropped": 21
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "062d375fd064c17f0b660ff2f398ef3214d250e311b004f1b9d6ed7f858b7d33",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 3.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 60719,
+        "log_bytes": 60719,
+        "bytes_by_kind": {
+          "run3_2": 9503,
+          "run3_5": 2200,
+          "customers": 222,
+          "run3_0": 2036,
+          "run3_10": 2621,
+          "capacity": 705,
+          "silent": 133,
+          "run3_4": 4553,
+          "drops": 4195,
+          "run3_1": 17066,
+          "fine_history": 8504,
+          "heard": 147,
+          "run3_7": 57,
+          "run3_9": 197,
+          "run3_3": 813,
+          "latency": 7709,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "cbb757cfe79db758352c08754e5523af991eab9c0b72d1f0cfffe2df27d4d0b9",
+        "features": {
+          "checked": {
+            "basic": 1452,
+            "destination_partition": 89,
+            "pair": 213,
+            "source_port": 348,
+            "repeat": 498,
+            "repeat_cumulative": 498,
+            "destination": 2239,
+            "fine": 390,
+            "camera": 1600,
+            "ports": 220,
+            "ttl": 110
+          },
+          "errors": [],
+          "pending": [
+            "final coverage"
+          ],
+          "timing_bounds": {
+            "7": [
+              0,
+              2100544
+            ],
+            "3": [
+              0,
+              2059712
+            ],
+            "10": [
+              0,
+              2013248
+            ],
+            "9": [
+              0,
+              2008176
+            ],
+            "6": [
+              0,
+              2027008
+            ],
+            "0": [
+              0,
+              2042816
+            ],
+            "12": [
+              0,
+              2085056
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "5": [
+              0,
+              2008224
+            ],
+            "2": [
+              0,
+              2097728
+            ]
+          },
+          "timing_ambiguous_bins": 1686
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {
+            "destination_rows": [
+              {
+                "switch": 2,
+                "cutoff": 390,
+                "expected": 221,
+                "received": 101
+              }
+            ]
+          },
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {
+            "0": [
+              101
+            ]
+          },
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 1,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2036,
+              "logged_rows": 213,
+              "omitted_rows": 851
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2036,
+              "logged_rows": 213,
+              "omitted_rows": 851
+            }
+          ]
+        },
+        "status": "pending"
+      }
+    },
+    {
+      "case": "pause-qualified",
+      "load": 3.0,
+      "local_audit": "runs/local-run3/run3-pause-final/pause-qualified-load3.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 1153670,
+          "host_ingress_bytes": 360660223,
+          "max_100ms_packets": 977,
+          "pairs": 1119,
+          "equal_to_highest": 2886,
+          "below_highest": 95426,
+          "observed_gt64": 6201,
+          "observed_gt66": 4281,
+          "actual_transmissions": 2639765,
+          "host_deliveries": 1018680,
+          "diagnostics": {
+            "ObservationDropped": 21
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "6716becacabcf13c2dee2e358c3cf69987c40124976455f9778b105f537ba8fa",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 3.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 60723,
+        "log_bytes": 60723,
+        "bytes_by_kind": {
+          "run3_2": 9505,
+          "run3_5": 2200,
+          "customers": 222,
+          "run3_0": 2036,
+          "run3_10": 2621,
+          "capacity": 705,
+          "silent": 133,
+          "run3_4": 4553,
+          "drops": 4185,
+          "run3_1": 17066,
+          "fine_history": 8504,
+          "heard": 147,
+          "run3_7": 57,
+          "run3_9": 197,
+          "run3_3": 813,
+          "latency": 7721,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "1d8610f55324b725f0d7fce46a39816d4a98c3367cccc4f0e7bb4d716fade2ef",
+        "features": {
+          "checked": {
+            "basic": 1452,
+            "destination_partition": 89,
+            "pair": 213,
+            "source_port": 348,
+            "repeat": 498,
+            "repeat_cumulative": 498,
+            "destination": 2239,
+            "fine": 390,
+            "camera": 1600,
+            "ports": 220,
+            "ttl": 110
+          },
+          "errors": [],
+          "pending": [
+            "final coverage"
+          ],
+          "timing_bounds": {
+            "7": [
+              0,
+              2100544
+            ],
+            "3": [
+              0,
+              2059712
+            ],
+            "10": [
+              0,
+              2013248
+            ],
+            "9": [
+              0,
+              2008176
+            ],
+            "6": [
+              0,
+              2027008
+            ],
+            "0": [
+              0,
+              2041408
+            ],
+            "12": [
+              0,
+              2085056
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "5": [
+              0,
+              2008224
+            ],
+            "2": [
+              0,
+              2097728
+            ]
+          },
+          "timing_ambiguous_bins": 1680
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {
+            "destination_rows": [
+              {
+                "switch": 2,
+                "cutoff": 390,
+                "expected": 221,
+                "received": 101
+              }
+            ]
+          },
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {
+            "0": [
+              101
+            ]
+          },
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 1,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2036,
+              "logged_rows": 213,
+              "omitted_rows": 851
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2036,
+              "logged_rows": 213,
+              "omitted_rows": 851
+            }
+          ]
+        },
+        "status": "pending"
+      }
+    },
+    {
+      "case": "short-pause",
+      "load": 3.0,
+      "local_audit": "runs/local-run3/run3-pause-final/short-pause-load3.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 1184556,
+          "host_ingress_bytes": 364842103,
+          "max_100ms_packets": 977,
+          "pairs": 1119,
+          "equal_to_highest": 3199,
+          "below_highest": 98013,
+          "observed_gt64": 6256,
+          "observed_gt66": 4336,
+          "actual_transmissions": 2698515,
+          "host_deliveries": 1039471,
+          "diagnostics": {
+            "ObservationDropped": 18
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "0a8d7fd2e60c6f6e665673e3b0d8b60710994ef248188c2d02bc03d96c288fe9",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 3.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 56896,
+        "log_bytes": 56896,
+        "bytes_by_kind": {
+          "run3_2": 9443,
+          "run3_5": 2201,
+          "customers": 222,
+          "run3_0": 2036,
+          "run3_10": 2621,
+          "capacity": 705,
+          "silent": 133,
+          "run3_4": 4507,
+          "drops": 4205,
+          "run3_1": 17079,
+          "heard": 147,
+          "run3_7": 57,
+          "fine_history": 4818,
+          "run3_9": 197,
+          "run3_3": 813,
+          "latency": 7654,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "f73298f4e175e322c24c8b5e9641ef6d5f3190969c016da05d89a3b420924524",
+        "features": {
+          "checked": {
+            "basic": 1442,
+            "destination_partition": 89,
+            "pair": 213,
+            "source_port": 348,
+            "repeat": 492,
+            "repeat_cumulative": 492,
+            "destination": 2240,
+            "camera": 1600,
+            "ports": 220,
+            "ttl": 110
+          },
+          "errors": [],
+          "pending": [
+            "final coverage"
+          ],
+          "timing_bounds": {
+            "7": [
+              0,
+              2100544
+            ],
+            "3": [
+              0,
+              2059712
+            ],
+            "10": [
+              0,
+              2013248
+            ],
+            "9": [
+              0,
+              2008176
+            ],
+            "6": [
+              0,
+              2027008
+            ],
+            "0": [
+              0,
+              2041408
+            ],
+            "12": [
+              0,
+              2085056
+            ],
+            "11": [
+              0,
+              2018880
+            ],
+            "1": [
+              0,
+              2025024
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "8": [
+              0,
+              2025920
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "5": [
+              0,
+              2008464
+            ],
+            "2": [
+              0,
+              2097728
+            ]
+          },
+          "timing_ambiguous_bins": 1374,
+          "fine_negative_control_verified": true,
+          "fine_selection_ambiguous": false
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {
+            "destination_rows": [
+              {
+                "switch": 2,
+                "cutoff": 390,
+                "expected": 221,
+                "received": 101
+              }
+            ]
+          },
+          "reported_cutoff_ticks": [
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 22400,
+          "camera_observation_series": 240,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [],
+          "all_history_ends": true,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2036,
+              "logged_rows": 213,
+              "omitted_rows": 851
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2036,
+              "logged_rows": 213,
+              "omitted_rows": 851
+            }
+          ]
+        },
+        "status": "pending"
+      }
+    },
+    {
+      "case": "report-pressure",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-degradation-final/report-pressure-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 617416,
+          "host_ingress_bytes": 169969996,
+          "max_100ms_packets": 800,
+          "pairs": 959,
+          "equal_to_highest": 129127,
+          "below_highest": 7488,
+          "observed_gt64": 2050,
+          "observed_gt66": 1410,
+          "actual_transmissions": 1594284,
+          "host_deliveries": 578681,
+          "diagnostics": {
+            "ObservationDropped": 307
+          }
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "ee433af7b3feeb8f28f0c49557b316156677f4a31e9410fa29db3e473b4cde0a",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 51006,
+        "log_bytes": 51006,
+        "bytes_by_kind": {
+          "run3_2": 8367,
+          "run3_5": 1921,
+          "customers": 222,
+          "run3_0": 2043,
+          "run3_10": 2445,
+          "capacity": 705,
+          "run3_4": 2324,
+          "drops": 3250,
+          "fine_history": 7790,
+          "run3_1": 14572,
+          "silent": 91,
+          "heard": 105,
+          "run3_7": 57,
+          "run3_9": 130,
+          "run3_3": 530,
+          "latency": 6396,
+          "run3_11": 30,
+          "run3_8": 28
+        },
+        "integrity_errors": [],
+        "team_sha256": "f9ea4554a6e8f4984ece9e1dea752f5d4a726ca1c1b1c2cf41559049901f1408",
+        "features": {
+          "checked": {
+            "basic": 1346,
+            "destination_partition": 81,
+            "pair": 209,
+            "source_port": 301,
+            "repeat": 212,
+            "repeat_cumulative": 212,
+            "destination": 1920,
+            "camera": 1000,
+            "ports": 144,
+            "ttl": 72
+          },
+          "errors": [],
+          "pending": [
+            "fine",
+            "final coverage"
+          ],
+          "timing_bounds": {
+            "7": [
+              0,
+              2092096
+            ],
+            "3": [
+              0,
+              2052672
+            ],
+            "10": [
+              0,
+              2013248
+            ],
+            "9": [
+              0,
+              2008128
+            ],
+            "6": [
+              0,
+              2010976
+            ],
+            "13": [
+              0,
+              2016064
+            ],
+            "4": [
+              0,
+              2016064
+            ],
+            "5": [
+              0,
+              2008128
+            ],
+            "14": [
+              0,
+              2008128
+            ],
+            "2": [
+              0,
+              2069568
+            ]
+          },
+          "timing_ambiguous_bins": 620
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {
+            "early_basic_cutoff": [
+              {
+                "switch": 0,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 0,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 0,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 0,
+                "port": 103,
+                "cutoff": 360
+              },
+              {
+                "switch": 0,
+                "port": 104,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 103,
+                "cutoff": 360
+              },
+              {
+                "switch": 8,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 8,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 8,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 8,
+                "port": 103,
+                "cutoff": 360
+              },
+              {
+                "switch": 11,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 11,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 11,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 12,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 12,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 12,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 12,
+                "port": 103,
+                "cutoff": 360
+              },
+              {
+                "switch": 12,
+                "port": 104,
+                "cutoff": 360
+              },
+              {
+                "switch": 12,
+                "port": 105,
+                "cutoff": 360
+              },
+              {
+                "switch": 12,
+                "port": 106,
+                "cutoff": 360
+              }
+            ],
+            "interface_ports": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                0,
+                100
+              ],
+              [
+                0,
+                101
+              ],
+              [
+                0,
+                102
+              ],
+              [
+                0,
+                103
+              ],
+              [
+                0,
+                104
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                1,
+                100
+              ],
+              [
+                1,
+                101
+              ],
+              [
+                1,
+                102
+              ],
+              [
+                1,
+                103
+              ],
+              [
+                8,
+                0
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                8,
+                2
+              ],
+              [
+                8,
+                3
+              ],
+              [
+                8,
+                100
+              ],
+              [
+                8,
+                101
+              ],
+              [
+                8,
+                102
+              ],
+              [
+                8,
+                103
+              ],
+              [
+                11,
+                0
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                11,
+                2
+              ],
+              [
+                11,
+                100
+              ],
+              [
+                11,
+                101
+              ],
+              [
+                11,
+                102
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                12,
+                2
+              ],
+              [
+                12,
+                100
+              ],
+              [
+                12,
+                101
+              ],
+              [
+                12,
+                102
+              ],
+              [
+                12,
+                103
+              ],
+              [
+                12,
+                104
+              ],
+              [
+                12,
+                105
+              ],
+              [
+                12,
+                106
+              ]
+            ],
+            "timing_switches": [
+              0,
+              1,
+              8,
+              11,
+              12
+            ],
+            "history_end_switches": [
+              0,
+              1,
+              8,
+              11,
+              12
+            ],
+            "destination_rows": [
+              {
+                "switch": 0,
+                "cutoff": 320,
+                "expected": 20,
+                "received": 9
+              },
+              {
+                "switch": 1,
+                "cutoff": 320,
+                "expected": 8,
+                "received": 4
+              },
+              {
+                "switch": 2,
+                "cutoff": 390,
+                "expected": 221,
+                "received": 21
+              },
+              {
+                "switch": 8,
+                "cutoff": 320,
+                "expected": 10,
+                "received": 6
+              },
+              {
+                "switch": 11,
+                "cutoff": 320,
+                "expected": 6,
+                "received": 3
+              },
+              {
+                "switch": 12,
+                "cutoff": 320,
+                "expected": 95,
+                "received": 7
+              }
+            ],
+            "camera_direction_without_valid_bins": [
+              {
+                "src": 169081719,
+                "observation": "source_ip_emission"
+              },
+              {
+                "src": 169810732,
+                "observation": "source_ip_emission"
+              }
+            ]
+          },
+          "reported_cutoff_ticks": [
+            360,
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 19400,
+          "camera_observation_series": 208,
+          "camera_selected_ips": 8,
+          "camera_valid_bins": [
+            {
+              "src": 168904819,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 168904819,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_emission",
+              "bins": 0
+            },
+            {
+              "src": 169081719,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169557005,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169608716,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 169667575,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_emission",
+              "bins": 0
+            },
+            {
+              "src": 169810732,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171087624,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_emission",
+              "bins": 100
+            },
+            {
+              "src": 171865278,
+              "observation": "source_ip_offered_to_host",
+              "bins": 100
+            }
+          ],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [
+            [
+              0,
+              100
+            ],
+            [
+              0,
+              101
+            ],
+            [
+              0,
+              102
+            ],
+            [
+              0,
+              103
+            ],
+            [
+              0,
+              104
+            ],
+            [
+              1,
+              100
+            ],
+            [
+              1,
+              101
+            ],
+            [
+              1,
+              102
+            ],
+            [
+              1,
+              103
+            ],
+            [
+              8,
+              100
+            ],
+            [
+              8,
+              101
+            ],
+            [
+              8,
+              102
+            ],
+            [
+              8,
+              103
+            ],
+            [
+              11,
+              100
+            ],
+            [
+              11,
+              101
+            ],
+            [
+              11,
+              102
+            ],
+            [
+              12,
+              100
+            ],
+            [
+              12,
+              101
+            ],
+            [
+              12,
+              102
+            ],
+            [
+              12,
+              103
+            ],
+            [
+              12,
+              104
+            ],
+            [
+              12,
+              105
+            ],
+            [
+              12,
+              106
+            ]
+          ],
+          "all_history_ends": false,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 398,
+              "cutoff_ns": 39802000576,
+              "logged_bytes": 2043,
+              "logged_rows": 209,
+              "omitted_rows": 650
+            },
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39902000576,
+              "logged_bytes": 2043,
+              "logged_rows": 209,
+              "omitted_rows": 650
+            }
+          ]
+        },
+        "status": "pending"
+      }
+    },
+    {
+      "case": "delayed-control",
+      "load": 1.0,
+      "local_audit": "runs/local-run3/run3-degradation-final/delayed-control-load1.0.audit.json",
+      "audit": {
+        "execution": {
+          "simulator_exit": 0,
+          "trace_decode": "complete"
+        },
+        "oracle": {
+          "host_ingress_packets": 617423,
+          "host_ingress_bytes": 169974116,
+          "max_100ms_packets": 800,
+          "pairs": 959,
+          "equal_to_highest": 129129,
+          "below_highest": 7489,
+          "observed_gt64": 2050,
+          "observed_gt66": 1410,
+          "actual_transmissions": 1594298,
+          "host_deliveries": 578687,
+          "diagnostics": {}
+        },
+        "program_sha256": "c92f356468ed7305654388529e0a4e74e9c54f082e0409697860ce72a7c5b859",
+        "world_sha256": "cab00e4dae32126841d9ce8741592a69c741415b724aeedfba27ca728b5033b5",
+        "harness_sha256": "a18702071fa76cfcca6020f43e737aabacf4146d1d6292e847d242f2024def93",
+        "load": 1.0,
+        "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+        "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+        "aggregate": {
+          "status": "replaced by basic/destination oracle"
+        },
+        "decoded_bytes": 31178,
+        "log_bytes": 31178,
+        "bytes_by_kind": {
+          "run3_2": 3799,
+          "run3_5": 913,
+          "customers": 222,
+          "run3_0": 2046,
+          "run3_10": 3006,
+          "capacity": 705,
+          "run3_4": 1096,
+          "drops": 1180,
+          "silent": 112,
+          "heard": 133,
+          "run3_7": 10,
+          "run3_1": 9941,
+          "run3_9": 135,
+          "run3_3": 560,
+          "fine_history": 126,
+          "latency": 7163,
+          "run3_11": 16,
+          "run3_8": 15
+        },
+        "integrity_errors": [],
+        "team_sha256": "574063fc5fe9f4ec613d0615673660e2541c79c01b822fde7926ff8260346312",
+        "features": {
+          "checked": {
+            "basic": 626,
+            "destination_partition": 39,
+            "pair": 204,
+            "source_port": 351,
+            "repeat": 112,
+            "repeat_cumulative": 112,
+            "destination": 1394,
+            "ports": 154,
+            "ttl": 77
+          },
+          "errors": [],
+          "pending": [
+            "camera",
+            "fine",
+            "final coverage"
+          ],
+          "timing_bounds": {
+            "7": [
+              0,
+              50089280
+            ],
+            "8": [
+              0,
+              50025920
+            ],
+            "3": [
+              0,
+              50071776
+            ],
+            "12": [
+              0,
+              50059712
+            ],
+            "9": [
+              0,
+              50007616
+            ],
+            "6": [
+              0,
+              50014080
+            ],
+            "10": [
+              0,
+              50013248
+            ],
+            "0": [
+              0,
+              50040000
+            ],
+            "13": [
+              0,
+              50016064
+            ]
+          },
+          "timing_ambiguous_bins": 0
+        },
+        "fortnite_rule": "quiet9",
+        "coverage": {
+          "missing": {
+            "early_basic_cutoff": [
+              {
+                "switch": 2,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 103,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 104,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 105,
+                "cutoff": 360
+              },
+              {
+                "switch": 2,
+                "port": 106,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 1,
+                "port": 103,
+                "cutoff": 360
+              },
+              {
+                "switch": 4,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 4,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 4,
+                "port": 102,
+                "cutoff": 360
+              },
+              {
+                "switch": 11,
+                "port": 100,
+                "cutoff": 360
+              },
+              {
+                "switch": 11,
+                "port": 101,
+                "cutoff": 360
+              },
+              {
+                "switch": 11,
+                "port": 102,
+                "cutoff": 360
+              }
+            ],
+            "interface_ports": [
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                1,
+                100
+              ],
+              [
+                1,
+                101
+              ],
+              [
+                1,
+                102
+              ],
+              [
+                1,
+                103
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                100
+              ],
+              [
+                2,
+                101
+              ],
+              [
+                2,
+                102
+              ],
+              [
+                2,
+                103
+              ],
+              [
+                2,
+                104
+              ],
+              [
+                2,
+                105
+              ],
+              [
+                2,
+                106
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                4,
+                100
+              ],
+              [
+                4,
+                101
+              ],
+              [
+                4,
+                102
+              ],
+              [
+                5,
+                0
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                5,
+                2
+              ],
+              [
+                11,
+                0
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                11,
+                2
+              ],
+              [
+                11,
+                100
+              ],
+              [
+                11,
+                101
+              ],
+              [
+                11,
+                102
+              ],
+              [
+                14,
+                0
+              ],
+              [
+                14,
+                1
+              ]
+            ],
+            "timing_switches": [
+              1,
+              2,
+              4,
+              5,
+              11,
+              14
+            ],
+            "history_end_switches": [
+              1,
+              2,
+              4,
+              5,
+              11,
+              14
+            ]
+          },
+          "reported_cutoff_ticks": [
+            360,
+            390
+          ],
+          "unobserved_tail_ms": 1000,
+          "explicit_invalid_fine_bins": 0,
+          "explicit_invalid_camera_bins": 0,
+          "camera_observation_series": 0,
+          "camera_selected_ips": 0,
+          "camera_valid_bins": [],
+          "expected_fine_sources": {},
+          "fine_selection_unknown": [
+            [
+              0,
+              101
+            ],
+            [
+              1,
+              100
+            ],
+            [
+              1,
+              101
+            ],
+            [
+              1,
+              102
+            ],
+            [
+              1,
+              103
+            ],
+            [
+              2,
+              100
+            ],
+            [
+              2,
+              101
+            ],
+            [
+              2,
+              102
+            ],
+            [
+              2,
+              103
+            ],
+            [
+              2,
+              104
+            ],
+            [
+              2,
+              105
+            ],
+            [
+              2,
+              106
+            ],
+            [
+              4,
+              100
+            ],
+            [
+              4,
+              101
+            ],
+            [
+              4,
+              102
+            ],
+            [
+              11,
+              100
+            ],
+            [
+              11,
+              101
+            ],
+            [
+              11,
+              102
+            ]
+          ],
+          "all_history_ends": false,
+          "reported_fine_selected": 0,
+          "pair_inventory_coverage": [
+            {
+              "kind": "pair_coverage",
+              "switch": 7,
+              "cutoff_tick": 399,
+              "cutoff_ns": 39950000576,
+              "logged_bytes": 2046,
+              "logged_rows": 204,
+              "omitted_rows": 701
+            }
+          ]
+        },
+        "status": "pending"
+      }
+    }
+  ]
+}

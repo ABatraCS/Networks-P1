@@ -81,7 +81,7 @@ switch-seconds separately; the run3 replacement needs its basic-counter adapter.
 
 Executable test sources:
 
-- [Independent workload, packet oracle and wire negative tests](../../scripts/test_run3_validation.py): 32 tests, including real installation/deletion ordering, mixed-protocol camera data, exact cutoff offsets, history timing envelopes, conflicting duplicates and malformed records.
+- [Independent workload, packet oracle and wire negative tests](../../scripts/test_run3_validation.py): 34 tests, including real installation/deletion ordering, mixed-protocol camera data, exact cutoff offsets, history timing envelopes, conflicting duplicates and malformed records.
 - [Real TinyVM discovery and counters](../../examples/our_logger/src/run3_discovery.rs): `full_colliding_bucket_retries_and_mirrors_negative_deltas`, `missing_delayed_generation_and_lost_identity_installs_recover`, `generation_255_256_and_terminal_exhaustion`, `exhausted_pair_inventory_still_installs_and_counts_new_destination_identities`, `last_ip_slot_prioritizes_destination_over_unknown_source_and_conserves_unknown_volume`, plus native sequence/port/TTL/camera boundaries and measured resource limits.
 - [History selection, codec and delivery](../../examples/our_logger/src/fine_series.rs): `exact_rules_and_near_misses`, `late_pick_retrospective_live_same_codec_bounded_chunks_and_missing`, `deterministic_selection_limit_and_final_truncation`, `live_and_retrospective_serialization_agree_and_postcutoff_is_ignored`, and source-IP late-install coverage.
 - [Combined controller callbacks](../../examples/our_logger/src/run3_controller_tests.rs): actual bounded timer actions, duplicate timestamps, zero versus missing snapshots, malformed full snapshots, late startup, missed final boundary and final-drain backlog.
@@ -92,7 +92,7 @@ Executable test sources:
 Status below describes the validation mechanism, not an assertion that the new
 logger passes. `Oracle` means executable independent checking exists; `World`
 means a simulator workload exists; `Core` requires the combined real-TinyVM tests.
-The raw tag 50/tag 51 decoder and normalized adapters are implemented. Actual combined-run outcomes remain pending until recorded below.
+The raw tag 50/tag 51 decoder and normalized adapters are implemented. Final combined-run outcomes are linked below; an executable oracle is not itself a coverage pass.
 
 | Design requirement / strongest negative | Mechanism and evidence | Current boundary |
 |---|---|---|
@@ -129,9 +129,19 @@ The raw tag 50/tag 51 decoder and normalized adapters are implemented. Actual co
 | 8 stages,≤64instructions, one memoryresource/stage,≤4096B input/output | full-width combined program tests | Core; not inferred from small final log |
 | Fuel, report congestion and final drain | actual WASM simulator run; out diagnostics; pressure/late worlds | Actual new-program runs pending |
 
-## Recorded execution
+## Current completed execution
 
-2026-11-07: 32 Python oracle/generator/wire negative tests passed. A **legacy logger
+The final candidate has completed all 13 cases using the approved nine-quiet-bin
+rule: five complete coverage passes and eight incomplete stress/degradation runs.
+Every received record checked by the oracle matches numerically. See
+[TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md) and the
+[full audit records](results/2026-11-07.json) for hashes and exact missing coverage.
+These results supersede the intermediate experiments below. The short-pause
+800 ms negative control does not qualify; shifted pauses qualify at 3× load.
+
+## Earlier execution checkpoints
+
+2026-11-07: 34 Python oracle/generator/wire negative tests passed. A **legacy logger
 probe**, solely to establish workload acceptance and real traffic intensity,
 executed `heavy-mixed` at load 1.0 with program SHA256
 `7924843fa85e8e61d8370882b713afe8c305c6f07836bee035011344ed17f882` and world SHA256

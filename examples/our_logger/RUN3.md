@@ -46,8 +46,8 @@ The suite exits nonzero for numerical failure **or missing required coverage**.
   each. It checks every 100 ms, catching pauses across second boundaries. Missing
   observations break a qualifying window; stopping without later traffic does
   not qualify. Histories use the existing logarithmic codec, with explicit
-  validity and bounded retrospective delivery. The independent replay selection
-  oracle is being updated to this newly approved rule.
+  validity and bounded retrospective delivery. An independent exhaustive-window
+  oracle verifies this rule, including shifted pauses and the shorter-pause negative control.
 - CAPACITY, DROPS, topology/keepalive observations and LATENCY remain. Bulk old
   customer detail, ROUTES, size samples, old burst summaries and LINKS output are
   replaced in this profile. There are no dedicated pair-volume counters.
@@ -65,9 +65,11 @@ recorded. A missed callback can recover through 39.5 seconds; missing coverage i
 never relabeled as a normal cutoff. History finalization survives a skipped
 39.7-second callback. The unobserved run tail is explicit. Final cumulative chunks
 are sent once; the collector still suppresses byte-identical duplicate final
-chunks after successful writes. End-to-end transport validation is in progress:
-received values pass the independent numerical oracle, but some heavy runs still
-have missing final coverage. This checkpoint is not a truth-run-ready release.
+chunks after successful writes. All 13 controlled replays have finished: five
+have complete required coverage and eight stress/degradation cases are incomplete.
+Received values pass the independent numerical oracle. This checkpoint is not
+ready for a truth run; see [TEST_RUNS.md](TEST_RUNS.md) for hashes, results and
+remaining final-report and log-budget issues.
 
 ## Log priority and timestamps
 
