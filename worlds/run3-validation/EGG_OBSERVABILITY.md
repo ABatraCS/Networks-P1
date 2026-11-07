@@ -1,202 +1,237 @@
-# Can the run3 logs answer the remaining egg questions?
+# What the implemented run3 logger can establish
 
-Reviewed 2026-11-07 against logger `e38d4d1`, test checkpoint `1f070c1`, and
-WASM `d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628`.
+Updated 2026-11-07 for WASM
+`4ebd03539b0010c4b86515003502926c8c995cfa4b62232337d567a1cd21d605`.
+The [implemented-results ledger](results/2026-11-07-implemented.json) records
+source-file hashes, exact artifacts, independent numeric/coverage audits and
+separately counted loss events. These are public-simulator validations, **not a
+hidden truth3 run, detector claim, or egg win**.
 
-**Yes for several observations; not yet for every proposed distinction.**
-The three new replay failures do not make all their data unusable. Missing pair
-identity, missing final counters, inadequate time resolution and missing
-protocol/ACK distinctions are different limitations.
+The seven main combined replays pass the required numeric and received-coverage
+checks on this artifact. This verifies that the implemented observations survive
+these workloads; it does not establish any hidden mechanism or make every
+possible workload observable.
 
-The current root-workspace submission ledger records **11 wins / 108 points,
-9 eggs left (1 easy, 5 medium, 3 hard), 14 claims remaining**. These leads are
-not nine identified eggs. No claim or hidden truth run was performed here.
-C7's broad UDP claim and C11/C12's camera/link claims won nothing. C15's artifact
-is unresolved in the ledger; a candidate document's guess that it was Fortnite
-must not be promoted to a confirmed result. Amazon, Netflix side-channel,
-Mapper, Login and the recorded physical wins are already claimed.
+| Replay | Load | Collector bytes | Result |
+|---|---:|---:|---|
+| Baseline | 2× | 40,285 | Audited |
+| Heavy mixed traffic | 2× | 44,817 | Audited |
+| Reserved-camera competition | 2× | 50,775 | Audited |
+| Identity pressure | 1× | 49,415 | Audited |
+| Selection pressure | 1× | 63,542 | Audited |
+| Late 32-source flood | 1× | 40,475 | All 32 required pair identities received |
+| Late flood with echoes | 1× | 40,859 | All 32 pairs received; 34,999 equal-sequence observations |
 
-## What we can read from the actual collector bytes
+These passes do not mean the network lost no packets. The ledger separately
+records controller-copy link/queue losses and customer losses. Complete required
+collector observations can survive loss of redundant flooded copies. Boundary
+and restricted-budget cases have their own results in the same ledger; do not
+infer their outcome from the seven main passes.
 
-The accompanying [JSON extraction](results/2026-11-07-egg-observability.json)
-comes from fresh decoding of saved `.team` files after checking their audit
-SHA256s. It does not read packet-oracle events. Fixture addresses below label
-known synthetic subjects, not proposed hidden-run detector keys.
+## Coverage and interpretation shared by every lead
 
-### Timed UDP / DDoS: destination and volume survive; exact fan-in does not
+Basic packet/byte, interface/TTL and directional ACK counters refresh every
+four seconds. Larger destination totals refresh every eight seconds. The
+collector freezes its newest **received** values at its first callback at or
+after 38.5 s and drains that frozen view in bounded writes. The main audited
+summaries retain basic/interface/ACK cutoffs near **36 s** and destination
+cutoffs near **32 s**, with their actual callback offsets. They do not represent
+40 complete seconds. Identities learned after the last destination epoch may
+lack a destination summary; they must not become zero-volume identities.
 
-In `late-flood`, despite **0/32 UDP pairs** in the inventory, the log retains:
+Rows replace older cumulative readings rather than adding them. Partial reports
+retain separate identity cutoffs; reset markers prevent treating distinct counter
+lifetimes as one uninterrupted total. Manifests make absent counter kinds or
+ports unknown. Basic time readings, repeats and bounded fine histories remain
+available separately from the frozen totals. A final destination row alone does
+not reconstruct the earlier eight-second rate series.
 
-- Exact destination **10.253.1.8**, recorded at source switch S0.
-- All **32 source IPs** mapped to the flood's S0 p101 attachment.
-- Basic ingress **35,001 packets / 4,480,000 bytes** by 39 s. The fixture has
-  35,000 128-byte data packets plus one zero-byte announcement.
-- Destination cumulative counts **2,495 / 22,495 / 34,991 / 34,991** at the
-  approximately 16 / 24 / 32 / 39 s snapshots. Thus [16,24) contains exactly
-  **20,000 tracked packets**, or 2,500/s over that eight-second difference.
-- Nine data packets precede effective destination tracking; the missing
-  attribution is not nine network drops. The basic counter retains the volume.
+`SummaryEnd` describes the collector's frozen cache: identities cached, written
+and still pending, including unprepared rows. A history `End` describes source
+production, not network delivery. The export scheduler retains report copies
+until published tokens and callback space permit emission, but there is no final
+per-source queue-size record or delivery acknowledgment. An empty source queue,
+a production End, or zero collector-summary pending rows is not by itself proof
+that every remote report arrived. The independent audit checks actual received
+cutoffs and history bins. Missing histories remain missing rather than becoming
+a zero tail.
 
-This is enough to identify a destination and its large volume increase. Basic
-4-second samples bracket the onset in (12,16] and cessation in (28,32]; they do
-not independently recover exact 15 s and 29 s edges. The receiver host-port
-counter also records 35,001 offers, but offers do not prove host delivery.
+Host egress counts are **offers to the host queue**, not confirmed host receipt.
+Source-port histories aggregate the attachment: multiple hosts or independent
+sequence streams sharing it cannot be separated afterward using an IP map.
 
-**Limit:** 32 sources on the attachment plus one busy destination is not a
-recorded association between each source and that destination. Another stream
-on the same attachment could account for some source mappings. Destination
-counters aggregate protocols, so they also cannot prove those packets were UDP
-when the relevant class-bearing pairs are missing. The fixture definition tells
-us UDP; a future hidden run needs logged evidence. Exact fan-in/distinct sources
-per destination still needs late pair retention or a dedicated association
-summary if that is the behavior we want to claim. Do not restore an assumed
-Fastly IP from the old conversation; the current counters can discover the IP.
+## Timed UDP / fan-in
 
-### Vault / repeated sequences: a strong observable, with a missing TCP control
+The current late-flood reservation retains all **32 source/destination/UDP-class
+associations** in both late-flood controls, replacing the historical 0/32 result.
+It therefore supplies actual logged association evidence for this fixture, rather
+than inferring fan-in from unrelated source mappings and a busy destination.
+The source IPs and destination are learned; synthetic fixture addresses are not
+hidden-run detector keys.
 
-The numbered late-flood echo control records **70,001 basic packets** and
-**34,999 equal-to-highest sequence observations**, versus 35,001 packets and zero
-equals without echo. Ignoring the fixture's announcement, the repeat fraction
-is approximately 50%; sequence zero is intentionally excluded. These are
-collector-visible repeat counters, not just oracle observations.
+This remains bounded discovery and inventory. There are 350 IP identities and
+512 directed pair/class identities per switch, an eight-bucket discovery buffer,
+and a 4,096-byte global pair-log allowance containing a reserved 512-byte
+late-UDP pool. Pair omissions and capacity rejections are explicit. Passing the
+32-source control does not guarantee arbitrary fan-in or a complete connection
+inventory under every collision/load pattern.
 
-This verifies that an echo remains recognizable with rotating source addresses.
-The logger groups sequence state by physical app ingress, correctly avoiding a
-new sequence stream for every changing destination. However, equal-to-highest
-is not an inventory of all duplicated sequence numbers, does not include seq0,
-and is not keyed by protocol. Mixed independent sequence streams sharing an
-attachment can interfere. Basic packet totals include ACKs/other eligible traffic;
-a repeat fraction from those totals is cleanest for an isolated data sender.
+Every learned destination has independent packet/byte counters, with destination
+admission taking priority over pair inventory. Counts begin at effective identity
+installation; earlier packets remain unknown-destination volume. Missing early
+attribution is not network loss. Basic four-second readings can bracket a large
+traffic change, but cannot recover exact subsecond onset/cessation or establish
+a UDP DDoS mechanism without the relevant class-bearing associations.
 
-**Follow-up:** [eight focused TCP controls](DECISIONS.md) now exercise echo, loss
-and delayed ACKs, including counterexamples to a universal repeat threshold.
-The base world named `Vault` is a plain Netflix-preset TCP flow,
-with no `echo=true`. It produces **4,097 basic packets and zero repeats** here.
-That is a negative model, not evidence against the real Vault hypothesis.
-These isolated controls validate the recording and expose interpretation limits;
-a heavy mixed-traffic TCP echo/reordering matrix is still needed for a release.
-The historical claim lead is repeated seq0 evidence; these tests establish a
-way to confirm later repeats, not that the hidden Vault actually emits them.
+## Vault / repeated sequences
 
-### Fortnite: quiet histories work; catch-up remains untested
+The late-flood echo control yields **34,999 equal-to-highest** observations; its
+matched no-echo control yields zero. The logger keeps raw equal-to-highest and
+below-highest counts per physical app ingress. It does **not** implement an echo
+threshold or use one to suppress observations.
 
-Current `heavy-mixed` preserves **390 valid 100 ms bins** for S0 p101, including
-seven nine-bin quiet stretches at [4.0,4.9), [9.0,9.9), ..., [34.0,34.9).
-This is the added UDP on/off+echo app, not the hidden Fortnite player.
-The rate before and after the gaps returns to the same level; it does not
-reproduce a quiet interval whose missing volume is recovered in an excess burst.
+These counters exclude ACKs and internal traffic, skip ambiguous sequence zero,
+and span changing endpoints on the same attachment. They are not an inventory
+of every duplicated sequence number and do not separate protocols or independent
+streams sharing a port. Basic totals include ACKs and other eligible traffic,
+so an equal-repeat/basic-packet ratio is not automatically a TCP echo fraction.
 
-The inherited base world's `Fortnite player` is configured as a timed 15–30 s
-UDP flood. Its name does not make this a test of the truth2 player pattern.
-The current tests demonstrate pause selection, valid coverage and bounded
-logarithmic counts; the older shifted/short-pause controls test trigger timing.
-They do not yet distinguish the real lead's pause-and-catch-up from ordinary
-on/off, an extra scheduled burst, packet duplication or a mixture of hosts.
+The [historical TCP controls](DECISIONS.md) show why repeats alone cannot prove
+an echo: ordinary loss/retransmission can create repeats, while delayed ACKs can
+change an echo's observed fraction. The new general ACK totals add directional
+context, not causal proof of retransmission, duplication or a hidden Vault egg.
+The historical seq0 lead also remains outside the nonzero-sequence counter's
+coverage. A mixed-stream or responsive-loss control is still useful when turning
+an observation into a detector hypothesis.
 
-With a single-source app attachment, the saved bins can measure quiet duration,
-restart excess and approximate cycle-volume conservation. Compare logarithmic
-lower/upper bounds, not invented exact counts. With multiple hosts on that same
-attachment, a quiet player can be masked by the others; a source-port map cannot
-split the aggregate bins afterward. A true catch-up positive and matched
-non-recovery negative are the highest-value next controls for this lead.
+## Fortnite / pause and recovery
 
-### Cam-A / Cam-B: both sides are visible; long-period and causal claims need more
+The implemented selection uses the approved quiet-then-recovered UDP rule and
+retains **200 bins of 100 ms: twenty seconds per selected app attachment**.
+Sample placement follows the qualifying quiet interval and its observed
+recovery, including late selection; at most twelve ports per switch are retained.
+Logarithmic bins preserve count ranges and explicit missing validity, not exact
+per-bin counts.
 
-In the current camera-competition replay, both reserved cameras have all 100
-valid bins in both observation directions during [15,25):
+The selection-pressure replay exercises the cap and received twenty-second
+samples. Native/controller tests cover shifted boundaries, near misses and a
+late twelve-source selection. A missing snapshot remains missing bins plus
+`INCOMPLETE`; a fully produced bounded sample is not labeled truncated merely
+because selection occurred late. The ledger separately lists cases where the
+independent oracle cannot certify qualification from sampling-time bounds; an
+unknown qualification is not a verified negative.
 
-| Camera attachment | Emission packets | Receiver-side offers | Emission minus offers |
-|---|---:|---:|---:|
-| Cam-B, S6 p101 | 1,230 | 1,147 | 83 |
-| Cam-A, S6 p102 | 1,560–1,620 | 1,345–1,350 | 210–275 |
+The retained history can show a quiet interval, restart excess and bounded
+cycle-volume comparisons for an isolated source. **Pause selection is not proof
+of catch-up or recovered missing volume.** Ordinary on/off traffic, an unrelated
+burst, duplication, or another host on the attachment can create similar shapes.
+The app name “Fortnite player” in an approximation does not make its generator a
+faithful model of the hidden lead. A causal claim still needs matched catch-up
+and non-recovery controls, using count bounds and actual coverage.
 
-Ranges reflect logarithmic encoding. S6 p2 reports **338 customer drops** in
-seconds 15–24. These drops belong to the shared link, not individually to either
-camera; interval boundaries and other traffic also prevent assigning every
-difference to a drop. Receiver-side values are host-queue offers, not delivery.
-All source bins are nonzero in this model. It does not reproduce truth2's
-strong synchronized burst pattern or its severe one-camera deficit.
+## Cam-A / Cam-B
 
-The data can compare source emission, peer-side offers and one-second drop
-context, and show sustained sending during adverse delivery conditions.
-**A ten-second per-IP sample cannot establish a 19-second per-IP repetition.**
-Whole-run one-second DROPS can still show a repeated shared-link pattern; that
-is weaker than observing each camera's cycle. No separate per-camera ACK or
-queue occupancy trace exists. To test "doesn't react to loss," use otherwise
-matched responsive versus nonresponsive camera models, with burst phase changes;
-a persistent deficit alone is not a new claim after C11/C12's failures.
+The two explicit S6 attachments, **p101 and p102**, have reserved source-IP slots.
+Their IPs are learned from observed TCP-data identity evidence; no camera prefix
+is hardcoded. General candidates cannot displace them. The current strict
+competition replay requires both reserved cameras despite busier candidates.
 
-### High TTL and nonzero transport ports
+Each reserved IP has a **[1,6) five-second reference** and a **[15,25) ten-second
+sample**, both at 100 ms. Emission at source-host ingress is compared with
+source-IP-keyed offers at the peer's host egress. The competition pass includes
+all fifty valid reference bins and all hundred main-window bins for both cameras
+in both observation directions. The logs also retain source selection status,
+exact basic totals and one-second shared-link drop context.
 
-The current heavy replay has positive high-TTL observations: for example S3
-p103 records **40 arrivals >64 and zero >66**, while p105 records **118 in both
-threshold counters**. The real-harness boundary replay is separately recorded
-in TEST_RUNS.md. These measurements can flag a source attachment and follow its
-high-TTL observations through the network. They do not record the exact TTL or
-identify which source on a shared attachment supplied it. Read source ingress
-first rather than interpreting path-decremented TTL at arbitrary transit ports.
+These observations support comparing the early reference with a later window,
+checking whether source emission continues, and locating a receiver-offer
+deficit. They do not assign shared-link drops to an individual camera, observe
+actual host receipt, or prove that a sender ignores loss. No per-camera ACK or
+queue-occupancy history was added: general ACK counters are per attachment.
+Two separated short windows also do not independently establish a nineteen-second
+per-IP recurrence. Responsive/nonresponsive controls and phase variation remain
+necessary for that causal claim. The prior C11/C12 no-win results are not undone
+by improved measurement.
 
-All nonzero-transport-port rows in these four replays are zero. Native tests
-exercise source-only, destination-only and both-set cases, physical port zero,
-and absent egress; these replays are not an end-to-end positive port fixture.
-The logger counts packets with either transport port nonzero at each physical
-interface/direction. It **does not preserve the port-number set** or distinguish
-which of the two fields was nonzero. This answers "are ports used?" when the
-final interface report arrives, but not "which service port?". Missing reports
-are unknown, never evidence of all-zero ports.
+## Sync / class and ACK timing
 
-### Sync, Steam and missing ACKs
+The implemented bounded capture selects **S1 p101 and p102**, whose Sync return
+attachments appear in the recorded topology/route evidence. It records both
+app-to-switch ingress and switch-to-app offers over **[18,28)**: one hundred
+100 ms bins per channel. Source IP associations are learned rather than inferred
+from fixed customer prefixes.
 
-- **Sync:** basic samples show only the startup announcement through 16 s, two
-  cumulative packets at 20 s, then increments of 47 and 41 packets per four
-  seconds for the two modeled apps. This shows a delayed data start. Sampling at
-  the same four-second cadence as the proposed cycle aliases its structure:
-  one second on/three off and a smooth equal-average stream can look alike.
-  The model deliberately configures `start_ms=19990`; it does not discover a
-  new delayed-start mechanism or distinguish support traffic for the won flap.
-- **Steam:** four-second totals would show a sustained large burst if present,
-  but smear its precise edges and cannot provide per-second route/load context.
-  The app named Steam in this baseline is constant-rate; the separate high-rate
-  burst is configured on another app (Cam-A's peer, ID127). Therefore the named
-  Steam trace cannot validate the specific truth2 Steam pattern. Do not mistake
-  aggregate load similarity for faithful customer-level modeling.
-- **No ACKs from services:** this profile has no separate ACK-volume series.
-  Basic and destination totals mix data and ACKs; an inventory ACK class only
-  establishes a sampled identity, and missing pairs do not establish absence.
-  This lead needs additional class-specific counters or the older logger.
-  Even with ACK counters, unnumbered replies may legitimately elicit no ACK:
-  an imbalance alone is not packet loss or an egg.
+All sixteen channels are distinct: two ports × two directions × four mutually
+exclusive classes. The wire/native class order is **other, TCP data, UDP data,
+ACK**. ACK packet kind takes precedence over protocol; reports, keepalives and
+zero-byte startup announcements are excluded from Sync capture. Existing basic
+packet totals retain their original semantics, including eligible announcements.
 
-## What to do before spending the last truth run
+Each twenty-bin chunk carries an exact total over its covered deltas as well as
+compressed bins and validity. The seven combined passes each audit all **1,600
+Sync bins and eighty exact-total chunks**. A controller regression uses sixteen
+distinct rates to catch class/direction/port permutations; a prior class-order
+bug is historical, not the result of the final artifact.
 
-1. Validate **Vault TCP echo versus retransmission** and **Fortnite true catch-up
-   versus plain on/off** using the collector output, not just generator/oracle
-   labels. Add mixed-source controls for the per-attachment aggregation risk.
-2. Fix or recover **final report delivery**. Destination volume remains useful
-   before 39 s, but the dictionary-pressure case loses S1 interfaces/timing/End
-   and much of S2's final destination snapshot. TTL/nonzero-port discovery is
-   especially exposed because its interface summaries are final-only.
-3. Decide whether **exact UDP fan-in**, **19-second per-camera recurrence**, or
-   **separate ACK accounting** is needed for the chosen leads. Those require
-   explicit recording changes; decoding the present output cannot create them.
-4. Keep claim interpretation separate from the local test hypotheses. The A3
-   handout reshuffles customer prefixes and tests on/off/near-miss worlds with
-   other eggs present. Passing these controlled models is not an egg win.
+This resolves the earlier four-second aliasing problem for bursts inside the
+sample. It can distinguish a short burst from a smooth equal-average stream and
+show returned ACK timing at the same attachment. The chosen window is an
+observed-timing assumption: a shifted burst outside it is not captured, and a
+burst crossing its edge is partial. Periodicity or a delayed start alone still
+does not establish a new hidden mechanism or a relationship to a known flap.
 
-The screenshot's table/hashmap bypass, disabling LINKS and latency filtering
-are implementation/budget choices, not independent remaining egg hypotheses.
-This review makes no logging-policy changes and submits nothing.
+## General ACKs, Steam, TTL and transport ports
 
-## Reproduction and supporting records
+- **ACKs:** exact cumulative ACK packet totals are implemented at every local
+  app attachment, separately for ingress and offered host egress, with periodic
+  refresh and frozen source cutoffs. These are not per-IP or per-camera ACK
+  series. Missing reports remain unknown. An ACK imbalance can reflect generator
+  semantics, unnumbered replies, loss, delay or attribution; it is not an egg or
+  packet-loss measurement by itself.
+- **Steam:** retained basic time readings show coarse sustained changes. They
+  do not restore the removed per-second route/load detail or guarantee precise
+  burst edges. The baseline's named constant-rate Steam app still does not
+  validate a particular historical Steam burst merely because aggregate load
+  resembles that truth run.
+- **High TTL:** periodic interface totals count observed arrival TTL >64 and
+  >66, excluding internal traffic and packets that never reach the pipeline.
+  They flag an attachment/interface without preserving exact TTL values or
+  identifying a particular host within a shared attachment.
+- **Nonzero ports:** per-interface ingress/egress counters count each eligible
+  packet once when either transport port is nonzero. Physical port zero is valid;
+  absent harness egress is distinct. The counters do not preserve port values or
+  identify which field was nonzero. Native positive/boundary tests establish
+  those semantics; all-zero rows in a workload are not a positive service-port
+  experiment. Read zeros only within a reported cutoff and valid coverage.
 
-```sh
-python3 scripts/run3-egg-observability.py > worlds/run3-validation/results/2026-11-07-egg-observability.json
-```
+## Historical evidence and claim boundaries
 
-- [Test runs and exact artifact results](../../examples/our_logger/TEST_RUNS.md)
+The previous review used logger `e38d4d1`, test checkpoint `1f070c1` and WASM
+`d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628`.
+Its [collector-only extraction](results/2026-11-07-egg-observability.json) remains
+historical evidence. In particular, its missing late pairs, 390-bin Fortnite
+histories, absent general ACK/Sync recording and final-only interface failures
+must not be presented as the current profile. Conversely, its exact numerical
+tables cannot be relabeled as measurements of the new artifact.
+
+The current [submission ledger](../../submissions/SUBMITTED.md) records no wins
+for C7, C11, C12 or C15; C15's detector identity is not established by its reply.
+This implementation work made no claim and did not resolve which remaining
+leads correspond to hidden eggs. Current claim totals belong in that ledger and
+[EGGS_LEFT](../../submissions/EGGS_LEFT.md), not in a frozen observability memo.
+
+Before spending a truth run or claim, choose the behavioral distinction and its
+strongest ordinary alternative, verify that the retained windows/counters can
+separate them, and inspect the actual collector coverage. Passing controlled
+models validates the recording; it does not convert their labels into hidden
+egg evidence.
+
+## Supporting records
+
+- [Exact implemented results and source/artifact hashes](results/2026-11-07-implemented.json)
+- [Test ledger](../../examples/our_logger/TEST_RUNS.md)
 - [Current logging design](../../docs/superpowers/specs/2026-11-06-run3-egg-logging-design.md)
-- [Independent audit results](results/2026-11-07-expanded-challenges.json)
+- [Current log format](../../examples/our_logger/RUN3.md)
+- [Historical recording-decision controls](DECISIONS.md)
 - [Historical candidate evidence](../../submissions/egg-hunt-nov6/CANDIDATES.md)
-- Root-checkout local evidence also consulted: `runs/submit/run2/next-candidates/FINDINGS.md`,
-  `CAMERA_FINDINGS.md`, `udp-port-analysis/FINDINGS.md`, and the current dirty
-  submission ledger. Those local notes and claim bookkeeping were not modified.
+- [Egg-hunting playbook](../../docs/egg-hunting-playbook.md)

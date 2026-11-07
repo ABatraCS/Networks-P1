@@ -447,4 +447,48 @@ class WireTests(unittest.TestCase):
         with self.assertRaises(ValueError): suite.decode_records(bytes([50,13])+struct.pack('<BHHHHHB',7,390,0,0,0,0,0))
         with self.assertRaises(ValueError): suite.decode_records(bytes([51,0,0])+struct.pack('<HBB',401,0,0))
 
+class RevisedHistoryTests(unittest.TestCase):
+    def test_class_histories_decode_packed_and_rle_with_exact_totals(self):
+        header=bytes([50,7])+struct.pack('<BHBBHBQ',1,101,1,3,180,1,0)
+        for payload in (bytes([0,20,255,255,15])+bytes(20),bytes([1,20,20,1,0])):
+            raw=header+payload
+            records,used,_=suite.decode_records(raw)
+            self.assertEqual(used,len(raw))
+            rows=suite.normalize_records(records)
+            self.assertEqual(len(rows),21)
+            self.assertEqual([r['tick'] for r in rows if r['kind']=='sync'],list(range(180,200)))
+            total=next(r for r in rows if r['kind']=='sync_total')
+            self.assertEqual(total['total'],0)
+            self.assertEqual(total['validity'],[True]*20)
+            for cut in range(1,len(raw)):
+                with self.assertRaises(ValueError):suite.decode_records(raw[:cut])
+        for payload in (bytes([1,20,0,1,0]),bytes([1,20,21,1,0]),bytes([1,20,20,0,1]),bytes([1,20,10,1,0,10,1,0])):
+            with self.assertRaises(ValueError):suite.decode_records(header+payload)
+
+    def test_early_camera_preserves_explicit_start_and_both_validity_maps(self):
+        first=bytes([50])+bytes([255]*6+[3])+bytes(50)
+        second=bytes([50])+bytes(7)+bytes(50)
+        raw=bytes([50,6])+struct.pack('<BIHB',6,0xc0000201,10,5)+first+second
+        records,used,_=suite.decode_records(raw)
+        self.assertEqual(used,126)
+        rows=suite.normalize_records(records)
+        self.assertTrue(all(r['kind']=='camera_reference' for r in rows))
+        self.assertEqual({r['tick'] for r in rows},set(range(10,60)))
+        self.assertEqual(sum(r['valid'] for r in rows),50)
+
+    def test_sync_excludes_zero_announcements_and_ack_is_its_own_directional_class(self):
+        o=suite.Oracle()
+        o.destinations=[(suite.ipaddress.ip_network('10.0.0.0/24'),0,101)]
+        for i,(kind,size) in enumerate(((0,0),(4,0),(0,100),(4,40))):
+            ingress(o,id=i,ns=18_000_000_000+i,switch=0,port=100,kind=kind,size_bytes=size,ip_proto=6,ip_dst=0x0a000001)
+        for direction,port in [('ingress',100),('egress',101)]:
+            self.assertEqual(o.timed_sum('acks',(0,port,direction),0,19_000_000_000),2)
+            self.assertEqual(o.timed_sum('sync',(0,port,direction,1),0,19_000_000_000),1)
+            self.assertEqual(o.timed_sum('sync',(0,port,direction,3),0,19_000_000_000),1)
+        timing=dict(kind='timing_bounds',switch=0,min_offset_ns=0,max_offset_ns=0)
+        total=dict(kind='sync_total',switch=0,port=100,direction='ingress',**{'class':3},tick=180,total=1,validity=[True]*20)
+        self.assertFalse(suite.audit_normalized(o,[timing,total])['errors'])
+        total['total']=2
+        self.assertTrue(suite.audit_normalized(o,[timing,total])['errors'])
+
 if __name__=='__main__': unittest.main()

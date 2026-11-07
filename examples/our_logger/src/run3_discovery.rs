@@ -21,6 +21,12 @@ pub const COUNTER: u32 = 7;
 pub const CAMERA_LIMIT: usize = 8;
 pub const HOST_LIMIT: usize = 16;
 pub const INTERFACE_LIMIT: usize = 20;
+pub const SYNC_PORTS: [u16; 2] = [101, 102];
+/// Native Sync class order. Controller wire encoders may reorder these columns.
+pub const SYNC_OTHER: usize = 0;
+pub const SYNC_TCP: usize = 1;
+pub const SYNC_UDP: usize = 2;
+pub const SYNC_ACK: usize = 3;
 const CAMERA_TABLE: u32 = 8;
 const GENERATION_KEY: u64 = 1 << 40;
 const GENERATION_ENTRY: u64 = 1024;
@@ -97,7 +103,16 @@ impl Layout {
         self.interfaces() + INTERFACE_LIMIT * 4
     }
     pub fn counter_len(&self) -> usize {
+        self.sync() + SYNC_PORTS.len() * 8
+    }
+    /// Per app slot: ingress ACKs, then offered-to-host ACKs.
+    pub fn acks(&self) -> usize {
         self.cameras() + CAMERA_LIMIT * 2
+    }
+    /// Per selected port: four ingress classes followed by four host-offer
+    /// classes, using SYNC_OTHER/TCP/UDP/ACK. Sample these only on switch 1.
+    pub fn sync(&self) -> usize {
+        self.acks() + HOST_LIMIT * 2
     }
     pub fn sequence_registers(&self) -> usize {
         1 + self.buckets * 16
@@ -138,6 +153,12 @@ impl Pipeline {
             load r2, ip_dst
             or r1, r1, r2
             storem m60, r1
+            load r1, kind
+            const r2, 4
+            eq r3, r1, r2
+            add r4, r3, r3
+            add r3, r3, r4
+            bif r1 -> @class
             load r1, ip_proto
             const r2, 6
             eq r3, r1, r2
@@ -145,14 +166,6 @@ impl Pipeline {
             eq r4, r1, r2
             add r4, r4, r4
             add r3, r3, r4
-            load r1, kind
-            const r2, 4
-            eq r4, r1, r2
-            bif r4 -> @ack
-            const r1, 1
-            bif r1 -> @class
-            ack:
-            const r3, 3
             class:
             storem m61, r3
             load r1, ip_src
@@ -176,10 +189,13 @@ impl Pipeline {
             lt r4, r2, r3
             storem m67, r4
             storem m66, r0
-            storem m63, r0
-            storem m64, r0
             storem m65, r0
             storem m62, r0
+            loadm r6,m94
+            add r6,r6,r6
+            const r7,{basic}
+            add r6,r6,r7
+            storem m99,r6
             const r5, {GENERATION_KEY}
             table t{TABLE}, r5 -> m51
             eq r4, r4, r0
@@ -188,7 +204,6 @@ impl Pipeline {
             load r1, ip_src
             table t{TABLE}, r1 -> m51
             loadm r2, m50
-            storem m64, r2
             storem m50, r0
             load r1, ip_dst
             table t{TABLE}, r1 -> m51
@@ -209,7 +224,6 @@ impl Pipeline {
             storem m50, r0
             table t{TABLE}, r2 -> m51
             loadm r4, m50
-            storem m63, r4
             eq r5, r4, r0
             miss:
             storem m66, r5
@@ -223,7 +237,8 @@ impl Pipeline {
             storem m86,r2
             end:
             noop",
-                "add r2, r2, r2\n".repeat(9)
+                "add r2, r2, r2\n".repeat(9),
+                basic = layout.basic()
             ));
             // One global high-water mark prevents delayed control updates from
             // resurrecting older bucket generations. All bucket reset is lazy.
@@ -231,6 +246,23 @@ impl Pipeline {
                 "
             const r0, 0
             const r1, 1
+            load r2,ingress_port
+            const r3,101
+            sub r2,r2,r3
+            const r3,2
+            lt r3,r2,r3
+            load r4,size
+            lt r4,r0,r4
+            and r3,r3,r4
+            storem m96,r3
+            add r2,r2,r2
+            add r2,r2,r2
+            add r2,r2,r2
+            loadm r3,m61
+            add r2,r2,r3
+            const r3,{sync}
+            add r2,r2,r3
+            storem m97,r2
             storem m68, r0
             storem m72, r0
             storem m74, r0
@@ -277,7 +309,8 @@ impl Pipeline {
             storem m78, r8
             storem m84, r0
             end:
-            noop"
+            noop",
+                sync = layout.sync()
             ));
             let mut body = format!(
                 "
@@ -316,6 +349,15 @@ impl Pipeline {
                 "
             const r0, 0
             const r1, 1
+            load r2,harness_egress
+            const r3,102
+            sub r2,r2,r3
+            const r3,2
+            lt r3,r2,r3
+            load r4,size
+            lt r4,r0,r4
+            and r3,r3,r4
+            storem m98,r3
             loadm r2, m72
             eq r2, r2, r0
             bif r2 -> @end
@@ -402,14 +444,28 @@ impl Pipeline {
             const r4, {full}
             loadm r5, m74
             counter c{COUNTER}[r4], r5
+            loadm r4,m96
+            eq r4,r4,r0
+            bif r4 -> @after_sync
+            loadm r4,m97
+            counter c7[r4],r1
+            after_sync:
             loadm r4, m67
             eq r5, r4, r0
             bif r5 -> @end
+    loadm r2,m94
+    const r3,{repeats}
+    add r2,r2,r3
+    loadm r3,m92
+    counter c7[r2],r3
+    add r2,r2,r1
+    loadm r3,m93
+    counter c7[r2],r3
             const r4, {untracked}
             counter c{COUNTER}[r4], r1
             add r4, r4, r1
-            load r5, size
-            counter c{COUNTER}[r4], r5
+            load r9, size
+            counter c{COUNTER}[r4], r9
             ips:
             load r4,kind
             bif r4 -> @destination
@@ -429,23 +485,20 @@ impl Pipeline {
             add r4, r4, r4
             const r5, {ips}
             add r4, r4, r5
-            counter c{COUNTER}[r4], r1
-            add r4, r4, r1
-            load r5, size
-            counter c{COUNTER}[r4], r5
-            bif r1 -> @end
+            bif r1 -> @destination_count
             unknown_destination:
             const r4, {unknown_destination}
+            destination_count:
             counter c{COUNTER}[r4], r1
             add r4, r4, r1
-            load r5, size
-            counter c{COUNTER}[r4], r5
+            counter c{COUNTER}[r4], r9
             end:
             noop",
                 unknown_destination = layout.unknown_destination(),
                 camera = layout.cameras(),
                 full = layout.full_attempts(),
                 untracked = layout.untracked(),
+                repeats = layout.repeats(),
                 ips = layout.ips()
             ));
             let program = TinyProgram {
@@ -521,27 +574,28 @@ fn ingress_stage(l: Layout) -> StageProgram {
     const r1,93
     eq r2,r0,r1
     bif r2 -> @report
+    const r0,0
     const r1,1
     load r2,ingress_port
     const r3,100
     lt r4,r2,r3
     sub r5,r2,r3
     storem m91,r5
+    add r7,r5,r5
+    storem m94,r7
     bif r4 -> @network
     const r3,96
     sub r2,r2,r3
     network:
-    storem m90,r2
     add r2,r2,r2
     add r2,r2,r2
     const r3,{interfaces}
     add r2,r2,r3
     load r3,src_port
     load r5,dst_port
-    or r3,r3,r5
-    const r5,0
-    lt r3,r5,r3
-    counter c7[r2],r3
+    or r8,r3,r5
+    lt r8,r0,r8
+    counter c7[r2],r8
     const r3,2
     add r2,r2,r3
     load r3,ip_ttl
@@ -552,17 +606,29 @@ fn ingress_stage(l: Layout) -> StageProgram {
     const r5,65
     lt r5,r5,r3
     counter c7[r2],r5
-    bif r4 -> @end
-    loadm r2,m91
+    bif r4 -> @egress
+    load r2,kind
+    const r3,4
+    eq r2,r2,r3
+    const r3,{acks}
+    add r7,r7,r3
+    counter c7[r7],r2
+    egress:
+    load r2,harness_egress
+    eq r3,r2,r0
+    bif r3 -> @end
+    sub r2,r2,r1
+    const r3,100
+    lt r4,r2,r3
+    bif r4 -> @egress_network
+    const r3,96
+    sub r2,r2,r3
+    egress_network:
     add r2,r2,r2
-    storem m94,r2
     add r2,r2,r2
-    const r3,{basic}
+    const r3,{ports}
     add r2,r2,r3
-    counter c7[r2],r1
-    add r2,r2,r1
-    load r3,size
-    counter c7[r2],r3
+    counter c7[r2],r8
     bif r1 -> @end
     keepalive:
     punt 1
@@ -572,7 +638,8 @@ fn ingress_stage(l: Layout) -> StageProgram {
     noop",
         keepalive = KIND_KEEPALIVE,
         interfaces = l.interfaces(),
-        basic = l.basic()
+        acks = l.acks(),
+        ports = l.interfaces() + 1
     ))
 }
 
@@ -584,6 +651,11 @@ fn egress_stage(l: Layout) -> StageProgram {
     loadm r2,m67
     eq r3,r2,r0
     bif r3 -> @egress
+    loadm r2,m99
+    counter c7[r2],r1
+    add r2,r2,r1
+    load r3,size
+    counter c7[r2],r3
     load r3,kind
     bif r3 -> @sequence_counts
     loadm r2,m94
@@ -597,37 +669,22 @@ fn egress_stage(l: Layout) -> StageProgram {
     eq r3,r3,r4
     counter c7[r2],r3
     sequence_counts:
-    loadm r2,m94
-    const r3,{repeats}
-    add r2,r2,r3
-    loadm r3,m92
-    counter c7[r2],r3
-    add r2,r2,r1
-    loadm r3,m93
-    counter c7[r2],r3
     egress:
     load r2,harness_egress
-    eq r3,r2,r0
-    bif r3 -> @end
     sub r2,r2,r1
     const r3,100
-    lt r4,r2,r3
     sub r5,r2,r3
-    bif r4 -> @network
-    const r3,96
-    sub r2,r2,r3
-    network:
-    add r2,r2,r2
-    add r2,r2,r2
-    const r3,{ports}
-    add r2,r2,r3
-    load r3,src_port
-    load r6,dst_port
-    or r3,r3,r6
-    lt r3,r0,r3
-    counter c7[r2],r3
+    const r3,16
+    lt r4,r5,r3
+    eq r4,r4,r0
     bif r4 -> @end
     add r5,r5,r5
+    const r3,{acks}
+    add r2,r5,r3
+    load r3,kind
+    const r4,4
+    eq r3,r3,r4
+    counter c7[r2],r3
     add r5,r5,r5
     const r3,{receive}
     add r2,r5,r3
@@ -635,6 +692,16 @@ fn egress_stage(l: Layout) -> StageProgram {
     add r2,r2,r1
     load r3,size
     counter c7[r2],r3
+    loadm r2,m98
+    eq r2,r2,r0
+    bif r2 -> @camera
+    add r2,r5,r5
+    loadm r3,m61
+    add r2,r2,r3
+    const r3,{sync}
+    add r2,r2,r3
+    counter c7[r2],r1
+    camera:
     load r3,kind
     bif r3 -> @end
     loadm r2,m85
@@ -648,8 +715,8 @@ fn egress_stage(l: Layout) -> StageProgram {
     end:
     noop",
         classes = l.classes(),
-        repeats = l.repeats(),
-        ports = l.interfaces() + 1,
+        acks = l.acks() + 1,
+        sync = l.sync() - 4,
         receive = l.basic() + 2,
         camera = l.cameras() + 1
     ))
@@ -1345,20 +1412,14 @@ pub(crate) mod tests {
                 values[layout.basic() + 4 * i + 1] = bytes;
                 values[layout.basic() + 4 * i + 3] = bytes;
             }
-            // Planning probe: append hypothetical 21-bit packet counters only.
-            // This measures serialization, not instruction/stage feasibility or
-            // an implemented ACK/Sync pipeline. It deliberately assumes no reuse.
-            if buckets == DEFAULT_BUCKETS {
-                let baseline = timer_bytes(values.clone(), true);
-                for extra in [16, 32, 48, 64, 80, 96] {
-                    let mut augmented = values.clone();
-                    augmented.extend(std::iter::repeat_n(pkts, extra));
-                    let measured = timer_bytes(augmented, true);
-                    println!("planning extra packet counters {extra}: timer {measured} B (baseline {baseline})");
-                    assert_eq!(measured, baseline + 3 * extra);
-                }
-            }
             let bytes = timer_bytes(values, true);
+            if buckets == DEFAULT_BUCKETS {
+                assert_eq!(layout.counter_len(), 1050);
+                assert_eq!(
+                    bytes, 3985,
+                    "actual ACK+Sync allocation, including all20 drop rows"
+                );
+            }
             println!("run3 {buckets} buckets,350 destinations,zero pair volume: timer {bytes} B");
             assert!(bytes <= 4096 || buckets == 16);
             let mut p = Probe::new(buckets, 1);
@@ -1403,6 +1464,189 @@ pub(crate) mod tests {
         p.src_port = transport.0;
         p.dst_port = transport.1;
         p
+    }
+    #[test]
+    fn actual_ack_counters_cover_every_attachment_in_both_directions() {
+        let mut p = Probe::new(DEFAULT_BUCKETS, HOST_LIMIT);
+        for host in 100..116 {
+            for _ in 0..host - 99 {
+                p.run(observed(
+                    1,
+                    2,
+                    host,
+                    Some(0),
+                    None,
+                    6,
+                    PacketKind::Ack,
+                    64,
+                    (None, None),
+                ));
+            }
+            for _ in 0..host - 98 {
+                // ACK packet kind takes precedence even with a UDP protocol.
+                p.run(observed(
+                    2,
+                    1,
+                    0,
+                    Some(host),
+                    None,
+                    17,
+                    PacketKind::Ack,
+                    64,
+                    (None, None),
+                ));
+            }
+        }
+        let snapshot = p.snapshot();
+        for slot in 0..HOST_LIMIT {
+            assert_eq!(
+                &snapshot[p.layout.acks() + slot * 2..p.layout.acks() + slot * 2 + 2],
+                &[slot as u64 + 1, slot as u64 + 2]
+            );
+        }
+        let before = p.snapshot();
+        for (proto, kind) in [
+            (6, PacketKind::Data),
+            (17, PacketKind::Data),
+            (6, PacketKind::SimpleBgp),
+            (93, PacketKind::Ack),
+            (6, PacketKind::Keepalive),
+        ] {
+            p.run(observed(
+                1,
+                2,
+                101,
+                Some(102),
+                None,
+                proto,
+                kind,
+                64,
+                (None, None),
+            ));
+        }
+        assert_eq!(
+            &p.snapshot()[p.layout.acks()..p.layout.sync()],
+            &before[p.layout.acks()..p.layout.sync()]
+        );
+        // General attachment ACK totals include a zero-size ACK; only Sync
+        // explicitly excludes announcements/zero-size packets.
+        let mut zero = observed(
+            1,
+            2,
+            101,
+            Some(102),
+            None,
+            6,
+            PacketKind::Ack,
+            64,
+            (None, None),
+        );
+        zero.size_bytes = 0;
+        p.run(zero);
+        assert_eq!(
+            p.snapshot()[p.layout.acks() + 2],
+            before[p.layout.acks() + 2] + 1
+        );
+        assert_eq!(
+            p.snapshot()[p.layout.acks() + 5],
+            before[p.layout.acks() + 5] + 1
+        );
+    }
+
+    #[test]
+    fn actual_sync_classes_are_exclusive_directional_and_ignore_zero_and_internal_packets() {
+        let mut p = Probe::new(DEFAULT_BUCKETS, HOST_LIMIT);
+        let cases = [
+            (6, PacketKind::Data, SYNC_TCP),
+            (17, PacketKind::Data, SYNC_UDP),
+            (6, PacketKind::Ack, SYNC_ACK),
+            (17, PacketKind::Ack, SYNC_ACK),
+            (0, PacketKind::Data, SYNC_OTHER),
+            (6, PacketKind::SimpleBgp, SYNC_OTHER),
+        ];
+        let mut expected = [0; 16];
+        for (slot, port) in SYNC_PORTS.into_iter().enumerate() {
+            for (proto, kind, class) in cases {
+                p.run(observed(
+                    1,
+                    2,
+                    port,
+                    Some(0),
+                    None,
+                    proto,
+                    kind,
+                    64,
+                    (None, None),
+                ));
+                expected[slot * 8 + class] += 1;
+                for _ in 0..2 {
+                    p.run(observed(
+                        2,
+                        1,
+                        0,
+                        Some(port),
+                        None,
+                        proto,
+                        kind,
+                        64,
+                        (None, None),
+                    ));
+                    expected[slot * 8 + 4 + class] += 1;
+                }
+                let mut zero =
+                    observed(1, 2, port, Some(port), None, proto, kind, 64, (None, None));
+                zero.size_bytes = 0;
+                p.run(zero);
+            }
+            for (proto, kind) in [
+                (93, PacketKind::Data),
+                (93, PacketKind::Ack),
+                (6, PacketKind::Keepalive),
+            ] {
+                p.run(observed(
+                    1,
+                    2,
+                    port,
+                    Some(port),
+                    None,
+                    proto,
+                    kind,
+                    64,
+                    (None, None),
+                ));
+            }
+        }
+        // Adjacent attachments and absent harness output cannot leak into Sync.
+        for port in [0, 100, 103, 115] {
+            p.run(observed(
+                1,
+                2,
+                port,
+                Some(port),
+                None,
+                6,
+                PacketKind::Data,
+                64,
+                (None, None),
+            ));
+        }
+        p.run(observed(
+            1,
+            2,
+            0,
+            None,
+            None,
+            6,
+            PacketKind::Data,
+            64,
+            (None, None),
+        ));
+        assert_eq!(&p.snapshot()[p.layout.sync()..], &expected);
+        assert_eq!(expected.iter().sum::<u64>(), 36);
+        // Zero-size input was excluded only from Sync; the basic packet count
+        // retains its original all-eligible-packets semantics.
+        assert_eq!(p.snapshot()[p.layout.basic() + 4], 12);
+        assert_eq!(p.snapshot()[p.layout.basic() + 6], 18);
     }
     #[test]
     fn ingress_app_sequences_span_endpoints_preserve_full_width_and_survive_epochs() {
@@ -1773,7 +2017,15 @@ pub(crate) mod tests {
             64,
             (None, None),
         );
-        for (key, value) in [(85, 8), (92, 1), (93, 1)] {
+        for (key, value) in [
+            (85, 8),
+            (92, 1),
+            (93, 1),
+            (96, 1),
+            (97, u64::MAX),
+            (98, 1),
+            (99, u64::MAX),
+        ] {
             packet.metadata.insert(MetaKey::new(key), value);
         }
         p.run(packet);
@@ -1782,7 +2034,15 @@ pub(crate) mod tests {
                 .iter()
                 .all(|v| *v == 0)
         );
-        assert!(p.snapshot()[p.layout.cameras()..].iter().all(|v| *v == 0));
+        assert!(
+            p.snapshot()[p.layout.cameras()..p.layout.acks()]
+                .iter()
+                .all(|v| *v == 0)
+        );
+        assert_eq!(p.snapshot()[p.layout.acks()], 1);
+        assert_eq!(p.snapshot()[p.layout.acks() + 3], 1);
+        assert_eq!(p.snapshot()[p.layout.sync() + 4 + SYNC_ACK], 1);
+        assert_eq!(p.snapshot()[p.layout.sync()..].iter().sum::<u64>(), 1);
     }
     #[test]
     fn source_protocol_histories_count_data_only_while_basic_totals_include_controls() {

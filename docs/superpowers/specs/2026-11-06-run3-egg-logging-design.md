@@ -1,19 +1,20 @@
 # Run 3 egg logging: current design
 
-Reconciled on **2026-11-07** against implementation **`e38d4d1`** on `p3-main`.
-The approved revisions below (periodic summaries, Sync, directional ACKs, shorter
-Fortnite histories, camera reference and late-pair reservation) remain
-**pending implementation**; the current-code tables and measured results still
-describe the tested build.
+Reconciled on **2026-11-07** against the current combined implementation.
+Periodic summaries, Sync, directional ACKs, bounded Fortnite histories, the early
+camera reference and late-pair reservation are implemented. **Nine combined
+paced-build cases pass**; Delayed-control testing is complete with explicit degraded coverage. Older
+artifact measurements below remain labeled historical.
 This is the current combined design for `examples/our_logger`, incorporating
 Arnav's original proposal, timer-based bucket-generation discovery, subsequent
 user decisions, and measured implementation changes. The original proposal is
 preserved in Git at `f2dc6e5`; it is not an additional set of active requirements.
 
-**Status: implemented and testing; not ready for the hidden truth run.** The
-latest camera replay has complete required coverage. Heavy mixed traffic still
-loses S2 final destination reports. A fitting timer, a fully decodable log and
-correct received values do not establish complete recording coverage.
+**Status: implemented and verified on nine public-model replays.** The final
+paced artifact resolves the monolithic-freeze fuel failure, Sync-class mapping
+error and unpaced export-loss coverage failure in the tested cases. Its exact
+hash and results are below. Delayed-control testing is complete with explicit degraded coverage; finite
+native capacities, report loss and untested maxima remain explicit limitations.
 
 The [change record](2026-11-07-run3-implementation-changes.md) logs the decisions,
 implementation commits, corrections, rejected approaches and outstanding work.
@@ -26,6 +27,7 @@ artifact hashes and results; tests from older binaries are identified separately
    with exact destination identities and explicit unknown volume. Retain a
    bounded general directed pair/class inventory. There is no special UDP-only
    sender detector, assumed flood destination, or dedicated pair-volume series.
+   Late UDP inventory has an explicit bounded output-space reservation.
 2. Preserve **basic traffic counters** at every local app attachment: source
    ingress packets/bytes and offered-to-host packets/bytes. These aggregate all
    hosts on an attachment; source-IP/port mappings provide identity context.
@@ -41,7 +43,7 @@ artifact hashes and results; tests from older binaries are identified separately
    counts at physical interfaces, including physical port zero.
 7. Preserve LATENCY, CAPACITY, DROPS and topology/keepalive observations within
    actual TinyVM, timer, callback, export, fuel and total-log limits.
-8. **Pending revision:** capture ten seconds of the two Sync attachments at
+8. Capture ten seconds of the two Sync attachments at
    **100 ms**, in both directions, separating TCP data, UDP data, ACKs and other
    traffic so individual bursts and their responses remain visible.
 
@@ -61,18 +63,17 @@ The run3 allocation replaces old bulk customer detail, ROUTES, packet-size
 samples, old burst summaries and emitted LINKS records. Keeping the Cargo
 `links` feature does **not** mean retaining every old link-counter/burst pipeline.
 The new native allocation is measured as a whole. The implemented profile has
-no separate returned-ACK series or route-per-tick series; basic/destination counts
-include ACKs and other eligible traffic, while fine histories and sequence
-observations count data packets. The approved Sync revision below adds a bounded
-class-separated capture for those attachments. The additional approved revision
-below restores general ACK packet totals in both attachment directions; neither
-revision is yet in the tested build. Internal logger reports and keepalives
-are excluded.
+separate directional ACK totals and class-separated Sync histories. Basic and
+destination counts retain their original semantics. Camera/Fortnite histories
+and sequence observations count data; Sync separates ACKs and excludes zero-byte
+announcements. There is no route-per-tick series. Internal logger reports and
+keepalives are excluded.
 
-## Approved recording choices (2026-11-07; pending implementation)
+## Implemented recording choices (2026-11-07)
 
-These choices supersede the corresponding current-code behavior described below.
-They do not change the reported resource measurements or claim test completion.
+These choices are implemented together and verified on the nine-case paced
+actual-WASM matrix below. Delayed-control testing is complete with explicit degraded coverage; historical
+replay results remain separate from the final artifact.
 
 - **General ACK counts:** exact cumulative ACK packet counts at every local app
   attachment, separately for app-to-switch ingress and switch-to-app queue offers.
@@ -82,19 +83,24 @@ They do not change the reported resource measurements or claim test completion.
   per-IP ACK attribution or proof of host delivery. Sync additionally retains its
   already approved class-separated 100 ms capture.
 - **Fortnite:** retain **20 seconds at 100 ms** per selected attachment, rather
-  than the current up-to-39-second series. Keep the existing pause qualification,
+  than the previous up-to-39-second series. Keep the existing pause qualification,
   retrospective coverage and count codec. Place the contiguous sample around
   the first qualifying pause with a pre-pause baseline and recovery; record its
   actual start and any missing/truncated bins. Do not require 20 future seconds
-  after a late selection. The exact deterministic placement must be documented
-  and tested, including late qualification. At current chunk sizes, 200 bins use
+  after a late selection. In ticks, with `left` the beginning of the qualifying
+  quiet interval and `recovered` the exclusive end of its following activity
+  window, use `start = min(190, max(left.saturating_sub(100),
+  recovered.saturating_sub(200)))` and `end = start + 200`. A qualifying baseline
+  or recovery clipped by this sample, or an early final cutoff, is marked
+  truncated. At current chunk sizes, 200 bins use
   about **320 B versus 629 B for 390 bins**, before outer envelopes.
 - **Camera reference:** add **[1,6) seconds** for the two reserved camera IPs,
   retaining **[15,25)** and both observation directions. Compare the reference
   with **[20,25)** to test the observed 19-second recurrence. This adds 200 count
-  codes before validity/header overhead. Early IP binding or actual retrospective
-  instrumentation is required: the current 13-second install cannot reconstruct
-  the reference. Preserve explicit unresolved identities/missing sides. General
+  codes before validity/header overhead. S6 sends observed pin bindings in
+  ticks 1–5; the collector freezes their immutable prefix at 0.5 s and rebroadcasts
+  it through 1 s. Later general slots append at 13 s without repointing counters.
+  Unresolved identities/missing sides remain explicit. General
   camera candidates do not receive this additional reference allocation.
 - **Late flood associations:** reserve **512 encoded bytes inside the existing
   4,096-byte pair allowance**, leaving at most 3,584 B for the unrestricted pool.
@@ -102,24 +108,22 @@ They do not change the reported resource measurements or claim test completion.
   newly discovered late UDP associations, without a fixed destination IP. Count
   headers and dictionary literals against the allowance, preserve omission counts,
   and test competing origins as well as the 32-source flood. The implementation
-  must specify the late-discovery cutoff and admission ordering; report arrival
-  time alone must not turn an old delayed batch into a new flow. This reserves
+  uses source discovery/report tick >=100 (10 s) and UDP class, never collector
+  arrival time. Late rows may spend the remaining unrestricted pool first, then
+  the protected 512 B. Admission follows received report order and source row
+  order, splitting records to fit actual encoded bytes. This reserves
   logging space, not guaranteed discovery or unlimited fan-in coverage.
 - **Ports/TTL:** retain the existing nonzero-port packet counts and high-arrival-
   TTL thresholds, with periodic refreshes as approved above. No port-value set or
   full TTL histogram is added.
-- **Echo interpretation:** retain equal-to-highest and below-highest separately.
-  The user will choose a threshold after reviewing the measured four-second
-  options in the [decision memo](../../../worlds/run3-validation/DECISIONS.md#echo-threshold-options).
-  No numerical echo threshold is approved by this update. Preserve raw counts
-  regardless of the eventual interpretation threshold.
+- **Sequence observations:** retain raw equal-to-highest and below-highest counts
+  separately. No echo classification or numerical interpretation threshold is
+  requested; these observations remain raw numbers.
 
-Budget and validation: two ACK counters for each of 16 attachment slots add 32
-counters. The existing serializer probe measures 3,937 B for that hypothetical
-addition, or 3,985 B with 16 more Sync counters. This is not proof of pipeline,
-output, fuel or total-log fit. Re-measure the combined implementation and test
-ACK direction/class boundaries, 20-second sample placement, early camera binding,
-late-pair competition and collector loss/reordering before release.
+The combined native profile has eight stages, 1,050 counter cells and a measured
+3,985 / 4,096 B stressed timer input. ACK/Sync accounting and bounded histories
+have focused native tests. The final nine actual-WASM cases pass output, fuel,
+report-delivery and log-coverage checks; Delayed-control testing is complete with explicit degraded coverage.
 
 ## Limits, identity scopes and cadence
 
@@ -137,7 +141,9 @@ late-pair competition and collector loss/reordering before release.
 | Basic app-port reporting | Exact cumulative totals every **4 s**, plus final snapshot |
 | Destination reporting | Exact cumulative tracked contributions every **8 s**, plus final snapshot |
 | Repeat observations | Nonzero cumulative rows each **1 s**, all app ports at final cutoff |
-| Interface/nonzero-port/TTL reporting | Final cumulative totals, including covered zeros |
+| Interface/nonzero-port/TTL and ACK reporting | Cumulative refreshes every **4 s**, including covered zeros |
+| Collector summary freeze | First callback at/after **38.5 s**; preserve original row cutoffs |
+| Frozen preparation/drain | At most **128 identities** prepared and **2,400 encoded bytes** written per callback |
 | Report batching | Staggered **2 s** starts; at most one queued bundle per callback |
 | Normal measurement end | **39 s**, then drain before the 40 s run ends |
 | Total team log | **65,535 B** |
@@ -145,7 +151,8 @@ late-pair competition and collector loss/reordering before release.
 The user clarified that “500-ish IPs” means the shared **output dictionary**, not
 500 counters on every switch. No 500-IP native allocation or alternating timer
 sampling was implemented. At the stated counter envelope, 500 native identities
-would need approximately 4,891 timer-input bytes; the current 350 fit in 3,841.
+would need approximately 5,035 timer-input bytes with the new counters; the
+current 350 fit in 3,985.
 
 Cumulative rows replace earlier readings. Differences require two available
 readings; missing reports are not zeros. Destination totals begin at effective
@@ -153,9 +160,9 @@ identity installation and never retroactively assign earlier unknown packets.
 A source switch's destination totals are locally originating offered traffic,
 not an end-host delivery count or a sum over every transit hop.
 
-## Approved revision: periodic summaries and a 38.5 s collector freeze
+## Implemented periodic summaries and a 38.5 s collector freeze
 
-**Pending implementation.** The user accepts losing the last second or two of
+**Implemented and verified in the nine-case paced matrix.** The user accepts losing the last second or two of
 traffic. The goal is to avoid losing whole-run measurements merely because a
 final remote report disappears, not to guarantee an exact 39 s snapshot from
 every switch. This section supersedes the final-only summary policy as the
@@ -164,7 +171,7 @@ implementation target; the cadence table above documents the existing code.
 ### Periodic source reports
 
 - Send cumulative basic/interface/status summaries every **4 s**, including
-  nonzero transport-port and high-TTL counts that are currently final-only.
+  nonzero transport-port, high-TTL and directional ACK counts.
   Retain the existing one-second repeat observations used for time analysis.
 - Initially keep the larger destination-IP updates every **8 s**. Increasing
   their frequency requires a combined export/event/fuel budget measurement.
@@ -209,8 +216,19 @@ Serialize and write the frozen summary over bounded callbacks before the
 aggregation work to the freeze callback. Preserve room and callback budget for
 this drain alongside any history/latency work. Final ordering must obey the
 shared dictionary's commit-on-write rules, and chunk progress must not advance
-when an output cannot be emitted. The exact reserve and per-callback budget
-must be measured; this design does not assume that 1.5 s is automatically enough.
+when an output cannot be emitted. The implementation reserves 16 KiB and freezes in O(1). Each callback prepares
+at most 128 identities and writes at most 2,400 encoded bytes, also checking the
+combined action budget and leaving 2 KiB for final metadata. Chunk preparation
+groups at most 32 adjacent identities sharing source/type/exact cutoff. Progress
+advances only after a committed LogWrite. SummaryEnd counts cached identities,
+including unprepared ones, not encoded records: destinations/basic/interface/ACK
+ports and reset markers each count one; status, manifest and timing each count
+one. A nonzero pending count at the final deadline explicitly reports incomplete
+drain. The first monolithic-freeze replay exhausted fuel. Incremental preparation
+removed that execution failure, but a subsequent independent audit caught a
+controller Sync-class ordering error. Both are corrected in the final paced
+artifact, whose nine normal/pressure replays pass. Their failed predecessors
+remain recorded; Delayed-control testing is complete with explicit degraded coverage.
 
 The frozen totals and retained histories may have different cutoffs. Coverage
 metadata must describe what the collector actually recorded, not just what a
@@ -234,9 +252,9 @@ summary, rather than erase the measurement or manufacture a zero tail.
   tail alone is not a release blocker; missing whole-run summaries or silently
   truncating the collector drain remains a coverage failure.
 
-## Approved revision: ten-second Sync burst capture
+## Implemented ten-second Sync burst capture
 
-**Pending implementation.** Capture a burst or two from each of the two Sync
+**Implemented and verified in the nine-case paced matrix.** Capture a burst or two from each of the two Sync
 source attachments, with **100 bins of 100 ms** and their returned traffic.
 Use **[18 s,28 s)** as the initial test window: it includes quiet lead-in and
 at least two complete bursts under the observed approximately 20/24 s timing.
@@ -245,10 +263,9 @@ window is an observed-timing assumption, not a guarantee for shifted workloads.
 
 ### Identity, directions and classes
 
-- Select the two Sync source attachments explicitly for this bounded capture.
-  Verify their switch/port bindings against the recorded topology before
-  implementation; learn and log the associated source IPs rather than hardcoding
-  customer prefixes. Selection must not depend on winning a generic top-K slot.
+- The two verified Sync attachments are **S1 p101/p102**. Their associated
+  source IPs are learned and logged; no customer prefix is hardcoded and no
+  generic top-K slot is required.
 - At each selected attachment, measure **app-to-switch ingress** and
   **switch-to-app egress offers**, including returned ACKs. The second direction
   is before host-queue drops and is not confirmed application receipt. This
@@ -283,15 +300,16 @@ class totals through its 38.5 s summary freeze; it must not collapse the capture
 into only a final cumulative value.
 
 The full sample contains **2 attachments × 2 directions × 4 classes × 100 bins**
-= **1,600 count-code bytes** before validity and headers. At the existing
-20-bin record sizing, a conservative reference is approximately **2.5 KiB** for
-all sixteen histories before extra class/direction metadata, exact totals and
-network envelopes. RLE should reduce quiet spans, but reserve space for the
-packed fallback. The final format and measured combined budget are still to be
-established; no new wire tags are assigned by this documentation update.
+= **1,600 count-code bytes** before validity and headers. Tag 50/subtype 7
+uses 20-bin chunks with a fixed 18-byte prefix including an exact u64 covered-bin
+total. Packed fallback is 43 bytes per chunk; constant RLE is 23 bytes. Thus all
+16 histories use at most **3,440 B** (80 chunks), or **1,840 B** when every chunk
+is constant, before network envelopes. Missing runs carry validity separately.
+The exact format is in FINE_SERIES_FORMAT.md; this supersedes the earlier 2.5 KiB
+estimate that excluded direction/class metadata and exact totals.
 
-Separating ACK and protocol counts requires additional TinyVM instrumentation;
-existing aggregate counters cannot supply those counts retrospectively. Measure
+ACK/protocol separation is implemented in native TinyVM counters;
+existing aggregate counters cannot supply those counts retrospectively. Validate
 instruction/stage capacity, timer serialization, callback size, fuel, export
 load and collector log reserve together before declaring this feature fitting.
 
@@ -406,19 +424,20 @@ missing interval is not a qualifying pause. This replaces the aligned-whole-
 quiet-second rule that missed phase-shifted pauses.
 
 Selection is sticky, capped at 12 app ports per switch with deterministic port
-order for simultaneous qualification. Keep retrospective history from the start
-of observed measurement and send it in round-robin chunks of at most 20 bins.
+order for simultaneous qualification. Keep the deterministic 200-bin sample
+described above and send it in round-robin chunks of at most 20 bins.
 The current controller drains at most 480 history bytes per call alongside other
 telemetry. Late selection can leave undelivered backlog; final flags explicitly
 report truncation/incompleteness. An app-port series aggregates its source hosts.
 
 ### Camera IP histories
 
-At 13 s, freeze the global sample for **[15 s,25 s)**:
+Freeze reserved camera identities at **0.5 s**, then append general candidates
+at **13 s** for the common **[15 s,25 s)** window:
 
 - Reserve an existing slot for **S6 p101 (Cam-B)** and one for **S6 p102 (Cam-A)**.
   Each proposes its smallest learned source IP with TCP-data evidence during
-  seconds 10–12. These attachments bypass steady-traffic qualification and score
+  ticks 1–5. These attachments bypass steady-traffic qualification and score
   ranking. ACK-only evidence does not qualify an IP.
 - Fill at most six general slots using qualifying app attachments: ten consecutive
   nonzero TCP-data seconds, mean at least 20 packets/s, population standard
@@ -428,6 +447,8 @@ At 13 s, freeze the global sample for **[15 s,25 s)**:
 - Log the resolved/missing reservation map. Missing reservations stay empty;
   they are not silently reassigned. A duplicate IP consumes one native entry.
   Later discovery cannot repoint a frozen selection. No target IP is hardcoded.
+  The reserved prefix also receives **[1,6)** emission/host-offer histories;
+  general candidates receive only the existing main window.
 
 At both observation ends, track the selected **source IP**. Emission means
 source-host ingress; receiver-side means a packet with that source IP offered
@@ -494,6 +515,35 @@ callback, carrying remaining queued records forward. Flood over switch ports
 with origin/sequence deduplication. When known, inject the direct collector
 neighbor's copy first. Preserve customer forwarding and bound serialized actions.
 
+The transport revision adds a local export scheduler (`run3_export.rs`) using
+`InitInput.observe.export_bytes_per_s` and `export_burst_bytes`. Its token bucket
+matches the published byte accounting, including the 40-byte injected-packet
+header and every payload copy, and starts full. **Every InjectPacket action**
+passes through one FIFO: direct and alternate flood copies are retained, and a
+copy that cannot yet spend tokens stays queued. Non-injection actions execute
+immediately. The queue drains on each punt callback and each 100 ms timer,
+subject to tokens and the 4,096-byte serialized callback limit. This adds no
+native counters, tables or pipeline stages.
+
+The queue is bounded to **4,096 packets and 1 MiB of accounted entry/payload
+memory**. Rejected copies are counted explicitly. Status flag **mask 8 (bit 3)**
+indicates export-queue rejection; the tenth Status field accumulates log-record
+skips plus local export-copy rejections. These are different event types sharing
+a skip count, not packet-loss volume or unique missing reports. FIFO retention
+prevents discarding alternate paths solely because tokens ran out; it cannot
+guarantee delivery before the deadline or recover packets already lost downstream.
+
+This change follows an actual unpaced identity-pressure replay with **65 export
+budget drops**, a missing **22–24 s Sync** span and **30 destination summaries
+whose latest received cutoff was 16 s**. The corrected unpaced 2× baseline and
+heavy cases passed, both late-flood controls retained all 32 pairs, and selection
+pressure passed with a **63,540 B** log. Those results belong to the unpaced
+artifact. The final paced artifact passes all nine cases below, including
+identity pressure with no export-budget diagnostics or missing coverage. The
+earlier freeze-fuel, Sync-class and export failures remain in the artifact record;
+the delayed-control negative test records degraded coverage; untested traffic
+extremes are not claimed complete.
+
 A beacon-parent tree was tested and rejected: a fast reverse-direction beacon
 can select an unusable forward report queue. Flooding remains best effort.
 There are no delivery acknowledgments; successful injection or an empty source
@@ -538,6 +588,15 @@ cloning the entire map per attempt caused WASM fuel failures and was replaced.
   codes plus validity masks. At most 20 bins per UDP record, 100 per camera side.
 - **Tag 52:** dictionary-compressed run3 subtypes 0, 1, 6, 7, 10 and 14.
 - **Tag 53:** dictionary-compressed camera history subtypes 4/5.
+- **Tag 50/subtype 6:** full-IP early camera window with explicit start, flags
+  and two validity/count arrays; reserved references are 50 bins at tick 10.
+- **Tag 50/subtype 7:** attachment class chunks, explicit direction/class/start,
+  exact u64 covered total and RLE/packed bins (maximum 20).
+- **Tag 51/subtype 15:** `port:u16, ingress_ACK_packets:ULEB64, host_offer_ACK_packets:ULEB64`.
+- **Tag 51/subtype 16:** physical-port manifest rows `port:u16`.
+- **Tag 51/subtype 17:** reset rows `source_subtype:u8, identity:u32, reset_tick:u16`.
+- **Tag 51/subtype 18:** one row of four ULEB64 values: freeze tick, total
+  identities, written identities, pending identities (including unprepared rows).
 - **Tag 51/subtype 11:** actual pair bytes, logged rows and omitted rows.
   Subtypes 5/8/9 and history End records expose identity, selection, time and
   production coverage. Production End does not acknowledge network delivery.
@@ -554,9 +613,8 @@ chunks. Full layouts and backwards compatibility are documented in
 
 Charge pair inventory against **4,096 encoded bytes**, including its headers and
 literals. This quota does not stop native discovery or destination counters.
-Ordinary new records preserve 10 KiB of remaining log space; fine histories
-preserve 12 KiB; final cumulative snapshots may use that reserve while leaving
-2 KiB. Small coverage/selection records have priority. Log skipped/omitted rows
+Ordinary new records and fine histories preserve **16 KiB** for the frozen
+summary. The summary drain may use that reserve while leaving **2 KiB**. Small coverage/selection records have priority. Log skipped/omitted rows
 explicitly. The reserves are a policy, not a proof that every required final
 record or LATENCY record will arrive and fit under stress.
 
@@ -564,15 +622,15 @@ record or LATENCY record will arrive and fit under stress.
 
 | Measurement | Current result |
 |---|---|
-| Native stages | 8; instruction counts **53, 62, 61, 47, 59, 55, 55, 64** |
+| Native stages | 8; instruction counts **64, 61, 62, 64, 59, 64, 63, 64** |
 | Native memory rule | One memory resource per stage |
-| Counter/register allocation | 1,002 counter cells; 145 register cells |
+| Counter/register allocation | 1,050 counter cells; 145 register cells |
 | Exact tables | Table 7 capacity 1,024; table 8 holds 8 camera IPs |
-| Setup serialization | 1,669 B |
-| Stressed timer input | **3,841 / 4,096 B** |
-| Measured combined callback outputs | Collector **3,978 B**; four-port sender **3,937 B**; S6 fixture **3,334 B** |
-| Camera competition replay | 771 pair rows / **4,086 B**; full log **48,336 B** |
-| Heavy mixed replay | 775 pair rows / **4,088 B**; full log **53,407 B** |
+| Setup serialization | 1,834 B |
+| Stressed timer input | **3,985 / 4,096 B** |
+| Historical pre-revision combined callback outputs | Collector **3,978 B**; four-port sender **3,937 B**; S6 fixture **3,334 B** |
+| Historical camera competition replay | 771 pair rows / **4,086 B**; full log **48,336 B** |
+| Historical heavy mixed replay | 775 pair rows / **4,088 B**; full log **53,407 B** |
 
 The timer envelope uses full-width keys, maximum u16 generation, 350 populated
 destination rows, packet counters below `2^21`, bytes below `2^28`, and stressed
@@ -595,20 +653,80 @@ coverage. See [pair capacity and provenance](../../../examples/our_logger/RUN3_P
 
 ## Validation status and remaining work
 
+Final paced WASM SHA256: `4ebd03539b0010c4b86515003502926c8c995cfa4b62232337d567a1cd21d605`. A rebuild matched the hash.
+
+| Case | Load | Fully decoded log bytes |
+|---|---:|---:|
+| Baseline | 2× | 40,285 |
+| Heavy mixed | 2× | 44,817 |
+| Camera pinned competition | 2× | 50,775 |
+| Identity pressure | 1× | 49,415 |
+| Selection pressure | 1× | 63,542 |
+| Late flood | 1× | 40,475 |
+| Late flood with echo | 1× | 40,859 |
+| Camera address permutation | 1× | 43,943 |
+| Distributed dictionary pressure | 1× | 44,653 |
+
+All nine actual-WASM audits report simulator exit 0, complete trace/log decode,
+empty diagnostics, no integrity/numerical errors, no missing required coverage
+and no missing challenge conditions. Both late-flood cases retain **32/32**
+associations; equal-sequence observations are 0 and 34,999 respectively, without
+an echo-classification threshold. The paced identity-pressure run repairs the
+previous Sync/destination coverage gaps. These are public model validations,
+not hidden-truth or egg-claim proof. Delayed-control testing is complete with explicit degraded coverage.
+
+See the [implemented audit manifest](../../../worlds/run3-validation/results/2026-11-07-implemented.json)
+and [artifact/test record](../../../examples/our_logger/TEST_RUNS.md).
+
+### Completed boundary checks
+
+The same frozen artifact passes the 1× camera-address permutation case at
+**43,943 B** and distributed dictionary pressure at **44,653 B**. The latter
+retains **737 exact logged IPs** with a per-switch observed maximum of **273**,
+exercising exact literal fallback beyond the 512-entry output dictionary without
+changing the 350-IP native allocation.
+
+The **250 ms delayed-control negative test was performed** and is **incomplete**,
+not a release pass. Its 19,156-byte log fully decodes; simulator exit is 0,
+diagnostics are empty and received values have no numerical errors. Its actual
+freeze is tick 387; SummaryEnd at tick 399 reports **1,002 identities total,
+640 written and 362 pending**. The audit records 715 stale destination coverage
+entries, 56 missing interfaces, eight missing status switches, all sixteen Sync
+channels invalid under stale sampling, and absent LATENCY. These are explicit
+limits when control delay exceeds the 100 ms observation cadence. No duplicate
+camera-install retry or revised sampling design is introduced to hide them.
+The **4,000 B/s export, 2,000 B burst, two-packet queue** negative test is also
+complete and **incomplete in coverage**. Its **38,602-byte** log fully decodes,
+with simulator exit 0 and no diagnostic, numerical or integrity errors.
+SummaryEnd reports **998 total identities, 998 written, zero pending**, with
+freeze tick **385** and drain tick **392**. Nevertheless, the audit finds
+41 stale basic rows, 94 stale interface rows, 38 stale destination rows,
+108 stale ACK rows, missing HistoryEnd records for all 14 switches, and three
+camera observation sides without valid bins. An empty collector cache proves
+that received summaries were drained; it does not prove complete report receipt.
+This is a documented lower-bandwidth limit, not a release pass.
+
+The final matrix is complete: **11 cases executed, nine complete passes and two
+negative cases with explicit incomplete coverage**. No validation run remains
+pending; stronger recovery under these degraded conditions is outside the
+implemented scope.
+
+### Historical failure and correction record
+
 For evidence supporting the remaining choices (ACK coverage, echo interpretation,
 Fortnite/camera duration and late-pair admission), see the
 [decision memo and measured controls](../../../worlds/run3-validation/DECISIONS.md).
-The approved choices above supersede the memo recommendations where noted;
-other recommendations, including a numerical echo threshold, remain unapproved.
+The implemented choices above supersede the memo recommendations. Sequence
+observations remain raw numbers; there is no pending echo-threshold decision.
 
-The tested current WASM SHA256 is
+The historical pre-revision tested WASM SHA256 is
 `d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628`.
-A final rebuild matched it. Current suites: **152 run3 library**, **12 printer**,
+A final rebuild matched that historical artifact. Its suites: **152 run3 library**, **12 printer**,
 and **45 independent Python** tests pass. The last legacy library check passed **146 tests**; it was
 not rerun for the latest test-only additions.
 These overlapping suite counts are not a count of distinct new tests.
 
-The current camera-competition replay passes all required coverage and numerical
+That historical camera-competition replay passes all required coverage and numerical
 checks. Heavy mixed traffic has no numerical mismatch or execution failure,
 but S2 delivered **101/221 final destination rows**. It remains incomplete.
 Three new replays expose additional limits: both 15 s, 32-source UDP flood
@@ -642,37 +760,31 @@ Completed integration:
 - [x] Implement pacing, explicit final cutoffs, coverage markers and independent audits.
 - [x] Record each tested artifact and keep legacy decoding/build tests passing.
 
-Open work, not silently marked complete:
+Completed revisions and validation:
 
-- [ ] **Sync burst/ACK capture:** implement the bounded ten-second, 100 ms,
-  two-direction class-separated capture above, validate attachment bindings,
-  and measure the combined native/wire/log budget. This remains distinct from
-  the separately approved general directional ACK counters.
-- [ ] **Approved recording choices:** implement directional ACK totals, bounded
-  20-second Fortnite histories, the five-second early reserved-camera reference
-  and the 512-byte late-UDP pair reservation; validate their combined budget.
-
-- [ ] **Periodic summaries / collector freeze:** implement the approved revision
-  above: periodic cumulative refreshes (including unchanged values), collector
-  replacement by source cutoff, a **38.5 s** summary freeze and bounded writes
-  before 40 s. Preserve time histories. Recover earlier whole-run measurements
-  when final updates are lost; exact last-second coverage is no longer required.
-  The historical S2 101/221 result remains evidence of the current limitation,
-  not a requirement to deliver every final 39 s update.
-- [ ] **Global log pressure:** rerun identity/selection-pressure cases with the
-  current codec; ensure required final/basic/history coverage and LATENCY fit.
-  Compression helps but does not retroactively resolve earlier saturation gaps.
-- [ ] **Lost/delayed control coverage:** retain missing-side semantics and assess
-  a safe repair if stronger camera-install coverage is required. No duplicate
-  install-only retry workaround is approved by the current design.
-- [ ] **Late pair coverage:** both new 32-source late-flood controls save zero
-  late pairs. 4 KiB also omits 62 received pair rows in the camera
-  workload and 133 in heavy-mixed. Implement the approved 512-byte reservation
-  and test admission under competing late flows. No completeness guarantee
-  or special UDP quota is currently implemented.
-- [ ] **Release validation:** run the required combined matrix on the exact final
-  WASM, verify both numerical correctness and mandatory receipt, and preserve
-  its hash/binary locally before a truth run.
+- [x] Implement Sync at S1 p101/p102, both directions/four classes, exact
+  covered totals, RLE/packed chunks and independent numeric/coverage audits.
+- [x] Implement general ACK totals, 20-second Fortnite samples, early reserved
+  camera references and protected late-UDP pair admission.
+- [x] Implement periodic refreshes, source-cutoff replacement, constant-time
+  freeze and incremental summary preparation/drain with identity accounting.
+- [x] **Combined normal/pressure validation:** nine cases pass on the exact
+  paced artifact, including baseline/heavy, camera reference, identity/selection
+  pressure and both 32-source late floods.
+- [x] **Tested global log pressure:** identity and selection fixtures pass; the
+  largest tested log is 63,542 / 65,535 B. This is not an arbitrary-maxima bound.
+- [x] **Lost/delayed control coverage:** test missing-side semantics and record
+  explicit degraded coverage. Stronger camera-install recovery is outside the
+  approved implementation; no duplicate install-only retry is introduced.
+- [x] **Tested late-pair coverage:** both 32-source controls retain all 32 pairs
+  on the paced artifact. The protected allocation remains finite and does not
+  guarantee complete discovery or unlimited competing late-flow inventory.
+- [x] **Delayed-control negative validation:** assessed 250 ms control delay
+  on the frozen artifact; received values remain correct while timing/summary/
+  Sync coverage is explicitly incomplete. This is a tested limit, not a pass.
+- [x] **Restricted-export boundary:** assess 4,000 B/s export with a 2,000 B
+  burst and two-packet queues. Coverage is explicitly incomplete despite an
+  empty summary cache. No hidden truth run or claim is implied by this matrix.
 
 Per-port sequence mixing, one sampled IP per camera attachment, coarse 4/8 s
 volume cadence, discovery snapshot gaps and the unobserved tail are documented

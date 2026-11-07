@@ -98,7 +98,7 @@ fn global_selection_is_bounded_ranked_and_permutation_independent() {
     assert_eq!(choices[0], choices[1]);
     assert_eq!(
         choices[0].iter().map(|x| x.0).collect::<Vec<_>>(),
-        vec![1, 2, 9, 10, 11, 12]
+        vec![9, 10, 11, 12, 1, 2]
     );
 }
 
@@ -132,7 +132,7 @@ fn producer_selects_one_actual_source_ip_per_qualified_app_port() {
     }
     assert_eq!(
         me.run3.as_ref().unwrap().selection,
-        vec![(11, 3000), (13, 4000)]
+        vec![(13, 4000), (11, 3000)]
     );
 }
 
@@ -268,7 +268,7 @@ fn real_pipeline_controller_demo_selects_two_sources_and_pairs_remote_host_offer
     }
     assert_eq!(
         source.run3.as_ref().unwrap().selection,
-        vec![(addresses[0], 3000), (addresses[1], 4000)]
+        vec![(addresses[1], 4000), (addresses[0], 3000)]
     );
     assert_eq!(
         receiver.run3.as_ref().unwrap().selection,
@@ -344,7 +344,7 @@ fn reserved_attachments_survive_busier_candidates_and_ip_permutation() {
                     .filter(|(ip, _)| *ip <= 20)
                     .map(|x| x.0)
                     .collect::<Vec<_>>(),
-                vec![15, 16, 17, 18, 19, 20]
+                vec![20, 19, 18, 17, 16, 15]
             );
             assert!(records(&out).iter().any(|r|matches!(r,Record::Run3(run3::Report{rows:Rows::CameraPins(v),..}) if v==&vec![(101,Some(addresses[0])),(102,Some(addresses[1]))])));
         }
@@ -418,4 +418,93 @@ fn reserved_producer_bypasses_steady_rule_and_ignores_ack_only_sources() {
     }
     assert!(wire.iter().any(|r|matches!(r,Record::Run3(run3::Report{rows:Rows::CameraPins(v),..}) if v==&vec![(101,Some(20)),(102,Some(30))])));
     assert!(!wire.iter().any(|r|matches!(r,Record::Run3(run3::Report{rows:Rows::CameraCandidates(v),..}) if !v.is_empty())));
+}
+
+#[test]
+fn early_reserved_native_counters_cover_fifty_reference_bins_at_both_observations() {
+    use crate::run3_discovery::{DEFAULT_BUCKETS, tests::Probe};
+    use competitive_net_sim::{IpAddr, Packet, PacketId, PacketKind, PortId};
+    let mut source = logger(6, vec![0, 101, 102]);
+    let mut root = logger(LOGGER, vec![0]);
+    let mut receiver = logger(8, vec![0, 100]);
+    let mut source_vm = Probe::new(DEFAULT_BUCKETS, 16);
+    let mut receiver_vm = Probe::new(DEFAULT_BUCKETS, 16);
+    let addresses = [0xc0000201, 0xc6336402];
+    let mut history = vec![];
+    let mut first_source_install = None;
+    let mut first_receiver_install = None;
+    let network_records = |actions: &[Action]| actions.iter().flat_map(|a| {
+        if let Action::InjectPacket { port, payload, .. } = a {
+            if port.0 == 0 { return Record::decode(&payload[8..]); }
+        }
+        vec![]
+    }).collect::<Vec<_>>();
+    let apply = |vm: &mut Probe, actions: &[Action]| {
+        let controls: Vec<_> = actions.iter().filter(|a| matches!(a,
+            Action::InstallTableEntry { .. } | Action::DeleteTableEntry { .. })).cloned().collect();
+        vm.apply(&controls);
+    };
+    for tick in 1u16..=100 {
+        for (slot, ip) in addresses.iter().enumerate() {
+            for n in 0..(3 + slot) {
+                let mut packet = Packet::new(PacketId::new(tick as u64 * 100 + slot as u64 * 10 + n as u64), std::time::Duration::ZERO, 1000);
+                packet.ip_src = IpAddr(*ip);
+                packet.ip_dst = IpAddr(0xcb007109);
+                packet.ingress_port = Some(PortId::new(101 + slot as u16));
+                packet.harness_egress = Some(PortId::new(0));
+                packet.ip_proto = 6;
+                packet.kind = PacketKind::Data;
+                packet.ip_ttl = 63;
+                packet.seq = Some(tick as u64 * 100 + n as u64);
+                source_vm.run(packet.clone());
+                packet.ingress_port = Some(PortId::new(0));
+                packet.harness_egress = Some(PortId::new(100));
+                receiver_vm.run(packet);
+            }
+        }
+        let sent = run3::timer(&mut source, event(tick, source_vm.snapshot()));
+        if camera_installs(&sent)>0 { first_source_install.get_or_insert(tick); }
+        apply(&mut source_vm, &sent);
+        for r in network_records(&sent) {
+            run3::receive(&mut root, 6, &r);
+            history.push(r);
+        }
+        let len = root.run3.as_ref().unwrap().layout.counter_len();
+        let selected = run3::timer(&mut root, event(tick, vec![0;len]));
+        for r in network_records(&selected) {
+            run3::receive(&mut source, LOGGER, &r);
+            run3::receive(&mut receiver, LOGGER, &r);
+        }
+        let arrived = run3::timer(&mut receiver, event(tick, receiver_vm.snapshot()));
+        if camera_installs(&arrived)>0 { first_receiver_install.get_or_insert(tick); }
+        apply(&mut receiver_vm, &arrived);
+        history.extend(network_records(&arrived));
+    }
+    assert!(first_source_install.is_some_and(|tick| tick < 10));
+    assert!(first_receiver_install.is_some_and(|tick| tick < 10));
+    assert_eq!(root.run3.as_ref().unwrap().selection, vec![(addresses[0],0),(addresses[1],0)]);
+    for (slot, ip) in addresses.iter().enumerate() {
+        for (switch, emission) in [(6,true),(8,false)] {
+            let rows: Vec<_> = history.iter().filter_map(|r| match r {
+                Record::Fine(fine_series::Report::CameraIpWindow { switch: sw, ip: source, start, emitted, host_offered, .. }) if *sw==switch && source==ip => {
+                    assert_eq!(*start,10);
+                    Some(if emission {emitted} else {host_offered})
+                }
+                _=>None,
+            }).collect();
+            assert!(!rows.is_empty(), "missing reference for source {ip} at S{switch}");
+            for bins in rows { assert_eq!(bins, &vec![Some(bursts::encode_count((3+slot) as u64));50]); }
+        }
+    }
+}
+
+#[test]
+fn pins_first_discovered_after_early_freeze_stay_explicitly_missing() {
+    let mut root = logger(LOGGER, vec![]);
+    let len = root.run3.as_ref().unwrap().layout.counter_len();
+    run3::timer(&mut root, event(5, vec![0;len]));
+    run3::receive(&mut root, 6, &record(6,Rows::CameraPins(vec![(101,Some(42)),(102,Some(43))])));
+    let out = run3::timer(&mut root,event(130,vec![0;len]));
+    assert!(root.run3.as_ref().unwrap().selection.is_empty());
+    assert!(records(&out).iter().any(|r| matches!(r,Record::Run3(run3::Report { rows:Rows::CameraPins(pins),..}) if pins==&vec![(101,None),(102,None)])));
 }

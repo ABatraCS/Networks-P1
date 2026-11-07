@@ -20,11 +20,18 @@ Unused bitmap bits must be zero. Decoders reject malformed or truncated records.
 | 3: final production coverage | `switch u8, cutoff_bin u16, UDP_selected u16, UDP_rejected u16, camera_IPs_admitted u16, camera_IPs_rejected u16, flags u8` |
 | 4: camera source IP at an observation switch | `switch u8, source_IP u32, flags u8, emitted bins, host_offered bins` |
 | 5: compact unavailable camera observation | `switch u8, source_IP u32, flags u8`; both 100-bin arrays are missing |
+| 6: explicit camera reference window | `switch u8, source_IP u32, first_bin u16, flags u8, emitted bins, host_offered bins` |
+| 7: attachment class history | `switch u8, app_port u16, direction u8, class u8, first_bin u16, flags u8, covered_total u64, compressed_bins` |
 
 Flags are 1=final, 2=truncated, 4=incomplete. Each UDP record holds at most
-20 bins. Camera records hold 100 bins with fixed nominal labels `[15 s,25 s)`.
+20 bins. Each selected UDP attachment emits at most 200 contiguous bins. Legacy
+camera records hold 100 bins with fixed nominal labels `[15 s,25 s)`. New
+subtype 6 carries explicit start and matching nonempty channel lengths up to 100;
+the integrated reserved-IP reference uses 50 bins starting at tick 10.
 A camera subtype 4 record is 236 bytes (200 count bytes, 26 validity bytes,
-and ten other bytes); subtype 5 is eight bytes. Final coverage is 14 bytes.
+and ten other bytes); subtype 5 is eight bytes. A subtype-6 50-bin reference is
+126 bytes. Final production coverage is 14 bytes. Subtype 6 is a full-IP record;
+the existing tag-53 dictionary only compresses subtypes 4/5.
 
 Camera source IP is preserved at **both** observation points. `emitted` counts
 source-host ingress at the named switch. `host_offered` counts packets carrying
@@ -37,6 +44,37 @@ The optional link representation similarly pairs queue offers at one endpoint
 with incoming arrivals at the other endpoint. Peer switch 255 or peer port 65535
 means unresolved. Link aggregation cannot attribute individual camera loss.
 The integrated run3 profile currently uses the per-IP representation.
+
+
+## Sync class histories (subtype 7)
+
+The verified S1 p101/p102 attachments each retain [18,28) seconds at 100 ms in
+both directions. Direction 0 is app ingress; 1 is host-queue offer at that same
+source attachment. Class 0=other, 1=TCP data, 2=UDP data, 3=ACK. ACK kind takes
+precedence over protocol. Reports/keepalives and zero-byte announcements are
+excluded. This is attachment aggregation, not individual-IP attribution.
+
+`covered_total` is an exact little-endian u64 sum of the covered deltas in this
+chunk; missing intervals contribute no claimed count. Do not sum duplicate
+chunks or derive exact proportions from logarithmic bin codes. A late initial
+snapshot supplies a baseline, not retrospective volume. Counter resets, gaps
+and missing snapshots invalidate affected deltas.
+
+`compressed_bins` starts with an encoding byte. Encoding 0 is the existing
+`bins` layout (length, validity bitmap, count codes). Encoding 1 is
+`length u8`, followed by runs `[run_length u8, valid u8, code u8]` until exactly
+that length is covered. Runs are nonempty; valid is 0/1; invalid payloads are
+zero; adjacent equal validity/code runs are rejected as noncanonical. Unknown
+modes, excessive lengths and truncated records are rejected. The writer chooses
+RLE only when strictly smaller; packed encoding wins ties. Chunks hold at most
+20 bins and carry explicit absolute start ticks. Final drain pads unavailable
+parts of the nominal [18,28) window with missing bins and marks truncation.
+
+The prefix including tag/subtype and exact total is 18 bytes. A packed 20-bin
+chunk is 43 bytes; a constant RLE chunk is 23 bytes. Sixteen channels × five
+chunks therefore cost at most **3,440 B**, or **1,840 B** for all-constant chunks,
+before network envelopes. This replaces the earlier 2.5 KiB estimate. These
+histories pass through the collector unchanged by its summary freeze.
 
 ## Selection, timing, and delivery
 
@@ -56,31 +94,41 @@ Counter resets, missing snapshots, and gaps invalidate the affected deltas;
 recovery establishes a new baseline before claiming a covered interval.
 
 UDP selection is sticky, bounded to twelve source app ports per switch, with
-stable port order resolving simultaneous qualification. Retrospective history
-is delivered in bounded, round-robin chunks, so a small report budget cannot
+stable port order resolving simultaneous qualification. The first qualifying
+pause fixes a contiguous 200-bin sample. With `left` the start of the quiet
+window after its preceding activity window and `recovered` the exclusive end of
+the following activity window, use
+`start = min(190, max(left.saturating_sub(100), recovered.saturating_sub(200)))`
+and `end = start + 200`. Clamp to [0,390), preserve observed retrospective
+coverage and do not wait twenty future seconds after late qualification. A
+qualifying baseline/recovery outside the sample, or an early final cutoff, is
+marked truncated. Existing missing-bin validity remains independent of truncation.
+Retrospective history is delivered in bounded, round-robin chunks, so a small report budget cannot
 starve higher-numbered sources. Final-drain status describes **production**;
 it does not acknowledge network delivery or override collector log-cap status.
 
 The integrated camera controller reserves two slots for S6 p101 (Cam-B) and
 p102 (Cam-A), using the smallest learned source IP with observed TCP data on
-each attachment. These reservations bypass steady-traffic qualification. During
-seconds 10–12, S6 reports the attachment mappings (tag 51/subtype 14), and switches
-propose general candidates from qualifying app ports. At 13 seconds the collector
-freezes at most six general IPs, ranked by exact ten-second source score with IP
-ties, plus the two resolved reservations. Reserved IPs do not consume general
-slots. Missing reservations stay empty, and the collector logs their status.
-Later discovery cannot repoint a frozen slot. A general score belongs to the app
-port, not necessarily the individual IP. Selection uses fixed physical camera
-attachments but no hardcoded camera IPs. Stable
-camera slots install once. Until a side's counter has been observed positive,
-its installation/coverage remains unknown; its first positive snapshot is a
-baseline, and subsequent adjacent observations can establish exact zero deltas.
+each attachment. S6 sends bindings during ticks 1–5. At 0.5 seconds the collector
+freezes the reserved prefix and rebroadcasts it through 1 second, permitting
+counter installs before the reference starts. Missing reservations remain empty;
+late discovery cannot repoint them. The two bound IPs receive [1,6) references
+plus [15,25) main histories. General candidates receive only the main window.
+
+During seconds 10–12, qualifying app ports propose general candidates. At 13 s
+at most six append to the immutable reserved prefix, ordered by descending exact
+ten-second score with IP ties. Existing slots are never reordered or reinstalled.
+General app scores are not individual-IP volume. The first positive counter on
+each side establishes its baseline; missing installs/sides remain unknown.
+A real TinyVM/controller test follows discovery and serialized control delivery,
+proves installs before 1 s and verifies both reserved IPs have all fifty reference
+bins at source ingress and remote host-egress offers.
 
 Bin labels are nominal 100 ms simulation-time boundaries. Tag 51 cumulative
 records carry the actual offset within the nominal tick. `TimingBounds` records
 bound sampling offsets per switch; missing callbacks still remain missing.
 The integrated measurement cutoff is 39 seconds, leaving final report delivery
-time. Fine histories leave a 12 KiB log reserve; production-final coverage is
+time. Fine histories leave a 16 KiB log reserve for the frozen summaries; production-final coverage is
 higher priority. The collector separately reports skipped log records.
 
 ## Attribution records and printer
@@ -120,3 +168,8 @@ collector may write CameraIp subtype 4/5 using tag 53 and its shared 512-IP
 log dictionary. Counts, masks, flags and timing are unchanged. Decode records in
 log order with their preceding dictionary context; the decoder restores the
 original full-IP CameraIp record. See [RUN3_DICTIONARY.md](RUN3_DICTIONARY.md).
+
+The final paced artifact passes seven combined actual-WASM normal/pressure
+replays, including strict camera coverage at 2× load and all 16 Sync channels.
+See [TEST_RUNS.md](TEST_RUNS.md) for exact hashes, coverage and boundary controls.
+Module/codec/native checks remain distinct from end-to-end evidence.

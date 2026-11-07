@@ -121,6 +121,8 @@ pub use size_quintiles::{LOG_SIZE_OVERFLOW_BYTES, decode_log_size, encode_log_si
 pub mod fine_series;
 pub mod resolve;
 pub mod run3;
+pub mod run3_summary;
+pub mod run3_export;
 pub mod run3_discovery;
 #[cfg(all(test, feature="run3"))]
 mod run3_transport;
@@ -1021,6 +1023,7 @@ fn moved((was_pkts, was_bytes): (u64, u64), (pkts, bytes): (u64, u64)) -> bool {
 
 pub struct OurLogger {
     run3: Option<run3::State>,
+    export: run3_export::State,
     me: u32,
     local_ports: Vec<u16>,
     /// Each port's link speed from the host, in kbit/s, parallel to
@@ -1100,6 +1103,7 @@ impl OurLogger {
         let blocks = if DELTA_CUSTOMERS { customers.len() as u32 + 1 } else { MAX_CUSTOMERS as u32 + 1 };
         let mut me = Self {
             run3: cfg!(feature = "run3").then(run3::State::default),
+            export: run3_export::State::new(None),
             me: switch_id,
             local_ports,
             capacity_kbps: Vec::new(),
@@ -2022,6 +2026,7 @@ impl OurLogger {
 impl SwitchProgram for OurLogger {
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
         let (mut me, setup) = Self::new(input.switch_id, input.local_ports, &input.customers);
+        if cfg!(feature="run3") {me.export=run3_export::State::new(input.observe);}
         me.capacity_kbps = input.port_capacity_bps.iter().map(|b| (b / 1_000).min(u32::MAX as u64) as u32).collect();
         if let Some(h) = input.harness {
             me.period_ns = h.keepalive_period_ns;
@@ -2055,12 +2060,14 @@ impl SwitchProgram for OurLogger {
             let us = ev.arrived_ns.saturating_sub(k.sent_ns) / 1_000;
             self.delays.entry(ev.ingress_port).or_default().push(us.min(u32::MAX as u64) as u32);
         }
-        out
+        if cfg!(feature="run3") {self.export.pace(ev.now_ns,out)} else {out}
     }
 
     fn on_timer(&mut self, ev: TimerEvent) -> Vec<Action> {
         if cfg!(feature = "run3") {
-            return run3::timer(self, ev);
+            let now=ev.now_ns;
+            let out=run3::timer(self, ev);
+            return self.export.pace(now,out);
         }
         let ev = if DELTA_CUSTOMERS { addressed::unpack_counters(self, ev) } else { ev };
         let mut out = Vec::new();
@@ -2368,7 +2375,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(feature = "routes"))]
+    #[cfg(all(not(feature = "routes"),not(feature = "run3")))]
     fn claim_builds_count_new_connections_by_customer() {
         let mut me = reporter();
         let mut c = counters([0, 0]);
@@ -3102,7 +3109,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(feature = "routes"))]
+    #[cfg(all(not(feature = "routes"),not(feature = "run3")))]
     fn claim_builds_keep_fifteen_customers_so_their_logs_keep_their_size() {
         assert_eq!(counted_ranges(&contract(40)).len(), 15);
     }

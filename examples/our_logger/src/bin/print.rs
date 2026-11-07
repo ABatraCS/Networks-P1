@@ -1463,6 +1463,16 @@ fn print_fine_series(records: &[Record], detail: bool) {
                 println!("  camera source {} observed at S{switch} [15,25)s flags={flags}; join same source IP across switches",ip(*addr));
                 print_bins("source-host ingress emissions",emitted);print_bins("destination-host queue offers for that source IP",host_offered);
             }
+            H::CameraIpWindow{switch,ip:addr,start,flags,emitted,host_offered}=> {
+                println!("  reserved camera reference source {} observed at S{switch} [{:.1},{:.1})s flags={flags}; join same source IP across switches",ip(*addr),*start as f64/10.0,(*start as usize+emitted.len()) as f64/10.0);
+                print_bins("source-host ingress emissions",emitted);print_bins("destination-host queue offers for that source IP",host_offered);
+            }
+            H::ClassHistory{switch,port,direction,class,start,flags,total,bins}=> {
+                let direction=if *direction==0 {"app-to-switch ingress"} else {"switch-to-app queue offers"};
+                let class=["other","TCP data","UDP data","ACK"][*class as usize];
+                println!("  Sync attachment S{switch}:p{port} {direction} {class} [{:.1},{:.1})s flags={flags}; exact covered-bin packet total={total}",*start as f64/10.0,(*start as usize+bins.len()) as f64/10.0);
+                print_bins("attachment aggregate packets",bins);
+            }
             H::End{switch,cutoff,selected,rejected,camera_selected,camera_rejected,flags}=> {
                 println!("  S{switch} final production cutoff={:.1}s Fortnite selected={selected} rejected={rejected}; camera IPs selected={camera_selected} rejected={camera_rejected}; flags={flags} (production, not delivery acknowledgement)",*cutoff as f64/10.0);
             }
@@ -1513,7 +1523,11 @@ fn print_run3(records: &[Record]) {
             Rows::Repeats(rows)=>for (port,v) in rows {
                 println!("  S{} app-port {port} t={time:.9}s cumulative sequence equal-highest={} below-highest={} (observations, not retransmit classifications)",r.switch,v[0],v[1]);
             },
-            Rows::Status(v)=>println!("  S{} t={time:.9}s discovery generation={} IPs={} pairs={} failed-insertion-attempts={}; cumulative untracked-pair packets={} bytes={}, unknown-destination packets={} bytes={}; flags={} skipped-log-records={} (flags: 1=generation exhausted, 2=malformed snapshots, 4=identity capacity rejected)",r.switch,v[0],v[1],v[2],v[3],v[4],v[5],v[6],v[7],v[8],v[9]),
+            Rows::Acks(rows)=>for (port,v) in rows {println!("  S{} p{port} cutoff={time:.9}s ACK packets: source ingress={} offered to host={}",r.switch,v[0],v[1]);},
+            Rows::Manifest(ports)=>println!("  S{} summary interface manifest {:?}; absent identities/counter kinds are unknown, not zero",r.switch,ports),
+            Rows::CounterResets(rows)=>for (kind,id,tick) in rows {println!("  S{} kind={kind} identity={id} counter reset observed at tick={tick}; do not subtract across reset",r.switch);},
+            Rows::SummaryEnd(v)=>println!("  collector summary freeze tick={} cached identities={} written={} pending={} (nonzero pending means incomplete drain)",v[0],v[1],v[2],v[3]),
+            Rows::Status(v)=>println!("  S{} t={time:.9}s discovery generation={} IPs={} pairs={} failed-insertion-attempts={}; cumulative untracked-pair packets={} bytes={}, unknown-destination packets={} bytes={}; flags={} skipped-log-records={} (flags: 1=generation exhausted, 2=malformed snapshots, 4=identity capacity rejected, 8=local export queue rejected copies)",r.switch,v[0],v[1],v[2],v[3],v[4],v[5],v[6],v[7],v[8],v[9]),
             Rows::TimingBounds(v)=>if v[0]<=v[1] {println!("  S{} cutoff={time:.9}s sampling offsets from nominal 100 ms boundaries: min={} ns max={} ns; missing callbacks remain missing coverage",r.switch,v[0],v[1]);}else{println!("  S{} cutoff={time:.9}s no valid sampling-offset coverage (empty bounds)",r.switch);},
             Rows::PairCoverage(v)=>println!("  S{} t={time:.9}s pair inventory: {} bytes, {} identities logged, {} omitted by log budget; discovery still operates",r.switch,v[0],v[1],v[2]),
             Rows::SelectionStatus(v)=>println!("  S{} t={time:.9}s global camera qualifying IPs={} selected={} rejected by cap={}; collector skipped log records={}",r.switch,v[0],v[1],v[2],v[3]),

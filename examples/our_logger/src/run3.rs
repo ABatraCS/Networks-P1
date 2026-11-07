@@ -20,6 +20,10 @@ pub enum Rows {
     /// Subtype 13: arrival TTL before this switch decrements it.
     ArrivalInterfaces(Vec<(u16, [u64; 4])>),
     Repeats(Vec<(u16, [u64; 2])>),
+    Acks(Vec<(u16, [u64; 2])>),
+    Manifest(Vec<u16>),
+    CounterResets(Vec<(u8, u32, u16)>),
+    SummaryEnd([u64; 4]),
     Status([u64; 10]),
     CameraCandidates(Vec<(u32, u64)>),
     CameraSelection(Vec<(u32, u64)>),
@@ -73,6 +77,10 @@ impl Report {
             Rows::Interfaces(v) => (3, v.len()),
             Rows::ArrivalInterfaces(v) => (13, v.len()),
             Rows::Repeats(v) => (4, v.len()),
+            Rows::Acks(v) => (15, v.len()),
+            Rows::Manifest(v) => (16, v.len()),
+            Rows::CounterResets(v) => (17, v.len()),
+            Rows::SummaryEnd(_) => (18, 1),
             Rows::Status(_) => (5, 1),
             Rows::CameraCandidates(v) => (6, v.len()),
             Rows::CameraSelection(v) => (7, v.len()),
@@ -110,7 +118,7 @@ impl Report {
                     }
                 }
             }
-            Rows::Repeats(v) => {
+            Rows::Repeats(v) | Rows::Acks(v) => {
                 for (p, values) in v {
                     b.extend(p.to_le_bytes());
                     for v in values {
@@ -118,6 +126,9 @@ impl Report {
                     }
                 }
             }
+            Rows::Manifest(v) => { for p in v { b.extend(p.to_le_bytes()); } }
+            Rows::CounterResets(v) => { for (kind,id,tick) in v { b.push(*kind); b.extend(id.to_le_bytes()); b.extend(tick.to_le_bytes()); } }
+            Rows::SummaryEnd(v) => { for x in v {var(&mut b,*x);} }
             Rows::Status(v) => {
                 for v in v {
                     var(&mut b, *v)
@@ -215,6 +226,10 @@ impl Report {
                     .map(|_| Some((r.u16()?, [read_var(r)?, read_var(r)?])))
                     .collect::<Option<_>>()?,
             ),
+            15 => Rows::Acks((0..n).map(|_|Some((r.u16()?,[read_var(r)?,read_var(r)?]))).collect::<Option<_>>()?),
+            16 => Rows::Manifest((0..n).map(|_|r.u16()).collect::<Option<_>>()?),
+            17 => Rows::CounterResets((0..n).map(|_|Some((r.u8()?,r.u32()?,r.u16()?))).collect::<Option<_>>()?),
+            18 => { if n != 1 {return None;} Rows::SummaryEnd([read_var(r)?,read_var(r)?,read_var(r)?,read_var(r)?]) },
             5 => {
                 if n != 1 {
                     return None;
@@ -294,6 +309,10 @@ pub struct State {
     pub learner: discovery::Learner,
     pub layout: discovery::Layout,
     pub history: crate::fine_series::State,
+    pub summaries: crate::run3_summary::Cache,
+    pub classes: crate::fine_series::ClassState,
+    early_selected: bool,
+    pair_late_bytes: usize,
     pairs_sent: std::collections::BTreeSet<discovery::Pair>,
     source_ports_sent: std::collections::BTreeSet<(u32, u16)>,
     dest_sent: BTreeMap<u32, (u64, u64)>,
@@ -321,6 +340,10 @@ impl Default for State {
             learner: Default::default(),
             layout: discovery::Layout::new(discovery::DEFAULT_BUCKETS),
             history: Default::default(),
+            summaries: Default::default(),
+            classes: Default::default(),
+            early_selected: false,
+            pair_late_bytes: 0,
             pairs_sent: Default::default(),
             source_ports_sent: Default::default(),
             dest_sent: Default::default(),
@@ -398,7 +421,7 @@ pub fn receive(me: &mut OurLogger, origin: u32, r: &Record) {
             if me.me == LOGGER
                 && origin == CAMERA_SWITCH
                 && u32::from(r.switch) == CAMERA_SWITCH
-                && !state.selection_done =>
+                && !state.early_selected =>
         {
             for (port, ip) in rows {
                 if !CAMERA_PORTS.contains(port) {
@@ -415,18 +438,15 @@ pub fn receive(me: &mut OurLogger, origin: u32, r: &Record) {
             }
         }
         Rows::CameraSelection(v) if origin == LOGGER && u32::from(r.switch) == LOGGER => {
-            if !state.selection_done {
-                state.selection = v.clone();
-                state.selection_done = true;
-                // Never delete/reinstall an active camera slot: that would create
-                // invisible coverage holes. Lost first installs remain missing.
-                for (slot, (ip, _)) in v.iter().enumerate() {
-                    state.control.extend(
-                        discovery::camera_actions(*ip, slot)
-                            .into_iter()
-                            .filter(|a| matches!(a, wire::ActionW::InstallTableEntry { .. })),
-                    );
+            // The early pinned prefix is immutable. Later general slots append,
+            // never repoint/reset a running counter or duplicate table installs.
+            if v.len()>=state.selection.len() && v[..state.selection.len()]==state.selection[..] {
+                for (slot,(ip,_)) in v.iter().enumerate().skip(state.selection.len()) {
+                    state.control.extend(discovery::camera_actions(*ip,slot).into_iter().filter(|a|matches!(a,wire::ActionW::InstallTableEntry{..})));
                 }
+                state.selection=v.clone();
+                if r.tick<130 {state.history.reserve_camera_ips(&v.iter().map(|x|x.0).collect::<Vec<_>>());}
+                state.selection_done=r.tick>=130;
             }
         }
         _ => {}
@@ -446,28 +466,40 @@ pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
             return true;
         }
     }
-    if let Record::Run3(Report {
-        rows: Rows::Pairs(rows),
-        ..
-    }) = r
-    {
-        let bytes = me.written.encode(r).len();
-        let state = me.run3.as_mut().unwrap();
-        if state.pair_log_bytes + bytes > PAIR_LOG_BYTES {
-            state.pair_skipped += rows.len() as u64;
-            state.skipped += 1;
+    if let Record::Run3(report) = r {
+        if me.run3.as_mut().unwrap().summaries.accept(report) { return true; }
+        if let Rows::Pairs(rows) = &report.rows {
+            // Reserve a separate 512-byte pool for UDP identities first discovered
+            // at/after 10s at their source. Envelope arrival time is irrelevant.
+            for late in [false,true] {
+                let selected:Vec<_>=rows.iter().copied().filter(|row|(report.tick>=100 && row.2==2)==late).collect();
+                let mut at=0;
+                let mut reserved=false;
+                while at<selected.len() {
+                    let state=me.run3.as_ref().unwrap();
+                    let used=if reserved {state.pair_late_bytes}else{state.pair_log_bytes-state.pair_late_bytes};
+                    let limit=if reserved {512}else{PAIR_LOG_BYTES-512};
+                    let mut n=(selected.len()-at).min(40);
+                    let mut candidate=Record::Run3(report.clone());
+                    while n>0 {
+                        candidate=Record::Run3(Report{rows:Rows::Pairs(selected[at..at+n].to_vec()),..report.clone()});
+                        if used+me.written.encode(&candidate).len()<=limit {break;}
+                        n-=1;
+                    }
+                    if n==0 {if late && !reserved {reserved=true;continue;} break;}
+                    let wrote=me.write_leaving(&candidate,crate::run3_summary::RESERVE,out);
+                    if wrote==0 {break;}
+                    let state=me.run3.as_mut().unwrap();
+                    state.pair_log_bytes+=wrote;
+                    if reserved {state.pair_late_bytes+=wrote;}
+                    state.pair_logged+=n as u64;
+                    at+=n;
+                }
+                let state=me.run3.as_mut().unwrap();
+                state.pair_skipped+=(selected.len()-at) as u64;
+            }
             return true;
         }
-        let wrote = me.write_leaving(r, 10 * 1024, out);
-        let state = me.run3.as_mut().unwrap();
-        if wrote > 0 {
-            state.pair_log_bytes += wrote;
-            state.pair_logged += rows.len() as u64;
-        } else {
-            state.pair_skipped += rows.len() as u64;
-            state.skipped += 1;
-        }
-        return true;
     }
     let final_dest = matches!(r,Record::Run3(Report{tick,rows:Rows::Destinations(_),..}) if *tick>=MEASUREMENT_END);
     if final_dest
@@ -494,12 +526,12 @@ pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
         ) {
             0
         } else if matches!(r, Record::Fine(_)) {
-            12 * 1024
+            crate::run3_summary::RESERVE
         } else if matches!(r,Record::Run3(Report{tick,rows:Rows::Destinations(_)|Rows::Basic(_)|Rows::Interfaces(_)|Rows::ArrivalInterfaces(_)|Rows::Repeats(_)|Rows::Status(_),..}) if *tick>=MEASUREMENT_END)
         {
             2 * 1024
         } else {
-            10 * 1024
+            crate::run3_summary::RESERVE
         };
         if me.write_leaving(r, reserve, out) == 0 {
             if let Some(state) = me.run3.as_mut() {
@@ -548,6 +580,7 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
     state.last_now = Some(ev.now_ns);
     state.cached_control.clear();
     state.last_tick = Some(tick);
+    if me.me==LOGGER {state.summaries.freeze(tick);}
     if me.me == LOGGER {
         if me.ticks == 0 {
             out.push(actions::name_logging_switch())
@@ -592,6 +625,7 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
                     state.history.observe_ips(tick, &[]);
                     me.run3 = Some(state);
                     me.queue_reports(made, ev.now_ns, &mut out);
+                    drain_summaries(me,tick,&mut out);
                     out.push(actions::schedule_timer(TICK_NS - ev.now_ns % TICK_NS));
                     return out;
                 }
@@ -635,6 +669,17 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
             state.min_offset = state.min_offset.min(ev.now_ns % TICK_NS);
             state.max_offset = state.max_offset.max(ev.now_ns % TICK_NS);
             state.history.observe(tick, &sources, &[]);
+            if me.me==1 {
+                state.classes.select_ports(&[101,102]);
+                let mut samples=Vec::new();
+                for (slot,port) in [101u16,102].into_iter().enumerate() {
+                    for direction in 0..2 {for class in 0..4 {
+                        samples.push(crate::fine_series::ClassSample{port,direction:direction as u8,class:class as u8,packets:Some(v[state.layout.sync()+slot*8+direction*4+class])});
+                    }}
+                }
+                state.classes.observe(tick,&samples);
+            }
+
             let ips: Vec<_> = state
                 .selection
                 .iter()
@@ -649,7 +694,7 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
                 })
                 .collect();
             state.history.observe_ips(tick, &ips);
-            if tick % 10 == 0 && (100..=120).contains(&tick) {
+            if (1..=5).contains(&tick) || (tick % 10 == 0 && (100..=120).contains(&tick)) {
                 let scores: BTreeMap<_, _> =
                     state.history.camera_candidates().into_iter().collect();
                 let source_for_port = |port: u16| {
@@ -684,13 +729,13 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
                     made.push(wrap(sw, tick, Rows::CameraCandidates(v.to_vec())))
                 }
             }
-            if tick % 40 == 0 || final_due {
-                if tick % 80 == 0 || final_due {
+            if tick % 40 == 0 && tick <= 360 {
+                if tick % 80 == 0 {
                     let mut dest = Vec::new();
                     for (ip, id) in &state.learner.ips {
                         let counts = get::<2>(v, state.layout.ips() + (*id as usize - 1) * 2);
                         let counts = (counts[0], counts[1]);
-                        if state.dest_sent.get(ip) != Some(&counts) || final_due {
+                        {
                             state.dest_sent.insert(*ip, counts);
                             dest.push((*ip, counts.0, counts.1));
                         }
@@ -711,7 +756,14 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
                     })
                     .collect();
                 made.push(wrap(sw, tick, Rows::Basic(basic)));
-                if tick % 80 == 0 || final_due {
+                let acks=me.local_ports.iter().filter(|p|**p>=100).map(|p|(*p,get::<2>(v,state.layout.acks()+(*p-100) as usize*2))).collect();
+                made.push(wrap(sw,tick,Rows::Acks(acks)));
+                let interfaces=me.local_ports.iter().map(|p|(*p,get::<4>(v,state.layout.interfaces()+iface(*p)*4))).collect();
+                made.push(wrap(sw,tick,Rows::ArrivalInterfaces(interfaces)));
+                made.push(wrap(sw,tick,Rows::Manifest(me.local_ports.clone())));
+                made.push(wrap(sw,tick,Rows::TimingBounds([state.min_offset.min(TICK_NS-1),state.max_offset])));
+
+                {
                     made.push(wrap(
                         sw,
                         tick,
@@ -726,8 +778,9 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
                             v[state.layout.unknown_destination() + 1],
                             u64::from(state.learner.generation_exhausted)
                                 | (u64::from(state.malformed > 0) << 1)
-                                | (u64::from(state.learner.capacity_rejections > 0) << 2),
-                            state.skipped,
+                                | (u64::from(state.learner.capacity_rejections > 0) << 2)
+                                | (u64::from(me.export.rejected_packets()>0) << 3),
+                            state.skipped.saturating_add(me.export.rejected_packets()),
                         ]),
                     ));
                 }
@@ -766,25 +819,27 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
                     ports,
                 });
             }
-            if final_due {
-                state.finalized = true;
-                made.push(wrap(
-                    sw,
-                    tick,
-                    Rows::TimingBounds([state.min_offset.min(TICK_NS - 1), state.max_offset]),
-                ));
-                let rows = me
-                    .local_ports
-                    .iter()
-                    .map(|p| (*p, get::<4>(v, state.layout.interfaces() + iface(*p) * 4)))
-                    .collect();
-                made.push(wrap(sw, tick, Rows::ArrivalInterfaces(rows)));
-            }
+            if final_due { state.finalized = true; made.push(wrap(sw,tick,Rows::TimingBounds([state.min_offset.min(TICK_NS-1),state.max_offset]))); }
         } else {
             state.malformed += 1;
             state.history.observe(tick, &[], &[]);
             state.history.observe_ips(tick, &[]);
         }
+    }
+    if me.me==LOGGER && tick>=5 && !state.early_selected {
+        state.early_selected=true;
+        let pins:Vec<_>=CAMERA_PORTS.iter().map(|p|(*p,state.pinned_candidates.get(p).copied())).collect();
+        for (_,ip) in &pins {
+            if let Some(ip)=ip {
+                if !state.selection.iter().any(|(old,_)|old==ip) {
+                    let slot=state.selection.len();state.selection.push((*ip,0));
+                    state.control.extend(discovery::camera_actions(*ip,slot).into_iter().filter(|a|matches!(a,wire::ActionW::InstallTableEntry{..})));
+                }
+            }
+        }
+        state.history.reserve_camera_ips(&state.selection.iter().map(|x|x.0).collect::<Vec<_>>());
+        made.push(wrap(sw,tick,Rows::CameraPins(pins)));
+        made.push(wrap(sw,tick,Rows::CameraSelection(state.selection.clone())));
     }
     // Wait through 12s for candidates forwarded in normal staggered batches.
     if me.me == LOGGER && tick >= 130 && !state.selection_done {
@@ -802,22 +857,16 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
             pins.iter().filter_map(|(_, ip)| *ip).collect();
         candidates.retain(|(ip, _)| !reserved.contains(ip));
         candidates.truncate(GENERAL_CAMERA_SLOTS);
-        candidates.extend(
-            reserved
-                .into_iter()
-                .map(|ip| (ip, *state.candidates.get(&ip).unwrap_or(&0))),
-        );
-        // Unresolved reserved slots remain empty, never silently reassigned.
+        let old_len=state.selection.len();
+        state.selection.extend(candidates);
         made.push(wrap(sw, tick, Rows::CameraPins(pins)));
-        candidates.sort_by_key(|x| x.0);
-        state.selection = candidates;
         state.selection_done = true;
         made.push(wrap(
             sw,
             tick,
             Rows::CameraSelection(state.selection.clone()),
         ));
-        for (i, (ip, _)) in state.selection.iter().enumerate() {
+        for (i, (ip, _)) in state.selection.iter().enumerate().skip(old_len) {
             state.control.extend(
                 discovery::camera_actions(*ip, i)
                     .into_iter()
@@ -825,7 +874,7 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
             );
         }
     }
-    if me.me == LOGGER && state.selection_done && (130..=250).contains(&tick) && tick % 10 == 0 {
+    if me.me == LOGGER && ((state.early_selected && (5..=10).contains(&tick)) || (state.selection_done && (130..=250).contains(&tick) && tick % 10 == 0)) {
         let record = wrap(sw, tick, Rows::CameraSelection(state.selection.clone()));
         let mut payload = me.me.to_le_bytes().to_vec();
         let seq = me.seq + 1;
@@ -849,6 +898,9 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
                 .into_iter()
                 .map(Record::Fine),
         );
+    }
+    if me.me==1 && tick>=180 {
+        made.extend(state.classes.drain(sw,320,tick>=380).into_iter().map(Record::Fine));
     }
     if tick >= 397 {
         if let Some(r) = state.history.finish(sw) {
@@ -883,8 +935,17 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
             }
         }
     }
+    if me.me==CAMERA_SWITCH && tick<=5 {
+        made.retain(|r| {
+            if !matches!(r,Record::Run3(Report{rows:Rows::CameraPins(_),..})) {return true;}
+            let seq=me.seq+1;let mut payload=me.me.to_le_bytes().to_vec();payload.extend(seq.to_le_bytes());payload.extend(r.encode());
+            let before=out.len();me.flood(&payload,None,&mut out);
+            if actions_fit(&out) {me.seq=seq;me.seen.insert((me.me,seq));false}else{out.truncate(before);true}
+        });
+    }
     me.run3 = Some(state);
     me.queue_reports(made, ev.now_ns, &mut out);
+    drain_summaries(me,tick,&mut out);
     if me.me == LOGGER
         && switch_program_sdk::__export::postcard::to_allocvec(&out)
             .unwrap()
@@ -895,4 +956,25 @@ pub fn timer(me: &mut OurLogger, ev: TimerEvent) -> Vec<Action> {
     }
     out.push(actions::schedule_timer(TICK_NS - ev.now_ns % TICK_NS));
     out
+}
+
+fn drain_summaries(me: &mut OurLogger, tick:u16, out:&mut Vec<Action>) {
+    if me.me==LOGGER && tick>=crate::run3_summary::FREEZE_TICK {
+        let mut cache=std::mem::take(&mut me.run3.as_mut().unwrap().summaries);
+        cache.prepare(128);
+        let mut bytes=0;
+        while let Some(r)=cache.pending.front() {
+            let size=me.written.encode(r).len();
+            let used=switch_program_sdk::__export::postcard::to_allocvec(&*out).unwrap().len();
+            if bytes+size>2400 || used+size+32>REPORT_ACTION_BYTES {break;}
+            if me.write_leaving(r,2048,out)==0 {break;}
+            cache.wrote_front();bytes+=size;
+        }
+        if !cache.ended && (cache.is_drained() || tick>=399) {
+            let r=wrap(me.me as u8,tick,Rows::SummaryEnd([cache.freeze_tick as u64,cache.total,cache.written,cache.pending_count()]));
+            let used=switch_program_sdk::__export::postcard::to_allocvec(&*out).unwrap().len();
+            if used+r.encode().len()+32<=REPORT_ACTION_BYTES && me.write(&r,out)>0 {cache.ended=true;}
+        }
+        me.run3.as_mut().unwrap().summaries=cache;
+    }
 }

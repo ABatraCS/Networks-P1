@@ -1,15 +1,147 @@
 # Run3 implementation test runs — 2026-11-07
 
-**Testing checkpoint; not ready for a truth run.** The implementation was pushed
-to `p3-main` at the user's request while testing was in progress. The initial 13 controlled
-replays finished with **5 having complete required coverage; 8 incomplete**.
-Subsequent checkpoint results are recorded separately below.
-Every received record checked by the independent oracle matches its numerical
-expectation. Missing records are unknown, not zero, and are not counted as passes.
+**Implemented recording revision; seven main public-simulator replays pass.**
+The latest artifact includes ACK/Sync capture, 20-second Fortnite histories,
+early camera references, the late-UDP pair reservation, periodic summaries and
+the 38.5-second collector freeze. The table below is the current checkpoint;
+older sections retain their original artifact-specific failures and limitations.
 These are public-simulator models based on runs 1/2, not hidden truth 3 or claim results.
 
 For what these recordings can establish about the remaining candidate eggs, see
 [the observability review](../../worlds/run3-validation/EGG_OBSERVABILITY.md).
+
+## Implemented revision and export pacing
+
+Exact tested and rebuilt WASM:
+`4ebd03539b0010c4b86515003502926c8c995cfa4b62232337d567a1cd21d605`.
+[Machine-readable evidence](../../worlds/run3-validation/results/2026-11-07-implemented.json)
+contains source-file hashes, artifact hashes, full independent audits and loss
+counts. Frozen binaries, raw traces and decoded team logs remain local in
+`runs/local-run3/paced-load2/` and `paced-pressure/`; generated binaries are not
+committed. A repeat build in the same target path produced the same WASM hash; this
+does not claim path-independent binary reproducibility.
+
+| Case | Offered load | Log bytes / 65,535 | Required coverage | Observation / log refusals |
+|---|---:|---:|---|---:|
+| baseline | 2× | 40,285 | Complete | 0 / 0 |
+| heavy-mixed | 2× | 44,817 | Complete | 0 / 0 |
+| camera-pinned-competition | 2× | 50,775 | Complete, both reserved cameras | 0 / 0 |
+| identity-pressure | 1× | 49,415 | Complete | 0 / 0 |
+| selection-pressure | 1× | 63,542 | Complete | 0 / 0 |
+| late-flood | 1× | 40,475 | Complete; 32/32 late source pairs | 0 / 0 |
+| late-flood-echo | 1× | 40,859 | Complete; 32/32 late source pairs | 0 / 0 |
+
+All seven simulator runs finish, traces and team logs decode completely, and
+both numerical errors and mandatory-coverage gaps are empty. There are zero
+controller-event-limit drops, export-budget refusals, oversized-report refusals
+and team-log write refusals. The normal published limits remain 80 events/s,
+64 queued events, 16,000 export B/s and an 8,000 B burst. Heavy traffic reaches
+977 ingress packets in one 100 ms interval, so logarithmic bins are necessary.
+Selection pressure leaves **1,993 B**; this is evidence for these bounded cases,
+not a guarantee that every simultaneous maximum fits the shared log.
+
+Each case checks 1,600 Sync class/direction bins and 80 exact covered chunk
+totals. ACK totals are checked independently against packet kind and both
+observation directions. Identity pressure writes all **1,351 frozen identities
+by 39.5 s**, with zero pending; selection pressure checks 2,600 selected UDP
+bins. The strict camera competition world places both cameras on the recorded
+S6 p101/p102 attachments and verifies 50-bin reference plus 100-bin main windows
+in both directions. Generic run1-derived baseline fixtures intentionally have
+different attachment order and do not independently prove both reserved pins.
+
+Basic/interface/ACK totals have source cutoff **36 s**, destinations **32 s**.
+The collector's **38.5 s freeze is not a measurement cutoff**. Unobserved tails,
+350-IP native capacity, discovery gaps, bounded pair omissions and missing-side
+camera bins remain explicit. Pair inventory is not a complete traffic ledger.
+Repeat observations remain raw equal/below-highest counts, without an echo
+threshold or a claim that every repeat is a retransmission.
+
+### Boundary controls
+
+The same artifact additionally passes changed camera-IP bindings (**43,943 B**)
+and a distributed dictionary-saturation world (**44,653 B**). The latter recovers
+**737 exact logged IPs** despite the 512-ID dictionary; native observed identity
+pressure remains at most 273 IPs on one switch. Literal fallback preserves
+addresses rather than dropping identities after the dictionary fills.
+
+The **250 ms delayed-control** negative case is incomplete (**19,156 B**), with
+zero numerical mismatches and zero observation-limit diagnostics. The freeze
+actually occurs at **38.7 s**; SummaryEnd truthfully records **1,002 identities,
+640 written, 362 pending**. Source snapshots are too delayed for 100 ms Sync
+bins, all 16 channels retain invalid-bin coverage, and destination/interface/
+ACK coverage and LATENCY are incomplete. This is an observed operating limit,
+not a successful release case or a silent-zero conversion. The 38.5 s target
+does not guarantee a drain when control latency removes most remaining callbacks.
+
+The **restricted-export** case (4,000 B/s, 2,000 B burst, two-packet report
+queues) is also incomplete at **38,602 B**. It has no numerical/integrity errors,
+observation-limit drops or log refusals. The collector drains its received cache
+(998/998 identities, zero pending, by 39.2 s), but this does not establish receipt:
+41 basic, 94 interface, 38 destination and 108 ACK entries miss required source
+cutoffs; 14 source history-End markers and three valid camera sides are missing.
+Pacing avoids rejected exports while retaining copies; it cannot make an
+undersized transport deliver every required reading before the run ends.
+
+Thus all **11 replays completed: nine audited passes and two explicitly
+incomplete negative controls**. The boundary driver exits 1 because it does not
+convert either constrained case into a success. Normal-budget release evidence
+remains distinct from operation under these deliberately reduced limits.
+
+### Packet losses remain separate from logging limits
+
+| Case | Controller copies: link drop | Controller copies: queue full | Non-controller queue full |
+|---|---:|---:|---:|
+| baseline 2× | 448 | 334 | 27,171 |
+| heavy-mixed 2× | 435 | 409 | 299,898 |
+| camera-pinned-competition 2× | 420 | 823 | 110,238 |
+| identity-pressure | 479 | 319 | 42,721 |
+| selection-pressure | 461 | 303 | 41,012 |
+| late-flood | 482 | 226 | 2,767 |
+| late-flood-echo | 482 | 217 | 2,763 |
+
+These count simulator packet-copy events, including redundant report/control
+copies, not unique lost measurements. The evidence JSON preserves TTL and
+other application link drops separately. Required coverage still passes because
+copies and cumulative refreshes repair losses in these cases.
+
+### Checks and failures found before the final artifact
+
+- **177 run3 library tests and 12 printer tests pass**; **48 independent Python
+  oracle tests pass**; the legacy build still passes **163 library + 12 printer**.
+- Native input is **3,985 / 4,096 B**, using 1,050 counter cells. All eight stages
+  satisfy the one-memory-resource rule and 64-instruction ceiling. Combined
+  native/controller tests include actual serialized callbacks, all 16 Sync
+  columns, missing snapshots, early camera installation, generation exhaustion,
+  bounded drain, dictionary-safe retry and late pair admission.
+- Artifact `1fb6b720…` exhausted collector fuel while grouping the entire summary
+  at freeze. Freeze is now O(1); each callback prepares at most 128 identities.
+- Artifact `ee922ec8…` rotated Sync classes incorrectly. The independent packet
+  oracle caught this; a timer-to-wire-to-log regression now verifies all 16
+  port/direction/class columns and their exact totals.
+- Artifact `d163d3a3…` lost 65 exports in identity pressure, leaving 30 stale
+  destination readings and an entire Sync [22,24) chunk missing. The final
+  implementation retains every report copy in a bounded FIFO, funds it from the
+  actual published export bucket, and fits it into the 4,096-byte callback.
+  Tests compare pacing directly to the simulator's `ExportBucket`; controls,
+  timers and log writes proceed immediately. Overflow/unfundable copies are
+  counted explicitly rather than silently discarded.
+
+Reproduce the normal matrix with the recorded binaries:
+
+```sh
+python3 scripts/run3-validation.py --output runs/local-run3/paced-load2 \
+  --run baseline heavy-mixed camera-pinned-competition --load 2 \
+  --program PATH_TO_TESTED_WASM --sim PATH_TO_SIM --dump-tool PATH_TO_DUMP --timeout 300
+python3 scripts/run3-validation.py --output runs/local-run3/paced-pressure \
+  --run identity-pressure selection-pressure late-flood late-flood-echo --load 1 \
+  --program PATH_TO_TESTED_WASM --sim PATH_TO_SIM --dump-tool PATH_TO_DUMP --timeout 300
+python3 scripts/run3-loss-summary.py runs/local-run3/paced-load2
+python3 scripts/run3-loss-summary.py runs/local-run3/paced-pressure
+```
+
+The standalone [format and space explainer](../../docs/run3-logger-explainer/index.html)
+visualizes native slots, network envelopes, export pacing, log records and shared
+quotas. It is offline HTML with no external assets.
 
 ## 2× offered-load check (2026-11-07)
 

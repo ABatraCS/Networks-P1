@@ -452,10 +452,15 @@ mod tests {
     fn pair_allowance_counts_encoded_bytes_and_stays_within_four_kib() {
         let mut me = OurLogger::new(LOGGER, vec![], &[]).0;
         let mut out = vec![];
-        let r = report(run3::Rows::Pairs(vec![(123, 456, 2); 40]));
+        let r = report(run3::Rows::Pairs(vec![(123, 456, 1); 40]));
         for _ in 0..100 {
             run3::log(&mut me, &r, &mut out);
         }
+        // Early/general traffic cannot consume the late UDP floor.
+        let general_bytes:usize=out.iter().filter_map(|a|if let Action::LogWrite{bytes}=a{Some(bytes.len())}else{None}).sum();
+        assert!(general_bytes<=3584 && general_bytes>3500);
+        let late=report(run3::Rows::Pairs((0..32).map(|i|(0xf0000000+i,0xe0000000,2)).collect()));
+        run3::log(&mut me,&late,&mut out);
         let bytes: Vec<_> = out
             .into_iter()
             .flat_map(|a| match a {
@@ -463,7 +468,7 @@ mod tests {
                 _ => vec![],
             })
             .collect();
-        assert!(bytes.len() <= 4096 && bytes.len() > 3900);
+        assert!(bytes.len() <= 4096 && bytes.len() > general_bytes + 200);
         let (rows, used) = Record::decode_with_consumed(&bytes);
         assert_eq!(used, bytes.len());
         assert!(
@@ -475,11 +480,11 @@ mod tests {
     fn quota_rejected_pair_cannot_define_ids_used_by_later_destination() {
         let mut me = OurLogger::new(LOGGER, vec![], &[]).0;
         let mut out = vec![];
-        let fill = report(run3::Rows::Pairs(vec![(123, 456, 2); 40]));
+        let fill = report(run3::Rows::Pairs(vec![(123, 456, 1); 40]));
         for _ in 0..100 {
             run3::log(&mut me, &fill, &mut out);
         }
-        let rejected = report(run3::Rows::Pairs(vec![(0xfedcba98, 0xabcdef01, 2); 40]));
+        let rejected = report(run3::Rows::Pairs(vec![(0xfedcba98, 0xabcdef01, 1); 40]));
         let before = out.len();
         run3::log(&mut me, &rejected, &mut out);
         assert_eq!(
@@ -492,6 +497,10 @@ mod tests {
             (0xabcdef01, 3, 384),
         ]));
         run3::log(&mut me, &accepted, &mut out);
+        let mut cache=std::mem::take(&mut me.run3.as_mut().unwrap().summaries);
+        cache.freeze(385);
+        cache.prepare(128);
+        for r in cache.pending {assert!(me.write(&r,&mut out)>0);}
         let bytes: Vec<_> = out
             .into_iter()
             .flat_map(|a| match a {
@@ -501,7 +510,9 @@ mod tests {
             .collect();
         let (decoded, used) = Record::decode_with_consumed(&bytes);
         assert_eq!(used, bytes.len());
-        assert_eq!(decoded.last(), Some(&accepted));
+        let mut expected=accepted.clone();
+        if let Record::Run3(run3::Report{rows:run3::Rows::Destinations(v),..})=&mut expected {v.sort_by_key(|x|x.0);}
+        assert_eq!(decoded.last(), Some(&expected));
         assert!(!decoded.contains(&rejected));
     }
 }
