@@ -125,40 +125,122 @@ Without links that's 40,799 B, which leaves about 24.7 KB free.
 separated by traffic class. Missing PAIRS records do not establish that the
 UDP flood reused TCP pairs or identify its destination.
 
-**Mechanism (decided, user clarification 2026-11-07):** use the
-bucket-generation discovery design from `codex/timer-discovery`, committed in
-`a3a81cf`, `examples/timer_discovery/SPEC.md`. The merged specification is
-[here](../../../examples/timer_discovery/SPEC.md).
-That spec is authoritative for discovery and handoff; this replaces the earlier
-UDP-only seen-pair hash and first-packet punts, not a second parallel mechanism.
+**Mechanism (decided, user clarification 2026-11-07):** the full
+bucket-generation discovery specification is merged below from
+`codex/timer-discovery` commit `a3a81cf`. This document is the single source of
+truth for discovery and logger integration. It replaces the earlier UDP-only
+seen-pair hash and first-packet punts, not a second parallel mechanism.
 
-- **Native-table fast path:** map IPs to stable IDs and directed
-  `(source ID, destination ID, class)` to learned pair slots. TCP, UDP,
-  ACK and other classes remain distinct. Installed pairs bypass discovery.
-- **Miss path:** use 16 buckets of four full pair/class records, with a
-  generation and occupied count in each bucket header. Suppress duplicates;
-  append when space remains; preserve existing entries when full. Forward
-  packets normally and send no discovery punts.
-- **Every 100 ms:** consume newly appended records from mirrored counter
-  snapshots, install/repair native-table entries, and publish the next
-  generation. Use the spec's u16 generation, stale-update protection and
-  checked exhaustion behavior; never wrap and revive old entries.
-- **Accounting:** all unknown packets/bytes count explicitly as untracked,
-  including failed insertions. Learned inventory-only pairs also remain
-  untracked. Dedicated pair totals and untracked totals partition eligible
-  traffic; source-IP totals are a separate overlapping view. Never assign
-  earlier untracked volume retrospectively to a newly learned pair.
-- **Bounds:** 350 IP identities, 512 pair/class identities, and 64 dedicated
-  pair/class packet/byte counters in the prototype. Preserve these bounds
-  unless the integrated resource budget demonstrates a revised fit.
-- **Logging:** export newly learned pair/class identities once per run through
-  the existing batched reports. UDP identity is explicit in the class; the
-  final encoding must preserve existing tag semantics. No per-pair punt.
-- **Completeness:** inventory is best effort. Bucket collisions, capacity
-  limits and the snapshot-to-generation-update gap can miss identities.
-  Report learned distinct pairs as observed lower bounds, not exact counts
-  of all new connections. Failed-insertion attempts are neither unique
-  missing pairs nor network drops. Consume final pending records at shutdown.
+### Timer-based IP and pair discovery
+
+This replaces the native prototype's FIFO, publication sequence and separate
+pending cache. The prototype remains isolated from `our_logger`; integration,
+WASM fuel and the complete logger telemetry budget remain outstanding.
+
+#### Packet behavior
+
+Observe local source-host ingress only. Preserve forwarding; emit no discovery
+punts. A native exact table maps source/destination IPs to IDs, and directed
+`(source ID, destination ID, class)` to a counter slot. Classes distinguish other,
+TCP, UDP and ACK. Retain limits of 350 IP identities and 512 pair/class identities.
+
+Unknown packets always increment explicit untracked packet/byte totals. Discovery
+success, duplicate suppression and bucket fullness must not affect those totals.
+Learned inventory-only pairs also remain in untracked totals. Dedicated pair
+counters and untracked counters partition eligible traffic; source-IP totals are
+an independent overlapping view. Never retroactively attribute untracked traffic.
+
+Default discovery capacity is 16 buckets x 4 ways = 64 records. Hash with
+`(src XOR dst XOR class) & (bucket_count - 1)`, then compare full IPv4 pairs and
+classes. This inexpensive hash has collision limitations; capacity is per bucket.
+Support power-of-two bucket counts from 1 through 16, bounded by action size.
+
+Each bucket has one header followed by four `(full IPv4 pair, class)` records:
+
+```
+header = (generation << 3) | used_count
+used_count: 0..4
+generation: 1..65535; zero is uninitialized
+```
+
+On a table miss, a stale bucket is logically empty. Search only the current
+generation's occupied prefix. If the full pair/class matches, do nothing. If a
+slot is available, append and increment the count. If full, preserve all records
+and increment failed-insertion attempts. Attempts are neither unique pairs nor
+network drops. Old payload cells outside the occupied prefix are ignored, not
+zeroed. No FIFO, replacement policy, per-record generation or ACK is needed.
+
+#### Snapshot and generation handoff
+
+Registers use a power-of-two bucket stride for cheap indexing. Counter snapshots
+use compact rows (one header plus eight record words per bucket), without register
+padding. Every modified header/key/class is mirrored with wrapping `new - old`
+counter additions; counters are not incorrectly treated as writable registers.
+The simulator executes a packet pipeline synchronously, so snapshots observe
+complete changes. All counter cells serialize, including stale payload cells.
+
+Initialize a reserved native table entry with generation 1, encoded as `1 << 3`.
+Every 100 ms, the controller validates the entire snapshot, learns newly appended
+records, installs/repairs entries using stable IDs, then requests the next
+generation through that reserved table entry. Invalid snapshots cause no learning
+or generation advance. Repeated callbacks at the same timestamp retry the same
+actions; older callbacks do nothing. No controller action writes registers.
+
+Keep a single register/counter watermark of the largest generation base actually
+observed by an eligible unknown packet. Missing control entries pause insertion;
+older delayed generation updates cannot make the dataplane reuse an older epoch.
+The controller retries generation publication on later polls. A lost identity
+install becomes eligible for discovery again when traffic arrives in a new epoch.
+Controller learning cursors track actual bucket header/count, not an assumed
+delivery time. Already consumed stale buckets are not repeatedly exported as new.
+
+This is best-effort discovery. A packet arriving after a snapshot but before its
+generation update can be invalidated by that update before observation. A full
+bucket can miss a one-off pair. Ongoing traffic has later opportunities, without
+a completeness guarantee. Final polling consumes the occupied records even when
+no further packet arrives. Forwarding and untracked volume remain unaffected.
+
+#### Generation range and rollover
+
+A 40-second run with 100 ms polls needs about 400 advances: use a **16-bit logical
+generation**, not an 8-bit modulo counter. Keep the full 16 bits in every bucket
+header; 255 to 256 must not revive an old bucket. TinyVM words are physically
+64-bit, but the packed header uses at most 19 bits and at most three postcard
+bytes. There is no per-entry generation field.
+
+Advance with checked arithmetic. At 65535, freeze the generation and expose
+`generation_exhausted`; never wrap to zero or reuse generation 1. Current buckets
+are no longer flushed; previously stale/unused buckets may fill once. Continue
+forwarding, traffic accounting, learning retained records, and using installed
+entries. This terminal state is outside the 40-second operating envelope but
+must be tested. Resuming discovery after exhaustion requires a fresh instance.
+
+#### Bounds and validation
+
+Budget the default with 64 dedicated pair/class packet/byte counters; additional
+learned pairs are inventory-only. This reduces the previous prototype's 128
+dedicated counters to make space for the larger discovery buffer. Validate the
+actual generated program against eight stages, 64 instructions per stage and one
+memory resource per stage. Measure 4096-byte input/output limits with full-width
+IPv4 keys, maximum generation, 350 source-IP totals and 20-port drop fields,
+using the existing 21-bit packet/28-bit byte traffic-counter envelope. This is
+not a bound for arbitrary counter growth or the old logger's other telemetry.
+
+Tests must execute real TinyVM instructions and cover duplicate packets, four
+colliding keys, full buckets, generation reuse from slot zero, stale payloads,
+zero-valued keys, direction/class separation, native-table hits, all traffic
+accounting, missing/delayed generation actions, lost identity installs, snapshot
+gaps, final polling, timestamp retries, malformed snapshots, IP/pair limits,
+negative mirror deltas, 255-to-256 rollover and 65535 exhaustion. Record stage and
+serialization measurements in the README after implementation.
+
+#### Discovery logging
+
+Export newly learned pair/class identities once per run through existing batched
+reports, without per-pair punts. UDP identity is explicit in the class; final
+encoding must preserve existing tag semantics. Learned distinct-pair counts are
+observed lower bounds, not exact counts of all new connections. Failed-insertion
+attempts are neither unique missing pairs nor network drops.
 
 **Integration budget remains open:** the isolated prototype's stressed timer
 input is 3,954 / 4,096 B, leaving 142 B before the existing logger's other
@@ -459,10 +541,10 @@ while their supporting counters remain.
 ## Combined rewrite schedule
 
 This is the shared dependency order for the discovery and logging rewrites;
-no dates are assigned. The discovery spec defines its protocol, while this
-checklist governs integration into `our_logger`.
+no dates are assigned. The discovery protocol above and this checklist together
+govern integration into `our_logger`.
 
-1. [x] Merge both design documents onto `p3-main`, link the discovery spec,
+1. [x] Merge both designs into this single specification on `p3-main`,
    and reconcile the repeat-detection design with app-port identity.
 2. [ ] Establish a combined resource baseline. Allocate tables/registers/counters
    for discovery and retained telemetry; measure actual serialized timer input
