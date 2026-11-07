@@ -29,6 +29,15 @@ the designer's choice; challenge it before building if it looks wrong.
 6. **Room for all of it:** stop writing per-port LINKS records (tag 14
    and its short form) but keep the `links` feature, since it sets the
    64 KB cap and feeds bursts and drop bursts. Keep LATENCY **(decided)**.
+7. **Nonzero transport ports:** record which nonzero source/destination
+   ports appear, or count packets carrying them if that is substantially
+   cheaper. Run-wide totals per switch/interface/direction are enough;
+   no per-customer or time-series breakdown is required **(decided,
+   user clarification 2026-11-07)**.
+8. **High TTLs:** two run-wide packet counters at each switch input
+   interface: observed TTL strictly greater than 64, and strictly greater
+   than 66. No per-customer or time-series breakdown **(decided,
+   user clarification 2026-11-07)**.
 
 ## Non-goals
 
@@ -76,8 +85,11 @@ Without links that's 40,799 B, which leaves about 24.7 KB free.
 
 ### What a packet tells us
 
-- `flow_id` and `app_id` read 0. Apps leave `src_port`/`dst_port`
-  unset. So a flow is (ip_src, ip_dst, ip_proto).
+- `flow_id` and `app_id` read 0. The local ordinary app generator leaves
+  `src_port`/`dst_port` unset, but the logger must observe nonzero values
+  rather than assume all traffic has zero ports (item 7). TinyVM exposes
+  both fields; an unset field reads as zero. The proposed pair key is
+  (ip_src, ip_dst, ip_proto), which does not distinguish transport ports.
 - Sequence numbers ([src/flow.rs](../../../src/flow.rs),
   [src/app.rs](../../../src/app.rs)):
   - Every customer data packet carries one. The first is 0 and the
@@ -107,32 +119,50 @@ Without links that's 40,799 B, which leaves about 24.7 KB free.
 - The unnumbered split already shows whether their packets are
   numbered.
 
-**What's missing:** where they send and from how many hosts. Run 2's
-PAIRS (tag 6) shows no new pair from Home users at 14 to 15 s, when
-the flood starts. A pair is new once per run whatever its protocol, so
-the flood apparently reused (host, destination) pairs its TCP traffic
-had already used in 0 to 3 s.
+**What's missing:** reliable inventory of observed source/destination pairs,
+separated by traffic class. Missing PAIRS records do not establish that the
+UDP flood reused TCP pairs or identify its destination.
 
-**Mechanism (my call):**
-- **Key UDP pairs separately:** mix ip_proto into the seen-pair
-  register's index for UDP packets only. A UDP pair is then new even
-  if the same hosts already talked over TCP.
-- **Log them under their own tag:** new UDP pairs get a new tag with
-  PAIRS' layout. Tag 6 keeps its meaning.
-- **Exact counts survive lost punts:** the new-connection counter for
-  the customer (class `new`) also counts these pairs in the data plane.
-  So the number of new UDP pairs per customer per second is exact, even
-  where the 80/s punt budget loses some of the punted addresses (the
-  flood onset can open ~160 at once).
-- **Replaces the earlier plan:** this replaces the per-10 s
-  top-8-destinations record discussed earlier. It logs every UDP pair,
-  which covers the four one-way senders, and we pick the one-way ones
-  offline.
-- **Expected cost:** under 1 KB. UDP pairs are few in runs 1 and 2,
-  and each is 8 B once per run.
+**Mechanism (decided, user clarification 2026-11-07):** use the
+bucket-generation discovery design from `codex/timer-discovery`, committed in
+`a3a81cf`, `examples/timer_discovery/SPEC.md`. The local review copy is
+[here](../../../.review/timer-discovery/examples/timer_discovery/SPEC.md).
+That spec is authoritative for discovery and handoff; this replaces the earlier
+UDP-only seen-pair hash and first-packet punts, not a second parallel mechanism.
 
-**Side effect to accept:** UDP senders' new-connection counts rise
-slightly, since their UDP pairs now count apart from their TCP pairs.
+- **Native-table fast path:** map IPs to stable IDs and directed
+  `(source ID, destination ID, class)` to learned pair slots. TCP, UDP,
+  ACK and other classes remain distinct. Installed pairs bypass discovery.
+- **Miss path:** use 16 buckets of four full pair/class records, with a
+  generation and occupied count in each bucket header. Suppress duplicates;
+  append when space remains; preserve existing entries when full. Forward
+  packets normally and send no discovery punts.
+- **Every 100 ms:** consume newly appended records from mirrored counter
+  snapshots, install/repair native-table entries, and publish the next
+  generation. Use the spec's u16 generation, stale-update protection and
+  checked exhaustion behavior; never wrap and revive old entries.
+- **Accounting:** all unknown packets/bytes count explicitly as untracked,
+  including failed insertions. Learned inventory-only pairs also remain
+  untracked. Dedicated pair totals and untracked totals partition eligible
+  traffic; source-IP totals are a separate overlapping view. Never assign
+  earlier untracked volume retrospectively to a newly learned pair.
+- **Bounds:** 350 IP identities, 512 pair/class identities, and 64 dedicated
+  pair/class packet/byte counters in the prototype. Preserve these bounds
+  unless the integrated resource budget demonstrates a revised fit.
+- **Logging:** export newly learned pair/class identities once per run through
+  the existing batched reports. UDP identity is explicit in the class; the
+  final encoding must preserve existing tag semantics. No per-pair punt.
+- **Completeness:** inventory is best effort. Bucket collisions, capacity
+  limits and the snapshot-to-generation-update gap can miss identities.
+  Report learned distinct pairs as observed lower bounds, not exact counts
+  of all new connections. Failed-insertion attempts are neither unique
+  missing pairs nor network drops. Consume final pending records at shutdown.
+
+**Integration budget remains open:** the isolated prototype's stressed timer
+input is 3,954 / 4,096 B, leaving 142 B before the existing logger's other
+telemetry. Its six stages and serialized input/output must be measured together
+with this design's features. The former UDP-only estimate of under 1 KB is not
+a validated budget for the combined discovery inventory.
 
 ### Items 2 and 5: 100 ms series
 
@@ -156,10 +186,20 @@ online version is my call and may pick a few more series.
 
 **Details (my call):**
 - **Once picked, a slot logs to the end of the run.**
-- **Each bin is a sent-data packet count, 1 B, saturating at 255.**
-  Packet sizes don't change partway through a flow in runs 1 or 2, so
-  each picked slot logs its mean packet size once, and bytes =
-  packets × size. That answers the "Fortnite sent bytes" question.
+- **Each bin uses the existing one-byte logarithmic count encoding**
+  (`bursts::encode_count`, `lower`, and `range`): eight steps per doubling,
+  code 0 is exact zero, codes 1..254 are integer ranges, and code 255
+  is an explicit overflow lower bound. It does not saturate at 255 packets.
+  Reuse the same encoding for network reports and stored logs; display ranges
+  rather than treating codes or decoded estimates as exact packet counts.
+- Compute deltas and selection rules from exact controller counters before
+  quantization. Retrospective history must use this encoding too, never a
+  saturating raw u8 count. Keep timing/coverage validity separate from count
+  codes: an absent observation is not an exact zero bin.
+- A picked slot can log its mean packet size once for approximate byte
+  estimates. Multiplying a count range by that mean does not recover exact
+  per-bin bytes, especially when a customer slot combines different packets.
+  The 100 ms boundaries and genuine zero bins remain exact.
 - **Records go out with the 2 s reports:** one record per picked slot
   per report, holding twenty 1 B bins.
 - **Cap per switch:** at most 12 picked slots per switch. Run 2's
@@ -230,6 +270,73 @@ Stop emitting LINKS records and their short form. Keep everything the
 `links` feature gates, including the C_LINK counters that bursts use
 and the 64 KB cap. Update the tests that expect a LINKS record.
 
+### Item 7: nonzero transport ports (decided)
+
+This concerns packet `SrcPort` / `DstPort`, not physical switch port
+numbers. Observe customer data and ACK packets, excluding logger reports
+and keepalives, on host-facing and inter-switch interfaces.
+
+- **Grouping:** `(switch, physical interface, ingress/egress)`, accumulated
+  across the run. No customer attribution, flow key change or 100 ms
+  breakdown is required for this measurement.
+- **Preferred:** distinct nonzero source-port and destination-port sets.
+  Repeated values need not be logged again. Bound any set storage and
+  explicitly mark overflow or incomplete discovery; never present a
+  truncated set as complete.
+- **Accepted simpler implementation:** one cumulative packet counter per
+  grouping, incremented when `SrcPort != 0 OR DstPort != 0`. A packet with
+  both nonzero counts once. This answers whether nonzero ports occur but
+  deliberately does not recover their values. Select this option if sets
+  cost too much; both mechanisms are not required.
+- Ingress uses the actual ingress interface. Egress uses the harness's
+  selected interface only when present (`HarnessEgress - 1` in TinyVM).
+  Physical port zero is valid. Egress is offered traffic, not confirmed
+  delivery, and ingress/egress observations must not be summed as unique
+  network packets.
+- Export through the existing batched reports and final-drain schedule.
+  Include coverage/cutoff information and explicit empty/zero results for
+  covered interfaces so missing reports are not mistaken for no nonzero
+  ports. No per-second log series is needed.
+
+The combined implementation must choose and measure this representation
+against the stage, timer-input and log budgets. Sets need observed values
+transferred to the controller; a controller-side set alone cannot see
+unsampled packets. The counter alternative avoids that discovery cost.
+
+### Item 8: high-TTL totals (decided)
+
+Keep two cumulative packet counters for every `(switch, ingress_port)`:
+
+- `ttl_gt64`: increment when `IpTtl > 64`.
+- `ttl_gt66`: increment when `IpTtl > 66`.
+
+These overlap: TTL 64 increments neither; 65 or 66 increments only
+`ttl_gt64`; 67 through 255 increments both. Thus `ttl_gt64 - ttl_gt66`
+also gives the number observed at TTL 65 or 66. No exact TTL set or
+histogram is required.
+
+Use the raw `IpTtl` exposed to TinyVM, before the existing TTL histogram's
+clamp to 64. The current harness decrements TTL before invoking TinyVM
+(`src/sim.rs::harness_ingress`), so these are explicitly **program-observed
+TTLs**, not reconstructed sender or pre-decrement wire TTLs.
+
+Observe customer data and ACKs, excluding logger reports and keepalives.
+Keep each physical input interface distinct, including port zero, host
+interfaces and inter-switch interfaces; do not collapse all host inputs
+into one class. Do not add egress or customer dimensions. A packet can be
+observed at several switches, so these are per-interface observations,
+not globally unique packet counts.
+
+Accumulate across the run; do not reset these counters with discovery
+generations. Use the existing batched reporting/final drain and record the
+coverage cutoff. Report explicit zeros for covered interfaces. Repeated
+cumulative reports replace older totals rather than being summed; missing
+coverage is not zero. No 100 ms or per-second series is needed in the log.
+
+This costs two counter cells per observed input interface (40 cells for
+20 interfaces), plus encoding/report overhead. Measure the combined timer,
+stage and log budgets; a small final log does not imply zero timer cost.
+
 ### Staying under the cap
 
 - **LATENCY's room:** the logging switch already writes LATENCY last,
@@ -245,11 +352,13 @@ and the 64 KB cap. Update the tests that expect a LINKS record.
 | Item | Est. bytes |
 |---|---|
 | Existing records without LINKS (run 2) | 40,799 |
-| 1: UDP pairs | < 1,000 |
+| 1: shared pair/class discovery inventory | Pending integrated encoding and measurement |
 | 2 + 5: 100 ms series, ~18 slots | ~9,000 |
 | 3: repeat counts and first-repeat flows | ~2,000 |
 | 4: per-host loss | 0 |
-| **Total** | **~52,800 of 65,535** |
+| 7: nonzero transport ports | Pending set/counter choice and measurement |
+| 8: high-TTL totals | Two counts per switch/input interface; encoding to measure |
+| **Subtotal before items 1, 7 and 8** | **~51,800 of 65,535** |
 
 ## Testing
 
@@ -264,6 +373,22 @@ and the 64 KB cap. Update the tests that expect a LINKS record.
     and one that stops at 18 s;
   - for item 3: echo, retransmit, a flow-hash collision, seq 0, and
     ACKs.
+  - for item 7: both transport ports zero, source-only/destination-only
+    nonzero, both nonzero counting once, repeated/distinct values, physical
+    interface zero, absent egress, transit traffic, internal report
+    exclusion, incomplete coverage, and set overflow if sets are used.
+  - for item 8: observed TTL 64/65/66/67/255, separate host and switch
+    input interfaces, internal packet exclusion, cumulative report retries,
+    discovery-generation changes preserving totals, coverage cutoffs, and
+    an integration check for the harness's pre-pipeline TTL decrement.
+- **100 ms encoding:** test reuse of the existing count codec, exact zero,
+  bucket boundaries, counts above 255, overflow, retrospective/live encoding
+  agreement, and selection from exact counts before quantization.
+- **Discovery integration:** retain the bucket-generation spec's real-TinyVM
+  tests, including full/duplicate buckets, class separation, table-hit bypass,
+  missing/delayed installs, snapshot gaps, final drain, exact traffic accounting,
+  255-to-256 transition and generation exhaustion. No discovery punts or
+  completeness claims are permitted.
 - **Program limits:** `the_program_assembles_and_fits_a_timer` must
   still pass: 8 stages at most, and the timer at most 4,096 B.
 - **Replay:** run the logger on `worlds/truth-like/run1.toml` and
@@ -280,3 +405,51 @@ and the 64 KB cap. Update the tests that expect a LINKS record.
 - The hash and register size for item 3.
 - Where in the existing stages item 3's instructions go.
 - How the controller stores the 100 ms history.
+
+
+## TODO: unresolved decisions and integration
+
+This checklist records outstanding work; proposals below are not yet implemented
+or measured. Existing sections that conflict with these notes still need revision.
+
+- [ ] **Measure the combined TinyVM budget.** The isolated discovery prototype
+  uses 3,954 / 4,096 timer-input bytes. Measure discovery together with existing
+  telemetry, repeats, transport-port observations and high-TTL counters against
+  stage, instruction, memory, timer input/output and WASM fuel limits. Do not
+  assume the isolated prototype's remaining 142 bytes can accommodate them.
+- [ ] **Rewrite repeat detection.** Replace the stale IP-pair hash/first-repeat
+  punt proposal with the proposed highest-sequence state per local app ingress
+  port. Validate the one-app-per-port assumption and multi-source/multi-destination
+  echoes and retransmissions. Specify initialization, sequence-zero handling and
+  sequence width/exhaustion behavior. Name the outputs equal-to-highest and
+  below-highest observations; do not claim they definitively separate echoes
+  from retransmits. Update goals, tests and budget alongside item 3.
+- [ ] **Choose transport-port sets or counters.** Prefer bounded distinct
+  source/destination port sets per interface/direction if they fit; use the
+  accepted nonzero-packet counter alternative if materially cheaper. Specify
+  bounds, overflow/completeness markers and measured cost.
+- [ ] **Specify retrospective history delivery and final drain.** Define bounded
+  chunks for late-selected 100 ms series, backlog versus live-report priority,
+  end-of-run scheduling and deterministic selection when more than 12 slots
+  qualify. Report missing coverage and truncation explicitly; never turn missing
+  bins into zeros. Validate the busiest combined report batches.
+- [ ] **Correct camera-loss semantics and scope.** Sent minus returned ACKs is
+  an acknowledgment deficit, not exact packet loss: ACK delay/loss and duplicate
+  or retransmitted data affect it. Decide whether existing per-customer totals
+  suffice or actual per-host accounting is required for multi-host cameras;
+  revise item 4 and its goal accordingly.
+- [ ] **Clarify UDP destination intent.** Remove the unsupported assertion that
+  the flood destination was Fastly. Resolve whether "NO destination ip ...
+  explicitly" means no assumed/hardcoded target (compatible with logging
+  discovered addresses), or no destination-address logging at all. The current
+  discovery inventory records observed source and destination addresses.
+- [ ] **Finalize wire/log formats and total budget.** Specify record tags,
+  layouts, identity references, coverage/cutoff markers and cumulative-report
+  semantics. Reconcile replacement of existing PAIRS records with the new
+  inventory so the budget neither double-counts nor omits it. Measure the
+  combined log, preserve LATENCY/end-of-run reserves and document truncation.
+
+Settled inputs to this work: bucket-generation discovery replaces the old UDP
+punt mechanism; 100 ms bins use the existing logarithmic count codec; high-TTL
+observations use the two run-wide thresholds; emitted LINKS records are disabled
+while their supporting counters remain.
