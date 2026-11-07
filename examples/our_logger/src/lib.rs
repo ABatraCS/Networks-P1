@@ -128,6 +128,7 @@ pub mod run3_discovery;
 mod run3_transport;
 mod written;
 mod log_ips;
+mod legacy_log_ips;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use switch_program_sdk::*;
@@ -699,6 +700,20 @@ impl Record {
         Self::decode_with_bytes_read(log).0
     }
 
+    /// Run3 transport uses self-contained Record::encode records, never log
+    /// dictionaries or latency deltas. Do not build unused dictionaries here:
+    /// timer batches can contain hundreds of distinct addresses.
+    pub fn decode_network(bytes: &[u8]) -> Vec<Record> {
+        let mut out=Vec::new();let mut r=Reader{b:bytes,at:0};
+        let context=written::Written::default();
+        while r.at<bytes.len() {
+            if matches!(bytes[r.at],52..=56 | TAG_LATENCY_DELTA) {break;}
+            let Some(record)=r.record(&context) else {break};
+            out.push(record);
+        }
+        out
+    }
+
     /// Alias retained for consumers of the customer-ID and low-TTL formats.
     pub fn decode_with_consumed(log: &[u8]) -> (Vec<Record>, usize) {
         Self::decode_with_bytes_read(log)
@@ -760,7 +775,7 @@ impl Reader<'_> {
         let tag = self.u8()?;
         Some(match tag {
             run3::TAG => Record::Run3(run3::Report::read(self)?),
-            log_ips::RUN3_TAG | log_ips::FINE_TAG => written.read_ips(tag, self)?,
+            52 | 53 | log_ips::DEFINITIONS_TAG | log_ips::RUN3_TAG | log_ips::FINE_TAG => written.read_ips(tag, self)?,
             fine_series::TAG => Record::Fine(fine_series::Report::read(self)?),
             30..=32 => addressed::decode(tag, self)?,
             33..=36 => Record::Bursts(bursts::Report::read(tag, self)?),
@@ -1024,6 +1039,7 @@ fn moved((was_pkts, was_bytes): (u64, u64), (pkts, bytes): (u64, u64)) -> bool {
 pub struct OurLogger {
     run3: Option<run3::State>,
     export: run3_export::State,
+    dictionary_exhaustion_logged: bool,
     me: u32,
     local_ports: Vec<u16>,
     /// Each port's link speed from the host, in kbit/s, parallel to
@@ -1104,6 +1120,7 @@ impl OurLogger {
         let mut me = Self {
             run3: cfg!(feature = "run3").then(run3::State::default),
             export: run3_export::State::new(None),
+            dictionary_exhaustion_logged: false,
             me: switch_id,
             local_ports,
             capacity_kbps: Vec::new(),
@@ -1565,7 +1582,7 @@ impl OurLogger {
                     let used=switch_program_sdk::__export::postcard::to_allocvec(&*out).unwrap().len();
                     if used+bytes.len()+24>REPORT_ACTION_BYTES {break;}
                     let bytes=self.pending_reports.pop_front().unwrap();
-                    for r in Record::decode(&bytes) {self.log(&r,out);}
+                    for r in Record::decode_network(&bytes) {self.log(&r,out);}
                 }
             } else {
             for r in &records { self.log(r, out); } }
@@ -1653,12 +1670,27 @@ impl OurLogger {
     /// As `write`, if `room` is left under LOG_LIMIT_BYTES after it.
     fn write_leaving(&mut self, r: &Record, room: usize, out: &mut Vec<Action>) -> usize {
         let bytes = self.written.encode(r);
+        if bytes.is_empty() {
+            // One explicit collector marker. Leave the rejected summary pending;
+            // an exhaustion marker is never counted as its successful write.
+            if !self.dictionary_exhaustion_logged {
+                let marker=Record::Run3(run3::Report {switch:self.me as u8,
+                    tick:self.run3.as_ref().and_then(|s|s.last_tick).unwrap_or(0),offset_ns:0,
+                    rows:run3::Rows::DictionaryFull(log_ips::LIMIT as u64)});
+                let marker=marker.encode();
+                if self.logged+marker.len()+room<=LOG_LIMIT_BYTES {
+                    self.logged+=marker.len();out.push(actions::log_write(marker));
+                    self.dictionary_exhaustion_logged=true;
+                }
+            }
+            return 0;
+        }
         let reserve = if !cfg!(feature = "run3")
             && bursts::ENABLED && !self.burst_collector.finished && !matches!(r, Record::Bursts(_)) { bursts::LOG_BUDGET } else { 0 };
         if self.logged + bytes.len() + room.max(reserve) > LOG_LIMIT_BYTES {
             return 0;
         }
-        self.written.wrote(r);
+        self.written.wrote_output(r);
         let n = bytes.len();
         self.logged += n;
         out.push(actions::log_write(bytes));
@@ -1717,20 +1749,13 @@ impl OurLogger {
         if !self.seen.insert((origin, seq)) {
             return;
         }
-        if cfg!(feature = "run3") {
-            for r in Record::decode(&payload[8..]) {
-                run3::receive(self, origin, &r);
-            }
+        let records=if cfg!(feature="run3") {Record::decode_network(&payload[8..])}
+            else if self.me==LOGGER {Record::decode(&payload[8..])} else {Vec::new()};
+        if cfg!(feature="run3") {
+            for r in &records {run3::receive(self,origin,r);}
         }
-        if self.me == LOGGER {
-            // Sequence gaps never block receipt. Each traffic record carries
-            // its source second as a u16; held::filled reconstructs sparse
-            // values chronologically, independent of arrival order.
-            // One write per record keeps a large record from taking smaller
-            // records down with it when the log is near its cap.
-            for r in Record::decode(&payload[8..]) {
-                self.log(&r, out);
-            }
+        if self.me==LOGGER {
+            for r in &records {self.log(r,out);}
         } else {
             self.flood(payload, Some(port), out);
         }

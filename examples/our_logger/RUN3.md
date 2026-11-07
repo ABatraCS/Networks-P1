@@ -1,5 +1,16 @@
 # Run-3 logger implementation
 
+**ID-only format update:** the current source uses 2,048 output IDs, explicit
+atomic definitions, fixed three-byte pair rows and two-byte other IP fields.
+There are no endpoint modes or literal fallbacks in new records. Existing
+350-IP native counters and full-IP network reports are unchanged. The 4ebd035
+replay tables below describe the prior format; see the latest TEST_RUNS entry
+for the new artifact's measurements. The ID-only artifact `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`
+passes seven replays (including 2× heavy/camera traffic), with 40,457–63,543 B
+logs and no observation-limit/log refusal diagnostics. First-use definitions
+reduce baseline pair inventory to 506 rows versus 683 under the unchanged quota;
+this is a measured tradeoff, not a silent increase in the allowance.
+
 This is an opt-in replacement profile built from the combined design at
 `docs/superpowers/specs/2026-11-06-run3-egg-logging-design.md`. The old default and
 claim profiles remain available. Do not use a legacy `switch.wasm` accidentally:
@@ -190,15 +201,18 @@ inventory sample, not a claim of complete pair visibility. Of the allowance,
 **512 B** is protected for UDP associations discovered at source tick >=100
 (10 s). All rows may use the **3,584 B** unrestricted pool; eligible late rows
 may then use the protected pool. Old delayed reports do not become late merely
-because of arrival time. Headers/literals are charged, records split to fit, and
+because of arrival time. Headers/definitions are charged, records split to fit, and
 omitted rows stay counted. This reserves output space, not guaranteed discovery.
 
 All IP-bearing run3 reports still carry full IPv4 addresses over the network.
-At the logging switch, one **512-entry exact-IP dictionary** is shared by pair
-inventory, destination totals, source-port mappings, camera selection/pin maps
-and camera histories. This output dictionary is independent of each switch's
-350 live identities. Once full it retains existing IDs and writes other IPs as
-customer/host literals or full IPv4, never as unknown or an aliased ID.
+At the logging switch, one **2,048-entry ID-only dictionary** covers pairs,
+destinations, mappings, selections and both camera windows. Pairs use three bytes
+(class:2 + source ID:11 + destination ID:11); other IP fields use two-byte IDs.
+New addresses get one six-byte ID/IP definition plus a three-byte frame header
+per introducing write. Definitions and the referencing record commit atomically.
+There are no endpoint modes or literal fallbacks. Exhaustion is explicitly
+reported; existing IDs remain usable. Historical tag52/53 logs remain readable.
+The native 350-IP counter allocation and full-IP network reports are unchanged.
 See [the exact wire format](RUN3_DICTIONARY.md) and
 [truth-run capacity evidence](RUN3_IP_CAPACITY.md).
 
@@ -244,6 +258,7 @@ wrap or saturate in the encoding. Each field below marked `v` is ULEB64.
 | 15 | port:u16, ingress_ACK_packets:v, host_offer_ACK_packets:v | Exact directional ACK totals |
 | 16 | port:u16 | Source physical-port manifest; covered expected attachment/interface identities |
 | 17 | source_subtype:u8, identity:u32, reset_tick:u16 | Observed counter decrease for that cached identity; separate lifetimes are not added |
+| 19 | limit:v; row_count=1 | Collector dictionary exhausted; new-address records omitted |
 | 18 | freeze_tick:v, total_identities:v, written_identities:v, pending_identities:v; row_count=1 | Collector summary completion; pending includes unprepared rows |
 
 Status flags: bit 0 generation exhausted, bit 1 a malformed/missing snapshot was

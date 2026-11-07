@@ -8,6 +8,33 @@ competing specification. The pre-implementation proposal is preserved at
 `c214e7f`. This record distinguishes approved scope, implemented behavior,
 measured tests, and unresolved coverage.
 
+## ID-only dictionary revision (after cca912a)
+
+The user removed endpoint modes after noting that the old mode1 wasted a byte.
+New writes now use 2,048 shared exact-IP IDs: pairs pack class:2 + source:11 +
+destination:11 into three bytes; other IP fields use two-byte IDs. Both camera
+windows are supported. There is no customer-prefix/host encoding or literal
+fallback in new traffic records. Each new address has a six-byte ID/IP definition,
+with a three-byte tag54 frame header, committed atomically with its first record.
+Tags55/56 distinguish the new format; tags52/53 remain read-only compatibility.
+
+At capacity, a new-address record is rejected, an explicit subtype19 marker is
+attempted, and existing IDs remain usable. Failed summaries stay pending; marker
+writes never falsely advance them. Definitions count against real byte quotas.
+Network reports, the 350-IP native limit, timing and counters are unchanged.
+
+Checks pass:180 run3 library,12 printer,50 independent Python,163 legacy
+library and12 legacy printer tests. Tests cover all 2,048 IDs, strict definition
+order, unknown references, truncation, first-write rejection, late-pair budgets,
+reference-window IDs, old-format reading, and explicit exhaustion.
+Pair admission uses bounded binary search rather than repeatedly re-encoding
+successively smaller chunks. Runtime network decoding is separate from log
+reading, so full-IP reports do not rebuild output dictionaries; received bundles
+are decoded once. The writer no longer maintains an unused historical dictionary.
+These changes address actual-WASM fuel failures found in identity/camera pressure.
+Fresh real-WASM replay results are recorded in TEST_RUNS; prior figures below
+retain their artifact-specific meaning and are not silently reused.
+
 ## Commit history
 
 | Commit | Change | Evidence or consequence |

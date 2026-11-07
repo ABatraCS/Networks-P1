@@ -1,5 +1,16 @@
 # Run 3 native resource measurements
 
+**ID-only format update:** the current source uses 2,048 output IDs, explicit
+atomic definitions, fixed three-byte pair rows and two-byte other IP fields.
+There are no endpoint modes or literal fallbacks in new records. Existing
+350-IP native counters and full-IP network reports are unchanged. The 4ebd035
+replay tables below describe the prior format; see the latest TEST_RUNS entry
+for the new artifact's measurements. The ID-only artifact `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`
+passes seven replays (including 2× heavy/camera traffic), with 40,457–63,543 B
+logs and no observation-limit/log refusal diagnostics. First-use definitions
+reduce baseline pair inventory to 506 rows versus 683 under the unchanged quota;
+this is a measured tradeoff, not a silent increase in the allowance.
+
 Measured on 2026-11-07 in the isolated run-3 implementation, with the actual
 TinyVM interpreter and SDK postcard serializer. `run3` is a separate profile;
 the previous customer/route/sample profile remains available without that feature.
@@ -217,12 +228,17 @@ Subtype13 distinguishes these records from legacy subtype3 post-decrement counts
 
 ## Collector-only dictionary follow-up
 
-The log dictionary holds 512 exact IPs shared across all reporting switches.
+The log dictionary holds 2,048 exact IPs shared across all reporting switches.
 It compresses IP-bearing run3 totals, inventory and camera histories at log write
 time, while network reports and native counters remain unchanged. The per-switch
 350-IP counter allocation is unchanged; the combined ACK/Sync profile now uses
 3,985 bytes at the stressed timer envelope.
-The pair log quota is now 4,096 actual encoded bytes. There is no additional
+Pair rows are fixed at three bytes; other IP fields use two-byte IDs.
+Each newly defined IP adds six bytes plus three bytes per definition frame.
+There is no literal fallback; exhaustion is explicit. Both camera windows use
+IDs in the log. Historical 512-ID replay figures above describe their named
+artifact, not the new format.
+The pair log quota is 4,096 actual encoded bytes, including definitions. There is no additional
 TinyVM table, memory resource, instruction stage or 100 ms sampling cost.
 
 Dictionary preview uses the committed map by reference plus a small per-record

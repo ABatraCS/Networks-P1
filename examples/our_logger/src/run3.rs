@@ -24,6 +24,7 @@ pub enum Rows {
     Manifest(Vec<u16>),
     CounterResets(Vec<(u8, u32, u16)>),
     SummaryEnd([u64; 4]),
+    DictionaryFull(u64),
     Status([u64; 10]),
     CameraCandidates(Vec<(u32, u64)>),
     CameraSelection(Vec<(u32, u64)>),
@@ -81,6 +82,7 @@ impl Report {
             Rows::Manifest(v) => (16, v.len()),
             Rows::CounterResets(v) => (17, v.len()),
             Rows::SummaryEnd(_) => (18, 1),
+            Rows::DictionaryFull(_) => (19, 1),
             Rows::Status(_) => (5, 1),
             Rows::CameraCandidates(v) => (6, v.len()),
             Rows::CameraSelection(v) => (7, v.len()),
@@ -128,6 +130,7 @@ impl Report {
             }
             Rows::Manifest(v) => { for p in v { b.extend(p.to_le_bytes()); } }
             Rows::CounterResets(v) => { for (kind,id,tick) in v { b.push(*kind); b.extend(id.to_le_bytes()); b.extend(tick.to_le_bytes()); } }
+            Rows::DictionaryFull(limit) => var(&mut b,*limit),
             Rows::SummaryEnd(v) => { for x in v {var(&mut b,*x);} }
             Rows::Status(v) => {
                 for v in v {
@@ -229,6 +232,7 @@ impl Report {
             15 => Rows::Acks((0..n).map(|_|Some((r.u16()?,[read_var(r)?,read_var(r)?]))).collect::<Option<_>>()?),
             16 => Rows::Manifest((0..n).map(|_|r.u16()).collect::<Option<_>>()?),
             17 => Rows::CounterResets((0..n).map(|_|Some((r.u8()?,r.u32()?,r.u16()?))).collect::<Option<_>>()?),
+            19 => {if n!=1 {return None;} Rows::DictionaryFull(read_var(r)?)},
             18 => { if n != 1 {return None;} Rows::SummaryEnd([read_var(r)?,read_var(r)?,read_var(r)?,read_var(r)?]) },
             5 => {
                 if n != 1 {
@@ -321,7 +325,7 @@ pub struct State {
     pub selection: Vec<(u32, u64)>,
     selection_done: bool,
     finalized: bool,
-    last_tick: Option<u16>,
+    pub(super) last_tick: Option<u16>,
     last_now: Option<u64>,
     cached_control: Vec<Action>,
     min_offset: u64,
@@ -479,14 +483,26 @@ pub fn log(me: &mut OurLogger, r: &Record, out: &mut Vec<Action>) -> bool {
                     let state=me.run3.as_ref().unwrap();
                     let used=if reserved {state.pair_late_bytes}else{state.pair_log_bytes-state.pair_late_bytes};
                     let limit=if reserved {512}else{PAIR_LOG_BYTES-512};
-                    let mut n=(selected.len()-at).min(40);
-                    let mut candidate=Record::Run3(report.clone());
-                    while n>0 {
-                        candidate=Record::Run3(Report{rows:Rows::Pairs(selected[at..at+n].to_vec()),..report.clone()});
-                        if used+me.written.encode(&candidate).len()<=limit {break;}
-                        n-=1;
+                    // ID-only size grows monotonically with each added row:
+                    // three bytes plus any first-use definitions. Binary search
+                    // avoids up to40 allocation-heavy re-encodes per rejection.
+                    let mut low=0;let mut high=(selected.len()-at).min(40);
+                    while low<high {
+                        let n=(low+high+1)/2;
+                        let candidate=Record::Run3(Report{rows:Rows::Pairs(selected[at..at+n].to_vec()),..report.clone()});
+                        let bytes=me.written.encode(&candidate);
+                        if !bytes.is_empty() && bytes.len()<=limit.saturating_sub(used) {low=n;} else {high=n-1;}
                     }
-                    if n==0 {if late && !reserved {reserved=true;continue;} break;}
+                    let n=low;
+                    if n==0 {
+                        let first=Record::Run3(Report{rows:Rows::Pairs(vec![selected[at]]),..report.clone()});
+                        if me.written.encode(&first).is_empty() {
+                            me.write_leaving(&first,crate::run3_summary::RESERVE,out); // exhaustion marker
+                            break;
+                        }
+                        if late && !reserved {reserved=true;continue;} break;
+                    }
+                    let candidate=Record::Run3(Report{rows:Rows::Pairs(selected[at..at+n].to_vec()),..report.clone()});
                     let wrote=me.write_leaving(&candidate,crate::run3_summary::RESERVE,out);
                     if wrote==0 {break;}
                     let state=me.run3.as_mut().unwrap();

@@ -1,7 +1,7 @@
 # Run 3 packet histories and attribution
 
 `fine_series.rs` uses tag **50** for network reports and plain log records.
-Collector-compressed camera records use tag **53**, as specified below.
+Collector-compressed camera records use tag **56**, as specified below.
 All fixed-width integers are little-endian. Packet counts use
 `bursts::{encode_count, lower, range}`: zero is exact zero, nonzero codes are
 ranges, and 255 is an overflow lower bound. A count code is never an exact
@@ -31,7 +31,7 @@ the integrated reserved-IP reference uses 50 bins starting at tick 10.
 A camera subtype 4 record is 236 bytes (200 count bytes, 26 validity bytes,
 and ten other bytes); subtype 5 is eight bytes. A subtype-6 50-bin reference is
 126 bytes. Final production coverage is 14 bytes. Subtype 6 is a full-IP record;
-the existing tag-53 dictionary only compresses subtypes 4/5.
+tag56 compresses the IP in subtypes 4/5/6, including this reference.
 
 Camera source IP is preserved at **both** observation points. `emitted` counts
 source-host ingress at the named switch. `host_offered` counts packets carrying
@@ -164,8 +164,9 @@ coverage.
 ## Collector address compression
 
 Network history reports keep the original tag 50 and full source IP. The
-collector may write CameraIp subtype 4/5 using tag 53 and its shared 512-IP
-log dictionary. Counts, masks, flags and timing are unchanged. Decode records in
+collector writes CameraIp subtypes 4/5 and CameraIpWindow subtype 6 using tag56
+and its shared 2,048-IP dictionary. Addresses are u16 IDs with no mode byte.
+New six-byte ID/IP definitions are prefixed atomically in a tag54 frame. Counts, masks, flags and timing are unchanged. Decode records in
 log order with their preceding dictionary context; the decoder restores the
 original full-IP CameraIp record. See [RUN3_DICTIONARY.md](RUN3_DICTIONARY.md).
 

@@ -364,12 +364,13 @@ fn missing_reserved_attachments_are_explicit_and_do_not_become_general_slots() {
     );
     // A matching numeric port at another switch, or a forged S6 envelope,
     // must not claim the reservation. Exercise the real log path as well.
+    let mut earlier=vec![];
     for (origin, sw) in [(5u32, 5u8), (5, 6)] {
         let candidate = record(sw, Rows::CameraPins(vec![(101, Some(99))]));
         let mut payload = origin.to_le_bytes().to_vec();
         payload.extend((sw as u32).to_le_bytes());
         payload.extend(candidate.encode());
-        root.on_report(&payload, 0, &mut vec![]);
+        root.on_report(&payload, 0, &mut earlier);
     }
     run3::receive(
         &mut root,
@@ -377,7 +378,8 @@ fn missing_reserved_attachments_are_explicit_and_do_not_become_general_slots() {
         &record(6, Rows::CameraPins(vec![(100, Some(88))])),
     );
     let len = root.run3.as_ref().unwrap().layout.counter_len();
-    let out = run3::timer(&mut root, event(130, vec![0; len]));
+    let mut out = earlier;
+    out.extend(run3::timer(&mut root, event(130, vec![0; len])));
     assert_eq!(root.run3.as_ref().unwrap().selection.len(), 6);
     assert!(records(&out).iter().any(|r|matches!(r,Record::Run3(run3::Report{rows:Rows::CameraPins(v),..}) if v==&vec![(101,None),(102,None)])));
     run3::receive(

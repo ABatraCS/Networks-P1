@@ -1,62 +1,65 @@
-# Run3 collector address dictionary
+# Run3 collector address dictionary — ID-only format
 
-Switch-to-collector reports retain their original full-IP tag 51/50 encoding.
-Only final log writes may use tag **52** (run3 records) or **53** (camera IP
-histories). Decoding restores the same semantic records and full IPv4 addresses.
-Legacy tag 51/50 records remain readable, including mixed old/new streams.
+Network reports retain full-IP tags 50/51. New log records use only exact-IP
+IDs: no endpoint mode byte, customer-prefix/host suffix, or literal fallback.
+The collector holds **2,048 IDs (0–2047)**, independently of each switch's
+350 native IP counters. IDs are assigned in first-written order (source before
+destination in pairs), never reused or evicted. IP zero and ID zero are valid.
 
-There is one dictionary across the entire log, independent of switch-local
-TinyVM IDs. IDs **0–511** are assigned in first-written order, source before
-destination within pairs. There is no eviction or reuse. ID zero is valid;
-IPv4 zero is also a valid literal. No standalone dictionary mapping is required.
-Supported plain records seed the dictionary too. Only IP-bearing run3 records
-listed below seed it; legacy PAIRS/CUSTOMERS prefixes do not implicitly create
-exact-IP IDs. CUSTOMERS supplies the separate customer-prefix map.
+| Item | Encoding | Bytes |
+|---|---|---:|
+| New address definition | ID:u16le, IPv4:u32le | 6, once per IP |
+| Definition-frame header | tag54:u8, definition_count:u16le | 3 when definitions are needed |
+| Pair | class:2 bits, source ID:11 bits, destination ID:11 bits | 3 |
+| Other IP field | ID:u16le (must reference 0–2047) | 2 |
 
-| Two-bit mode | Following bytes | Meaning |
-|---|---|---|
-| 0 | ID:u8 | Exact-IP ID 0–255 |
-| 1 | ID:u16 little endian | Exact-IP ID 256–511 |
-| 2 | customer:u8, host:u8 | Existing CUSTOMERS /24 plus host suffix; /32 requires host=0 |
-| 3 | IPv4:u32 little endian | Full exact address |
-
-Literal modes 2/3 insert an unseen IP while fewer than 512 IPs are registered.
-Existing references do not insert again. After saturation, literals still
-identify any address exactly, but do not replace dictionary entries. Unknown
-customer IDs, unsupported prefix lengths and invalid /32 padding are rejected;
-the writer falls back to a full IP instead. A missing dictionary reference is a
-decode error, never an invented address.
-
-**Tag 52** preserves the original subtype, switch, tick, offset varint and row
-count. For pair subtype 0, each row starts with one control byte:
+A write introducing addresses has this layout:
 
 ```
-bits 0–1: traffic class
-bits 2–3: source mode
-bits 4–5: destination mode
-bits 6–7: zero (reserved)
+54 | definition_count:u16le | (ID:u16le, IP:u32le)* | tag55/56 record
 ```
 
-The encoded source and destination follow. There is no separate class byte.
-Other supported subtypes (1 destination, 6 candidates, 7 selection, 10 source
-mapping, 14 camera pins) replace each full IP with `[mode:u8][endpoint]`; upper
-six mode-byte bits must be zero. Other fields retain their original layout.
-An absent camera pin has no endpoint field. No other subtype permits tag 52.
+The definitions and their first referencing record share **one atomic LogWrite**.
+The count must be nonzero; IDs must be contiguous from the next available ID,
+unique by IP, and used in first-occurrence order by the following record. A write
+with no new addresses begins directly with tag55/56. There is no recurring
+per-record dictionary header. A failed/skipped write commits no definitions.
+The decoder commits only a complete valid frame; truncation, undefined IDs,
+redefinitions and unused/reordered definitions are errors, never guessed IPs.
 
-**Tag 53** preserves camera subtype 4/5 and switch, replaces the full source IP
-with `[mode:u8][endpoint]`, and keeps flags and both history masks/count arrays
-unchanged. No other history subtype permits tag 53.
+**Tag 55** keeps the tag51 subtype/switch/tick/offset/row-count header. Supported
+subtypes: 0 pairs, 1 destination totals, 6 candidates, 7 selection, 10 source-port
+mapping and 14 camera pins. Pair words are serialized as three little-endian bytes:
 
-The encoder previews against a temporary dictionary and uses packed encoding
-only if smaller than the plain record. After checking the actual encoded byte
-budget, the writer commits definitions only for a successfully written record.
-Skipped records cannot create dangling references. The decoder likewise commits
-only complete valid records. Decode the ordered log, not individual LogWrite
-chunks without their preceding dictionary context. A damaged/missing prefix
-cannot safely be repaired by guessing dictionary IDs.
+```
+word = class | (source_id << 2) | (destination_id << 13)
+bits 0–1: class; bits 2–12: source ID; bits 13–23: destination ID
+```
 
-Pair records have a **4,096-byte total log allowance**, charged using their
-actual encoded lengths, including headers and literals. Other compressed record
-types retain their own existing log priorities. Common repeated pairs occupy
-3–5 bytes plus shared headers; first definitions and literal fallbacks cost more.
-The cap still reports omitted pair rows and does not guarantee late-flow coverage.
+Every pair costs 3 bytes regardless of ID range. Other supported IP fields use
+one u16 ID; absent camera pins have no ID. All non-IP fields remain unchanged.
+
+**Tag 56** replaces the full IP with a u16 ID for camera subtypes 4/5 (main
+window) **and 6 (early reference)**. Start, flags, masks and codes stay unchanged.
+For known IDs the main two-sided window is 234 B and the 50-bin reference is
+124 B; first-use definitions add 9 B for one new IP. Network sizes remain
+236 B and 126 B respectively.
+
+**Dictionary exhaustion:** a record that needs an ID beyond 2047 is rejected
+atomically. Existing IDs remain usable. The collector attempts one explicit
+**tag51/subtype19**, row_count=1, `limit:ULEB64` marker; if log space prevents it,
+that attempt can retry. Rejected summary records remain pending and pair/fine
+omission accounting remains in force. No whole-record full-IP fallback is used.
+A marker is not counted as a successful write of the rejected data record.
+
+Definitions and frame bytes count against the originating record's actual log
+budget, including the 4,096 B pair allowance and its 512 B late-UDP reservation.
+First sightings can cost more than the previous codec; repeated pair rows are
+always 3 B. This is a format simplification, not a promise that every workload
+becomes smaller or that all possible addresses fit.
+
+Historical tags **52/53** remain **read-only compatible** with their original
+512-entry mode-based dictionary. New encoders never emit those tags. Their
+old mode1 u16 encoding is not silently reinterpreted. Decoding restores canonical
+full-IP records for existing analysis tools. Read complete ordered logs with
+preceding dictionary context, not isolated writes.

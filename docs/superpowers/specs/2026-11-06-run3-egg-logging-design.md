@@ -1,5 +1,16 @@
 # Run 3 egg logging: current design
 
+**ID-only format update:** the current source uses 2,048 output IDs, explicit
+atomic definitions, fixed three-byte pair rows and two-byte other IP fields.
+There are no endpoint modes or literal fallbacks in new records. Existing
+350-IP native counters and full-IP network reports are unchanged. The 4ebd035
+replay tables below describe the prior format; see the latest TEST_RUNS entry
+for the new artifact's measurements. The ID-only artifact `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`
+passes seven replays (including 2× heavy/camera traffic), with 40,457–63,543 B
+logs and no observation-limit/log refusal diagnostics. First-use definitions
+reduce baseline pair inventory to 506 rows versus 683 under the unchanged quota;
+this is a measured tradeoff, not a silent increase in the allowance.
+
 Reconciled on **2026-11-07** against the current combined implementation.
 Periodic summaries, Sync, directional ACKs, bounded Fortnite histories, the early
 camera reference and late-pair reservation are implemented. **Nine combined
@@ -106,7 +117,7 @@ replay results remain separate from the final artifact.
   4,096-byte pair allowance**, leaving at most 3,584 B for the unrestricted pool.
   Early traffic must not consume the reserve. Use it for a bounded sample of
   newly discovered late UDP associations, without a fixed destination IP. Count
-  headers and dictionary literals against the allowance, preserve omission counts,
+  headers and dictionary definitions against the allowance, preserve omission counts,
   and test competing origins as well as the 32-source flood. The implementation
   uses source discovery/report tick >=100 (10 s) and UDP class, never collector
   arrival time. Late rows may spend the remaining unrestricted pool first, then
@@ -132,8 +143,8 @@ report-delivery and log-coverage checks; Delayed-control testing is complete wit
 | Shared IP identities per switch | **350**, used for exact lookup and destination counters |
 | Directed pair/class identities per switch | **512**, inventory only; zero dedicated pair-volume counters |
 | Pending discovery buffer | **8 buckets × 4 ways = 32 records**, bounded per bucket |
-| Collector output IP dictionary | **512 distinct IPs across the entire log**; exact literal fallback afterward |
-| Pair inventory log allowance | **4,096 actual encoded bytes**, including headers and inline literals |
+| Collector output IP dictionary | **2,048 distinct IPs across the entire log**; explicit exhaustion, no literal fallback |
+| Pair inventory log allowance | **4,096 actual encoded bytes**, including headers and address definitions |
 | Fine UDP selection | At most **12 app ports per switch** |
 | Camera selection | At most **8 distinct source IPs globally**: two reserved attachments plus six general slots |
 | App/interface allocation | 16 app ports (100–115), up to 20 interfaces including switch ports 0–3 |
@@ -559,35 +570,31 @@ explicit. LATENCY uses its existing final flush.
 
 ### Shared output dictionary and wire layouts
 
-The logging switch applies one **512-entry exact-IP dictionary** across
-IP-bearing run3 pair, destination, source-port, selection/reservation and camera
-history records. This is independent of each switch's 350 native identities.
-IDs are assigned in first-written order (source before destination within pairs),
-never evicted, and never created by a refused write. Ordinary supported full-IP
-records also seed the dictionary. Saturation falls back to exact literals;
-512 is a compression capacity, not a limit on distinguishable logged IPs.
+The logging switch uses a **2,048-entry ID-only dictionary** across all
+IP-bearing run3 rows and both camera windows. Network records retain full IPs;
+TinyVM remains at 350 live IP counters per switch. IDs are immutable and assigned
+on successful log writes, source before destination in pairs.
 
-| Two-bit endpoint mode | Bytes after mode | Meaning |
-|---|---:|---|
-| 0 | 1 | Exact-IP ID 0–255 |
-| 1 | 2 | Exact-IP ID 256–511 |
-| 2 | 2 | Existing customer ID plus host suffix (/24, or /32 with zero suffix) |
-| 3 | 4 | Full IPv4 |
-
-Pairs pack class in bits 0–1, source mode in 2–3, destination mode in 4–5,
-with bits 6–7 reserved zero. Other supported address fields use a mode byte.
-Common repeated pair rows cost 3–5 bytes before shared headers. First definitions
-and raw fallback cost more. The encoder uses packed records only when shorter.
-Preview uses the committed dictionary by reference plus per-record proposed IDs;
-cloning the entire map per attempt caused WASM fuel failures and was replaced.
+Pairs pack `class:2 | source ID:11 | destination ID:11` into three little-endian
+bytes. Other IP fields use u16 IDs. There are no endpoint modes or in-row literals.
+A newly seen IP is defined once as `[ID:u16le, IPv4:u32le]` (6 B). When needed,
+`[tag54, definition_count:u16le, definitions...]` precedes the first referencing
+record in the same atomic LogWrite. Known-ID writes have no definition header.
+At 2,048 IDs, new-address records are explicitly rejected with a subtype19
+collector marker; existing IDs remain usable and no ID is aliased or recycled.
+Definitions and rejected writes cannot create phantom IDs. Preview operates on
+the committed map plus only per-record additions; it does not clone the full map.
 
 - **Tag 51:** full-IP run3 records; header
   `[51, subtype:u8, switch:u8, tick:u16le, offset_ns:canonical ULEB64, row_count:u8]`.
   Cutoff is `tick * 100,000,000 + offset_ns`, with offset below 100 ms.
 - **Tag 50:** full-IP fine histories and coverage records; logarithmic count
   codes plus validity masks. At most 20 bins per UDP record, 100 per camera side.
-- **Tag 52:** dictionary-compressed run3 subtypes 0, 1, 6, 7, 10 and 14.
-- **Tag 53:** dictionary-compressed camera history subtypes 4/5.
+- **Tags 52/53:** read-only compatibility for historical mode-based logs.
+- **Tag 54:** nonempty definition frame followed by one tag55/56 record.
+- **Tag 55:** ID-only run3 subtypes 0, 1, 6, 7, 10 and 14.
+- **Tag 56:** ID-only camera subtypes 4/5/6, including the early reference.
+- **Tag 51/subtype 19:** dictionary-exhaustion marker, row_count=1, limit:ULEB64.
 - **Tag 50/subtype 6:** full-IP early camera window with explicit start, flags
   and two validity/count arrays; reserved references are 50 bins at tick 10.
 - **Tag 50/subtype 7:** attachment class chunks, explicit direction/class/start,
@@ -612,7 +619,7 @@ chunks. Full layouts and backwards compatibility are documented in
 ### Allocation and explicit omissions
 
 Charge pair inventory against **4,096 encoded bytes**, including its headers and
-literals. This quota does not stop native discovery or destination counters.
+definitions. This quota does not stop native discovery or destination counters.
 Ordinary new records and fine histories preserve **16 KiB** for the frozen
 summary. The summary drain may use that reserve while leaving **2 KiB**. Small coverage/selection records have priority. Log skipped/omitted rows
 explicitly. The reserves are a policy, not a proof that every required final
@@ -653,7 +660,7 @@ coverage. See [pair capacity and provenance](../../../examples/our_logger/RUN3_P
 
 ## Validation status and remaining work
 
-Final paced WASM SHA256: `4ebd03539b0010c4b86515003502926c8c995cfa4b62232337d567a1cd21d605`. A rebuild matched the hash.
+Prior mode-based paced WASM SHA256: `4ebd03539b0010c4b86515003502926c8c995cfa4b62232337d567a1cd21d605`. A rebuild matched the hash.
 
 | Case | Load | Fully decoded log bytes |
 |---|---:|---:|
@@ -756,7 +763,7 @@ Completed integration:
 - [x] Measure the replacement profile; prioritize destinations and basic traffic.
 - [x] Implement repeats, nonzero-port counters and corrected arrival-TTL totals.
 - [x] Implement bounded histories, phase-independent pause selection and pinned cameras.
-- [x] Define network/log formats, 512-IP output dictionary and 4 KiB pair allowance.
+- [x] Define network/log formats, 2,048-IP output dictionary and 4 KiB pair allowance.
 - [x] Implement pacing, explicit final cutoffs, coverage markers and independent audits.
 - [x] Record each tested artifact and keep legacy decoding/build tests passing.
 

@@ -353,6 +353,38 @@ class CoverageTests(unittest.TestCase):
         self.assertIn('unresolved_camera_pins',missing(selected+windows))
 
 class WireTests(unittest.TestCase):
+    def test_id_only_definitions_fixed_pairs_and_reference_window(self):
+        def head(sub,n):return bytes([55,sub,6])+struct.pack('<HBB',170,0,n)
+        log=b''
+        for start in range(0,2048,100):
+            ids=list(range(start,min(start+100,2048)))
+            defs=bytes([54])+struct.pack('<H',len(ids))+b''.join(struct.pack('<HI',i,0xf0000000+i) for i in ids)
+            log+=defs+head(1,len(ids))+b''.join(struct.pack('<HBB',i,1,2) for i in ids)
+        pairs=[(0,255,0),(256,511,1),(512,1023,2),(1024,2047,3)]
+        log+=head(0,len(pairs))+b''.join((c|(a<<2)|(b<<13)).to_bytes(3,'little') for a,b,c in pairs)
+        camera=bytes([56,6,6])+struct.pack('<HHB',2047,10,0)+bytes([1,1,3,1,0,0])
+        decoded,used,_=suite.decode_records(log+camera)
+        self.assertEqual(used,len(log+camera))
+        self.assertEqual(decoded[-2][2],[(0xf0000000+a,0xf0000000+b,c) for a,b,c in pairs])
+        self.assertEqual(decoded[-1][1]['ip'],0xf00007ff)
+        self.assertEqual(decoded[-1][1]['first'],[3])
+        with self.assertRaises(ValueError):suite.decode_records(log+head(1,1)+struct.pack('<HBB',2048,0,0))
+        with self.assertRaises(ValueError):suite.decode_records(log+bytes([54,1,0])+struct.pack('<HI',2048,1))
+
+    def test_id_only_definition_frames_are_transactional_and_strict(self):
+        frame=bytes([54,2,0])+struct.pack('<HIHI',0,123,1,456)+bytes([55,0,6,170,0,0,1])+(2|(0<<2)|(1<<13)).to_bytes(3,'little')
+        records,used,_=suite.decode_records(frame)
+        self.assertEqual(used,len(frame));self.assertEqual(records[0][2],[(123,456,2)])
+        for cut in range(1,len(frame)):
+            with self.assertRaises(ValueError):suite.decode_records(frame[:cut])
+        for offset,value in [(1,0),(3,1),(9,0),(15,0)]:
+            bad=bytearray(frame);bad[offset]=value
+            with self.assertRaises(ValueError):suite.decode_records(bytes(bad))
+        # Definitions must be used in their declared first-occurrence order.
+        with self.assertRaises(ValueError):suite.decode_records(frame[:-3]+(2|(1<<2)).to_bytes(3,'little'))
+        with self.assertRaises(ValueError):suite.decode_records(frame[:-3]+bytes(3))
+        with self.assertRaises(ValueError):suite.decode_records(frame[15:])
+
     def test_dictionary_pairs_and_other_ip_records_share_exact_addresses(self):
         def head(tag,sub,n):return bytes([tag,sub,6])+struct.pack('<HBB',170,0,n)
         mapping=bytes([3,1])+struct.pack('<IB',0x0a010200,24)

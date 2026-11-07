@@ -23,6 +23,7 @@ const WIDTH: usize = 9;
 pub struct Written {
     last: HashMap<u8, Vec<u8>>,
     ips: super::log_ips::Dictionary,
+    legacy_ips: super::legacy_log_ips::Dictionary,
 }
 
 impl Written {
@@ -30,8 +31,10 @@ impl Written {
     /// last one written for its switch when that is shorter; else plain.
     pub fn encode(&self, r: &Record) -> Vec<u8> {
         let plain = r.encode();
-        if let Some(packed) = self.ips.encode(r, &plain) {
-            if packed.len() < plain.len() { return packed; }
+        match self.ips.encode(r, &plain) {
+            Ok(Some(packed)) => return packed,
+            Err(()) => return Vec::new(), // Explicitly rejected; caller records exhaustion.
+            Ok(None) => {}
         }
         if plain[0] != TAG_LATENCY_SHORT {
             return plain;
@@ -52,6 +55,12 @@ impl Written {
     /// Make `r`, if a LATENCY just written, what later LATENCY for its
     /// switch is written against.
     pub fn wrote(&mut self, r: &Record) {
+        self.legacy_ips.wrote(r);
+        self.wrote_output(r);
+    }
+
+    /// Active writer has no historical mode dictionary to maintain.
+    pub fn wrote_output(&mut self, r: &Record) {
         self.ips.wrote(r);
         if let Record::Latency { switch, .. } = r {
             self.last.insert(*switch, r.encode());
@@ -59,7 +68,7 @@ impl Written {
     }
 
     pub(crate) fn read_ips(&self, tag: u8, r: &mut Reader) -> Option<Record> {
-        self.ips.read(tag, r)
+        if tag == 52 || tag == 53 {self.legacy_ips.read(tag,r)} else {self.ips.read(tag,r)}
     }
 
     /// The LATENCY_SHORT bytes the delta at `r` stands for, `r` moved past

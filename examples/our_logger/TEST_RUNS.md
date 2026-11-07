@@ -1,5 +1,70 @@
 # Run3 implementation test runs — 2026-11-07
 
+## ID-only output format (revision after cca912a)
+
+Current tested WASM:
+`860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`.
+The new encoder removes every endpoint mode, customer/host encoding and literal
+fallback from IP-bearing run3 log records. A 2,048-entry shared dictionary uses
+explicit six-byte ID/IP definitions, atomically framed with their first record.
+Pairs use three bytes, other supported IP fields two bytes, including both
+camera windows. Native limits and full-IP network reports are unchanged.
+Old mode-based logs remain readable; the new Rust printer fully decoded the
+prior identity-pressure log: **49,415 / 49,415 B**. The same final Rust printer
+also fully decodes the new 737-IP log: **46,036 / 46,036 B**.
+
+Checks: **180 run3 library + 12 printer**, **50 independent Python**, and
+**163 legacy library + 12 printer** tests pass. New cases cover all 2,048 IDs,
+strict/truncated definition frames, zero/high IDs, both camera layouts,
+quota/write rejection without phantom IDs, and explicit dictionary exhaustion.
+The HTML byte calculator includes first-use definition costs and passes numeric
+checks; its revised record view was rendered in Chrome for visual inspection.
+
+The first new-format artifact (`7e0b690e…`) hit the 4,000,000-instruction fuel
+limit in collector on_timer at **24.002 s** under identity pressure. Pair quota
+admission repeatedly encoded successively smaller candidates. The final artifact
+uses monotonic binary search (at most six probes for 40 rows) and passes that
+same workload. A second intermediate artifact (`9be27115…`) hit the same
+fuel cap at **16.002 s** in the 2× camera case. Transport decoding was rebuilding
+both output dictionaries for self-contained full-IP reports. The final source
+uses a dedicated full-IP network decoder, decodes received bundles only once,
+and stops maintaining the historical reader dictionary in the active writer.
+Both failed artifacts remain recorded separately from final replay evidence.
+
+First-use definitions consume real quota. In the 2× baseline, total log size
+rises from **40,285 to 40,457 B**, while the same pair allowance retains **506
+rows instead of 683** (384 rather than 207 received rows omitted). Definitions
+are charged to the record that introduces them. The fixed three-byte pair row
+therefore does not imply more first-seen pairs fit. Native discovery and basic
+counters continue; the bounded inventory remains explicitly incomplete.
+
+All **seven final-artifact replays pass**, with complete numeric and required
+coverage audits and zero observation-limit or team-log refusal diagnostics.
+This includes both reserved camera directions/windows, all 16 Sync channels,
+737 exact IPs in the distributed case, and all 32 late flood associations.
+
+| Case | Load | Log bytes / 65,535 |
+|---|---:|---:|
+| baseline | 2× | 40,457 |
+| camera-pinned-competition | 2× | 50,887 |
+| heavy-mixed | 2× | 45,126 |
+| dictionary-distributed | 1× | 46,036 |
+| identity-pressure | 1× | 50,822 |
+| late-flood-echo | 1× | 41,102 |
+| selection-pressure | 1× | 63,543 |
+
+Reproduce with `scripts/run3-validation.py`, using the exact WASM above:
+`--run camera-pinned-competition heavy-mixed baseline --load 2`, and
+`--run identity-pressure selection-pressure dictionary-distributed late-flood-echo --load 1`.
+Use `scripts/run3-loss-summary.py` on each output directory to separate network
+packet-copy losses from observation/export/log refusals. Final captures are in
+`runs/local-run3/id-only-release-load2/` and `id-only-release-pressure/`.
+
+[Exact audits and source/artifact hashes](../../worlds/run3-validation/results/2026-11-07-id-only.json).
+The prior-artifact tables below remain historical. No hidden truth run or claim
+was performed. Raw captures and WASMs remain local, not committed.
+
+
 **Implemented recording revision; seven main public-simulator replays pass.**
 The latest artifact includes ACK/Sync capture, 20-second Fortnite histories,
 early camera references, the late-UDP pair reservation, periodic summaries and

@@ -1,184 +1,181 @@
-//! Collector-only, lossless address dictionary. Network records retain full IPs.
-//! IDs are assigned in first-written order, never on an attempted/skipped write.
-use super::{CustomerHost, Reader, Record, fine_series, run3};
+//! Collector-only exact-IP IDs. New traffic records contain no endpoint modes.
+//! Definitions and their first referencing record are committed in one LogWrite.
+use super::{Reader, Record, fine_series, run3};
 use std::collections::BTreeMap;
 
-pub const LIMIT: usize = 512;
-pub const RUN3_TAG: u8 = 52;
-pub const FINE_TAG: u8 = 53;
+pub const LIMIT: usize = 2048;
+pub const DEFINITIONS_TAG: u8 = 54;
+pub const RUN3_TAG: u8 = 55;
+pub const FINE_TAG: u8 = 56;
 #[derive(Clone, Default)]
 pub(crate) struct Dictionary {
     ips: Vec<u32>,
     ids: BTreeMap<u32, u16>,
-    customers: Vec<(u32, u8)>,
+}
+fn addresses(record: &Record) -> Option<Vec<u32>> {
+    use run3::Rows::*;
+    Some(match record {
+        Record::Run3(r) => match &r.rows {
+            Pairs(v) => v.iter().flat_map(|(s, d, _)| [*s, *d]).collect(),
+            Destinations(v) => v.iter().map(|x| x.0).collect(),
+            SourcePorts(v) => v.iter().map(|x| x.0).collect(),
+            CameraCandidates(v) | CameraSelection(v) => v.iter().map(|x| x.0).collect(),
+            CameraPins(v) => v.iter().filter_map(|x| x.1).collect(),
+            _ => return None,
+        },
+        Record::Fine(
+            fine_series::Report::CameraIp { ip, .. }
+            | fine_series::Report::CameraIpWindow { ip, .. },
+        ) => vec![*ip],
+        _ => return None,
+    })
 }
 impl Dictionary {
-    fn learn(&mut self, ip: u32) {
-        if self.ips.len() < LIMIT && !self.ids.contains_key(&ip) {
-            self.ids.insert(ip, self.ips.len() as u16);
-            self.ips.push(ip);
-        }
-    }
-    fn read_ip(&mut self, mode: u8, r: &mut Reader<'_>) -> Option<u32> {
-        let ip = match mode {
-            0 => *self.ips.get(r.u8()? as usize)?,
-            1 => {
-                let id = r.u16()? as usize;
-                if id < 256 {
-                    return None;
+    fn additions(&self, record: &Record) -> Result<Option<Vec<u32>>, ()> {
+        let Some(ips) = addresses(record) else {
+            return Ok(None);
+        };
+        let mut added = Vec::new();
+        let mut seen = std::collections::BTreeSet::new();
+        for ip in ips {
+            if !self.ids.contains_key(&ip) && seen.insert(ip) {
+                if self.ips.len() + added.len() == LIMIT {
+                    return Err(());
                 }
-                *self.ips.get(id)?
+                added.push(ip);
             }
-            2 => CustomerHost {
-                customer: r.u8()?,
-                host: r.u8()?,
-            }
-            .ip(&self.customers)?,
-            3 => r.u32()?,
-            _ => return None,
-        };
-        self.learn(ip);
-        Some(ip)
-    }
-    fn single(&mut self, r: &mut Reader<'_>) -> Option<u32> {
-        let mode = r.u8()?;
-        self.read_ip(mode, r)
-    }
-    pub fn encode(&self, record: &Record, plain: &[u8]) -> Option<Vec<u8>> {
-        use run3::Rows::*;
-        match record {
-            Record::Run3(report)
-                if matches!(
-                    report.rows,
-                    Pairs(_)
-                        | Destinations(_)
-                        | SourcePorts(_)
-                        | CameraCandidates(_)
-                        | CameraSelection(_)
-                        | CameraPins(_)
-                ) => {}
-            Record::Fine(fine_series::Report::CameraIp { .. }) => {}
-            _ => return None,
         }
-        let mut d = Preview {
-            base: self,
-            pending: BTreeMap::new(),
+        Ok(Some(added))
+    }
+    /// None means this record has no IP fields. Err means dictionary exhaustion;
+    /// the caller must report omission, never substitute literals or alias IDs.
+    pub fn encode(&self, record: &Record, plain: &[u8]) -> Result<Option<Vec<u8>>, ()> {
+        let Some(added) = self.additions(record)? else {
+            return Ok(None);
         };
-        let mut b = plain.to_vec();
+        let pending: BTreeMap<_, _> = added
+            .iter()
+            .enumerate()
+            .map(|(i, ip)| (*ip, (self.ips.len() + i) as u16))
+            .collect();
+        let id = |ip: &u32| {
+            *self
+                .ids
+                .get(ip)
+                .or_else(|| pending.get(ip))
+                .expect("planned address")
+        };
+        let mut out = Vec::new();
+        if !added.is_empty() {
+            out.push(DEFINITIONS_TAG);
+            out.extend((added.len() as u16).to_le_bytes());
+            for (i, ip) in added.iter().enumerate() {
+                out.extend(((self.ips.len() + i) as u16).to_le_bytes());
+                out.extend(ip.to_le_bytes());
+            }
+        }
         match record {
             Record::Run3(report) => {
-                use run3::Rows::*;
-                if !matches!(
-                    report.rows,
-                    Pairs(_)
-                        | Destinations(_)
-                        | SourcePorts(_)
-                        | CameraCandidates(_)
-                        | CameraSelection(_)
-                        | CameraPins(_)
-                ) {
-                    return None;
-                }
-                // Keep the original subtype, switch, cutoff and row count.
-                let mut reader = Reader { b: &b, at: 5 };
-                run3::read_var(&mut reader)?;
+                let mut reader = Reader { b: plain, at: 5 };
+                run3::read_var(&mut reader).expect("encoded cutoff");
                 let header_len = reader.at + 1;
-                b.truncate(header_len);
-                b[0] = RUN3_TAG;
+                out.push(RUN3_TAG);
+                out.extend(&plain[1..header_len]);
+                use run3::Rows::*;
                 match &report.rows {
                     Pairs(rows) => {
-                        for &(src, dst, class) in rows {
-                            let (sm, s) = d.endpoint(src);
-                            let (dm, t) = d.endpoint(dst);
-                            b.push(class | sm << 2 | dm << 4);
-                            b.extend(s);
-                            b.extend(t);
+                        for (src, dst, class) in rows {
+                            assert!(*class < 4);
+                            let packed = u32::from(*class)
+                                | (u32::from(id(src)) << 2)
+                                | (u32::from(id(dst)) << 13);
+                            out.extend(&packed.to_le_bytes()[..3]);
                         }
                     }
                     Destinations(rows) => {
-                        for &(ip, pkts, bytes) in rows {
-                            d.put_ip(&mut b, ip);
-                            run3::var(&mut b, pkts);
-                            run3::var(&mut b, bytes);
+                        for (ip, p, b) in rows {
+                            out.extend(id(ip).to_le_bytes());
+                            run3::var(&mut out, *p);
+                            run3::var(&mut out, *b);
                         }
                     }
                     SourcePorts(rows) => {
-                        for &(ip, port) in rows {
-                            d.put_ip(&mut b, ip);
-                            b.extend(port.to_le_bytes());
+                        for (ip, p) in rows {
+                            out.extend(id(ip).to_le_bytes());
+                            out.extend(p.to_le_bytes());
                         }
                     }
                     CameraCandidates(rows) | CameraSelection(rows) => {
-                        for &(ip, score) in rows {
-                            d.put_ip(&mut b, ip);
-                            run3::var(&mut b, score);
+                        for (ip, score) in rows {
+                            out.extend(id(ip).to_le_bytes());
+                            run3::var(&mut out, *score);
                         }
                     }
                     CameraPins(rows) => {
-                        for &(port, ip) in rows {
-                            b.extend(port.to_le_bytes());
-                            b.push(u8::from(ip.is_some()));
+                        for (p, ip) in rows {
+                            out.extend(p.to_le_bytes());
+                            out.push(u8::from(ip.is_some()));
                             if let Some(ip) = ip {
-                                d.put_ip(&mut b, ip);
+                                out.extend(id(ip).to_le_bytes());
                             }
                         }
                     }
                     _ => unreachable!(),
                 }
             }
-            Record::Fine(fine_series::Report::CameraIp { ip, .. }) => {
-                let suffix = b.split_off(7);
-                b.truncate(3);
-                b[0] = FINE_TAG;
-                d.put_ip(&mut b, *ip);
-                b.extend(suffix);
+            Record::Fine(_) => {
+                let ip = addresses(record).unwrap()[0];
+                out.push(FINE_TAG);
+                out.extend(&plain[1..3]);
+                out.extend(id(&ip).to_le_bytes());
+                out.extend(&plain[7..]);
             }
-            _ => return None,
+            _ => unreachable!(),
         }
-        Some(b)
+        Ok(Some(out))
     }
     pub fn wrote(&mut self, record: &Record) {
-        use run3::Rows::*;
-        match record {
-            Record::Customers(c) => self.customers = c.clone(),
-            Record::Run3(report) => match &report.rows {
-                Pairs(rows) => {
-                    for &(s, d, _) in rows {
-                        self.learn(s);
-                        self.learn(d);
-                    }
-                }
-                Destinations(rows) => {
-                    for &(ip, _, _) in rows {
-                        self.learn(ip);
-                    }
-                }
-                SourcePorts(rows) => {
-                    for &(ip, _) in rows {
-                        self.learn(ip);
-                    }
-                }
-                CameraCandidates(rows) | CameraSelection(rows) => {
-                    for &(ip, _) in rows {
-                        self.learn(ip);
-                    }
-                }
-                CameraPins(rows) => {
-                    for &(_, ip) in rows {
-                        if let Some(ip) = ip {
-                            self.learn(ip);
-                        }
-                    }
-                }
-                _ => {}
-            },
-            Record::Fine(fine_series::Report::CameraIp { ip, .. }) => self.learn(*ip),
-            _ => {}
+        // Only successful full records reach here. Never commit partial plans.
+        if let Ok(Some(added)) = self.additions(record) {
+            for ip in added {
+                self.ids.insert(ip, self.ips.len() as u16);
+                self.ips.push(ip);
+            }
         }
     }
+    fn ip(&self, id: u16) -> Option<u32> {
+        self.ips.get(usize::from(id)).copied()
+    }
     pub fn read(&self, tag: u8, r: &mut Reader<'_>) -> Option<Record> {
-        let mut d = self.clone();
-        // Reconstruct a canonical full-IP record, then use its existing strict reader.
+        if tag == DEFINITIONS_TAG {
+            let n = usize::from(r.u16()?);
+            if n == 0 || n > LIMIT - self.ips.len() {
+                return None;
+            }
+            let mut next = self.clone();
+            let mut added = Vec::new();
+            for _ in 0..n {
+                let id = r.u16()?;
+                let ip = r.u32()?;
+                if usize::from(id) != next.ips.len() || next.ids.contains_key(&ip) {
+                    return None;
+                }
+                next.ids.insert(ip, id);
+                next.ips.push(ip);
+                added.push(ip);
+            }
+            let tag = r.u8()?;
+            if tag != RUN3_TAG && tag != FINE_TAG {
+                return None;
+            }
+            let record = next.read(tag, r)?;
+            // Reject unused/reordered definitions: wrote() must reproduce exactly
+            // the IDs in the atomic frame, even after an unsuccessful parse.
+            if self.additions(&record).ok()?? != added {
+                return None;
+            }
+            return Some(record);
+        }
         let subtype = r.u8()?;
         let switch = r.u8()?;
         let mut b = vec![
@@ -195,24 +192,16 @@ impl Dictionary {
             run3::var(&mut b, run3::read_var(r)?);
             let n = r.u8()?;
             b.push(n);
-            if ![0, 1, 6, 7, 10, 14].contains(&subtype) {
-                return None;
-            }
             for _ in 0..n {
                 match subtype {
                     0 => {
-                        let flags = r.u8()?;
-                        if flags & 0xc0 != 0 {
-                            return None;
-                        }
-                        let src = d.read_ip((flags >> 2) & 3, r)?;
-                        let dst = d.read_ip((flags >> 4) & 3, r)?;
-                        b.extend(src.to_le_bytes());
-                        b.extend(dst.to_le_bytes());
-                        b.push(flags & 3);
+                        let v = r.u24()?;
+                        b.extend(self.ip(((v >> 2) & 2047) as u16)?.to_le_bytes());
+                        b.extend(self.ip((v >> 13) as u16)?.to_le_bytes());
+                        b.push((v & 3) as u8);
                     }
                     1 | 6 | 7 | 10 => {
-                        b.extend(d.single(r)?.to_le_bytes());
+                        b.extend(self.ip(r.u16()?)?.to_le_bytes());
                         if subtype == 10 {
                             b.extend(r.u16()?.to_le_bytes());
                         } else {
@@ -228,29 +217,29 @@ impl Dictionary {
                         b.push(present);
                         match present {
                             0 => {}
-                            1 => b.extend(d.single(r)?.to_le_bytes()),
+                            1 => b.extend(self.ip(r.u16()?)?.to_le_bytes()),
                             _ => return None,
                         }
                     }
-                    _ => unreachable!(),
+                    _ => return None,
                 }
+            }
+            if ![0, 1, 6, 7, 10, 14].contains(&subtype) {
+                return None;
             }
             Some(Record::Run3(run3::Report::read(&mut Reader {
                 b: &b,
                 at: 1,
             })?))
-        } else {
-            if ![4, 5].contains(&subtype) {
-                return None;
+        } else if tag == FINE_TAG && [4, 5, 6].contains(&subtype) {
+            b.extend(self.ip(r.u16()?)?.to_le_bytes());
+            if subtype == 6 {
+                b.extend(r.u16()?.to_le_bytes());
             }
-            b.extend(d.single(r)?.to_le_bytes());
             b.push(r.u8()?);
-            if subtype == 4 {
+            if subtype != 5 {
                 for _ in 0..2 {
                     let n = r.u8()? as usize;
-                    if n != 100 {
-                        return None;
-                    }
                     b.push(n as u8);
                     for _ in 0..n.div_ceil(8) + n {
                         b.push(r.u8()?);
@@ -261,42 +250,9 @@ impl Dictionary {
                 b: &b,
                 at: 1,
             })?))
-        }
-    }
-}
-
-// Encoding must not clone the 512-entry dictionary on every log attempt: that
-// exhausts WASM fuel when a callback handles a batch. Only newly proposed IDs
-// need temporary storage; successful writes commit through Dictionary::wrote.
-struct Preview<'a> {
-    base: &'a Dictionary,
-    pending: BTreeMap<u32, u16>,
-}
-impl Preview<'_> {
-    fn endpoint(&mut self, ip: u32) -> (u8, Vec<u8>) {
-        if let Some(&id) = self.base.ids.get(&ip).or_else(|| self.pending.get(&ip)) {
-            return if id < 256 {
-                (0, vec![id as u8])
-            } else {
-                (1, id.to_le_bytes().to_vec())
-            };
-        }
-        let host = CustomerHost::from_ip(ip, &self.base.customers);
-        let encoded = if host.ip(&self.base.customers) == Some(ip) {
-            (2, vec![host.customer, host.host])
         } else {
-            (3, ip.to_le_bytes().to_vec())
-        };
-        let next = self.base.ips.len() + self.pending.len();
-        if next < LIMIT {
-            self.pending.insert(ip, next as u16);
+            None
         }
-        encoded
-    }
-    fn put_ip(&mut self, b: &mut Vec<u8>, ip: u32) {
-        let (mode, bytes) = self.endpoint(ip);
-        b.push(mode);
-        b.extend(bytes);
     }
 }
 
@@ -357,42 +313,104 @@ mod tests {
             Record::decode_with_consumed(&log),
             (records.clone(), log.len())
         );
-        assert!(log.len() < records.iter().map(|r| r.encode().len()).sum::<usize>());
+        assert!(log.len() < records.iter().map(|r| r.encode().len()).sum::<usize>() + 64);
     }
     #[test]
-    fn boundary_ids_and_saturation_never_alias_or_evict_addresses() {
-        let mut d = Dictionary::default();
-        for ip in 0..512 {
-            d.learn(ip);
-        }
-        let mut preview = Preview {
-            base: &d,
-            pending: BTreeMap::new(),
-        };
-        assert_eq!(preview.endpoint(255), (0, vec![255]));
-        assert_eq!(preview.endpoint(256), (1, vec![0, 1]));
-        assert_eq!(preview.endpoint(511), (1, vec![255, 1]));
-        assert_eq!(preview.endpoint(512), (3, 512u32.to_le_bytes().to_vec()));
-        assert_eq!(d.ips.len(), 512);
-        assert_eq!(preview.endpoint(0), (0, vec![0]));
+    fn all_2048_ids_use_fixed_width_and_exhaustion_never_aliases() {
         let mut w = Written::default();
         let mut log = vec![];
         let mut expected = vec![];
-        for chunk in (0..600u32).collect::<Vec<_>>().chunks(100) {
+        for chunk in (0..2048u32).collect::<Vec<_>>().chunks(100) {
             let r = report(run3::Rows::Destinations(
                 chunk.iter().map(|ip| (*ip, 1, 99)).collect(),
             ));
             emit(&mut w, &r, &mut log);
             expected.push(r);
         }
-        let r = report(run3::Rows::Pairs(vec![
-            (255, 256, 1),
-            (511, 512, 2),
-            (599, 0, 3),
+        let pairs = report(run3::Rows::Pairs(vec![
+            (0, 255, 0),
+            (256, 511, 1),
+            (512, 1023, 2),
+            (1024, 2047, 3),
         ]));
-        emit(&mut w, &r, &mut log);
-        expected.push(r);
+        let packed = w.encode(&pairs);
+        assert_eq!(packed[0], RUN3_TAG);
+        assert_eq!(packed.len(), pairs.encode().len() - 4 * 6);
+        emit(&mut w, &pairs, &mut log);
+        expected.push(pairs);
         assert_eq!(Record::decode_with_consumed(&log), (expected, log.len()));
+        let overflow = report(run3::Rows::Destinations(vec![(2048, 1, 2)]));
+        assert!(w.encode(&overflow).is_empty());
+        // Previously known addresses remain usable after exhaustion.
+        assert!(
+            !w.encode(&report(run3::Rows::Pairs(vec![(2047, 0, 3)])))
+                .is_empty()
+        );
+    }
+    #[test]
+    fn reference_camera_uses_dictionary_and_definitions_are_atomic() {
+        let r = Record::Fine(fine_series::Report::CameraIpWindow {
+            switch: 6,
+            ip: 0xfedcba98,
+            start: 10,
+            flags: 0,
+            emitted: vec![Some(3); 50],
+            host_offered: vec![None; 50],
+        });
+        let mut w = Written::default();
+        let bytes = w.encode(&r);
+        assert_eq!(bytes[0], DEFINITIONS_TAG);
+        for cut in 0..bytes.len() {
+            assert_eq!(Record::decode_with_consumed(&bytes[..cut]), (vec![], 0));
+        }
+        assert_eq!(Record::decode(&bytes), vec![r.clone()]);
+        w.wrote(&r);
+        let again = w.encode(&r);
+        assert_eq!(again[0], FINE_TAG);
+        assert_eq!(again.len() + 2, r.encode().len());
+        let mut bad = bytes.clone();
+        bad[3] = 1;
+        assert!(Record::decode(&bad).is_empty()); // skipped ID
+        let mut bad = bytes.clone();
+        bad[1] = 0;
+        assert!(Record::decode(&bad).is_empty()); // empty frame
+    }
+    #[test]
+    fn exhaustion_is_explicit_once_and_failed_rows_never_commit() {
+        let mut me = OurLogger::new(LOGGER, vec![], &[]).0;
+        let mut out = vec![];
+        for chunk in (0..2048u32).collect::<Vec<_>>().chunks(100) {
+            assert!(
+                me.write(
+                    &report(run3::Rows::Destinations(
+                        chunk.iter().map(|ip| (*ip, 1, 2)).collect()
+                    )),
+                    &mut out
+                ) > 0
+            );
+        }
+        let overflow = report(run3::Rows::Destinations(vec![(2048, 1, 2)]));
+        let before = out.len();
+        assert_eq!(me.write(&overflow, &mut out), 0);
+        assert_eq!(out.len(), before + 1);
+        assert_eq!(me.write(&overflow, &mut out), 0);
+        assert_eq!(out.len(), before + 1);
+        let Action::LogWrite { bytes } = &out[before] else {
+            panic!()
+        };
+        assert!(matches!(
+            &Record::decode(bytes)[0],
+            Record::Run3(run3::Report {
+                rows: run3::Rows::DictionaryFull(2048),
+                ..
+            })
+        ));
+        assert!(
+            me.write(
+                &report(run3::Rows::Destinations(vec![(2047, 2, 3)])),
+                &mut out
+            ) > 0
+        );
     }
     #[test]
     fn malformed_or_truncated_references_do_not_decode_as_other_ips() {
@@ -416,7 +434,8 @@ mod tests {
         }
         let mut bad = packed.clone();
         let body = bad.len() - 3;
-        bad[body] |= 0x80;
+        bad[body] = 0xfc;
+        bad[body + 1] |= 0x1f;
         let mut log = prefix.clone();
         log.extend(bad);
         assert_eq!(Record::decode_with_consumed(&log).1, prefix.len());
@@ -426,6 +445,34 @@ mod tests {
         let mut log = prefix.clone();
         log.extend(bad);
         assert_eq!(Record::decode_with_consumed(&log).1, prefix.len());
+    }
+    #[test]
+    fn network_decode_accepts_full_ips_but_never_log_definitions_or_ids() {
+        let record=report(run3::Rows::Destinations((0..200).map(|ip|(ip,1,2)).collect()));
+        assert_eq!(Record::decode_network(&record.encode()),vec![record.clone()]);
+        let mut w=Written::default();let first=w.encode(&record);
+        assert!(Record::decode_network(&first).is_empty());
+        w.wrote_output(&record);
+        assert!(Record::decode_network(&w.encode(&record)).is_empty());
+        let mut mixed=record.encode();mixed.extend(first);
+        assert_eq!(Record::decode_network(&mixed),vec![record]);
+    }
+    #[test]
+    fn historical_mode_records_still_decode_without_changing_new_encoder() {
+        let first = report(run3::Rows::Pairs(vec![(12, 34, 1)]));
+        let mut old = first.encode();
+        old.truncate(old.len() - 9);
+        old[0] = 52;
+        old.push(1 | 3 << 2 | 3 << 4);
+        old.extend(12u32.to_le_bytes());
+        old.extend(34u32.to_le_bytes());
+        let mut again = first.encode();
+        again.truncate(again.len() - 9);
+        again[0] = 52;
+        again.extend([1, 0, 1]);
+        old.extend(again);
+        assert_eq!(Record::decode(&old), vec![first.clone(), first.clone()]);
+        assert_eq!(Written::default().encode(&first)[0], DEFINITIONS_TAG);
     }
     #[test]
     fn failed_log_write_cannot_define_dictionary_ids() {
@@ -457,10 +504,21 @@ mod tests {
             run3::log(&mut me, &r, &mut out);
         }
         // Early/general traffic cannot consume the late UDP floor.
-        let general_bytes:usize=out.iter().filter_map(|a|if let Action::LogWrite{bytes}=a{Some(bytes.len())}else{None}).sum();
-        assert!(general_bytes<=3584 && general_bytes>3500);
-        let late=report(run3::Rows::Pairs((0..32).map(|i|(0xf0000000+i,0xe0000000,2)).collect()));
-        run3::log(&mut me,&late,&mut out);
+        let general_bytes: usize = out
+            .iter()
+            .filter_map(|a| {
+                if let Action::LogWrite { bytes } = a {
+                    Some(bytes.len())
+                } else {
+                    None
+                }
+            })
+            .sum();
+        assert!(general_bytes <= 3584 && general_bytes > 3500);
+        let late = report(run3::Rows::Pairs(
+            (0..32).map(|i| (0xf0000000 + i, 0xe0000000, 2)).collect(),
+        ));
+        run3::log(&mut me, &late, &mut out);
         let bytes: Vec<_> = out
             .into_iter()
             .flat_map(|a| match a {
@@ -497,10 +555,12 @@ mod tests {
             (0xabcdef01, 3, 384),
         ]));
         run3::log(&mut me, &accepted, &mut out);
-        let mut cache=std::mem::take(&mut me.run3.as_mut().unwrap().summaries);
+        let mut cache = std::mem::take(&mut me.run3.as_mut().unwrap().summaries);
         cache.freeze(385);
         cache.prepare(128);
-        for r in cache.pending {assert!(me.write(&r,&mut out)>0);}
+        for r in cache.pending {
+            assert!(me.write(&r, &mut out) > 0);
+        }
         let bytes: Vec<_> = out
             .into_iter()
             .flat_map(|a| match a {
@@ -510,8 +570,14 @@ mod tests {
             .collect();
         let (decoded, used) = Record::decode_with_consumed(&bytes);
         assert_eq!(used, bytes.len());
-        let mut expected=accepted.clone();
-        if let Record::Run3(run3::Report{rows:run3::Rows::Destinations(v),..})=&mut expected {v.sort_by_key(|x|x.0);}
+        let mut expected = accepted.clone();
+        if let Record::Run3(run3::Report {
+            rows: run3::Rows::Destinations(v),
+            ..
+        }) = &mut expected
+        {
+            v.sort_by_key(|x| x.0);
+        }
         assert_eq!(decoded.last(), Some(&expected));
         assert!(!decoded.contains(&rejected));
     }

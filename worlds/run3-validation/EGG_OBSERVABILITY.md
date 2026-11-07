@@ -1,5 +1,16 @@
 # What the implemented run3 logger can establish
 
+**ID-only format update:** the current source uses 2,048 output IDs, explicit
+atomic definitions, fixed three-byte pair rows and two-byte other IP fields.
+There are no endpoint modes or literal fallbacks in new records. Existing
+350-IP native counters and full-IP network reports are unchanged. The 4ebd035
+replay tables below describe the prior format; see the latest TEST_RUNS entry
+for the new artifact's measurements. The ID-only artifact `860629636989914bcfe996a3e81602f62529c272ce776be83f40785ad4a0d3bd`
+passes seven replays (including 2× heavy/camera traffic), with 40,457–63,543 B
+logs and no observation-limit/log refusal diagnostics. First-use definitions
+reduce baseline pair inventory to 506 rows versus 683 under the unchanged quota;
+this is a measured tradeoff, not a silent increase in the allowance.
+
 Updated 2026-11-07 for WASM
 `4ebd03539b0010c4b86515003502926c8c995cfa4b62232337d567a1cd21d605`.
 The [implemented-results ledger](results/2026-11-07-implemented.json) records

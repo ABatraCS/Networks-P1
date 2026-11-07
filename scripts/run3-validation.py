@@ -417,6 +417,9 @@ def audit_normalized(oracle, rows):
     interval_ambiguities=0
     for row in rows:
         kind=row['kind']
+        if kind=='dictionary_full':
+            checked[kind]+=1
+            continue
         if kind in ('manifest','counter_reset','summary_end'):
             checked[kind]+=1
             continue
@@ -580,6 +583,7 @@ def audit_coverage(oracle, rows, fortnite_rule="quiet9", require_camera_pins=Fal
             if row['valid']:camera_valid_ticks[row['src'],row['observation']].add(row['tick'])
         elif kind=='camera_selection':selected_ips.add(row['src'])
     missing={}
+    missing['dictionary_exhaustion']=[r for r in rows if r['kind']=='dictionary_full']
     missing['basic_ports']=[list(k) for k in sorted(expected_host_ports-last_basic.keys())]
     missing['early_basic_cutoff']=[dict(switch=k[0],port=k[1],cutoff=t) for k,t in last_basic.items() if t<(360 if revised else 390)]
     missing['early_interface_cutoff']=[dict(switch=k[0],port=k[1],cutoff=t) for k,t in last_ttl.items() if t<(360 if revised else 390)]
@@ -673,6 +677,7 @@ def decode_records(raw):
     """
     dec=truth.decoder(); records=[]; sizes=Counter(); pos=0; last_latency={}
     ip_dictionary=[]; ip_ids={}; customers=[]
+    exact_ips=[]; exact_ids={}; new_references=[]; definition_start=0
     def learn_ip(ip):
         if ip not in ip_ids and len(ip_dictionary)<512:
             ip_ids[ip]=len(ip_dictionary);ip_dictionary.append(ip)
@@ -691,7 +696,13 @@ def decode_records(raw):
         elif mode==3:ip=take('<I')[0]
         else:raise ValueError('invalid endpoint mode')
         learn_ip(ip);return ip
-    def single_ip(packed):return endpoint(take('<B')[0]) if packed else take('<I')[0]
+    def exact_ip(identity):
+        if identity>=len(exact_ips):raise ValueError('undefined exact IP ID')
+        if identity>=definition_start and identity not in new_references:new_references.append(identity)
+        return exact_ips[identity]
+    def single_ip(packed):
+        if packed==2:return exact_ip(take('<H')[0])
+        return endpoint(take('<B')[0]) if packed else take('<I')[0]
     def take(fmt):
         nonlocal pos
         size=struct.calcsize(fmt)
@@ -734,18 +745,31 @@ def decode_records(raw):
         return result
     while pos<len(raw):
         begin=pos;tag=take('<B')[0]
-        packed=tag in (52,53)
-        if tag==52:tag=51
-        elif tag==53:tag=50
+        definition_start=len(exact_ips);new_references=[];added=0
+        if tag==54:
+            added=take('<H')[0]
+            if not 1<=added<=2048-len(exact_ips):raise ValueError('invalid definition count')
+            for _ in range(added):
+                identity,ip=take('<HI')
+                if identity!=len(exact_ips) or ip in exact_ids:raise ValueError('invalid or reused IP definition')
+                exact_ids[ip]=identity;exact_ips.append(ip)
+            tag=take('<B')[0]
+            if tag not in (55,56):raise ValueError('definitions must precede an ID record')
+        packed=2 if tag in (55,56) else 1 if tag in (52,53) else 0
+        if tag in (52,55):tag=51
+        elif tag in (53,56):tag=50
         if tag==51:
             subtype,sw,tick=take('<BBH');offset_ns=varint();n=take('<B')[0]
             if offset_ns>=100_000_000: raise ValueError('invalid cutoff offset')
-            if tick>400 or subtype>18: raise ValueError('invalid run3 header')
+            if tick>400 or subtype>19: raise ValueError('invalid run3 header')
             rows=[]
             if packed and subtype not in (0,1,6,7,10,14):raise ValueError('invalid dictionary record subtype')
             for _ in range(n):
                 if subtype==0:
-                    if packed:
+                    if packed==2:
+                        v=int.from_bytes(bytes(take('<BBB')),'little')
+                        rows.append((exact_ip((v>>2)&2047),exact_ip(v>>13),v&3))
+                    elif packed:
                         flags=take('<B')[0]
                         if flags&0xc0:raise ValueError('invalid pair control flags')
                         rows.append((endpoint((flags>>2)&3),endpoint((flags>>4)&3),flags&3))
@@ -764,8 +788,8 @@ def decode_records(raw):
                     port=take('<H')[0];rows.append((port,)+tuple(varint() for _ in range(2 if subtype in (4,15) else 4)))
                 elif subtype==16: rows.append(take('<H'))
                 elif subtype==17: rows.append(take('<BIH'))
-                else: rows.append(tuple(varint() for _ in range(1 if subtype==12 else 3 if subtype==11 else 2 if subtype==9 else 4 if subtype in (8,18) else 10)))
-            if subtype in (5,8,9,11,12,18) and n!=1: raise ValueError('invalid status row count')
+                else: rows.append(tuple(varint() for _ in range(1 if subtype in (12,19) else 3 if subtype==11 else 2 if subtype==9 else 4 if subtype in (8,18) else 10)))
+            if subtype in (5,8,9,11,12,18,19) and n!=1: raise ValueError('invalid status row count')
             for row in rows:
                 if subtype==0:learn_ip(row[0]);learn_ip(row[1])
                 elif subtype in (1,6,7,10):learn_ip(row[0])
@@ -773,7 +797,7 @@ def decode_records(raw):
             records.append((tag,(subtype,sw,tick,offset_ns),rows)); sizes['run3_'+str(subtype)]+=pos-begin
         elif tag==50:
             subtype=take('<B')[0]
-            if packed and subtype not in (4,5):raise ValueError('invalid dictionary history subtype')
+            if packed and subtype not in ((4,5,6) if packed==2 else (4,5)):raise ValueError('invalid dictionary history subtype')
             if subtype==0:
                 sw,identity,start,flags=take('<BHHB'); first=bins(20)
                 if start+len(first)>400: raise ValueError('history beyond run')
@@ -784,7 +808,7 @@ def decode_records(raw):
                 second=bins(100) if subtype==4 else [None]*100
                 head=dict(subtype=subtype,switch=sw,ip=ip,flags=flags,first=first,second=second)
             elif subtype==6:
-                sw,ip,start,flags=take('<BIHB');first=bins(100);second=bins(100)
+                sw=take('<B')[0];ip=single_ip(packed);start,flags=take('<HB');first=bins(100);second=bins(100)
                 if len(first)!=len(second) or start+len(first)>400:raise ValueError('invalid camera reference window')
                 head=dict(subtype=subtype,switch=sw,ip=ip,start=start,flags=flags,first=first,second=second)
             elif subtype==7:
@@ -818,6 +842,8 @@ def decode_records(raw):
             if tag in dec.SHORT:
                 tag,widen=dec.SHORT[tag];cells=[widen(c) for c in cells]
             records.append((tag,head,cells))
+        if added and new_references!=list(range(definition_start,definition_start+added)):
+            raise ValueError('unused or reordered IP definitions')
     return records,pos,sizes
 
 
@@ -857,6 +883,7 @@ def normalize_records(records):
                     for direction,value in [('ingress',cell[1]),('egress',cell[2])]:rows.append(dict(kind='acks',**base,port=cell[0],direction=direction,start_tick=0,packets=value))
                 elif subtype==16:rows.append(dict(kind='manifest',**base,port=cell[0]))
                 elif subtype==17:rows.append(dict(kind='counter_reset',**base,record_kind=cell[0],identity=cell[1],reset_tick=cell[2]))
+                elif subtype==19:rows.append(dict(kind='dictionary_full',**base,limit=cell[0]))
                 elif subtype==18:rows.append(dict(kind='summary_end',**base,freeze_tick=cell[0],queued=cell[1],written=cell[2],pending=cell[3]))
                 elif subtype==5:
                     rows.append(dict(kind='status' ,**base,generation=cell[0],ips=cell[1],pairs=cell[2],full_attempts=cell[3],untracked_packets=cell[4],untracked_bytes=cell[5],unknown_packets=cell[6],unknown_bytes=cell[7],flags=cell[8],collector_skipped=cell[9]))
