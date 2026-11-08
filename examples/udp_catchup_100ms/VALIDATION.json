@@ -1,0 +1,690 @@
+{
+  "hashes": {
+    "udp_catchup_100ms.wasm0": "67b166590a25c148bbbc5bef531628bd6645ab772d820394b777c6c51f97fb79",
+    "udp_catchup_100ms.wasm1": "9538bc04480eeb8998e9fb81461f78a610e8e5530781c85ae6a2146803facdc3"
+  },
+  "simulations": [
+    {
+      "case": "burst10ms-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "burst10ms-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "burst100ms-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "burst100ms-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "burst200ms-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "burst200ms-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase50ms-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase50ms-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase250ms-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase250ms-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase500ms-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase500ms-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase975ms-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase975ms-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate20-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate20-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate100-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate100-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "shuffled-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "shuffled-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "steady-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "steady-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "no-catchup-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "no-catchup-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "excess-burst-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "excess-burst-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "late-burst-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "late-burst-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "whole-second-double-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "whole-second-double-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "short-gap-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "short-gap-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "long-gap-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "long-gap-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "period4-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "period4-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "period6-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "period6-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "four-events-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "four-events-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "five-events-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "five-events-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "tcp-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "tcp-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "wrong-switch-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "wrong-switch-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "same-source-background-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "same-source-background-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "sixteen-sources-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 12624
+    },
+    {
+      "case": "sixteen-sources-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 12624
+    },
+    {
+      "case": "seventeen-sources-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "seventeen-sources-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "five-collisions-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "five-collisions-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "six-collisions-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "six-collisions-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "320-steady-sources-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "320-steady-sources-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    }
+  ],
+  "log_tests": [
+    {
+      "case": "split1-phase0",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split1-phase1",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split1-phase2",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split1-phase3",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split1-phase4",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split1-phase5",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split1-phase6",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split1-phase7",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split1-phase8",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split1-phase9",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase0",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase1",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase2",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase3",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase4",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase5",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase6",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase7",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase8",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split2-phase9",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase0",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase1",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase2",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase3",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase4",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase5",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase6",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase7",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase8",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "split3-phase9",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "old-version",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "truncated",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "duplicate",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "conflict",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "invalid",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "empty",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "sixteen",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "seventeen",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "unknown-2",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "unknown-200",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "unknown-389",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "oversized-third-bin",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    }
+  ],
+  "audits": [
+    {
+      "case": "burst10ms",
+      "ok": true,
+      "output": "PASS: 390 emitted source 100ms bins match raw ingress; 26358 packets across 164 UDP sources. Empty negative logs have no profile equality check.\n"
+    },
+    {
+      "case": "burst200ms",
+      "ok": true,
+      "output": "PASS: 390 emitted source 100ms bins match raw ingress; 26358 packets across 164 UDP sources. Empty negative logs have no profile equality check.\n"
+    },
+    {
+      "case": "phase250ms",
+      "ok": true,
+      "output": "PASS: 390 emitted source 100ms bins match raw ingress; 26358 packets across 164 UDP sources. Empty negative logs have no profile equality check.\n"
+    },
+    {
+      "case": "sixteen-sources",
+      "ok": true,
+      "output": "PASS: 6240 emitted source 100ms bins match raw ingress; 12481 packets across 16 UDP sources. Empty negative logs have no profile equality check.\n"
+    }
+  ]
+}
