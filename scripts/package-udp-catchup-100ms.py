@@ -8,14 +8,14 @@ import subprocess
 import tarfile
 
 ROOT=Path(__file__).resolve().parent.parent
-RUN=ROOT/'runs/udp-catchup-100ms-three-bin-validation'
+RUN=ROOT/'runs/udp-catchup-100ms-dip-rebound-validation'
 OUT=RUN/'prepared'
 CRATE=ROOT/'examples/udp_catchup_100ms'
 report=json.loads((RUN/'RESULTS.json').read_text())
-assert len(report['simulations'])==62 and len(report['log_tests'])==47 and len(report['audits'])==4
+assert len(report['simulations'])==70 and len(report['log_tests'])==51 and len(report['audits'])==4
 assert all(r['ok'] for key in ['simulations','log_tests','audits'] for r in report[key])
 build_log=(RUN/'BUILD_AND_CHECK.txt').read_text()
-assert 'test result: ok. 9 passed' in build_log and 'test result: ok. 7 passed' in build_log
+assert all(f'test result: ok. {n} passed' in build_log for n in (12,10,7))
 paths={kind:CRATE/f'target/{kind}/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm' for kind in ['switch','detect']}
 hashes={kind+'.wasm':hashlib.sha256(p.read_bytes()).hexdigest() for kind,p in paths.items()}
 assert sorted(report['hashes'].values())==sorted(hashes.values()),'Builds differ from validated WASMs'
@@ -44,19 +44,21 @@ hashes['source.tar.gz']=hashlib.sha256((OUT/'source.tar.gz').read_bytes()).hexdi
 (OUT/'README.md').write_text(f'''# UDP catch-up 100ms — prepared, not submitted
 
 Exact source archive includes the new uncommitted implementation over base `{base}`.
-The pair logs exact 100ms source-IP counts at S2 and recognizes recovery across
-exactly three consecutive nonzero decisecond bins after 7-15 covered zero
-decisecond bins. Use both v3 files.
+The pair logs exact 100ms source-IP counts at S2 and sums them into aligned
+whole seconds. With N the median known second (N >= 20 packets/s), it needs at
+least four times a second with <= N/5 packets followed by a second with >= 1.5N.
+Use both v3 files.
 
-Validation: 62/62 simulator classifications, 47/47 actual-WASM log checks,
-4/4 independent raw-ingress audits, 9/9 native unit tests, 7/7 release detector
-unit tests, and 7/7 run3 fixture tests in both configurations.
+Validation: 70/70 simulator classifications, 51/51 actual-WASM log checks,
+4/4 independent raw-ingress audits, 12/12 native unit tests, 10/10 release
+detector unit tests, and 7/7 run3 fixture tests in both configurations.
 See RESULTS.json and BUILD_AND_CHECK.txt. The source README documents the
-chosen thresholds, collision limit, and other scope assumptions.
+rule, its phase blind spot, and other scope assumptions.
 
 Typical positive log: 789 bytes; maximum: 12,624 bytes. Final output is batched.
-Raw truth run3 has only 20s of fine history and cannot establish a five-event
-detector pass. Synthetic controls do not prove a hidden-egg win.
+The 20 s of measured run3 history passes on its own (four holds). Holds starting
+about 0.3-0.8 s into a second are missed by design. Synthetic controls do not
+prove a hidden-egg win.
 
 No upload, claim, ledger update, commit, or push was performed.
 ''')

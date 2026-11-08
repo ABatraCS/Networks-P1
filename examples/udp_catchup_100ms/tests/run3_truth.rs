@@ -67,7 +67,7 @@ fn measured_coverage_shape_and_conserved_volume() {
 }
 
 #[test]
-fn measured_twenty_seconds_are_insufficient_for_every_peak_assignment() {
+fn measured_twenty_seconds_pass_for_every_peak_assignment() {
     // Exhaust all 6^4 values allowed by the four compressed peak bins.
     // Unobserved [20,39) stays UNKNOWN, never zero or extrapolated activity.
     for assignment in 0..6usize.pow(4) {
@@ -77,20 +77,24 @@ fn measured_twenty_seconds_are_insufficient_for_every_peak_assignment() {
             n[c * 50..(c + 1) * 50].copy_from_slice(&cycle(c, 64 + (choices % 6) as u32));
             choices /= 6;
         }
-        check(&n, false);
+        check(&n, true);
     }
 }
 
 #[test]
-fn synthetic_extensions_cover_every_cycle_peak_phase_and_rate() {
+fn synthetic_extensions_pass_when_the_hold_covers_most_of_a_whole_second() {
     for c in 0..4 {
         for peak in 64..=69 {
             let c = cycle(c, peak);
             for phase in 0..50 {
+                // Phase 2 leaves about N/5 in the dip second, on the threshold: not asserted.
+                let want = match phase % 10 {
+                    0 | 1 | 8 | 9 => true,
+                    3..=7 => false,
+                    _ => continue,
+                };
                 for scale in [1, 2, 4] {
-                    let n = extended(&c, phase, scale);
-                    assert!(matches(&n), "peak={peak}, phase={phase}, scale={scale}");
-                    check(&n, true);
+                    check(&extended(&c, phase, scale), want);
                 }
             }
         }
@@ -98,68 +102,89 @@ fn synthetic_extensions_cover_every_cycle_peak_phase_and_rate() {
 }
 
 #[test]
-fn startup_does_not_supply_the_fifth_event() {
+fn four_cycles_are_required() {
     let c = cycle(1, 64);
-    for count in [5, 6] {
+    for count in [3, 4] {
         let mut n = [UNKNOWN; BINS];
         for i in 0..count {
             n[i * 50..(i + 1) * 50].copy_from_slice(&c);
         }
-        check(&n, count == 6); // Five displayed cycles include startup: only four qualify.
+        check(&n, count == 4);
     }
 }
 
 #[test]
-fn equal_cycle_totals_do_not_replace_concentrated_recovery() {
+fn catch_up_must_land_in_the_second_after_the_dip() {
     let c = cycle(1, 64);
-    let mut smeared = c.clone();
-    let total: u32 = c[11..21].iter().sum();
-    for i in 0..10 {
-        smeared[11 + i] = total / 10 + u32::from(i < total as usize % 10);
-    }
-    assert_eq!(smeared.iter().sum::<u32>(), c.iter().sum());
-    check(&extended(&smeared, 0, 1), false);
+    let spread = |from: usize, to: usize| {
+        let mut s = c.clone();
+        let total: u32 = c[from..to].iter().sum();
+        let len = (to - from) as u32;
+        for (i, v) in s[from..to].iter_mut().enumerate() {
+            *v = total / len + u32::from((i as u32) < total % len);
+        }
+        assert_eq!(s.iter().sum::<u32>(), c.iter().sum());
+        s
+    };
+    check(&extended(&spread(11, 21), 0, 1), true); // Smeared over about one second.
+    check(&extended(&spread(11, 50), 0, 1), false); // Spread over the rest of the cycle.
 }
 
 #[test]
 fn counterexamples_preserve_the_measured_ordinary_bins() {
     for peak in [64, 69] {
-        for kind in 0..7 {
+        for (kind, want) in [
+            (0, false),
+            (1, true),
+            (2, false),
+            (3, false),
+            (4, false),
+            (5, true),
+            (6, true),
+        ] {
             let mut c = cycle(1, peak);
             match kind {
                 0 => {
                     c[11] = 6;
                     c[12] = 6;
                 } // On/off without catch-up.
-                1 => c[12] *= 3,            // Unrelated excess burst.
+                1 => c[12] *= 3,            // Larger burst is still a rebound.
                 2 => c[..11].fill(6),       // Burst without silence.
                 3 => c[..11].fill(UNKNOWN), // Missing reports are not silence.
                 4 => c[12] = UNKNOWN,       // Peak was not observed.
-                5 => c[13] = 0,             // Third recovery bin must be nonzero.
+                5 => c[13] = 0,             // Sub-second shape inside the rebound is ignored.
                 6 => {
                     c[11] = 6;
                     c[12] = 6;
                     c[18] = peak;
-                } // Late burst.
+                } // Burst late in the rebound second.
                 _ => unreachable!(),
             }
-            check(&extended(&c, 0, 1), false);
+            check(&extended(&c, 0, 1), want);
         }
     }
 }
 
 #[test]
-fn gap_inside_required_evidence_rejects_but_outside_does_not() {
+fn unknown_seconds_remove_only_their_own_pairs() {
     let c = cycle(1, 69);
     let mut n = [UNKNOWN; BINS];
     for i in 0..6 {
         n[i * 50..(i + 1) * 50].copy_from_slice(&c);
     }
-    n[2] = UNKNOWN; // Startup silence is not needed.
+    n[2] = UNKNOWN; // Drops the first pair; five remain.
     check(&n, true);
-    for bin in [49, 50, 61, 62, 63, 80, 200] {
+    let cases: [(&[usize], bool); 4] = [
+        (&[50], true),
+        (&[50, 100], false),
+        (&[61], true),
+        (&[61, 111], false),
+    ];
+    for (bins, want) in cases {
         let mut missing = n;
-        missing[bin] = UNKNOWN;
-        check(&missing, false);
+        for &bin in bins {
+            missing[bin] = UNKNOWN;
+        }
+        check(&missing, want);
     }
 }

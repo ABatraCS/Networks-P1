@@ -224,7 +224,7 @@ impl SwitchProgram for Logger {
         if self.frozen {
             // Spread classification across callbacks; no writes until all keys are checked.
             for (ip, n) in self.history.iter().skip(self.scanned).take(64) {
-                if self.bad[((*ip as u64 + 1) & 63) as usize] == 0 && matches(n) {
+                if matches(n) {
                     if let Some(b) = record(1, *ip, n) {
                         self.pending.push_back(b);
                     } else {
@@ -317,12 +317,11 @@ mod tests {
     #[test]
     fn gaps_resets_collisions_and_missing_final_sample() {
         Logger::init(3, vec![]);
-        for mode in [0, 5, 6, 7] {
+        // Gaps remove only their own seconds; a full bucket still logs its resident keys.
+        for mode in [0, 1, 3, 4, 5, 6, 7] {
             assert!(crate::detect(&capture(mode)), "mode {mode}");
         }
-        for mode in [1, 2, 3, 4] {
-            assert!(!crate::detect(&capture(mode)), "mode {mode}");
-        }
+        assert!(!crate::detect(&capture(2)), "reset key");
     }
     #[test]
     fn max_profiles_are_drained_in_bounded_callbacks() {

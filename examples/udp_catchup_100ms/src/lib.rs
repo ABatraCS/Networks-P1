@@ -1,4 +1,4 @@
-//! UDP host-ingress pauses followed by a catch-up burst across exactly three bins.
+//! UDP host-ingress dip/rebound seconds: a near-silent second, then a catch-up second.
 #[cfg(feature = "switch")]
 mod switch;
 #[cfg(feature = "switch")]
@@ -12,89 +12,34 @@ pub const UNKNOWN: u32 = u32::MAX;
 pub const MAX_PROFILES: usize = 16;
 pub const RECORD_LEN: usize = 9 + BINS * 2;
 
-struct Event {
-    start: usize,
-    quiet: usize,
-    recovery: [u64; 3],
-    before: u64,
-    normal: [u64; 3],
-}
+const SECONDS: usize = BINS / 10;
+const MIN_MEDIAN_RATE: u64 = 20;
+const MIN_PAIRS: usize = 4;
+
 fn sum_known(a: &[u32]) -> Option<u64> {
     a.iter()
         .try_fold(0, |s, &v| (v != UNKNOWN).then_some(s + v as u64))
 }
-/// Five successive events ~5 s apart. Never skip zeros/unknowns inside recovery.
-/// Each event has 7..=15 zero bins and exactly 3 consecutive nonzero recovery bins.
-/// Learn a shared packets/second baseline from the median of 15 following 1 s
-/// blocks. Require each block and the preceding 1 s within 75..125% of it.
-/// Recovery volume must be 75..125% of baseline * (quiet + recovery duration).
+/// Aligned seconds [s, s+1); a second with any unknown bin is unknown.
+fn whole_seconds(n: &[u32; BINS]) -> [Option<u64>; SECONDS] {
+    std::array::from_fn(|s| sum_known(&n[s * 10..s * 10 + 10]))
+}
+/// N is the median of the known seconds and must be at least 20 packets/s.
+/// At least four times, a second carries <= N/5 and the next carries >= 1.5N.
+/// Pairs may be anywhere, at any spacing; unknown seconds count as neither.
 pub fn matches(n: &[u32; BINS]) -> bool {
-    let mut events = Vec::new();
-    let mut i = 0;
-    while i < BINS {
-        if n[i] != 0 {
-            i += 1;
-            continue;
-        }
-        let start = i;
-        while i < BINS && n[i] == 0 {
-            i += 1;
-        }
-        let quiet = i - start;
-        if start < 10 || !(7..=15).contains(&quiet) || i + 33 > BINS {
-            continue;
-        }
-        let recovery = &n[i..i + 3];
-        if recovery.contains(&0) || recovery.contains(&UNKNOWN) {
-            continue;
-        }
-        let Some(before) = sum_known(&n[start - 10..start]) else {
-            continue;
-        };
-        let mut normal = [0; 3];
-        let mut valid = true;
-        for (j, value) in normal.iter_mut().enumerate() {
-            if let Some(s) = sum_known(&n[i + 3 + j * 10..i + 13 + j * 10]) {
-                *value = s;
-            } else {
-                valid = false;
-            }
-        }
-        if valid {
-            events.push(Event {
-                start,
-                quiet,
-                recovery: std::array::from_fn(|j| recovery[j] as u64),
-                before,
-                normal,
-            });
-        }
-    }
-    events.windows(5).any(|window| {
-        if !window
-            .windows(2)
-            .all(|w| (49..=51).contains(&(w[1].start - w[0].start)))
-        {
-            return false;
-        }
-        let mut baseline = [0; 15];
-        for (j, e) in window.iter().enumerate() {
-            baseline[j * 3..j * 3 + 3].copy_from_slice(&e.normal);
-        }
-        baseline.sort_unstable();
-        let base = baseline[7];
-        if base < 10 {
-            return false;
-        }
-        let normal = |v: u64| v * 4 >= base * 3 && v * 4 <= base * 5;
-        window.iter().all(|e| {
-            normal(e.before) && e.normal.iter().all(|v| normal(*v)) && {
-                let actual: u64 = e.recovery.iter().sum();
-                let expected = base * (e.quiet + 3) as u64;
-                actual * 40 >= expected * 3 && actual * 40 <= expected * 5
-            }
-        })
-    })
+    let seconds = whole_seconds(n);
+    let mut known: Vec<u64> = seconds.iter().flatten().copied().collect();
+    known.sort_unstable();
+    let Some(&median) = known.get(known.len() / 2) else {
+        return false;
+    };
+    let is_pair = |pair: &[Option<u64>]| {
+        matches!(pair, [Some(dip), Some(rebound)]
+            if dip * 5 <= median && rebound * 2 >= median * 3)
+    };
+    median >= MIN_MEDIAN_RATE
+        && seconds.windows(2).filter(|pair| is_pair(pair)).count() >= MIN_PAIRS
 }
 
 /// v3: magic/version/kind, end tick u16, source IPv4 u32, 390 exact u16 bins.
@@ -160,21 +105,23 @@ mod tests {
             }
         })
     }
-    #[test]
-    fn phases_rates_and_two_or_three_way_splits() {
-        for base in [1, 4, 6, 100, 4000] {
-            for phase in 0..50 {
-                for q in [7, 9, 11, 15] {
-                    for split in [1, 2, 3] {
-                        assert!(
-                            matches(&shape(base, phase, q, split)),
-                            "{base} {phase} {q} {split}"
-                        );
-                    }
-                }
-            }
-        }
+    /// Spread whole-second counts evenly over their ten 100 ms bins.
+    fn from_seconds(seconds: &[u32; BINS / 10]) -> [u32; BINS] {
+        std::array::from_fn(|i| {
+            let total = seconds[i / 10];
+            total / 10 + u32::from(((i % 10) as u32) < total % 10)
+        })
     }
+    /// Steady `normal` seconds, with a dip then a rebound starting at each listed second.
+    fn with_pairs(normal: u32, dip: u32, rebound: u32, dips: &[usize]) -> [u32; BINS] {
+        let mut seconds = [normal; BINS / 10];
+        for &s in dips {
+            seconds[s] = dip;
+            seconds[s + 1] = rebound;
+        }
+        from_seconds(&seconds)
+    }
+    const EVERY_FIVE: [usize; 8] = [0, 5, 10, 15, 20, 25, 30, 35];
     #[test]
     fn observed_run3_shape_and_quantization() {
         let a = std::array::from_fn(|i| match i % 50 {
@@ -192,70 +139,75 @@ mod tests {
         assert!(matches(&a));
     }
     #[test]
-    fn exactly_three_nonzero_bins_and_recovery_tolerance() {
-        let mut a = shape(6, 0, 11, 2);
-        for i in (13..BINS).step_by(50) {
-            a[i] = 0;
+    fn run2_rate_reads_as_zero_then_double_in_whole_seconds() {
+        assert!(matches(&with_pairs(47, 0, 94, &EVERY_FIVE)));
+    }
+    #[test]
+    fn needs_four_pairs_at_any_spacing_or_start() {
+        assert!(!matches(&with_pairs(50, 0, 100, &[3, 11, 20])));
+        assert!(matches(&with_pairs(50, 0, 100, &[3, 11, 20, 33])));
+        assert!(matches(&with_pairs(50, 0, 100, &[20, 25, 30, 35]))); // Lag starting at 20 s.
+    }
+    #[test]
+    fn median_rate_must_reach_twenty_packets_per_second() {
+        assert!(!matches(&with_pairs(19, 0, 38, &EVERY_FIVE)));
+        assert!(matches(&with_pairs(20, 0, 40, &EVERY_FIVE)));
+    }
+    #[test]
+    fn dip_at_most_a_fifth_and_rebound_at_least_one_and_a_half_times_the_median() {
+        for (dip, rebound, want) in [
+            (10, 100, true),
+            (11, 100, false),
+            (0, 75, true),
+            (0, 74, false),
+        ] {
+            let n = with_pairs(50, dip, rebound, &EVERY_FIVE);
+            assert_eq!(matches(&n), want, "dip {dip} rebound {rebound}");
         }
-        assert!(!matches(&a)); // No two-bin fallback.
-        // Baseline 400 packets/s, ten quiet bins plus three recovery bins:
-        // expected 520, inclusive 75..125% range 390..650.
-        for (total, want) in [(389, false), (390, true), (650, true), (651, false)] {
-            let mut a = shape(40, 0, 10, 3);
-            for start in (0..BINS - 13).step_by(50) {
-                a[start + 10] = total / 3;
-                a[start + 11] = total / 3;
-                a[start + 12] = total - 2 * (total / 3);
-            }
-            assert_eq!(matches(&a), want, "total {total}");
-        }
-        for (quiet, want) in [(6, false), (7, true), (15, true), (16, false)] {
+    }
+    #[test]
+    fn rejects_steady_traffic_pauses_without_catch_up_and_bursts_without_pauses() {
+        assert!(!matches(&[6; BINS]));
+        assert!(!matches(&[0; BINS]));
+        assert!(!matches(&[UNKNOWN; BINS]));
+        assert!(!matches(&with_pairs(50, 0, 50, &EVERY_FIVE)));
+        assert!(!matches(&with_pairs(50, 50, 100, &EVERY_FIVE)));
+    }
+    #[test]
+    fn second_aligned_hold_must_cover_a_whole_second() {
+        for (quiet, want) in [(9, false), (10, true), (16, true), (20, true)] {
             assert_eq!(matches(&shape(6, 0, quiet, 3)), want, "quiet {quiet}");
         }
     }
     #[test]
-    fn cannot_ignore_an_oversized_third_recovery_bin() {
-        let mut a = shape(6, 0, 11, 2);
-        for i in (13..BINS).step_by(50) {
-            a[i] = 100;
-        }
-        assert!(!matches(&a));
-    }
-    #[test]
-    fn rejects_other_shapes_and_does_not_skip_zero_bins() {
-        assert!(!matches(&[6; BINS]));
-        for kind in 0..8 {
-            let mut a = shape(6, 0, 11, 2);
-            for (i, v) in a.iter_mut().enumerate() {
-                let p = i % 50;
-                match kind {
-                    0 if p == 11 || p == 12 => *v = 6,   // No recovery.
-                    1 if p == 11 || p == 12 => *v = 150, // Unrelated oversized burst.
-                    2 if p < 11 => *v = 6,               // No pause.
-                    3 if p == 12 => *v = 0, // A zero between first and later burst bins.
-                    4 if p == 12 => *v = UNKNOWN,
-                    5 if p >= 11 && p < 21 => *v = 12, // Old whole-second double rate.
-                    6 if p < 11 => *v = UNKNOWN,
-                    7 if p < 5 => *v = 6, // Only six quiet bins.
-                    _ => {}
-                }
+    fn whole_seconds_only_see_holds_starting_near_a_second_boundary() {
+        // A 1.1 s hold starting 0.3-0.8 s into a second leaves no quiet whole second.
+        for phase in 0..50 {
+            for split in 1..=3 {
+                let want = [0, 1, 2, 9].contains(&(phase % 10));
+                assert_eq!(
+                    matches(&shape(6, phase, 11, split)),
+                    want,
+                    "{phase} {split}"
+                );
             }
-            assert!(!matches(&a), "kind {kind}");
         }
     }
     #[test]
-    fn five_events_and_local_gaps() {
-        for count in [4, 5] {
-            let mut a = [6; BINS];
-            let full = shape(6, 0, 11, 3);
-            a[50..50 + count * 50].copy_from_slice(&full[50..50 + count * 50]);
-            assert_eq!(matches(&a), count == 5);
+    fn unknown_seconds_are_neither_dips_nor_rebounds() {
+        let four = with_pairs(50, 0, 100, &[5, 10, 15, 20]);
+        assert!(matches(&four));
+        for (bin, want) in [(52, false), (113, false), (300, true)] {
+            let mut gap = four;
+            gap[bin] = UNKNOWN;
+            assert_eq!(matches(&gap), want, "bin {bin}");
         }
-        let mut a = shape(6, 0, 11, 3);
-        a[2] = UNKNOWN;
-        assert!(matches(&a));
-        a[200] = UNKNOWN;
-        assert!(!matches(&a));
+        // Missing reports are not silence.
+        let mut missing_pauses = with_pairs(50, 0, 100, &EVERY_FIVE);
+        for s in EVERY_FIVE {
+            missing_pauses[s * 10..s * 10 + 10].fill(UNKNOWN);
+        }
+        assert!(!matches(&missing_pauses));
     }
     #[test]
     fn record_integrity_and_limits() {
