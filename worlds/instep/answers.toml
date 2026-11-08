@@ -136,21 +136,21 @@ world = "run06.toml"
 [[run]]
 egg = 38
 run = 19
-on = false
+on = true
 load = 1.0
 world = "run07.toml"
 
 [[run]]
 egg = 38
 run = 20
-on = false
+on = true
 load = 1.25
 world = "run07.toml"
 
 [[run]]
 egg = 38
 run = 21
-on = false
+on = true
 load = 1.5
 world = "run07.toml"
 
@@ -279,3 +279,66 @@ run = 39
 on = false
 load = 1.5
 world = "run13.toml"
+
+[[run]]
+egg = 38
+run = 40
+on = false
+load = 1.0
+world = "run14.toml"
+
+[[run]]
+egg = 38
+run = 41
+on = false
+load = 1.25
+world = "run14.toml"
+
+[[run]]
+egg = 38
+run = 42
+on = false
+load = 1.5
+world = "run14.toml"
+
+[[run]]
+egg = 38
+run = 43
+on = false
+load = 1.0
+world = "run15.toml"
+
+[[run]]
+egg = 38
+run = 44
+on = false
+load = 1.25
+world = "run15.toml"
+
+[[run]]
+egg = 38
+run = 45
+on = false
+load = 1.5
+world = "run15.toml"
+
+[[run]]
+egg = 38
+run = 46
+on = false
+load = 1.0
+world = "run16.toml"
+
+[[run]]
+egg = 38
+run = 47
+on = false
+load = 1.25
+world = "run16.toml"
+
+[[run]]
+egg = 38
+run = 48
+on = false
+load = 1.5
+world = "run16.toml"

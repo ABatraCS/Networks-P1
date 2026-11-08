@@ -7,8 +7,9 @@ use std::ops::{Range, RangeInclusive};
 
 /// A source is bursting in a bin with at least this many packets.
 const ACTIVE: u32 = 10;
-/// Packets each source of the pair sends in one shared burst.
-const BURST_PACKETS: RangeInclusive<u32> = 80..=250;
+/// Packets each source of the pair sends in one shared burst. Truth: 120
+/// to 169.
+const BURST_PACKETS: RangeInclusive<u32> = 105..=195;
 /// A shared burst needs the port to refuse at least 1/10 of its packets.
 const BURST_DROP_DENOMINATOR: u32 = 10;
 /// Shares of each source's packets, and of the port's drops, that fall in
@@ -187,9 +188,16 @@ mod tests {
 
     #[test]
     fn low_dealt_rates_say_yes() {
-        let low = |b: usize| [0, 0, 80, 20, 0, 0, 0, 0, 0, 0][b % 10];
+        let low = |b: usize| [0, 0, 85, 20, 0, 0, 0, 0, 0, 0][b % 10];
         let drops = |b: usize| [0, 0, 15, 10, 0, 0, 0, 0, 0, 0][b % 10];
         assert!(says(&timeline(39, &[(CAM_A, &low), (CAM_B, &low), (STEADY, &steady)], &drops)));
+    }
+
+    #[test]
+    fn high_dealt_rates_say_yes() {
+        let high = |b: usize| [0, 0, 125, 70, 0, 0, 0, 0, 0, 0][b % 10];
+        let drops = |b: usize| [0, 0, 60, 30, 0, 0, 0, 0, 0, 0][b % 10];
+        assert!(says(&timeline(39, &[(CAM_A, &high), (CAM_B, &high), (STEADY, &steady)], &drops)));
     }
 
     #[test]
@@ -239,15 +247,15 @@ mod tests {
 
     #[test]
     fn small_in_step_bursts_say_no() {
-        let small = |b: usize| [0, 0, 40, 0, 0, 0, 0, 0, 0, 0][b % 10];
-        let drops = |b: usize| [0, 0, 20, 0, 0, 0, 0, 0, 0, 0][b % 10];
+        let small = |b: usize| [0, 0, 84, 20, 0, 0, 0, 0, 0, 0][b % 10];
+        let drops = |b: usize| [0, 0, 15, 10, 0, 0, 0, 0, 0, 0][b % 10];
         assert!(!says(&timeline(39, &[(CAM_A, &small), (CAM_B, &small), (STEADY, &steady)], &drops)));
     }
 
     #[test]
     fn oversized_in_step_bursts_say_no() {
-        let big = |b: usize| [0, 0, 100, 100, 100, 0, 0, 0, 0, 0][b % 10];
-        let drops = |b: usize| [0, 0, 60, 60, 60, 0, 0, 0, 0, 0][b % 10];
+        let big = |b: usize| [0, 0, 125, 71, 0, 0, 0, 0, 0, 0][b % 10];
+        let drops = |b: usize| [0, 0, 60, 30, 0, 0, 0, 0, 0, 0][b % 10];
         assert!(!says(&timeline(39, &[(CAM_A, &big), (CAM_B, &big), (STEADY, &steady)], &drops)));
     }
 
@@ -262,8 +270,8 @@ mod tests {
 
     #[test]
     fn three_bursts_a_second_say_no() {
-        let triple = |b: usize| [0, 100, 0, 0, 100, 0, 0, 100, 0, 0][b % 10];
-        let drops = |b: usize| [0, 30, 0, 0, 30, 0, 0, 30, 0, 0][b % 10];
+        let triple = |b: usize| [0, 150, 0, 0, 150, 0, 0, 150, 0, 0][b % 10];
+        let drops = |b: usize| [0, 50, 0, 0, 50, 0, 0, 50, 0, 0][b % 10];
         assert!(!says(&timeline(39, &[(CAM_A, &triple), (CAM_B, &triple), (STEADY, &steady)], &drops)));
     }
 

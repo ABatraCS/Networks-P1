@@ -4,13 +4,14 @@
 #
 #   scripts/make-instep-worlds.py            # writes worlds/instep/
 #
-# Truth run 3 (S6 ingress, 100 ms bins): Cam-A and Cam-B send each frame
-# as one ~160-packet line-rate burst (~128 ms at 10 Mbit/s), about once a
-# second, both in the same bins; S6's port toward S7 drops in those bins.
-# Every world is scripts/make-lossy-worlds.py's base (practice truth run
-# C on the hidden grid, run 1's background, the added customers), with
-# each world's own cameras, queue and plants. Rates are dealt per run, so
-# the positives vary the burst length and phase.
+# Truth (S6 ingress, 100 ms bins): Cam-A and Cam-B send each frame as one
+# line-rate burst of 120-169 packets, about once a second, both in the
+# same bins, behind an 18-packet queue on S6 -> S7 that drops in those
+# bins. Every world is scripts/make-lossy-worlds.py's base (practice
+# truth run C on the hidden grid, run 1's background, the added
+# customers), with each world's own cameras, queue and plants. Every
+# world but run02 has truth's queue. The positives vary the burst length,
+# phase and start; the near misses vary the timing, hop and size.
 import importlib.util
 import sys
 from pathlib import Path
@@ -32,54 +33,71 @@ STEADY = {
 }
 
 
-def bursting(name, on_ms=128, period_ms=1000, start_ms=0):
-    """`name` sends a line-rate (10 Mbit/s) burst of `on_ms` every `period_ms`."""
+def bursting(name, on_ms=100, period_ms=1000, start_ms=0):
+    """`name` sends a line-rate (10 Mbit/s) burst of `on_ms` every
+    `period_ms`, the first at `start_ms`."""
     row = (f'name = "{name}"\npreset = "amazon"\nrate_mbps = 10.0\n'
            f"on_ms = {on_ms}\noff_ms = {period_ms - on_ms}\nstart_ms = {start_ms}\n")
     return (STEADY[name], row)
 
 
+def in_step(**kw):
+    return [bursting("Cam-A", **kw), bursting("Cam-B", **kw)]
+
+
+# Truth's queue on S6 -> S7.
+SHALLOW = lossy.queue(6, 7, 18)
+
 # (file, egg 38 on, description, harness rows, plants, app swaps).
 WORLDS = [
     ("run01.toml", True,
-     "truth run 3's cameras: both 128 ms line-rate bursts once a second, in step, default queue on S6->S7",
-     "", "", [bursting("Cam-A"), bursting("Cam-B")]),
+     "truth-like: both cameras 100 ms line-rate bursts once a second, in step",
+     SHALLOW, "", in_step()),
     ("run02.toml", True,
-     "run01's cameras behind an 18-packet queue on S6->S7",
-     lossy.queue(6, 7, 18), "", [bursting("Cam-A"), bursting("Cam-B")]),
+     "run01's cameras behind the default 40 KB queue on S6->S7",
+     "", "", in_step()),
     ("run03.toml", True,
-     "dealt slow: both cameras 100 ms bursts once a second, in step",
-     "", "", [bursting("Cam-A", on_ms=100), bursting("Cam-B", on_ms=100)]),
+     "dealt slow: run01's cameras with 90 ms bursts",
+     SHALLOW, "", in_step(on_ms=90)),
     ("run04.toml", True,
-     "dealt fast: both cameras 155 ms bursts once a second, in step",
-     "", "", [bursting("Cam-A", on_ms=155), bursting("Cam-B", on_ms=155)]),
+     "dealt fast: run01's cameras with 115 ms bursts",
+     SHALLOW, "", in_step(on_ms=115)),
     ("run05.toml", True,
-     "dealt unequal: Cam-A 110 ms bursts starting 1 ms behind Cam-B's 150 ms",
-     "", "", [bursting("Cam-A", on_ms=110, start_ms=1), bursting("Cam-B", on_ms=150)]),
+     "dealt unequal: Cam-A 110 ms bursts starting 1 ms behind Cam-B's 95 ms",
+     SHALLOW, "", [bursting("Cam-A", on_ms=110, start_ms=1), bursting("Cam-B", on_ms=95)]),
     ("run06.toml", True,
      "another phase: run01's cameras both starting at 450 ms",
-     "", "", [bursting("Cam-A", start_ms=450), bursting("Cam-B", start_ms=450)]),
-    ("run07.toml", False,
-     "near miss: run01's cameras out of step, Cam-B half a second behind Cam-A",
-     "", "", [bursting("Cam-A"), bursting("Cam-B", start_ms=500)]),
+     SHALLOW, "", in_step(start_ms=450)),
+    ("run07.toml", True,
+     "late start: run01's cameras first bursting at 15 s",
+     SHALLOW, "", in_step(start_ms=15000)),
     ("run08.toml", False,
-     "near miss: Cam-A bursts as in run01, Cam-B steady",
-     "", "", [bursting("Cam-A")]),
+     "near miss: run01's cameras out of step, Cam-B half a second behind Cam-A",
+     SHALLOW, "", [bursting("Cam-A"), bursting("Cam-B", start_ms=500)]),
     ("run09.toml", False,
-     "negative: both cameras steady (the base world)",
-     "", "", []),
+     "near miss: Cam-A bursts as in run01, Cam-B steady",
+     SHALLOW, "", [bursting("Cam-A")]),
     ("run10.toml", False,
-     "near miss: small bursts in step, 20 ms every 250 ms, behind 18 packets on S6->S7",
-     lossy.queue(6, 7, 18), "", [bursting("Cam-A", on_ms=20, period_ms=250), bursting("Cam-B", on_ms=20, period_ms=250)]),
+     "negative: both cameras steady (the base world)",
+     SHALLOW, "", []),
     ("run11.toml", False,
-     "near miss: the C11 model, 41 ms bursts every 333 ms in step behind 18 packets on S6->S7",
-     lossy.queue(6, 7, 18), "", [bursting("Cam-A", on_ms=41, period_ms=333), bursting("Cam-B", on_ms=41, period_ms=333)]),
+     "near miss: small bursts in step, 20 ms every 250 ms",
+     SHALLOW, "", in_step(on_ms=20, period_ms=250)),
     ("run12.toml", False,
-     "near miss: run01's cameras on another hop, Cam-C and Cam-D in step on S11->S12; Cam-A and Cam-B steady",
-     "", "", [bursting("Cam-C"), bursting("Cam-D")]),
+     "near miss: the C11 model, 41 ms bursts every 333 ms in step",
+     SHALLOW, "", in_step(on_ms=41, period_ms=333)),
     ("run13.toml", False,
+     "near miss: run01's cameras on another hop, Cam-C and Cam-D in step on S11->S12; Cam-A and Cam-B steady",
+     SHALLOW, "", [bursting("Cam-C"), bursting("Cam-D")]),
+    ("run14.toml", False,
      "near miss: S6->S7 genuinely full, Cam-A and Cam-B each add a 4.8 Mbit/s UDP side flow",
-     "", lossy.flow(124, 125, 600) + lossy.flow(126, 127, 600), []),
+     SHALLOW, lossy.flow(124, 125, 600) + lossy.flow(126, 127, 600), []),
+    ("run15.toml", False,
+     "near miss: undersized, run01's cameras with 50 ms bursts",
+     SHALLOW, "", in_step(on_ms=50)),
+    ("run16.toml", False,
+     "near miss: oversized, run01's cameras with 200 ms bursts",
+     SHALLOW, "", in_step(on_ms=200)),
 ]
 
 

@@ -17,7 +17,7 @@
 //! **The rule** (`rule.rs`). Yes when some pair of sources, over at least
 //! 20 valid seconds from the pair's first packet to its last:
 //! - has shared bursts: maximal runs of bins where either source sends at
-//!   least 10 packets, each source 80-250 packets in the run, and the port
+//!   least 10 packets, each source 105-195 packets in the run, and the port
 //!   refusing at least a tenth of both sources' packets in the run's bins
 //!   and the next one;
 //! - sends at least 4/5 of each source's packets in shared bursts;

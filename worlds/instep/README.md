@@ -6,50 +6,58 @@ authored locally, not the hidden grader's. Each world runs at loads 1.0,
 practice truth run C on the hidden grid, run 1's background, and the
 added customers, with Cam-A (10.31.27.x) and Cam-B (10.19.251.x) at S6
 sending to peers at S7. A bursting camera sends at line rate (10 Mbit/s)
-for the burst, then stays quiet.
+for the burst, then stays quiet. Every world but run02 has truth's
+18-packet queue on S6->S7.
 
 | World | Egg | What |
 |---|---|---|
-| [run01.toml](run01.toml) | on | truth run 3's cameras: both 128 ms bursts once a second, in step, default queue on S6->S7 |
-| [run02.toml](run02.toml) | on | run01's cameras behind an 18-packet queue on S6->S7 |
-| [run03.toml](run03.toml) | on | dealt slow: both cameras 100 ms bursts once a second, in step |
-| [run04.toml](run04.toml) | on | dealt fast: both cameras 155 ms bursts once a second, in step |
-| [run05.toml](run05.toml) | on | dealt unequal: Cam-A 110 ms bursts starting 1 ms behind Cam-B's 150 ms |
+| [run01.toml](run01.toml) | on | truth-like: both cameras 100 ms bursts once a second, in step |
+| [run02.toml](run02.toml) | on | run01's cameras behind the default 40 KB queue on S6->S7 |
+| [run03.toml](run03.toml) | on | dealt slow: run01's cameras with 90 ms bursts |
+| [run04.toml](run04.toml) | on | dealt fast: run01's cameras with 115 ms bursts |
+| [run05.toml](run05.toml) | on | dealt unequal: Cam-A 110 ms bursts starting 1 ms behind Cam-B's 95 ms |
 | [run06.toml](run06.toml) | on | another phase: run01's cameras both starting at 450 ms |
-| [run07.toml](run07.toml) | off | near miss: run01's cameras out of step, Cam-B half a second behind |
-| [run08.toml](run08.toml) | off | near miss: Cam-A bursts as in run01, Cam-B steady |
-| [run09.toml](run09.toml) | off | negative: both cameras steady (the base world) |
-| [run10.toml](run10.toml) | off | near miss: small bursts in step, 20 ms every 250 ms, behind 18 packets |
-| [run11.toml](run11.toml) | off | near miss: the C11 model, 41 ms bursts every 333 ms in step, behind 18 packets |
-| [run12.toml](run12.toml) | off | near miss: run01's bursts on another hop, Cam-C and Cam-D on S11->S12 |
-| [run13.toml](run13.toml) | off | near miss: S6->S7 genuinely full, two 4.8 Mbit/s UDP side flows |
+| [run07.toml](run07.toml) | on | late start: run01's cameras first bursting at 15 s |
+| [run08.toml](run08.toml) | off | near miss: run01's cameras out of step, Cam-B half a second behind |
+| [run09.toml](run09.toml) | off | near miss: Cam-A bursts as in run01, Cam-B steady |
+| [run10.toml](run10.toml) | off | negative: both cameras steady (the base world) |
+| [run11.toml](run11.toml) | off | near miss: small bursts in step, 20 ms every 250 ms |
+| [run12.toml](run12.toml) | off | near miss: the C11 model, 41 ms bursts every 333 ms in step |
+| [run13.toml](run13.toml) | off | near miss: run01's bursts on another hop, Cam-C and Cam-D on S11->S12 |
+| [run14.toml](run14.toml) | off | near miss: S6->S7 genuinely full, two 4.8 Mbit/s UDP side flows |
+| [run15.toml](run15.toml) | off | near miss: undersized, run01's cameras with 50 ms bursts |
+| [run16.toml](run16.toml) | off | near miss: oversized, run01's cameras with 200 ms bursts |
 
 ## Measured (claim build, per log, best pair)
 
 The rule needs: span of at least 20 valid seconds, 0.75-1.25 shared
-bursts a second, each source 80-250 packets per shared burst, at least
+bursts a second, each source 105-195 packets per shared burst, at least
 a tenth of the burst's packets refused, and at least 4/5 of each
 source's packets and of the port's drops in shared bursts. Each cell is
 the range or the worst value over the three loads; a share is the lower
-of the pair's two.
+of the pair's two. Truth's cameras send 120-169 packets per burst.
 
 | World | Span | Bursts/s | Packets per burst | Lowest drop fraction | Packet share | Drop share |
 |---|---|---|---|---|---|---|
-| run01 | 38 | 1.00 | 159-198 | 0.40 | 0.99 | 1.00 |
-| run02 | 38 | 1.00 | 159-198 | 0.47 | 0.99 | 1.00 |
-| run03 | 38 | 1.00 | 124-163 | 0.38 | 0.99 | 1.00 |
-| run04 | 38 | 1.00 | 193-232 | 0.42 | 0.99 | 1.00 |
-| run05 | 38 | 1.00 | 138-226 | 0.33 | 0.99 | 1.00 |
-| run06 | 38 | 1.00 | 160-199 | 0.40 | 1.00 | 1.00 |
-| run07-09, run12 | 38 | 0.00 | | | 0.00 | |
-| run10 | 38 | 0.03 | | | 0.03 | 0.03 |
-| run11 | 38 | 0.03 | | | 0.03 | 0.03 |
-| run13 | 38 | 0.00 | | | 0.00 | 0.00 |
+| run01 | 38 | 1.00 | 124-163 | 0.46 | 0.99 | 1.00 |
+| run02 | 38 | 1.00 | 124-163 | 0.38 | 0.99 | 1.00 |
+| run03 | 38 | 1.00 | 112-150 | 0.45 | 0.99 | 1.00 |
+| run04 | 38 | 1.00 | 143-182 | 0.46 | 0.99 | 1.00 |
+| run05 | 38 | 1.00 | 118-177 | 0.41 | 0.99 | 1.00 |
+| run06 | 38 | 1.00 | 125-164 | 0.45 | 1.00 | 1.00 |
+| run07 | 25 | 0.96 | 124-163 | 0.46 | 0.99 | 1.00 |
+| run08, run09, run11, run12 | 38 | 0.00-0.03 | | | 0.03 | |
+| run10, run13, run14 | 38 | 0.00 | | | 0.00 | |
+| run15 | 38 | 0.00 | 62-93 | | 0.00 | |
+| run16 | 38 | 0.00 | 249-288 | | 0.00 | |
 
-- Out of step (run07) the bursts never share a run of bins and the
-  port barely drops (0-5 packets a run).
-- Steady or full-link sources (run08, run09, run12, run13) make one run
-  of bins thousands of packets long, far over the 250 ceiling.
-- The small and C11-model bursts (run10, run11) are under the 80-packet
+- Out of step (run08) the bursts never share a run of bins, and the
+  port drops at most 33 packets in the whole run.
+- Steady or full-link sources (run09, run10, run13, run14) make one run
+  of bins thousands of packets long, far over the 195 ceiling.
+- The small and C11-model bursts (run11, run12) are under the 105-packet
   floor in all but one run of bins.
+- Undersized and oversized in-step bursts (run15, run16) fall outside
+  105-195 at every load.
+- A late start (run07) leaves a 25 s span, above the 20 s floor.
 - Largest team log: 2,137 B (cap 24,576 B).

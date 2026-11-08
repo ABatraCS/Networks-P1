@@ -296,8 +296,8 @@ hosts = [31]
 name = "Cam-A"
 preset = "amazon"
 rate_mbps = 10.0
-on_ms = 128
-off_ms = 872
+on_ms = 100
+off_ms = 900
 start_ms = 450
 peer = 125
 
@@ -316,8 +316,8 @@ hosts = [77]
 name = "Cam-B"
 preset = "amazon"
 rate_mbps = 10.0
-on_ms = 128
-off_ms = 872
+on_ms = 100
+off_ms = 900
 start_ms = 450
 peer = 127
 
@@ -369,6 +369,11 @@ export_burst_bytes = 8000
 [harness]
 keepalive_ms = 100
 log_cap_bytes = 24576
+
+[[harness.queue]]
+switch = 6
+toward = 7
+packets = 18
 
 
 [[plant]]
