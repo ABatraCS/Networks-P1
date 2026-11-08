@@ -439,3 +439,26 @@ check-ddos-fanin: sim logger-ddos-fanin detector-ddos-fanin
 	    $(FANIN_DIR)/target/release/audit $(FANIN_DIR)/target/$$w.simlog || exit 1; \
 	done
 	python3 scripts/practice-check.py --worlds worlds/ddos-fanin --switch $(FANIN_SWITCH) --detect $(FANIN_DETECT) --egg 11
+
+# The claim for local egg 35 (a customer sends every data packet twice):
+# examples/echo, one crate for both builds; the audit checks every log row
+# against an independent ledger from the full trace.
+ECHO_DIR = examples/echo
+ECHO_SWITCH = $(ECHO_DIR)/target/switch/wasm32-unknown-unknown/release/echo.wasm
+ECHO_DETECT = $(ECHO_DIR)/target/detect/wasm32-unknown-unknown/release/echo.wasm
+
+.PHONY: logger-echo detector-echo check-echo
+logger-echo:
+	cargo build --offline --release --manifest-path $(ECHO_DIR)/Cargo.toml --target wasm32-unknown-unknown --target-dir $(ECHO_DIR)/target/switch
+detector-echo:
+	cargo build --offline --release --manifest-path $(ECHO_DIR)/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir $(ECHO_DIR)/target/detect
+check-echo: sim logger-echo detector-echo
+	cargo test --offline --manifest-path $(ECHO_DIR)/Cargo.toml --lib
+	cargo test --offline --manifest-path $(ECHO_DIR)/Cargo.toml --lib --no-default-features
+	cargo build --offline --release --manifest-path $(ECHO_DIR)/Cargo.toml --no-default-features --features audit --bin audit
+	for w in run07 run19; do \
+	    $(SIM) run-world worlds/echo/$$w.toml --load-scale 1.5 --program $(ECHO_SWITCH) \
+	        --team-log $(ECHO_DIR)/target/$$w.log --log $(ECHO_DIR)/target/$$w.simlog >/dev/null && \
+	    $(ECHO_DIR)/target/release/audit $(ECHO_DIR)/target/$$w.simlog || exit 1; \
+	done
+	python3 scripts/practice-check.py --worlds worlds/echo --switch $(ECHO_SWITCH) --detect $(ECHO_DETECT) --egg 35
