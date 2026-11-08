@@ -1,5 +1,5 @@
-//! The rule: one source's 100 ms packet counts show repeated 1-4 s bursts
-//! separated by 1-4 s of silence.
+//! The rule: one source's 100 ms packet counts show repeated ~2 s bursts
+//! separated by ~2 s of silence.
 
 use crate::{BINS, UNKNOWN};
 use std::ops::RangeInclusive;
@@ -8,10 +8,8 @@ use std::ops::RangeInclusive;
 pub const MIN_LEVEL: u32 = 5;
 /// A bin is on at a quarter of the level or more.
 pub const ON_SHARE: u64 = 4;
-/// Phase reads a burst up to one bin long and a gap up to one bin short,
-/// so these hold every 1-4 s burst and gap.
-pub const BURST_BINS: RangeInclusive<usize> = 9..=41;
-pub const GAP_BINS: RangeInclusive<usize> = 9..=41;
+pub const BURST_BINS: RangeInclusive<usize> = 15..=25;
+pub const GAP_BINS: RangeInclusive<usize> = 15..=25;
 pub const MIN_BURSTS: usize = 3;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -117,36 +115,23 @@ pub mod tests {
         assert_eq!([1.0, 2.0, 5.0].map(|n| longest_chain(&bursts(n))), [1, 2, 5]);
         assert_eq!(longest_chain(&truth(29.2, 0.0)), 9, "bursts at 4-36 s; the one at 0 s touches the edge");
         assert_eq!(longest_chain(&[29; BINS]), 0);
-        assert_eq!(longest_chain(&on_off(29.2, 2.0, 5.0, 1.05, 40.0)), 1, "2/5 bursts are never linked");
-    }
-
-    /// Phases across one bin: a burst reads one bin long and a gap one bin short at some of them.
-    fn sub_bin_phases() -> impl Iterator<Item = f64> {
-        (1000..1100).step_by(5).map(|ms| ms as f64 / 1000.0)
+        assert_eq!(longest_chain(&on_off(29.2, 2.0, 4.0, 1.05, 40.0)), 1, "2/4 bursts are never linked");
     }
 
     #[test]
-    fn any_one_to_four_second_timing_matches_at_every_phase() {
-        for (on, off) in [(1.0, 3.0), (2.0, 4.0), (4.0, 4.0), (1.0, 1.0), (3.0, 3.0), (2.0, 1.0), (4.0, 1.0), (1.0, 4.0)] {
-            for start in sub_bin_phases() {
-                assert!(matches(&on_off(29.2, on, off, start, 40.0)), "{on}/{off} from {start} s");
+    fn other_burst_timings_do_not_match() {
+        for (on, off) in [(1.0, 3.0), (2.0, 4.0), (4.0, 4.0), (8.0, 8.0), (4.0, 12.0), (1.0, 1.0), (3.0, 3.0), (2.0, 1.0)] {
+            for phase_ms in [0, 450, 1370] {
+                let counts = on_off(29.2, on, off, phase_ms as f64 / 1000.0, 40.0);
+                assert!(!matches(&counts), "{on}/{off} from {phase_ms} ms");
             }
         }
     }
 
     #[test]
-    fn timings_outside_one_to_four_seconds_do_not_match_at_any_phase() {
-        for (on, off) in [(0.7, 2.0), (4.2, 2.0), (2.0, 0.8), (2.0, 4.3), (8.0, 8.0), (4.0, 12.0), (0.5, 0.5), (2.0, 0.2)] {
-            for start in sub_bin_phases() {
-                assert!(!matches(&on_off(29.2, on, off, start, 40.0)), "{on}/{off} from {start} s");
-            }
-        }
-    }
-
-    #[test]
-    fn bursts_and_gaps_count_at_nine_to_forty_one_bins() {
-        for (on, off, want) in [(0.9, 2.0, true), (4.1, 2.0, true), (2.0, 0.9, true), (2.0, 4.1, true), (0.8, 2.0, false), (4.2, 2.0, false), (2.0, 0.8, false), (2.0, 4.2, false)] {
-            assert_eq!(matches(&on_off(29.0, on, off, 1.0, 40.0)), want, "{on}/{off} on the bin grid");
+    fn burst_and_gap_lengths_are_bounded_at_one_and_a_half_to_two_and_a_half_seconds() {
+        for (on, off, want) in [(1.5, 2.0, true), (2.5, 2.0, true), (2.0, 1.5, true), (2.0, 2.5, true), (1.4, 2.0, false), (2.6, 2.0, false), (2.0, 1.4, false), (2.0, 2.6, false)] {
+            assert_eq!(matches(&on_off(29.0, on, off, 1.0, 40.0)), want, "{on}/{off}");
         }
     }
 

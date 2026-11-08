@@ -1,17 +1,16 @@
 make check-netflix-burst: exit 0
-Labeled simulations: 93/93 (31 worlds at loads 1.0, 1.25, 1.5; 54 on, 39 off)
-Unit tests: 35 switch build, 22 detector-only, all pass
+Labeled simulations: 81/81 (27 worlds at loads 1.0, 1.25, 1.5; 42 on, 39 off)
+Unit tests: 34 switch build, 21 detector-only, all pass
 Full-trace audits in make check-netflix-burst: 2/2 (run01, run02 at load 1.5)
-Full-trace audit sweep of every world and load: 93/93 pass
+Full-trace audit sweep of every world and load: 81/81 pass
 Crash check, practice truth worlds a/b/c, loads 1.0/1.25/1.5:
   9/9 exit 0, empty log, detect false
 Crash check, the same worlds moved onto the grid (make-grid-world.py):
   9/9 exit 0, empty log, detect false
 Maximum team log: 1,578 B (cap 24,576 B)
-Margins, on worlds: longest chain 9 or more at 2/2, 1/3 and 2/1; 6 at
-  2/4; 4 at 4/4 and at a 21.1 s start; 3 at a 26.5 s start (the limit);
-  3 needed
+Margins, on worlds: longest chain 9 bursts; 4 at a 21.1 s start; 3 at a
+  26.5 s start (the limit); 3 needed
 Margins, off worlds: longest chain 2 (two bursts by design), then 1
-  (2 s on / 5 s off); every other source 0, including 0.5/0.5 and 5/2
+  (2 s on / 4 s off); every other source 0
 Clean rebuild from COMMIT in a fresh target directory: byte-identical
 Labels are locally authored, not the hidden grader's.

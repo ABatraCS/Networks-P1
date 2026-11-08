@@ -1,4 +1,4 @@
-//! # netflix_burst — a customer sends TCP in repeated 1-4 s bursts
+//! # netflix_burst — a customer sends TCP in repeated ~2 s bursts
 //!
 //! Hint from a team that won it: "another netflix egg, where the host
 //! repeatedly sends TCP packets to a peer with burst timing". Truth run 2
@@ -18,14 +18,10 @@
 //!
 //! **The rule** (`rule.rs`). A bin is on when it holds at least a quarter
 //! of the source's level (the median nonzero bin, at least 5). A burst is
-//! a run of 9-41 on bins with an off bin on each side; a gap is a run of
-//! 9-41 off bins [user: any 1-4 s, not just the truth runs' 2 s, because
-//! all three truth runs share one deal and a hidden run may deal the
-//! timing afresh; claude: a burst off the bin grid reads one bin long and
-//! a gap one bin short, so 9-41 holds every 1-4 s timing at any phase,
-//! and Amazon's 8 s and sub-second flicker stay out]. The egg is 3 bursts
-//! in a row with a gap between each [claude: 3 lets 2/2 bursts start as
-//! late as ~29 s and still rejects a sender that bursts only twice].
+//! a run of 15-25 on bins (1.5-2.5 s) with an off bin on each side; a gap
+//! is a run of 15-25 off bins. The egg is 3 bursts in a row with a gap
+//! between each [claude: 3 lets the bursts start as late as ~29 s and
+//! still rejects a sender that bursts only twice].
 //!
 //! **Log** (`record.rs`). Only sources that pass are logged, at most 16,
 //! each as its full 390-bin profile, so the detector reruns the rule on

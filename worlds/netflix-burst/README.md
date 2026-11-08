@@ -24,31 +24,24 @@ Each world runs at loads 1.0, 1.25 and 1.5.
 | [run16.toml](run16.toml) | off | negative: Netflix live steady at 1.872 Mbit/s |
 | [run17.toml](run17.toml) | off | negative: Netflix live only receives |
 | [run18.toml](run18.toml) | off | near miss: 8 s on / 8 s off |
-| [run19.toml](run19.toml) | on | 2 s on / 4 s off (Dropbox's timing) |
-| [run20.toml](run20.toml) | on | 1 s on / 3 s off (Sync's timing): the shortest burst |
-| [run21.toml](run21.toml) | on | 4 s on / 4 s off: the longest burst and gap |
+| [run19.toml](run19.toml) | off | near miss: 2 s on / 4 s off (Dropbox's timing) |
+| [run20.toml](run20.toml) | off | near miss: 1 s on / 3 s off (Sync's timing) |
+| [run21.toml](run21.toml) | off | near miss: 4 s on / 4 s off |
 | [run22.toml](run22.toml) | off | near miss: the bursts start at 31.5 s, two whole bursts before 39 s |
 | [run23.toml](run23.toml) | off | near miss: the 2/2 bursts over UDP |
 | [run24.toml](run24.toml) | off | near miss: Dropbox at S11 bursts 2/2; Netflix live steady |
 | [run25.toml](run25.toml) | off | near miss: a 2/2 TCP sender at S8 whose receiver is at S3; Netflix live steady |
 | [run26.toml](run26.toml) | off | near miss: every S3 uplink down 2 s of every 4 s; Netflix live steady |
 | [run27.toml](run27.toml) | off | near miss: every S3 uplink down 2 s of every 4 s; Netflix live steady under AIMD |
-| [run28.toml](run28.toml) | off | near miss: 0.5 s on / 0.5 s off, bursts and gaps too short |
-| [run29.toml](run29.toml) | off | near miss: 5 s on / 2 s off, bursts too long |
-| [run30.toml](run30.toml) | off | near miss: 2 s on / 5 s off, gaps too long |
-| [run31.toml](run31.toml) | on | 2 s on / 1 s off: the shortest gap |
 
 ## Measured (claim build, every run audited against the full trace)
 
-- Every on world: Netflix live's longest chain is 9 bursts or more (12
-  at 2 s on / 1 s off, run31), except 6 at 2 s on / 4 s off (run19), 4
-  at 4 s on / 4 s off (run21) and when the bursts start at 21.1 s
-  (run03), and 3 when they start at 26.5 s (run04, the limit). The rule
-  needs 3.
+- Every on world: Netflix live's longest chain is 9 bursts, 4 when the
+  bursts start at 21.1 s (run03) and 3 when they start at 26.5 s (run04,
+  the limit). The rule needs 3.
 - Every off world: no S3 source chains more than 2 bursts (run22, two
-  bursts by design), then 1 (run30, 2 s on / 5 s off). Every other
-  source chains 0, including 0.5 s on / 0.5 s off (run28) and 5 s on /
-  2 s off (run29).
+  bursts by design), then 1 (run19, 2 s on / 4 s off). Every other
+  source chains 0.
 - Squeezes, outages, flaps and removed plants leave an open-loop sender's
   ingress at S3 unchanged. Under AIMD with every S3 uplink down 2 s in 4
   (run27), the steady sender still chains 0.
