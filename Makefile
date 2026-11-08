@@ -463,7 +463,7 @@ check-echo: sim logger-echo detector-echo
 	done
 	python3 scripts/practice-check.py --worlds worlds/echo --switch $(ECHO_SWITCH) --detect $(ECHO_DETECT) --egg 35
 
-# The claim for egg 37 (a customer sends TCP in repeated ~2 s bursts):
+# The claim for egg 37 (a customer sends TCP in repeated 1-4 s bursts):
 # examples/netflix_burst; the audit checks every logged bin against an
 # independent ledger from the full trace.
 NFB_DIR = examples/netflix_burst
