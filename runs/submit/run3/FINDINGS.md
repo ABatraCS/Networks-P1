@@ -12,9 +12,9 @@ Earlier notes:
   [CANDIDATES.md](../../../submissions/egg-hunt-nov6/CANDIDATES.md).
 
 **Where we stand:**
-- **Won:** 12 of 20 eggs, 116 of 200 points.
-- **Claims used:** 17 of 30.
-- **Left:** 1 easy, 4 medium and 3 hard
+- **Won:** 13 of 20 eggs, 124 of 200 points.
+- **Claims used:** 18 of 30.
+- **Left:** 1 easy, 3 medium and 3 hard
   ([EGGS_LEFT.md](../../../submissions/EGGS_LEFT.md)).
 - **By category:** Customer has 4–5 left and Failure is complete.
 
@@ -30,7 +30,7 @@ Earlier notes:
 
 | # | Candidate | Run 3 in one line | Confidence | Category | Next step |
 |---|---|---|---|---|---|
-| 1 | **Vault sends every data packet twice** (lead #2) | 2,835 of 2,836 data packets repeat the highest seq | High | Customer (`echo`) | Claim it. Never claimed |
+| 1 | **Vault sends every data packet twice** (lead #2). **Won: egg 8, The echo** (claim 18) | 2,835 of 2,836 data packets repeat the highest seq | High | Traffic (`echo`); first guessed Customer | **Egg 8 · Traffic · The echo** (claim 18, #33) |
 | 2 | **Fortnite player holds its packets, then releases them** (lead #3) | Silent for 1.1 s every 5 s, then the held ~66 packets arrive within 100 ms | High that it happens | Customer | Claim again with a rule that does not depend on whole-second timing |
 | 3 | **Shallow queue on S6→S7** (lead #4) | 15.05 ms worst delay again, 5,150 drops; this time both cameras lose equally | High that it happens; Medium on the cause | Link (`[[harness.queue]]`) | Drop the "one camera starved" reading. C11's rule needs rework |
 | 4 | Sync, Steam, Netflix live, Jane Street | Same as run 2, or not visible | Low | — | None |
@@ -203,8 +203,9 @@ for all of these:
 - **Pairs have no volumes.**
 - **The 100 ms histories cover only:** Fortnite 0–20 s, Sync 18–28 s
   and the selected sources 15–25 s.
-- **Customer is still short.** Even if Vault and Fortnite win, 2–3
-  Customer eggs remain with no lead in this log.
+- **Customer is still short.** Vault's echo won as Traffic (egg 8), so
+  even if Fortnite wins, 3–4 Customer eggs remain with no lead in this
+  log.
 
 ## Reproduce
 
@@ -221,3 +222,20 @@ python3 runs/submit/run3/analysis/port_series.py rows.jsonl repeats   # seq repe
 
 `run3_load.py` decodes with `decode_records` and `normalize_records`
 from [scripts/run3-validation.py](../../../scripts/run3-validation.py).
+
+
+## Claim 18 confirmed: Vault's double send is egg 8 (2026-11-08)
+
+The reply the user pasted on Nov 8 awards **egg 8 · Traffic · The echo**
+for the echo claim (`examples/echo`, #33). Total: thirteen eggs,
+124/200 points, 18/30 claims used (12 remaining). This resolves
+candidate 1. The egg is Traffic, not Customer as first guessed here.
+
+The winning detector counts, per host port, runs of repeated (seq, size)
+data packets, split by any ack going back out that port. It asks for one
+(switch, port) with at least 40 runs and at most a fifth odd, in 3 of
+its 4 s intervals. It does not use the highest-seq share proposed in
+section 1. The win doesn't show whether the hidden runs put echo on
+anyone but Vault, or whether the ack split was needed.
+
+Exact submitted pair and reply: `runs/submit/claim-echo/`.

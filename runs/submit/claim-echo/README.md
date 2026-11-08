@@ -1,8 +1,11 @@
-# Echo claim (every data packet sent twice): prepared, not submitted
+# Echo claim (every data packet sent twice)
+
+**Won as claim 18 (Nov 8, 2026): Egg 8 · Traffic · The echo.** The reply is
+in `RESULT.txt`.
 
 Switch and detector pair for a customer that sends every data packet twice
 (kit `echo` flag), as Vault does at S3 in truth runs 1-2. Local egg number 35;
-its labels are ours, not the hidden grader's, and no egg win is established.
+the test-world labels are ours, not the hidden grader's.
 
 ## Rule
 

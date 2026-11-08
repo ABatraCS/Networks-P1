@@ -1,14 +1,14 @@
 # Eggs left, by difficulty
 
 Handout: 20 hidden eggs. easy 4 (4 pts), medium 9 (8 pts), hard 7 (16 pts).
-Updated after claim 17 (Nov 7, 2026). Claims used: 17 of 30.
+Updated after claim 18 (Nov 8, 2026). Claims used: 18 of 30.
 
 | Level | Total | Won | Left | Won eggs |
 |---|---|---|---|---|
 | easy | 4 | 3 | **1** | 1, 7, 17 |
-| medium | 9 | 5 | **4** | 10, 11, 14, 18, 19 |
+| medium | 9 | 6 | **3** | 8, 10, 11, 14, 18, 19 |
 | hard | 7 | 4 | **3** | 12, 15, 16, 20 |
-| all | 20 | 12 | **8** | 116 of 200 points |
+| all | 20 | 13 | **7** | 124 of 200 points |
 
 ## How the levels were found
 
@@ -29,10 +29,12 @@ added, from `RESULT.txt` in each `runs/submit/claim-*/`:
 | 1 | C14 | 88 -> 92 | easy |
 | 12 | C16 | 92 -> 108 | hard |
 | 11 | C17 | 108 -> 116 | medium |
+| 8 | C18 | 116 -> 124 | medium |
 
 Claim 15 won no egg; the score remained 92. Claim 16 added 16 points.
 Both replies are transcribed from the user-supplied Canvas screenshot.
 
-Claim 17 added 8 points, from the reply the user pasted.
+Claim 17 added 8 points, from the reply the user pasted. Claim 18 added
+8 points, from the reply the user pasted.
 
-Check: 3 x 4 + 5 x 8 + 4 x 16 = 116.
+Check: 3 x 4 + 6 x 8 + 4 x 16 = 124.

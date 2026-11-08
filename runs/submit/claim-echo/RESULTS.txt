@@ -9,4 +9,4 @@ Maximum team log: 3,475 B (cap 24,576 B)
 Margins, on worlds: 9-10 of 10 intervals pass, worst odd share 3.4% (limit 20%)
 Margins, off worlds: 0 intervals pass, lowest odd share 0.596
 Clean rebuild from COMMIT in a fresh target directory: byte-identical
-Labels are locally authored, not the hidden grader's. Not submitted.
+Labels are locally authored, not the hidden grader's.

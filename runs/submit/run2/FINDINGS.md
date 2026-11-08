@@ -77,8 +77,9 @@ shows in run 1, at the same time, is more likely real.
 **No Customer egg found.** Customer is the only category with nothing
 won, and nothing in run 2 points to one. The likely mechanisms either
 can't be seen by the current logger, or weren't found:
-- **Not visible:** `echo` (every packet sent twice), `ttl_start`, and
-  an unresponsive sender (`law`). Cam-A doesn't back off despite losing
+- **Not visible:** `echo` (every packet sent twice; Vault was doing
+  it, won later as egg 8, claim 18), `ttl_start`, and an unresponsive
+  sender (`law`). Cam-A doesn't back off despite losing
   2/3, but cameras may be fixed-rate by design.
 - **Not found:** a pause.
 
