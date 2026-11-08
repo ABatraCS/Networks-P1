@@ -26,6 +26,10 @@
 //! **Log** (`record.rs`). Only sources that pass are logged, at most 16,
 //! each as its full 390-bin profile, so the detector reruns the rule on
 //! the counts themselves. An inconsistent capture logs an invalid marker.
+//!
+//! Real-network analogue: per-flow interval counters at the customer edge,
+//! as NetFlow/IPFIX exporters keep, read against the ON-OFF chunk-fetch
+//! pattern that traffic classifiers use to spot adaptive video streaming.
 
 pub mod detect;
 pub mod record;
