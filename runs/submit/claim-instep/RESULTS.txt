@@ -1,0 +1,14 @@
+make check-instep: exit 0
+Labeled simulations: 39/39 (13 worlds at loads 1.0, 1.25, 1.5; 18 on, 21 off)
+Unit tests: 33 switch, 32 detector-only, all pass
+Python mirror of the rule agrees with the detector on all 39 logs
+Crash check, practice truth worlds a/b/c moved to the grid, loads 1.0/1.25/1.5:
+  9/9 exit 0, empty stderr, 975 B log, all NO
+Maximum team log: 2,137 B (cap 24,576 B)
+Margins, on worlds: 1.00 shared bursts/s (limit 0.75-1.25), 124-232 packets
+  per burst (limit 80-250), lowest drop fraction 0.33 (limit 0.10), packet
+  share >= 0.99 and drop share 1.00 (limit 0.80)
+Margins, off worlds: at most 0.03 shared bursts/s, the pair's lower packet
+  share <= 0.03
+Clean rebuild from COMMIT in a fresh target directory: byte-identical
+Labels are locally authored, not the hidden grader's.
