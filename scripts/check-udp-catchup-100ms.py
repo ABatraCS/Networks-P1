@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 ROOT=Path(__file__).resolve().parent.parent
-OUT=ROOT/'runs/udp-catchup-100ms-validation'
+OUT=ROOT/'runs/udp-catchup-100ms-three-bin-validation'
 CRATE=ROOT/'examples/udp_catchup_100ms'
 SIM=ROOT/'target/release/competitive_net_sim'
 SW=CRATE/'target/switch/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm'
@@ -34,6 +34,7 @@ CASES=[
  ('excess-burst',False,{'extra':3}),('late-burst',False,{'late':500}),
  ('whole-second-double',False,{'burst':1000}),
  ('short-gap',False,{'quiet':500}),('long-gap',False,{'quiet':2000}),
+ ('gap800ms',True,{'quiet':800}),('gap1600ms',True,{'quiet':1600}),
  ('period4',False,{'period':4000}),('period6',False,{'period':6000}),
  ('four-events',False,{'start':5000,'stop':25000}),
  ('five-events',True,{'start':5000,'stop':30000}),
@@ -113,16 +114,18 @@ def audit(name):
         return dict(case=name,ok=a.returncode==0,output=a.stdout+a.stderr)
 
 def log_tests():
-    def shape(split=2,phase=0):
+    def shape(split=2,phase=0,quiet=11):
         result=[]
         for i in range(390):
             p=(i-phase)%50
-            result.append(0 if p<11 else ((11+split)*6//split+int(p-11<(11+split)*6%split)) if p<11+split else 6)
+            result.append(0 if p<quiet else ((quiet+split)*6//split+int(p-quiet<(quiet+split)*6%split)) if p<quiet+split else 6)
         return result
     def rec(n,ip=123,kind=1):return struct.pack('<3BHI390H',197,3,kind,390,ip,*n)
     cases=[]
     for split in [1,2,3]:
         for phase in range(10):cases.append((f'split{split}-phase{phase}',rec(shape(split,phase)),True))
+    for quiet,want in [(6,False),(7,True),(15,True),(16,False)]:
+        cases.append((f'quiet-{quiet}-deciseconds',rec(shape(3,0,quiet)),want))
     a=shape();good=rec(a)
     bad=bytearray(good);bad[1]=2
     cases += [('old-version',bad,False),('truncated',good[:-1],False),('duplicate',good+good,True),
@@ -134,6 +137,9 @@ def log_tests():
     n=shape()
     for i in range(13,390,50):n[i]=100
     cases.append(('oversized-third-bin',rec(n),False))
+    n=shape()
+    for i in range(13,390,50):n[i]=0
+    cases.append(('zero-third-bin',rec(n),False))
     results=[]
     for name,data,want in cases:
         path=OUT/f'log-{name}.team';path.write_bytes(data);actual=detect(path)

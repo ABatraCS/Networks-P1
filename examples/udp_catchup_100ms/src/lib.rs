@@ -1,4 +1,4 @@
-//! UDP host-ingress pauses followed by a catch-up burst across two or three bins.
+//! UDP host-ingress pauses followed by a catch-up burst across exactly three bins.
 #[cfg(feature = "switch")]
 mod switch;
 #[cfg(feature = "switch")]
@@ -24,7 +24,7 @@ fn sum_known(a: &[u32]) -> Option<u64> {
         .try_fold(0, |s, &v| (v != UNKNOWN).then_some(s + v as u64))
 }
 /// Five successive events ~5 s apart. Never skip zeros/unknowns inside recovery.
-/// Each event has 9..=15 zero bins and 2 or 3 consecutive nonzero recovery bins.
+/// Each event has 7..=15 zero bins and exactly 3 consecutive nonzero recovery bins.
 /// Learn a shared packets/second baseline from the median of 15 following 1 s
 /// blocks. Require each block and the preceding 1 s within 75..125% of it.
 /// Recovery volume must be 75..125% of baseline * (quiet + recovery duration).
@@ -41,11 +41,11 @@ pub fn matches(n: &[u32; BINS]) -> bool {
             i += 1;
         }
         let quiet = i - start;
-        if start < 10 || !(9..=15).contains(&quiet) || i + 33 > BINS {
+        if start < 10 || !(7..=15).contains(&quiet) || i + 33 > BINS {
             continue;
         }
         let recovery = &n[i..i + 3];
-        if recovery[..2].contains(&0) || recovery.contains(&UNKNOWN) {
+        if recovery.contains(&0) || recovery.contains(&UNKNOWN) {
             continue;
         }
         let Some(before) = sum_known(&n[start - 10..start]) else {
@@ -88,22 +88,11 @@ pub fn matches(n: &[u32; BINS]) -> bool {
         }
         let normal = |v: u64| v * 4 >= base * 3 && v * 4 <= base * 5;
         window.iter().all(|e| {
-            normal(e.before)
-                && e.normal.iter().all(|v| normal(*v))
-                && (2..=3).any(|k| {
-                    if e.recovery[..k].contains(&0) {
-                        return false;
-                    }
-                    // Do not accept a convenient two-bin prefix while a large
-                    // third bin is still part of the burst. Round this one-bin
-                    // upper baseline bound upward for packet quantization.
-                    if k == 2 && e.recovery[2] > (base * 5).div_ceil(40) {
-                        return false;
-                    }
-                    let actual: u64 = e.recovery[..k].iter().sum();
-                    let expected = base * (e.quiet + k) as u64;
-                    actual * 40 >= expected * 3 && actual * 40 <= expected * 5
-                })
+            normal(e.before) && e.normal.iter().all(|v| normal(*v)) && {
+                let actual: u64 = e.recovery.iter().sum();
+                let expected = base * (e.quiet + 3) as u64;
+                actual * 40 >= expected * 3 && actual * 40 <= expected * 5
+            }
         })
     })
 }
@@ -175,7 +164,7 @@ mod tests {
     fn phases_rates_and_two_or_three_way_splits() {
         for base in [1, 4, 6, 100, 4000] {
             for phase in 0..50 {
-                for q in [9, 11, 15] {
+                for q in [7, 9, 11, 15] {
                     for split in [1, 2, 3] {
                         assert!(
                             matches(&shape(base, phase, q, split)),
@@ -203,24 +192,25 @@ mod tests {
         assert!(matches(&a));
     }
     #[test]
-    fn two_bins_suffice_and_recovery_tolerance_is_bounded() {
+    fn exactly_three_nonzero_bins_and_recovery_tolerance() {
         let mut a = shape(6, 0, 11, 2);
         for i in (13..BINS).step_by(50) {
             a[i] = 0;
         }
-        assert!(matches(&a)); // The third bin need not be active if the first two qualify.
-        // Baseline 40/bin, ten quiet bins: the two-bin lower bound is 360;
-        // the three-bin upper bound is 650. Include the ordinary third bin.
-        for (two_sum, want) in [(359, false), (360, true), (610, true), (611, false)] {
-            let mut a = shape(40, 0, 10, 2);
+        assert!(!matches(&a)); // No two-bin fallback.
+        // Baseline 400 packets/s, ten quiet bins plus three recovery bins:
+        // expected 520, inclusive 75..125% range 390..650.
+        for (total, want) in [(389, false), (390, true), (650, true), (651, false)] {
+            let mut a = shape(40, 0, 10, 3);
             for start in (0..BINS - 13).step_by(50) {
-                a[start + 10] = two_sum / 2;
-                a[start + 11] = two_sum - two_sum / 2;
-                // Below the two-bin lower bound the third ordinary bin would rescue
-                // it; use a covered zero so that only two-bin qualification applies.
-                a[start + 12] = if two_sum < 400 { 0 } else { 40 };
+                a[start + 10] = total / 3;
+                a[start + 11] = total / 3;
+                a[start + 12] = total - 2 * (total / 3);
             }
-            assert_eq!(matches(&a), want, "sum {two_sum}");
+            assert_eq!(matches(&a), want, "total {total}");
+        }
+        for (quiet, want) in [(6, false), (7, true), (15, true), (16, false)] {
+            assert_eq!(matches(&shape(6, 0, quiet, 3)), want, "quiet {quiet}");
         }
     }
     #[test]
@@ -246,7 +236,7 @@ mod tests {
                     4 if p == 12 => *v = UNKNOWN,
                     5 if p >= 11 && p < 21 => *v = 12, // Old whole-second double rate.
                     6 if p < 11 => *v = UNKNOWN,
-                    7 if p < 3 => *v = 6, // Only eight quiet bins.
+                    7 if p < 5 => *v = 6, // Only six quiet bins.
                     _ => {}
                 }
             }

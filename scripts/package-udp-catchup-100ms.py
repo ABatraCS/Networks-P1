@@ -8,11 +8,11 @@ import subprocess
 import tarfile
 
 ROOT=Path(__file__).resolve().parent.parent
-RUN=ROOT/'runs/udp-catchup-100ms-validation'
+RUN=ROOT/'runs/udp-catchup-100ms-three-bin-validation'
 OUT=RUN/'prepared'
 CRATE=ROOT/'examples/udp_catchup_100ms'
 report=json.loads((RUN/'RESULTS.json').read_text())
-assert len(report['simulations'])==58 and len(report['log_tests'])==42 and len(report['audits'])==4
+assert len(report['simulations'])==62 and len(report['log_tests'])==47 and len(report['audits'])==4
 assert all(r['ok'] for key in ['simulations','log_tests','audits'] for r in report[key])
 build_log=(RUN/'BUILD_AND_CHECK.txt').read_text()
 assert 'test result: ok. 9 passed' in build_log and 'test result: ok. 7 passed' in build_log
@@ -30,6 +30,8 @@ for directory in [CRATE,ROOT/'switch_program_sdk',ROOT/'switch_program_types']:
     files.extend(p for p in directory.iterdir() if p.is_file() and p.suffix in ('.toml','.lock','.md'))
     files.extend((directory/'src').rglob('*.rs'))
 files.extend((ROOT/'src').rglob('*.rs'))
+files.extend((CRATE/'tests').rglob('*.rs'))
+files.extend((ROOT/'tests/fixtures/fortnite-run3').glob('*.csv'))
 files=sorted(set(files))
 source_hashes={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
 (OUT/'SOURCE_SHA256.json').write_text(json.dumps(source_hashes,indent=2)+'\n')
@@ -43,10 +45,12 @@ hashes['source.tar.gz']=hashlib.sha256((OUT/'source.tar.gz').read_bytes()).hexdi
 
 Exact source archive includes the new uncommitted implementation over base `{base}`.
 The pair logs exact 100ms source-IP counts at S2 and recognizes recovery across
-two or three consecutive nonzero bins after covered zeros. Use both v3 files.
+exactly three consecutive nonzero decisecond bins after 7-15 covered zero
+decisecond bins. Use both v3 files.
 
-Validation: 58/58 simulator classifications, 42/42 actual-WASM log checks,
-4/4 independent raw-ingress audits, 9/9 native tests, 7/7 release detector tests.
+Validation: 62/62 simulator classifications, 47/47 actual-WASM log checks,
+4/4 independent raw-ingress audits, 9/9 native unit tests, 7/7 release detector
+unit tests, and 7/7 run3 fixture tests in both configurations.
 See RESULTS.json and BUILD_AND_CHECK.txt. The source README documents the
 chosen thresholds, collision limit, and other scope assumptions.
 

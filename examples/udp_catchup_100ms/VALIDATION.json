@@ -1,7 +1,7 @@
 {
   "hashes": {
-    "udp_catchup_100ms.wasm0": "67b166590a25c148bbbc5bef531628bd6645ab772d820394b777c6c51f97fb79",
-    "udp_catchup_100ms.wasm1": "9538bc04480eeb8998e9fb81461f78a610e8e5530781c85ae6a2146803facdc3"
+    "udp_catchup_100ms.wasm0": "4dbfbc6e132bdfdd185f1d269a0cde9fbfb76369d5d37d23bed41dcf048e8b90",
+    "udp_catchup_100ms.wasm1": "0afd9f1517b47adf2e8d9b216cd71dcc9c6796524cfd08be1c0bbedb1fadd04c"
   },
   "simulations": [
     {
@@ -241,6 +241,34 @@
       "actual": false,
       "ok": true,
       "log_bytes": 0
+    },
+    {
+      "case": "gap800ms-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "gap800ms-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "gap1600ms-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "gap1600ms-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
     },
     {
       "case": "period4-1",
@@ -593,6 +621,30 @@
       "ok": true
     },
     {
+      "case": "quiet-6-deciseconds",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "quiet-7-deciseconds",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "quiet-15-deciseconds",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "quiet-16-deciseconds",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
       "case": "old-version",
       "expected": false,
       "actual": false,
@@ -660,6 +712,12 @@
     },
     {
       "case": "oversized-third-bin",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "zero-third-bin",
       "expected": false,
       "actual": false,
       "ok": true
