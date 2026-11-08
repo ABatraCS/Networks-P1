@@ -1,7 +1,7 @@
 {
   "hashes": {
-    "udp_catchup_100ms.wasm0": "74ff7756e658b0ac56aa470c3e078d3ee6721f9f2683f20c73a16273e916235a",
-    "udp_catchup_100ms.wasm1": "7354941065d76b944e04c30e37763c63c416cfd887b836a072898c5f81b451f2"
+    "udp_catchup_100ms.wasm0": "848a334b72e44fcf6630b4c5316d138978460db2607c854eed7fce47a9992f17",
+    "udp_catchup_100ms.wasm1": "daabcda7660c6dfe5a3b6739e5cc5c13de17ebfdf7b6fcac7e7f369cd7a0909a"
   },
   "simulations": [
     {
@@ -62,31 +62,31 @@
     },
     {
       "case": "phase250ms-1",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "phase250ms-1.5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "phase500ms-1",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "phase500ms-1.5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "phase975ms-1",
@@ -257,14 +257,14 @@
       "log_bytes": 789
     },
     {
-      "case": "gap800ms-1",
+      "case": "gap700ms-1",
       "expected": false,
       "actual": false,
       "ok": true,
       "log_bytes": 0
     },
     {
-      "case": "gap800ms-1.5",
+      "case": "gap700ms-1.5",
       "expected": false,
       "actual": false,
       "ok": true,
@@ -516,38 +516,38 @@
     },
     {
       "case": "split1-phase3",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase4",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase6",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase7",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase8",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
@@ -576,38 +576,38 @@
     },
     {
       "case": "split2-phase3",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase4",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase6",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase7",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase8",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
@@ -636,38 +636,38 @@
     },
     {
       "case": "split3-phase3",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase4",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase6",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase7",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase8",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
@@ -677,9 +677,15 @@
       "ok": true
     },
     {
-      "case": "quiet-9-deciseconds",
+      "case": "quiet-7-deciseconds",
       "expected": false,
       "actual": false,
+      "ok": true
+    },
+    {
+      "case": "quiet-9-deciseconds",
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {

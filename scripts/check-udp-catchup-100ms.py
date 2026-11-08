@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 ROOT=Path(__file__).resolve().parent.parent
-OUT=ROOT/'runs/udp-catchup-100ms-dip-rebound-validation'
+OUT=ROOT/'runs/udp-catchup-100ms-any-phase-validation'
 CRATE=ROOT/'examples/udp_catchup_100ms'
 SIM=ROOT/'target/release/competitive_net_sim'
 SW=CRATE/'target/switch/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm'
@@ -26,15 +26,16 @@ spec=importlib.util.spec_from_file_location('worlds',ROOT/'scripts/make-traffic-
 t=importlib.util.module_from_spec(spec);spec.loader.exec_module(t)
 CASES=[
  ('burst10ms',True,{}),('burst100ms',True,{'burst':100}),('burst200ms',True,{'burst':200}),
- ('phase50ms',True,{'phase':50}),('phase250ms',False,{'phase':250}),
- ('phase500ms',False,{'phase':500}),('phase975ms',True,{'phase':975}),
+ ('phase50ms',True,{'phase':50}),('phase250ms',True,{'phase':250}),
+ ('phase500ms',True,{'phase':500}),('phase975ms',True,{'phase':975}),
  ('rate10',False,{'rate':10}),('rate25',True,{'rate':25}),('rate100',True,{'rate':100}),
  ('shuffled',True,{'prefix':'10.211.77.0/24','host':99}),
  ('steady',False,{'steady':True}),('no-catchup',False,{'catchup':False}),
  ('excess-burst',True,{'extra':3}),('late-burst',True,{'late':500}),
  ('whole-second-double',True,{'burst':1000}),
  ('short-gap',False,{'quiet':500}),('long-gap',True,{'quiet':2000}),
- ('gap800ms',False,{'quiet':800}),('gap1600ms',True,{'quiet':1600}),
+ # 0.8 s leaves about N/5 in the best window, on the threshold: not asserted.
+ ('gap700ms',False,{'quiet':700}),('gap1600ms',True,{'quiet':1600}),
  ('period4',True,{'period':4000}),('period6',True,{'period':6000}),
  ('three-events',False,{'start':5000,'stop':20000}),
  ('four-events',True,{'start':5000,'stop':25000}),
@@ -128,8 +129,8 @@ def log_tests():
     def rec(n,ip=123,kind=1):return struct.pack('<3BHI390H',197,3,kind,390,ip,*n)
     cases=[]
     for split in [1,2,3]:
-        for phase in range(10):cases.append((f'split{split}-phase{phase}',rec(shape(split,phase)),phase in (0,1,2,9)))
-    for quiet,want in [(9,False),(10,True),(16,True),(20,True)]:
+        for phase in range(10):cases.append((f'split{split}-phase{phase}',rec(shape(split,phase)),True))
+    for quiet,want in [(7,False),(9,True),(10,True),(16,True),(20,True)]:
         cases.append((f'quiet-{quiet}-deciseconds',rec(shape(3,0,quiet)),want))
     a=shape();good=rec(a)
     bad=bytearray(good);bad[1]=2

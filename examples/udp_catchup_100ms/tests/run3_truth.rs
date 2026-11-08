@@ -82,19 +82,13 @@ fn measured_twenty_seconds_pass_for_every_peak_assignment() {
 }
 
 #[test]
-fn synthetic_extensions_pass_when_the_hold_covers_most_of_a_whole_second() {
+fn synthetic_extensions_pass_at_every_phase() {
     for c in 0..4 {
         for peak in 64..=69 {
             let c = cycle(c, peak);
             for phase in 0..50 {
-                // Phase 2 leaves about N/5 in the dip second, on the threshold: not asserted.
-                let want = match phase % 10 {
-                    0 | 1 | 8 | 9 => true,
-                    3..=7 => false,
-                    _ => continue,
-                };
                 for scale in [1, 2, 4] {
-                    check(&extended(&c, phase, scale), want);
+                    check(&extended(&c, phase, scale), true);
                 }
             }
         }
@@ -174,9 +168,11 @@ fn unknown_seconds_remove_only_their_own_pairs() {
     }
     n[2] = UNKNOWN; // Drops the first pair; five remain.
     check(&n, true);
-    let cases: [(&[usize], bool); 4] = [
-        (&[50], true),
-        (&[50, 100], false),
+    // Another phase skips an unknown hold edge; one inside the hold or catch-up drops the pair.
+    let cases: [(&[usize], bool); 5] = [
+        (&[50, 100], true),
+        (&[55], true),
+        (&[55, 105], false),
         (&[61], true),
         (&[61, 111], false),
     ];

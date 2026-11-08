@@ -12,34 +12,67 @@ pub const UNKNOWN: u32 = u32::MAX;
 pub const MAX_PROFILES: usize = 16;
 pub const RECORD_LEN: usize = 9 + BINS * 2;
 
-const SECONDS: usize = BINS / 10;
 const MIN_MEDIAN_RATE: u64 = 20;
 const MIN_PAIRS: usize = 4;
+const WINDOWS: usize = BINS - 9;
+const UNKNOWN_SUM: u64 = u64::MAX;
 
-fn sum_known(a: &[u32]) -> Option<u64> {
-    a.iter()
-        .try_fold(0, |s, &v| (v != UNKNOWN).then_some(s + v as u64))
+/// Count in the one-second window starting at each bin; UNKNOWN_SUM if any bin in it is unknown.
+/// Plain loops and a sentinel: iterator chains and Options cost several times the fuel
+/// in the switch callback, which classifies 64 sources under a 4M-instruction ceiling.
+fn windows(n: &[u32; BINS]) -> [u64; WINDOWS] {
+    let mut out = [UNKNOWN_SUM; WINDOWS];
+    let (mut sum, mut unknown) = (0u64, 0u32);
+    for i in 0..BINS {
+        if n[i] == UNKNOWN {
+            unknown += 1;
+        } else {
+            sum += n[i] as u64;
+        }
+        if i >= 10 {
+            if n[i - 10] == UNKNOWN {
+                unknown -= 1;
+            } else {
+                sum -= n[i - 10] as u64;
+            }
+        }
+        if i >= 9 && unknown == 0 {
+            out[i - 9] = sum;
+        }
+    }
+    out
 }
-/// Aligned seconds [s, s+1); a second with any unknown bin is unknown.
-fn whole_seconds(n: &[u32; BINS]) -> [Option<u64>; SECONDS] {
-    std::array::from_fn(|s| sum_known(&n[s * 10..s * 10 + 10]))
-}
-/// N is the median of the known seconds and must be at least 20 packets/s.
-/// At least four times, a second carries <= N/5 and the next carries >= 1.5N.
-/// Pairs may be anywhere, at any spacing; unknown seconds count as neither.
+/// N is the median of the known aligned seconds and must be at least 20 packets/s.
+/// At one 100 ms phase, at least four times, a second carries <= N/5 and the next
+/// carries >= 1.5N. Pairs may be anywhere, at any spacing; unknown seconds count as neither.
 pub fn matches(n: &[u32; BINS]) -> bool {
-    let seconds = whole_seconds(n);
-    let mut known: Vec<u64> = seconds.iter().flatten().copied().collect();
+    let windows = windows(n);
+    let mut known: Vec<u64> = windows
+        .iter()
+        .step_by(10)
+        .copied()
+        .filter(|&sum| sum != UNKNOWN_SUM)
+        .collect();
     known.sort_unstable();
     let Some(&median) = known.get(known.len() / 2) else {
         return false;
     };
-    let is_pair = |pair: &[Option<u64>]| {
-        matches!(pair, [Some(dip), Some(rebound)]
-            if dip * 5 <= median && rebound * 2 >= median * 3)
-    };
-    median >= MIN_MEDIAN_RATE
-        && seconds.windows(2).filter(|pair| is_pair(pair)).count() >= MIN_PAIRS
+    if median < MIN_MEDIAN_RATE {
+        return false;
+    }
+    // A pair starting at bin b belongs to phase b % 10; the dip test fails fast.
+    let mut pairs = [0; 10];
+    for b in 0..WINDOWS - 10 {
+        let (dip, rebound) = (windows[b], windows[b + 10]);
+        if dip != UNKNOWN_SUM
+            && dip * 5 <= median
+            && rebound != UNKNOWN_SUM
+            && rebound * 2 >= median * 3
+        {
+            pairs[b % 10] += 1;
+        }
+    }
+    pairs.iter().any(|&count| count >= MIN_PAIRS)
 }
 
 /// v3: magic/version/kind, end tick u16, source IPv4 u32, 390 exact u16 bins.
@@ -174,23 +207,30 @@ mod tests {
         assert!(!matches(&with_pairs(50, 50, 100, &EVERY_FIVE)));
     }
     #[test]
-    fn second_aligned_hold_must_cover_a_whole_second() {
-        for (quiet, want) in [(9, false), (10, true), (16, true), (20, true)] {
+    fn hold_must_silence_most_of_a_second() {
+        // A 0.7 s hold leaves three ordinary bins (> N/5) in every one-second window.
+        for (quiet, want) in [(7, false), (9, true), (10, true), (16, true), (20, true)] {
             assert_eq!(matches(&shape(6, 0, quiet, 3)), want, "quiet {quiet}");
         }
     }
     #[test]
-    fn whole_seconds_only_see_holds_starting_near_a_second_boundary() {
-        // A 1.1 s hold starting 0.3-0.8 s into a second leaves no quiet whole second.
+    fn holds_match_at_any_100ms_phase() {
         for phase in 0..50 {
             for split in 1..=3 {
-                let want = [0, 1, 2, 9].contains(&(phase % 10));
-                assert_eq!(
-                    matches(&shape(6, phase, 11, split)),
-                    want,
-                    "{phase} {split}"
-                );
+                assert!(matches(&shape(6, phase, 11, split)), "{phase} {split}");
             }
+        }
+    }
+    #[test]
+    fn all_four_pairs_must_share_one_phase() {
+        // Holds alternating half a second apart in phase give each offset only two pairs.
+        for (starts, want) in [([50, 100, 150, 200], true), ([50, 105, 150, 205], false)] {
+            let mut n = [6; BINS];
+            for start in starts {
+                n[start..start + 11].fill(0);
+                n[start + 11..start + 14].fill(28);
+            }
+            assert_eq!(matches(&n), want, "{starts:?}");
         }
     }
     #[test]
