@@ -6,6 +6,8 @@ S7. In truth run 3 these are Cam-A (10.31.27.x) and Cam-B (10.19.251.x)
 at S6, each sending ~160 packets per burst. Local egg number 38; the
 test-world labels are ours, not the hidden grader's.
 
+Sent as claim 21: no new egg won (`RESULT.txt`).
+
 ## Rule
 
 - Logged at S6: each source's data packets offered to the port toward

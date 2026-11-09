@@ -1,7 +1,7 @@
 # Eggs left, by difficulty
 
 Handout: 20 hidden eggs. easy 4 (4 pts), medium 9 (8 pts), hard 7 (16 pts).
-Updated after claim 18 (Nov 8, 2026). Claims used: 18 of 30.
+Updated after claim 21 (Nov 8, 2026). Claims used: 21 of 30.
 
 | Level | Total | Won | Left | Won eggs |
 |---|---|---|---|---|
@@ -35,6 +35,7 @@ Claim 15 won no egg; the score remained 92. Claim 16 added 16 points.
 Both replies are transcribed from the user-supplied Canvas screenshot.
 
 Claim 17 added 8 points, from the reply the user pasted. Claim 18 added
-8 points, from the reply the user pasted.
+8 points, from the reply the user pasted. Claims 19-21 won no egg; the
+score remained 124.
 
 Check: 3 x 4 + 6 x 8 + 4 x 16 = 124.
