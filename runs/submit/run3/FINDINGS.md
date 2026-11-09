@@ -12,9 +12,9 @@ Earlier notes:
   [CANDIDATES.md](../../../submissions/egg-hunt-nov6/CANDIDATES.md).
 
 **Where we stand:**
-- **Won:** 13 of 20 eggs, 124 of 200 points.
-- **Claims used:** 18 of 30.
-- **Left:** 1 easy, 3 medium and 3 hard
+- **Won:** 14 of 20 eggs, 140 of 200 points.
+- **Claims used:** 22 of 30.
+- **Left:** 1 easy, 3 medium and 2 hard
   ([EGGS_LEFT.md](../../../submissions/EGGS_LEFT.md)).
 - **By category:** Customer has 4–5 left and Failure is complete.
 
@@ -31,7 +31,7 @@ Earlier notes:
 | # | Candidate | Run 3 in one line | Confidence | Category | Next step |
 |---|---|---|---|---|---|
 | 1 | **Vault sends every data packet twice** (lead #2). **Won: egg 8, The echo** (claim 18) | 2,835 of 2,836 data packets repeat the highest seq | High | Traffic (`echo`); first guessed Customer | **Egg 8 · Traffic · The echo** (claim 18, #33) |
-| 2 | **Fortnite player holds its packets, then releases them** (lead #3) | Silent for 1.1 s every 5 s, then the held ~66 packets arrive within 100 ms | High that it happens | Customer | Claim again with a rule that does not depend on whole-second timing |
+| 2 | **Fortnite player holds its packets, then releases them** (lead #3). **Won: egg 13, Fortnite cheater** (claim 22) | Silent for 1.1 s every 5 s, then the held ~66 packets arrive within 100 ms | High | Traffic; first guessed Customer | **Egg 13 · Traffic · Fortnite cheater** (claim 22, #37) |
 | 3 | **Shallow queue on S6→S7** (lead #4) | 15.05 ms worst delay again, 5,150 drops; this time both cameras lose equally | High that it happens; Medium on the cause | Link (`[[harness.queue]]`) | Drop the "one camera starved" reading. C11's rule needs rework |
 | 4 | Sync, Steam, Netflix live, Jane Street | Same as run 2, or not visible | Low | — | None |
 
@@ -153,8 +153,8 @@ for all of these:
   - in-phase camera bursts.
 
   That points to `[[harness.queue]]` on S6→S7.
-- **Earlier claims:** C11 claimed a shallow queue and C12 claimed
-  unfair delivery. Both lost
+- **Earlier claims:** C11 claimed a shallow queue, C12 claimed unfair
+  delivery and C21 claimed the cameras' in-step bursts. All three lost
   ([SUBMITTED.md](../../../submissions/SUBMITTED.md)).
 - **Reading:** the thing to fix is the rule, not the evidence.
 
@@ -203,9 +203,9 @@ for all of these:
 - **Pairs have no volumes.**
 - **The 100 ms histories cover only:** Fortnite 0–20 s, Sync 18–28 s
   and the selected sources 15–25 s.
-- **Customer is still short.** Vault's echo won as Traffic (egg 8), so
-  even if Fortnite wins, 3–4 Customer eggs remain with no lead in this
-  log.
+- **Customer is still short.** Vault's echo (egg 8) and the Fortnite
+  player (egg 13) both won as Traffic, so 4–5 Customer eggs remain with
+  no lead in this log.
 
 ## Reproduce
 
@@ -239,3 +239,20 @@ section 1. The win doesn't show whether the hidden runs put echo on
 anyone but Vault, or whether the ack split was needed.
 
 Exact submitted pair and reply: `runs/submit/claim-echo/`.
+
+## Claim 22 confirmed: the Fortnite player's held packets are egg 13 (2026-11-08)
+
+The reply the user pasted on Nov 8 awards **egg 13 · Traffic · Fortnite
+cheater** for the Fortnite claim (`examples/udp_catchup_100ms`, #37).
+Total: fourteen eggs, 140/200 points, 22/30 claims used (8 remaining).
+This resolves candidate 2. The egg is Traffic, not Customer as first
+guessed here.
+
+The winning detector logs each UDP source at S2 in 100 ms bins. It asks
+for four one-second windows at most a fifth of the median second, each
+followed by one at least 1.5 times it, all at one 100 ms phase. It does
+not use the 5 s period or the burst timing proposed in section 2. The
+win doesn't show whether the hidden runs moved the silences off whole
+seconds.
+
+Exact submitted pair and reply: `runs/submit/claim-fortnite/`.

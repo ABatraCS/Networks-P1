@@ -369,6 +369,18 @@ preflight-udp-catchup: sim logger-udp-catchup detector-udp-catchup
 	python3 scripts/preflight-udp-catchup.py
 	python3 scripts/test-udp-catchup-log.py
 
+# Fortnite catch-up with exact 100 ms samples and split-burst recovery.
+.PHONY: logger-udp-catchup-100ms detector-udp-catchup-100ms check-udp-catchup-100ms
+logger-udp-catchup-100ms:
+	cargo build --offline --release --lib --manifest-path examples/udp_catchup_100ms/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/udp_catchup_100ms/target/switch
+detector-udp-catchup-100ms:
+	cargo build --offline --release --lib --manifest-path examples/udp_catchup_100ms/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir examples/udp_catchup_100ms/target/detect
+check-udp-catchup-100ms: sim logger-udp-catchup-100ms detector-udp-catchup-100ms
+	cargo test --offline --manifest-path examples/udp_catchup_100ms/Cargo.toml
+	cargo test --offline --release --no-default-features --manifest-path examples/udp_catchup_100ms/Cargo.toml
+	cargo build --offline --release --features audit --bin audit --manifest-path examples/udp_catchup_100ms/Cargo.toml
+	python3 scripts/check-udp-catchup-100ms.py --audit
+
 # Amazon constant-host claim: fixed S7, source identity plus intermittent /24 peers.
 .PHONY: logger-amazon-bot detector-amazon-bot check-amazon-bot
 logger-amazon-bot:
@@ -485,3 +497,19 @@ check-netflix-burst: sim logger-netflix-burst detector-netflix-burst
 	    $(NFB_DIR)/target/release/audit $(NFB_DIR)/target/$$w.simlog || exit 1; \
 	done
 	python3 scripts/practice-check.py --worlds worlds/netflix-burst --switch $(NFB_SWITCH) --detect $(NFB_DETECT) --egg 37
+
+# The claim for local egg 38 (two sources burst in step on S6 -> S7):
+# examples/instep, one crate for both builds.
+INSTEP_DIR = examples/instep
+INSTEP_SWITCH = $(INSTEP_DIR)/target/switch/wasm32-unknown-unknown/release/instep.wasm
+INSTEP_DETECT = $(INSTEP_DIR)/target/detect/wasm32-unknown-unknown/release/instep.wasm
+
+.PHONY: logger-instep detector-instep check-instep
+logger-instep:
+	cargo build --offline --release --manifest-path $(INSTEP_DIR)/Cargo.toml --target wasm32-unknown-unknown --target-dir $(INSTEP_DIR)/target/switch
+detector-instep:
+	cargo build --offline --release --manifest-path $(INSTEP_DIR)/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir $(INSTEP_DIR)/target/detect
+check-instep: sim logger-instep detector-instep
+	cargo test --offline --manifest-path $(INSTEP_DIR)/Cargo.toml --lib
+	cargo test --offline --manifest-path $(INSTEP_DIR)/Cargo.toml --lib --no-default-features
+	python3 scripts/practice-check.py --worlds worlds/instep --switch $(INSTEP_SWITCH) --detect $(INSTEP_DETECT) --egg 38
