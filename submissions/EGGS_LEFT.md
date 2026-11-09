@@ -13,6 +13,12 @@ Claims used: **24 of 30; 6 remaining**. Score: **156 of 200**.
 
 Remaining egg IDs: **2, 3, 4, 5, 9**. Their individual levels are unknown.
 
+## Active work
+
+| Egg lead | Category | Owner | Status |
+|---|---|---|---|
+| Netflix live | Customer traffic | Arnav | User confirmed on Nov 8, 2026 that this is an egg; Arnav is working on it. Egg ID and difficulty unassigned; not yet won. |
+
 ## How the levels were found
 
 The reply never states a level. Each won egg's level is the points it
