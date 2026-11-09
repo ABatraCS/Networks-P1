@@ -1,7 +1,7 @@
 {
   "hashes": {
-    "udp_catchup_100ms.wasm0": "39794af64627e09a8253e839835a3e094fab3e4201d39c802d21a9a9889dbaea",
-    "udp_catchup_100ms.wasm1": "a01f9da4c6e3803aefa4a7a531cc3ff302e317d18b0859bed570bb425d07fedd"
+    "udp_catchup_100ms.wasm0": "848a334b72e44fcf6630b4c5316d138978460db2607c854eed7fce47a9992f17",
+    "udp_catchup_100ms.wasm1": "daabcda7660c6dfe5a3b6739e5cc5c13de17ebfdf7b6fcac7e7f369cd7a0909a"
   },
   "simulations": [
     {
@@ -62,31 +62,31 @@
     },
     {
       "case": "phase250ms-1",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "phase250ms-1.5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "phase500ms-1",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "phase500ms-1.5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "phase975ms-1",
@@ -355,20 +355,6 @@
       "log_bytes": 789
     },
     {
-      "case": "four-events-from-zero-1",
-      "expected": false,
-      "actual": false,
-      "ok": true,
-      "log_bytes": 0
-    },
-    {
-      "case": "four-events-from-zero-1.5",
-      "expected": false,
-      "actual": false,
-      "ok": true,
-      "log_bytes": 0
-    },
-    {
       "case": "late-start-20s-1",
       "expected": true,
       "actual": true,
@@ -381,20 +367,6 @@
       "actual": true,
       "ok": true,
       "log_bytes": 789
-    },
-    {
-      "case": "late-start-25s-1",
-      "expected": false,
-      "actual": false,
-      "ok": true,
-      "log_bytes": 0
-    },
-    {
-      "case": "late-start-25s-1.5",
-      "expected": false,
-      "actual": false,
-      "ok": true,
-      "log_bytes": 0
     },
     {
       "case": "tcp-1",
@@ -544,38 +516,38 @@
     },
     {
       "case": "split1-phase3",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase4",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase6",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase7",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split1-phase8",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
@@ -604,38 +576,38 @@
     },
     {
       "case": "split2-phase3",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase4",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase6",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase7",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split2-phase8",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
@@ -664,38 +636,38 @@
     },
     {
       "case": "split3-phase3",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase4",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase6",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase7",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
       "case": "split3-phase8",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
@@ -712,8 +684,8 @@
     },
     {
       "case": "quiet-9-deciseconds",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
@@ -825,18 +797,6 @@
       "ok": true
     },
     {
-      "case": "four-pairs-from-second-zero",
-      "expected": false,
-      "actual": false,
-      "ok": true
-    },
-    {
-      "case": "four-irregular-pairs",
-      "expected": true,
-      "actual": true,
-      "ok": true
-    },
-    {
       "case": "median-19",
       "expected": false,
       "actual": false,
@@ -846,18 +806,6 @@
       "case": "median-20",
       "expected": true,
       "actual": true,
-      "ok": true
-    },
-    {
-      "case": "catchup-80-of-50",
-      "expected": true,
-      "actual": true,
-      "ok": true
-    },
-    {
-      "case": "catchup-79-of-50",
-      "expected": false,
-      "actual": false,
       "ok": true
     }
   ],

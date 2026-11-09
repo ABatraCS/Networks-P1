@@ -1,4 +1,4 @@
-# UDP catch-up: exact 100 ms logging and whole-second dip/catch-up pairs
+# UDP catch-up: exact 100 ms logging and phase-searched dip/rebound
 
 This is the updated Fortnite candidate, kept separately from the original
 `examples/udp_catchup` one-second logger and its historical claim artifacts.
@@ -22,49 +22,46 @@ ingress. The logger samples exact cumulative counters every 100 ms and retains
 390 bins over [0,39) s. Bins are per source IP, not shared customer totals. The
 IP, host port, packet size, and observed 56-packet/s rate are not hardcoded.
 
-The detector sums each source's bins into aligned seconds [s, s+1). A second
-with any unknown bin is unknown. For each candidate source:
+The detector sums each source's bins into one-second windows. A window with
+any unknown bin is unknown. For each candidate source:
 
-1. `m` is the median of the known seconds 1–38, the mean of the middle pair
-   when their count is even. Second 0 is partial and skipped. Require
-   `m >= 20` packets/s.
-2. A **pair** is a dip second `s` in 1–37 carrying at most `m/5` packets,
-   followed by a catch-up second `s+1` carrying at least `1.6m`. With
-   `M = 2m`, the comparisons are exact integers: `10*dip <= M` and
-   `5*catchup >= 4*M`.
-3. **Four or more pairs**, at any spacing, match.
+1. `N` is the median of the known aligned seconds [s, s+1). Require
+   `N >= 20` packets/s.
+2. A **pair** is a known one-second window carrying at most `N/5` packets
+   (`5*dip <= N`) immediately followed by the next window carrying at least
+   `1.5N` (`2*rebound >= 3*N`).
+3. Try each of the ten 100 ms phases (windows starting at s + k/10 s). Require
+   **at least four pairs at one phase**, anywhere in [0,39) s, at any spacing.
 
-This is the rule in [FORTNITE_EGG.md](../../FORTNITE_EGG.md), which the winning
-team used for this egg. Their switches reported per-customer one-second counts
-and the detector took the maximum over switches. Here only S2 logs, per source
-IP, counting only UDP. It replaces the aligned 5 s cycle rule, which also
-required three ordinary seconds after each catch-up and four back-to-back
-cycles.
+This is the rule another team described after winning this egg (median rate at
+least 20 packets/s, a second at about a fifth of it, the next at 1.5x or more,
+at least four cycles), applied to our exact 100 ms log at every phase. Phase 0
+is exactly their aligned rule, so this accepts everything it accepts. It replaces the
+five-event three-bin rule, whose claim failed; that rule needed the lag to
+start by about 14 s, where four pairs only need a start by about 22 s.
 
 Run3 provides the motivating observation: eleven zero bins, then nine packets,
 then 64–69, then five/six per bin, every 5 s. In whole seconds that reads 0,
-about 2m, m, m, m with `m≈56`. A full 39 s history holds seven counted pairs,
-from the holds at 5–35 s. The 20 seconds of measured history hold only three,
-because the hold at 0 s falls in skipped second 0. They fail on their own; five
-measured cycles would pass.
+about 2N, N, N, N with `N≈56`. The 20 seconds of measured history hold four
+such pairs and pass on their own.
 
-**Phases.** Only aligned seconds are tested. The run3 cycles pass when the
-1.1 s hold starts 0–2 bins after a second boundary or 1–2 bins before one, and
-fail when it starts 3–7 bins in; holds starting mid-second are missed. An
-aligned hold must silence a whole second with its catch-up in the next. In
-unit tests, holds of 1.0–2.5 s with a 5 s period pass and 0.7 or 0.9 s fail.
-A 2 s hold pairs its second silent second with the catch-up, and longer holds
-pull the median below the normal rate. Seconds outside the pairs and
-sub-second shape inside the catch-up second (split, late, or oversized bursts)
-are ignored.
+**Phases.** Aligned seconds alone only see a 1.1 s hold that starts within
+about 0.2 s after a second boundary, or about 0.1 s before one. Practice eggs
+start at arbitrary 100 ms moments, so the rule searches every phase; a hold
+silencing at least about 0.8 s now qualifies wherever it starts. All four pairs
+must share one phase, so holds whose start drifts across the second (a period
+that is not whole seconds) are missed; run3 measured an exact 5.0 s period.
+Sub-second shape inside the rebound second (split, late, or oversized bursts)
+is ignored.
 
 ## Missing samples, collisions, and bounds
 
 - Skipped callbacks or missing arrays produce unknown bins. The first snapshot
   after a gap only reestablishes a baseline; its multi-interval delta is unknown.
   Only complete snapshots permit retroactive zeros before a new key first appears.
-- An unknown second is neither a dip nor a catch-up and is left out of the
-  median, so it removes only the pairs it falls in.
+- An unknown window is neither a dip nor a rebound; unknown aligned seconds
+  are left out of the median. Another phase can still see a pair whose hold
+  edge is unknown. Missing seconds elsewhere do not reject a source.
 - The hashmap retains 320 exact keys in 64 buckets with five ways each. A sixth
   colliding key is not counted; the five resident keys keep exact counts and
   are still classified. Keys never evict, so a candidate that first sends after
@@ -99,15 +96,12 @@ most four profiles are then written per callback. With 320 sources and 16
 qualifying profiles, the normal schedule finishes by the 39.7 s callback,
 leaving time before the 40 s simulation end.
 
-Second sums use plain loops because the switch classifies 64 sources per
-callback under the 4,000,000-instruction ceiling. Measured in wasmtime for the
-earlier rules, aligned seconds cost 14–18k fuel per source and the phase search
-35–40k, and a 320-source world at 30 packets/s per source passed under a 3M
-ceiling. The pair rule is one sort of 38 seconds and one pass over 37 pairs.
-It was not separately measured; the 320-source simulations pass at the default
-ceiling. Separately, 320 keys first
-appearing in the same 100 ms tick need 3–4M fuel to allocate their histories;
-this is unchanged from earlier versions.
+Window sums use one running pass and plain loops because the switch classifies
+64 sources per callback under the 4,000,000-instruction ceiling. Measured in
+wasmtime, the rule costs 35–40k fuel per source (14–18k for aligned seconds
+alone). A 320-source world at 30 packets/s per source passes under a 3M
+ceiling. Separately, 320 keys first appearing in the same 100 ms tick need
+3–4M fuel to allocate their histories; this is unchanged from earlier versions.
 
 | Resource | Budget |
 |---|---:|
@@ -129,8 +123,7 @@ be written. There is no claim that this bounded logger survives arbitrary delays
 `scripts/check-udp-catchup-100ms.py` creates same-author hypothesis controls,
 including 10/100/200 ms bursts; 50/250/500/975 ms phase offsets; changed rates
 and addresses; steady/on-off/excess/delayed bursts; shorter/longer quiet
-intervals and 4/6 s periods; three/four/five events, four events from 0 s, and
-lags starting at 20/25 s; wrong
+intervals; three/four/five events and a lag starting at 20 s; wrong
 protocol/switch; colliders before and after the candidate; and resource
 pressure. Both 1.0 and 1.5 loads run through the simulator and actual WASMs.
 
@@ -142,25 +135,21 @@ Negative empty logs provide no emitted-bin comparison. These controls are not
 independently authored and do not establish a hidden-egg win.
 
 The checked-in [validation report](VALIDATION.json) preserves the tested hashes and outcomes.
-Results and generated worlds: `runs/udp-catchup-100ms-spec-pairs-validation/RESULTS.json`.
-Validated November 8, 2026 with the FORTNITE_EGG.md pair rule:
-**74/74 simulator cases, 56/56 actual-WASM log checks, 4/4 raw-ingress audits,
-14/14 native unit tests, and 12/12 release detector-only unit tests passed**.
+Results and generated worlds: `runs/udp-catchup-100ms-any-phase-validation/RESULTS.json`.
+Validated November 8, 2026 with the phase-searched dip/rebound rule:
+**70/70 simulator cases, 52/52 actual-WASM log checks, 4/4 raw-ingress audits,
+13/13 native unit tests, and 11/11 release detector-only unit tests passed**.
 The seven run3 fixture tests also passed in both configurations. The four raw
-trace audits compared 7,410 emitted 100 ms bins to simulator ingress. All 30
-practice egg runs and the three practice truth runs, at their answer-key loads,
-read false with empty logs (`practice/PRACTICE.txt` in the same directory).
+trace audits compared 7,410 emitted 100 ms bins to simulator ingress.
 Earlier packages (`runs/udp-catchup-100ms-validation/`,
 `runs/udp-catchup-100ms-three-bin-validation/`,
-`runs/udp-catchup-100ms-dip-rebound-validation/`,
-`runs/udp-catchup-100ms-any-phase-validation/`,
-`runs/udp-catchup-100ms-aligned-cycles-validation/`) are separate directories
-and are not overwritten.
+`runs/udp-catchup-100ms-dip-rebound-validation/`) are separate directories and
+are not overwritten.
 The matching binaries are:
 
 - `target/switch/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm`
 - `target/detect/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm`
 
 Prepared copies, build inputs, hashes, and validation evidence go in
-`runs/udp-catchup-100ms-spec-pairs-validation/prepared/`. No upload or claim is performed
+`runs/udp-catchup-100ms-any-phase-validation/prepared/`. No upload or claim is performed
 by these commands.
