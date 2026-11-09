@@ -293,7 +293,7 @@ mod tests {
             if tick <= BINS {
                 count += n[tick - 1] as u64;
             }
-            // Every run of four cycles covers second 19, so mid-run gaps sit at 30 s.
+            // A gap at 30 s removes one of the seven counted pairs.
             if mode == 1 && tick == 300 || mode == 5 && tick == 2 {
                 continue;
             }

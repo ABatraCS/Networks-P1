@@ -67,9 +67,10 @@ fn measured_coverage_shape_and_conserved_volume() {
 }
 
 #[test]
-fn measured_twenty_seconds_pass_for_every_peak_assignment() {
+fn measured_twenty_seconds_hold_only_three_counted_pairs() {
     // Exhaust all 6^4 values allowed by the four compressed peak bins.
     // Unobserved [20,39) stays UNKNOWN, never zero or extrapolated activity.
+    // The first hold is in second 0, which is skipped; holds at 5, 10, 15 s remain.
     for assignment in 0..6usize.pow(4) {
         let mut choices = assignment;
         let mut n = [UNKNOWN; BINS];
@@ -77,7 +78,7 @@ fn measured_twenty_seconds_pass_for_every_peak_assignment() {
             n[c * 50..(c + 1) * 50].copy_from_slice(&cycle(c, 64 + (choices % 6) as u32));
             choices /= 6;
         }
-        check(&n, true);
+        check(&n, false);
     }
 }
 
@@ -99,14 +100,14 @@ fn synthetic_extensions_pass_only_near_a_second_boundary() {
 }
 
 #[test]
-fn four_cycles_are_required() {
+fn four_counted_pairs_need_five_cycles_from_zero() {
     let c = cycle(1, 64);
-    for count in [3, 4] {
+    for count in [4, 5] {
         let mut n = [UNKNOWN; BINS];
         for i in 0..count {
             n[i * 50..(i + 1) * 50].copy_from_slice(&c);
         }
-        check(&n, count == 4);
+        check(&n, count == 5);
     }
 }
 
@@ -163,18 +164,18 @@ fn counterexamples_preserve_the_measured_ordinary_bins() {
 }
 
 #[test]
-fn unknown_seconds_remove_only_the_cycles_they_fall_in() {
+fn unknown_seconds_remove_only_their_own_pairs() {
     let c = cycle(1, 69);
     let mut n = [UNKNOWN; BINS];
     for i in 0..6 {
         n[i * 50..(i + 1) * 50].copy_from_slice(&c);
     }
-    n[2] = UNKNOWN; // Drops the run starting at 0 s; runs at 5 s and 10 s remain.
+    n[2] = UNKNOWN; // Second 0 is skipped anyway; holds at 5..=25 s give five pairs.
     check(&n, true);
     let cases: [(&[usize], bool); 6] = [
-        (&[55], true),  // A dip of the 5 s run only.
-        (&[61], true),  // A catch-up of the 5 s run only.
-        (&[255], true), // The last dip of the 10 s run only.
+        (&[55], true),  // The dip at 5 s.
+        (&[61], true),  // The catch-up at 6 s.
+        (&[255], true), // The dip at 25 s.
         (&[55, 105], false),
         (&[61, 111], false),
         (&[55, 255], false),

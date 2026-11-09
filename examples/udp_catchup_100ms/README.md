@@ -1,4 +1,4 @@
-# UDP catch-up: exact 100 ms logging and aligned 5 s cycles
+# UDP catch-up: exact 100 ms logging and whole-second dip/catch-up pairs
 
 This is the updated Fortnite candidate, kept separately from the original
 `examples/udp_catchup` one-second logger and its historical claim artifacts.
@@ -25,42 +25,46 @@ IP, host port, packet size, and observed 56-packet/s rate are not hardcoded.
 The detector sums each source's bins into aligned seconds [s, s+1). A second
 with any unknown bin is unknown. For each candidate source:
 
-1. `N` is the median of the known aligned seconds. Require `N >= 20`
-   packets/s.
-2. A **cycle** is five consecutive seconds: a dip carrying at most `N/5`
-   packets (`5*dip <= N`), a catch-up carrying at least `1.5N`
-   (`2*catchup >= 3*N`), then three ordinary seconds each within 75–125% of
-   `N` (`3*N <= 4*x <= 5*N`).
-3. Require **four back-to-back cycles**, with dips at s, s+5, s+10 and s+15,
-   so the first dip comes by second 19.
+1. `m` is the median of the known seconds 1–38, the mean of the middle pair
+   when their count is even. Second 0 is partial and skipped. Require
+   `m >= 20` packets/s.
+2. A **pair** is a dip second `s` in 1–37 carrying at most `m/5` packets,
+   followed by a catch-up second `s+1` carrying at least `1.6m`. With
+   `M = 2m`, the comparisons are exact integers: `10*dip <= M` and
+   `5*catchup >= 4*M`.
+3. **Four or more pairs**, at any spacing, match.
 
-This is the rule another team described after winning this egg: in whole
-seconds, a 5 s cycle of a dip, a peak, then seconds at the median rate, four
-times. The 75–125% ordinary band and the back-to-back spacing are our reading
-of it. It replaces the phase-searched pair rule, which accepted four
-dip/catch-up pairs at any spacing and at any one of the ten 100 ms phases.
+This is the rule in [FORTNITE_EGG.md](../../FORTNITE_EGG.md), which the winning
+team used for this egg. Their switches reported per-customer one-second counts
+and the detector took the maximum over switches. Here only S2 logs, per source
+IP, counting only UDP. It replaces the aligned 5 s cycle rule, which also
+required three ordinary seconds after each catch-up and four back-to-back
+cycles.
 
 Run3 provides the motivating observation: eleven zero bins, then nine packets,
 then 64–69, then five/six per bin, every 5 s. In whole seconds that reads 0,
-about 2N, N, N, N with `N≈56`. The 20 seconds of measured history hold four
-such cycles and pass on their own.
+about 2m, m, m, m with `m≈56`. A full 39 s history holds seven counted pairs,
+from the holds at 5–35 s. The 20 seconds of measured history hold only three,
+because the hold at 0 s falls in skipped second 0. They fail on their own; five
+measured cycles would pass.
 
 **Phases.** Only aligned seconds are tested. The run3 cycles pass when the
 1.1 s hold starts 0–2 bins after a second boundary or 1–2 bins before one, and
-fail when it starts 3–7 bins in; holds starting mid-second are missed. Holds
-from about 0.8 s to under 2 s pass when they start on a boundary. A period
-other than 5 s, or a fourth cycle that would end after second 38, is rejected.
-Sub-second shape inside the catch-up second (split, late, or oversized bursts)
-is ignored as long as the next three seconds stay near `N`.
+fail when it starts 3–7 bins in; holds starting mid-second are missed. An
+aligned hold must silence a whole second with its catch-up in the next. In
+unit tests, holds of 1.0–2.5 s with a 5 s period pass and 0.7 or 0.9 s fail.
+A 2 s hold pairs its second silent second with the catch-up, and longer holds
+pull the median below the normal rate. Seconds outside the pairs and
+sub-second shape inside the catch-up second (split, late, or oversized bursts)
+are ignored.
 
 ## Missing samples, collisions, and bounds
 
 - Skipped callbacks or missing arrays produce unknown bins. The first snapshot
   after a gap only reestablishes a baseline; its multi-interval delta is unknown.
   Only complete snapshots permit retroactive zeros before a new key first appears.
-- An unknown second fails any cycle it falls in and is left out of the median.
-  Missing seconds outside the four cycles do not reject a source, but every
-  run of four cycles includes second 19.
+- An unknown second is neither a dip nor a catch-up and is left out of the
+  median, so it removes only the pairs it falls in.
 - The hashmap retains 320 exact keys in 64 buckets with five ways each. A sixth
   colliding key is not counted; the five resident keys keep exact counts and
   are still classified. Keys never evict, so a candidate that first sends after
@@ -99,8 +103,9 @@ Second sums use plain loops because the switch classifies 64 sources per
 callback under the 4,000,000-instruction ceiling. Measured in wasmtime for the
 earlier rules, aligned seconds cost 14–18k fuel per source and the phase search
 35–40k, and a 320-source world at 30 packets/s per source passed under a 3M
-ceiling. This rule drops the phase search and was not separately measured; the
-320-source simulations pass at the default ceiling. Separately, 320 keys first
+ceiling. The pair rule is one sort of 38 seconds and one pass over 37 pairs.
+It was not separately measured; the 320-source simulations pass at the default
+ceiling. Separately, 320 keys first
 appearing in the same 100 ms tick need 3–4M fuel to allocate their histories;
 this is unchanged from earlier versions.
 
@@ -124,7 +129,8 @@ be written. There is no claim that this bounded logger survives arbitrary delays
 `scripts/check-udp-catchup-100ms.py` creates same-author hypothesis controls,
 including 10/100/200 ms bursts; 50/250/500/975 ms phase offsets; changed rates
 and addresses; steady/on-off/excess/delayed bursts; shorter/longer quiet
-intervals; three/four/five events and a lag starting at 20 s; wrong
+intervals and 4/6 s periods; three/four/five events, four events from 0 s, and
+lags starting at 20/25 s; wrong
 protocol/switch; colliders before and after the candidate; and resource
 pressure. Both 1.0 and 1.5 loads run through the simulator and actual WASMs.
 
@@ -136,22 +142,25 @@ Negative empty logs provide no emitted-bin comparison. These controls are not
 independently authored and do not establish a hidden-egg win.
 
 The checked-in [validation report](VALIDATION.json) preserves the tested hashes and outcomes.
-Results and generated worlds: `runs/udp-catchup-100ms-aligned-cycles-validation/RESULTS.json`.
-Validated November 8, 2026 with the aligned 5 s cycle rule:
-**70/70 simulator cases, 55/55 actual-WASM log checks, 4/4 raw-ingress audits,
-13/13 native unit tests, and 11/11 release detector-only unit tests passed**.
+Results and generated worlds: `runs/udp-catchup-100ms-spec-pairs-validation/RESULTS.json`.
+Validated November 8, 2026 with the FORTNITE_EGG.md pair rule:
+**74/74 simulator cases, 56/56 actual-WASM log checks, 4/4 raw-ingress audits,
+14/14 native unit tests, and 12/12 release detector-only unit tests passed**.
 The seven run3 fixture tests also passed in both configurations. The four raw
-trace audits compared 7,410 emitted 100 ms bins to simulator ingress.
+trace audits compared 7,410 emitted 100 ms bins to simulator ingress. All 30
+practice egg runs and the three practice truth runs, at their answer-key loads,
+read false with empty logs (`practice/PRACTICE.txt` in the same directory).
 Earlier packages (`runs/udp-catchup-100ms-validation/`,
 `runs/udp-catchup-100ms-three-bin-validation/`,
 `runs/udp-catchup-100ms-dip-rebound-validation/`,
-`runs/udp-catchup-100ms-any-phase-validation/`) are separate directories and
-are not overwritten.
+`runs/udp-catchup-100ms-any-phase-validation/`,
+`runs/udp-catchup-100ms-aligned-cycles-validation/`) are separate directories
+and are not overwritten.
 The matching binaries are:
 
 - `target/switch/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm`
 - `target/detect/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm`
 
 Prepared copies, build inputs, hashes, and validation evidence go in
-`runs/udp-catchup-100ms-aligned-cycles-validation/prepared/`. No upload or claim is performed
+`runs/udp-catchup-100ms-spec-pairs-validation/prepared/`. No upload or claim is performed
 by these commands.

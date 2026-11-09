@@ -1,7 +1,7 @@
 {
   "hashes": {
-    "udp_catchup_100ms.wasm0": "e228d5162cc541ba7eccbc13e30e8bd259f4642e1f678b112e7d3cdcafa59da7",
-    "udp_catchup_100ms.wasm1": "8dcd9140e5ede4e8a385f5099ab7cbd9b4bf11c0d95207fb55c9e7db93694843"
+    "udp_catchup_100ms.wasm0": "39794af64627e09a8253e839835a3e094fab3e4201d39c802d21a9a9889dbaea",
+    "udp_catchup_100ms.wasm1": "a01f9da4c6e3803aefa4a7a531cc3ff302e317d18b0859bed570bb425d07fedd"
   },
   "simulations": [
     {
@@ -244,17 +244,17 @@
     },
     {
       "case": "long-gap-1",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "long-gap-1.5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "gap700ms-1",
@@ -286,31 +286,31 @@
     },
     {
       "case": "period4-1",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "period4-1.5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "period6-1",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "period6-1.5",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true,
-      "log_bytes": 0
+      "log_bytes": 789
     },
     {
       "case": "three-events-1",
@@ -355,14 +355,42 @@
       "log_bytes": 789
     },
     {
-      "case": "late-start-20s-1",
+      "case": "four-events-from-zero-1",
       "expected": false,
       "actual": false,
       "ok": true,
       "log_bytes": 0
     },
     {
+      "case": "four-events-from-zero-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "late-start-20s-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
       "case": "late-start-20s-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "late-start-25s-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "late-start-25s-1.5",
       "expected": false,
       "actual": false,
       "ok": true,
@@ -702,8 +730,8 @@
     },
     {
       "case": "quiet-20-deciseconds",
-      "expected": false,
-      "actual": false,
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
@@ -785,21 +813,27 @@
       "ok": true
     },
     {
-      "case": "three-cycles",
+      "case": "three-pairs",
       "expected": false,
       "actual": false,
       "ok": true
     },
     {
-      "case": "four-cycles",
+      "case": "four-pairs",
       "expected": true,
       "actual": true,
       "ok": true
     },
     {
-      "case": "four-irregular-pairs",
+      "case": "four-pairs-from-second-zero",
       "expected": false,
       "actual": false,
+      "ok": true
+    },
+    {
+      "case": "four-irregular-pairs",
+      "expected": true,
+      "actual": true,
       "ok": true
     },
     {
@@ -815,13 +849,13 @@
       "ok": true
     },
     {
-      "case": "ordinary-50-of-40",
+      "case": "catchup-80-of-50",
       "expected": true,
       "actual": true,
       "ok": true
     },
     {
-      "case": "ordinary-51-of-40",
+      "case": "catchup-79-of-50",
       "expected": false,
       "actual": false,
       "ok": true

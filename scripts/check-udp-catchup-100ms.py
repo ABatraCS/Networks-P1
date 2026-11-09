@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 ROOT=Path(__file__).resolve().parent.parent
-OUT=ROOT/'runs/udp-catchup-100ms-aligned-cycles-validation'
+OUT=ROOT/'runs/udp-catchup-100ms-spec-pairs-validation'
 CRATE=ROOT/'examples/udp_catchup_100ms'
 SIM=ROOT/'target/release/competitive_net_sim'
 SW=CRATE/'target/switch/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm'
@@ -33,18 +33,20 @@ CASES=[
  ('shuffled',True,{'prefix':'10.211.77.0/24','host':99}),
  ('steady',False,{'steady':True}),('no-catchup',False,{'catchup':False}),
  ('excess-burst',True,{'extra':3}),('late-burst',True,{'late':500}),
- # The second after its catch-up reads exactly 1.25N (70 of 56): on the ordinary bound.
+ # The 1 s burst puts about 99 packets (1.76N) in the catch-up second.
  ('whole-second-double',True,{'burst':1000}),
- # A 2 s hold silences the second where the catch-up belongs.
- ('short-gap',False,{'quiet':500}),('long-gap',False,{'quiet':2000}),
+ # A 2 s hold pairs its second silent second with the catch-up.
+ ('short-gap',False,{'quiet':500}),('long-gap',True,{'quiet':2000}),
  # 0.8 s leaves about N/5 in the dip second, on the threshold: not asserted.
  ('gap700ms',False,{'quiet':700}),('gap1600ms',True,{'quiet':1600}),
- ('period4',False,{'period':4000}),('period6',False,{'period':6000}),
+ # Pairs may sit at any spacing.
+ ('period4',True,{'period':4000}),('period6',True,{'period':6000}),
  ('three-events',False,{'start':5000,'stop':20000}),
  ('four-events',True,{'start':5000,'stop':25000}),
  ('five-events',True,{'start':5000,'stop':30000}),
- # Four back-to-back cycles must start by 19 s.
- ('late-start-20s',False,{'start':20000}),
+ # The hold at 0 s is in skipped second 0, leaving three pairs.
+ ('four-events-from-zero',False,{'stop':20000}),
+ ('late-start-20s',True,{'start':20000}),('late-start-25s',False,{'start':25000}),
  ('tcp',False,{'proto':'tcp'}),('wrong-switch',False,{'switch':3}),
  ('same-source-background',False,{'same_background':56}),
  ('sixteen-sources',True,{'sources':16,'rate':30,'burst':200,'clean':True}),
@@ -132,11 +134,11 @@ def log_tests():
         return result
     def rec(n,ip=123,kind=1):return struct.pack('<3BHI390H',197,3,kind,390,ip,*n)
     cases=[]
-    # A hold r bins into a second leaves r 6s in the dip second (N/5 = 12); at 9 it silences the next.
+    # A hold r bins into a second leaves r 6s in the dip second (m/5 = 12); at 9 it silences the next.
     want_by_phase=[True,True,True,False,False,False,False,False,False,True]
     for split in [1,2,3]:
         for phase in range(10):cases.append((f'split{split}-phase{phase}',rec(shape(split,phase)),want_by_phase[phase]))
-    for quiet,want in [(7,False),(9,False),(10,True),(16,True),(20,False)]:
+    for quiet,want in [(7,False),(9,False),(10,True),(16,True),(20,True)]:
         cases.append((f'quiet-{quiet}-deciseconds',rec(shape(3,0,quiet)),want))
     a=shape();good=rec(a)
     bad=bytearray(good);bad[1]=2
@@ -152,18 +154,18 @@ def log_tests():
     n=shape()
     for i in range(13,390,50):n[i]=0
     cases.append(('zero-third-bin',rec(n),True))
-    def seconds(normal,dips,third=None):
+    def seconds(normal,dips,catchup=None):
         s=[normal]*39
-        for at in dips:
-            s[at]=0;s[at+1]=2*normal
-            if third is not None:s[at+2]=third
+        for at in dips:s[at]=0;s[at+1]=2*normal if catchup is None else catchup
         return [v//10+int(j<v%10) for v in s for j in range(10)]
-    cases += [('three-cycles',rec(seconds(50,[0,5,10])),False),('four-cycles',rec(seconds(50,[0,5,10,15])),True),
-        ('four-irregular-pairs',rec(seconds(50,[3,11,20,33])),False),
+    cases += [('three-pairs',rec(seconds(50,[5,10,15])),False),('four-pairs',rec(seconds(50,[5,10,15,20])),True),
+        # Second 0 is skipped.
+        ('four-pairs-from-second-zero',rec(seconds(50,[0,5,10,15])),False),
+        ('four-irregular-pairs',rec(seconds(50,[3,11,20,33])),True),
         ('median-19',rec(seconds(19,range(0,39,5))),False),('median-20',rec(seconds(20,range(0,39,5))),True),
-        # N = 40: ordinary seconds must read 30..=50.
-        ('ordinary-50-of-40',rec(seconds(40,range(0,39,5),50)),True),
-        ('ordinary-51-of-40',rec(seconds(40,range(0,39,5),51)),False)]
+        # m = 50: a catch-up needs >= 1.6m = 80.
+        ('catchup-80-of-50',rec(seconds(50,range(0,39,5),80)),True),
+        ('catchup-79-of-50',rec(seconds(50,range(0,39,5),79)),False)]
     results=[]
     for name,data,want in cases:
         path=OUT/f'log-{name}.team';path.write_bytes(data);actual=detect(path)
