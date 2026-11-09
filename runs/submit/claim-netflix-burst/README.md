@@ -1,6 +1,8 @@
 # Netflix burst claim (repeated ~2 s TCP bursts)
 
-Not submitted.
+Sent as claim 19: no new egg won. The reply was not saved; the claim 21
+reply shows the score unchanged at 124. Claim 20 sent the 1-4 s widening
+(`../claim-netflix-burst-wide/`), which also lost.
 
 Switch and detector pair for a customer that sends TCP in repeated ~2 s
 bursts. A team that claimed it says "the host repeatedly sends TCP packets

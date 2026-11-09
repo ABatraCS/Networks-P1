@@ -174,7 +174,8 @@ for all of these:
   - The rest of the time it sends 94/s, 1.2× run 2's 78/s; the bursts
     do not scale with load.
 - **Netflix live:** the 4 s counters cannot show a 2 s on / 2 s off
-  pattern, and it had no 100 ms history. Run 3 does not test it.
+  pattern, and it had no 100 ms history. Run 3 does not test it. C19
+  and C20 claimed its runs 1-2 bursts (2 s, then any 1-4 s); both lost.
 - **Jane Street:**
   - One-way UDP: 3,713 data packets of 200 B to S4 p102
     ([print.txt:3232](print.txt#L3232)).
