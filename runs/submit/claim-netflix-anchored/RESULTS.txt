@@ -1,0 +1,23 @@
+make check-netflix-burst: exit 0
+Labeled simulations: 108/108 (36 worlds at loads 1.0, 1.25, 1.5; 48 on, 60 off)
+Unit tests: 56 switch build, 36 detector-only, all pass
+Full-trace audits in make check-netflix-burst: 2/2 (run01, run02 at load 1.5)
+Full-trace audit sweep of every world and load: 108/108 pass
+Differential test against C19 (../claim-netflix-burst/): 21/108 runs
+  differ, all 21 tagged closes (run30-run36), where C19 says yes and
+  this pair no
+Crash check, practice truth worlds a/b/c, loads 1.0/1.25/1.5:
+  9/9 exit 0, empty log, detect false
+Crash check, the same worlds moved onto the grid (make-grid-world.py):
+  9/9 exit 0, empty log, detect false
+Maximum team log: 2,391 B (run13, run36; cap 24,576 B)
+Margins, on worlds: longest chain 9 bursts; 7 at a 12.5 s start (the
+  limit); 7 needed
+Margins, anchor: Netflix logs at least 9,682 packets (390 needed) with a
+  mean of at least 974 B (750 B needed)
+Margins, off worlds: longest chain 6 (stopped at 27 s), then 4, 4, 3, 2,
+  1; H2 bursters chain 9 with no steady anchor; every other source 0
+Clean rebuild from COMMIT in a fresh target directory: byte-identical.
+  The switch embeds switch_program_types' absolute source path, so the
+  rebuild must be made from a checkout at the repo's own path
+Labels are locally authored, not the hidden grader's.
