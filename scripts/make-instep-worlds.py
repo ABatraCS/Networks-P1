@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# Build worlds/instep/: test worlds for the egg 38 claim, two cameras
+# bursting in step on S6 -> S7.
+#
+#   scripts/make-instep-worlds.py            # writes worlds/instep/
+#
+# Truth (S6 ingress, 100 ms bins): Cam-A and Cam-B send each frame as one
+# line-rate burst of 120-169 packets, about once a second, both in the
+# same bins, behind an 18-packet queue on S6 -> S7 that drops in those
+# bins. Every world is scripts/make-lossy-worlds.py's base (practice
+# truth run C on the hidden grid, run 1's background, the added
+# customers), with each world's own cameras, queue and plants. Every
+# world but run02 has truth's queue. The positives vary the burst length,
+# phase and start; the near misses vary the timing, hop and size.
+import importlib.util
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "worlds/instep"
+
+_spec = importlib.util.spec_from_file_location("lossy", ROOT / "scripts/make-lossy-worlds.py")
+lossy = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(lossy)
+
+EGG = 38
+# The steady rows in lossy.EXTRA_APPS, swapped out where a camera bursts.
+STEADY = {
+    "Cam-A": 'name = "Cam-A"\npreset = "netflix"\nproto = "udp"\nrate_mbps = 1.25\n',
+    "Cam-B": 'name = "Cam-B"\npreset = "netflix"\nrate_mbps = 0.98\n',
+    "Cam-C": 'name = "Cam-C"\npreset = "netflix"\nrate_mbps = 0.98\n',
+    "Cam-D": 'name = "Cam-D"\npreset = "netflix"\nproto = "udp"\nrate_mbps = 1.25\n',
+}
+
+
+def bursting(name, on_ms=100, period_ms=1000, start_ms=0):
+    """`name` sends a line-rate (10 Mbit/s) burst of `on_ms` every
+    `period_ms`, the first at `start_ms`."""
+    row = (f'name = "{name}"\npreset = "amazon"\nrate_mbps = 10.0\n'
+           f"on_ms = {on_ms}\noff_ms = {period_ms - on_ms}\nstart_ms = {start_ms}\n")
+    return (STEADY[name], row)
+
+
+def in_step(**kw):
+    return [bursting("Cam-A", **kw), bursting("Cam-B", **kw)]
+
+
+# Truth's queue on S6 -> S7.
+SHALLOW = lossy.queue(6, 7, 18)
+
+# (file, egg 38 on, description, harness rows, plants, app swaps).
+WORLDS = [
+    ("run01.toml", True,
+     "truth-like: both cameras 100 ms line-rate bursts once a second, in step",
+     SHALLOW, "", in_step()),
+    ("run02.toml", True,
+     "run01's cameras behind the default 40 KB queue on S6->S7",
+     "", "", in_step()),
+    ("run03.toml", True,
+     "dealt slow: run01's cameras with 90 ms bursts",
+     SHALLOW, "", in_step(on_ms=90)),
+    ("run04.toml", True,
+     "dealt fast: run01's cameras with 115 ms bursts",
+     SHALLOW, "", in_step(on_ms=115)),
+    ("run05.toml", True,
+     "dealt unequal: Cam-A 110 ms bursts starting 1 ms behind Cam-B's 95 ms",
+     SHALLOW, "", [bursting("Cam-A", on_ms=110, start_ms=1), bursting("Cam-B", on_ms=95)]),
+    ("run06.toml", True,
+     "another phase: run01's cameras both starting at 450 ms",
+     SHALLOW, "", in_step(start_ms=450)),
+    ("run07.toml", True,
+     "late start: run01's cameras first bursting at 15 s",
+     SHALLOW, "", in_step(start_ms=15000)),
+    ("run08.toml", False,
+     "near miss: run01's cameras out of step, Cam-B half a second behind Cam-A",
+     SHALLOW, "", [bursting("Cam-A"), bursting("Cam-B", start_ms=500)]),
+    ("run09.toml", False,
+     "near miss: Cam-A bursts as in run01, Cam-B steady",
+     SHALLOW, "", [bursting("Cam-A")]),
+    ("run10.toml", False,
+     "negative: both cameras steady (the base world)",
+     SHALLOW, "", []),
+    ("run11.toml", False,
+     "near miss: small bursts in step, 20 ms every 250 ms",
+     SHALLOW, "", in_step(on_ms=20, period_ms=250)),
+    ("run12.toml", False,
+     "near miss: the C11 model, 41 ms bursts every 333 ms in step",
+     SHALLOW, "", in_step(on_ms=41, period_ms=333)),
+    ("run13.toml", False,
+     "near miss: run01's cameras on another hop, Cam-C and Cam-D in step on S11->S12; Cam-A and Cam-B steady",
+     SHALLOW, "", [bursting("Cam-C"), bursting("Cam-D")]),
+    ("run14.toml", False,
+     "near miss: S6->S7 genuinely full, Cam-A and Cam-B each add a 4.8 Mbit/s UDP side flow",
+     SHALLOW, lossy.flow(124, 125, 600) + lossy.flow(126, 127, 600), []),
+    ("run15.toml", False,
+     "near miss: undersized, run01's cameras with 50 ms bursts",
+     SHALLOW, "", in_step(on_ms=50)),
+    ("run16.toml", False,
+     "near miss: oversized, run01's cameras with 200 ms bursts",
+     SHALLOW, "", in_step(on_ms=200)),
+]
+
+
+def world_text(i, on, desc, harness_rows, plants, swaps):
+    title = f"In-step test world {i:02} (egg {EGG} {'on' if on else 'off'}): {desc}."
+    w = lossy.base(3800 + i, f"a3-instep-r{i:02}", title, harness_rows, swaps)
+    w = w.replace("scripts/make-lossy-worlds.py", "scripts/make-instep-worlds.py", 1)
+    w += lossy.BACKGROUND + plants
+    return w + f"[[egg]]\nn = {EGG}\non = {'true' if on else 'false'}\na = 6\nb = 7\n"
+
+
+def answers_text():
+    head = (f"# Test worlds for the egg {EGG} claim: two cameras bursting in step on S6->S7.\n"
+            "# Every world at loads 1.0, 1.25 and 1.5.\n"
+            "# Generated by scripts/make-instep-worlds.py: do not edit.\n\n"
+            f'[[egg]]\nn = {EGG}\nname = "Cameras bursting in step on S6->S7"\ncategory = "Traffic"\n\n')
+    runs = [(w, load) for w in WORLDS for load in lossy.LOADS]
+    return head + "".join(
+        f"[[run]]\negg = {EGG}\nrun = {n}\non = {'true' if w[1] else 'false'}\nload = {load}\nworld = \"{w[0]}\"\n\n"
+        for n, (w, load) in enumerate(runs, 1)
+    ).rstrip() + "\n"
+
+
+def main():
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
+    out.mkdir(parents=True, exist_ok=True)
+    for i, (fname, on, desc, rows, plants, swaps) in enumerate(WORLDS, 1):
+        (out / fname).write_text(world_text(i, on, desc, rows, plants, swaps))
+    (out / "answers.toml").write_text(answers_text())
+
+
+if __name__ == "__main__":
+    main()

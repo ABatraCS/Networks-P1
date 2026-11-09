@@ -30,8 +30,9 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 | C16 | Nov 5, 2026; reply at 10:56pm | Amazon: one S7 TCP source steady for 36 consecutive seconds within ±5% of its median, with same-/24 shoppers totaling >=12 active and >=12 silent seconds | `runs/submit/claim-amazon-bot/` | **Won egg 12 · Traffic · Amazon shopping bot**. 108 points |
 | C17 | Nov 7, 2026 | Many-to-one UDP flood: one destination bucket at S7's host ports gets >=600 UDP pkt/s from >=8 source slots for 6 s, one unlogged second allowed (another team's Egg 11 rule; #32) | `runs/submit/claim-ddos-fanin/` | **Won egg 11 · Traffic · Cloudflare DDoS**. 116 points |
 | C18 | Nov 8, 2026 | One host port sends every data packet twice: runs of repeated (seq, size), split by any ack going back out that port, at most 1/5 odd over >=40 runs in 3 intervals at one (switch, port) (Vault at S3; local egg 35, #33) | `runs/submit/claim-echo/` | **Won egg 8 · Traffic · The echo**. 124 points |
+| C21 | Nov 8, 2026 | Two sources at S6 bursting in step on S6->S7: 105-195 packets each in the same 100 ms bins about once a second, with drops in those bursts (Cam-A and Cam-B; local egg 38) | `runs/submit/claim-instep/` | No egg. 124 points unchanged |
 
-Won: eggs 1, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19 and 20, 124 of 200 points. Claims used: 18 of 30; 12 remain.
+Won: eggs 1, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19 and 20, 124 of 200 points. Claims used: 21 of 30; 9 remain.
 
 Claim 8 is confirmed by the supplied Canvas screenshot. Downloads
 `switch8.wasm` / `detect8.wasm` match the packaged egg 27 files byte for
@@ -106,3 +107,15 @@ our lead and local label (egg 35) said Customer. The rule fires on echo
 from any customer at any switch, so the win doesn't show whether the
 hidden runs put echo on anyone but Vault, or whether the ack split was
 needed.
+
+Claims 19 and 20 are not recorded here. The claim 21 reply shows the
+same thirteen eggs and 124 points as claim 18, so neither won an egg.
+
+Claim 21 is the reply the user pasted on Nov 8 after
+`runs/submit/claim-instep/` (built from 1b95809) was exported to
+~/Downloads/claim-instep. It is the third loss on the S6->S7 evidence,
+after C11 (shallow queue) and C12 (unequal delivery). All three said
+yes on the truth runs. This rule read the cameras' in-step bursts, and
+it was right on 48 of 48 local runs. The reply doesn't say which hidden
+runs it got wrong. So either in-step bursting also happens in the
+egg-off runs, or the on runs look different from truth.
