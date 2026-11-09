@@ -30,6 +30,8 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 | C16 | Nov 5, 2026; reply at 10:56pm | Amazon: one S7 TCP source steady for 36 consecutive seconds within ±5% of its median, with same-/24 shoppers totaling >=12 active and >=12 silent seconds | `runs/submit/claim-amazon-bot/` | **Won egg 12 · Traffic · Amazon shopping bot**. 108 points |
 | C17 | Nov 7, 2026 | Many-to-one UDP flood: one destination bucket at S7's host ports gets >=600 UDP pkt/s from >=8 source slots for 6 s, one unlogged second allowed (another team's Egg 11 rule; #32) | `runs/submit/claim-ddos-fanin/` | **Won egg 11 · Traffic · Cloudflare DDoS**. 116 points |
 | C18 | Nov 8, 2026 | One host port sends every data packet twice: runs of repeated (seq, size), split by any ack going back out that port, at most 1/5 odd over >=40 runs in 3 intervals at one (switch, port) (Vault at S3; local egg 35, #33) | `runs/submit/claim-echo/` | **Won egg 8 · Traffic · The echo**. 124 points |
+| C19 | Nov 8, 2026 | One TCP source at S3 sends 3 bursts in a row, each 1.5-2.5 s on then 1.5-2.5 s off, in per-source 100 ms bins of data from S3's host ports (Netflix live; local egg 37, #35) | `runs/submit/claim-netflix-burst/` | No egg. 124 points unchanged |
+| C20 | Nov 8, 2026 | C19's rule widened to bursts and gaps of any 1-4 s (local egg 37, #35) | `runs/submit/claim-netflix-burst-wide/` | No egg. 124 points unchanged |
 | C21 | Nov 8, 2026 | Two sources at S6 bursting in step on S6->S7: 105-195 packets each in the same 100 ms bins about once a second, with drops in those bursts (Cam-A and Cam-B; local egg 38) | `runs/submit/claim-instep/` | No egg. 124 points unchanged |
 | C22 | Nov 8, 2026 | One UDP source silent about a second, then a catch-up burst: per-source 100 ms bins at S2, four one-second windows at <= 1/5 of the median second, each followed by one at >= 1.5x, at one 100 ms phase (Fortnite player at S2 p103; another team's Egg 13 rule, searched over phases; #37) | `runs/submit/claim-fortnite/` | **Won egg 13 · Traffic · Fortnite cheater**. 140 points |
 
@@ -109,8 +111,19 @@ from any customer at any switch, so the win doesn't show whether the
 hidden runs put echo on anyone but Vault, or whether the ack split was
 needed.
 
-Claims 19 and 20 are not recorded here. The claim 21 reply shows the
-same thirteen eggs and 124 points as claim 18, so neither won an egg.
+Claims 19 and 20 went after Netflix live's 2 s on / 2 s off TCP at S3,
+from another team's hint: "the host repeatedly sends TCP packets to a
+peer with burst timing". The user reports both lost, and their replies
+were not saved. The claim 21 reply shows the same thirteen eggs and 124
+points as claim 18. Which pair was which is from the user. C19 was the
+2 s pair built from 6b2e654; it matches ~/Downloads/switch.wasm and
+detect.wasm, saved at 10:45 on Nov 8. C20 was the 1-4 s pair built from
+984787a and packaged at 381d61a, then reverted by dae6da3 and restored
+from 381d61a. Both were right on every local run (81 of 81 and 93 of
+93). The replies don't say which hidden runs they got wrong. So either
+Netflix live's bursts also run in the egg-off runs (it bursts from 0 s
+in every truth run, as the S6->S7 cameras do), or the egg is another
+host or timing than the hint pointed us at.
 
 Claim 21 is the reply the user pasted on Nov 8 after
 `runs/submit/claim-instep/` (built from 1b95809) was exported to

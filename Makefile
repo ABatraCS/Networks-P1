@@ -475,6 +475,29 @@ check-echo: sim logger-echo detector-echo
 	done
 	python3 scripts/practice-check.py --worlds worlds/echo --switch $(ECHO_SWITCH) --detect $(ECHO_DETECT) --egg 35
 
+# The claim for egg 37 (a customer sends TCP in repeated ~2 s bursts):
+# examples/netflix_burst; the audit checks every logged bin against an
+# independent ledger from the full trace.
+NFB_DIR = examples/netflix_burst
+NFB_SWITCH = $(NFB_DIR)/target/switch/wasm32-unknown-unknown/release/netflix_burst.wasm
+NFB_DETECT = $(NFB_DIR)/target/detect/wasm32-unknown-unknown/release/netflix_burst.wasm
+
+.PHONY: logger-netflix-burst detector-netflix-burst check-netflix-burst
+logger-netflix-burst:
+	cargo build --offline --release --manifest-path $(NFB_DIR)/Cargo.toml --target wasm32-unknown-unknown --target-dir $(NFB_DIR)/target/switch
+detector-netflix-burst:
+	cargo build --offline --release --manifest-path $(NFB_DIR)/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir $(NFB_DIR)/target/detect
+check-netflix-burst: sim logger-netflix-burst detector-netflix-burst
+	cargo test --offline --manifest-path $(NFB_DIR)/Cargo.toml --lib
+	cargo test --offline --manifest-path $(NFB_DIR)/Cargo.toml --lib --no-default-features
+	cargo build --offline --release --manifest-path $(NFB_DIR)/Cargo.toml --no-default-features --features audit --bin audit
+	for w in run01 run02; do \
+	    $(SIM) run-world worlds/netflix-burst/$$w.toml --load-scale 1.5 --program $(NFB_SWITCH) \
+	        --team-log $(NFB_DIR)/target/$$w.log --log $(NFB_DIR)/target/$$w.simlog >/dev/null && \
+	    $(NFB_DIR)/target/release/audit $(NFB_DIR)/target/$$w.simlog || exit 1; \
+	done
+	python3 scripts/practice-check.py --worlds worlds/netflix-burst --switch $(NFB_SWITCH) --detect $(NFB_DETECT) --egg 37
+
 # The claim for local egg 38 (two sources burst in step on S6 -> S7):
 # examples/instep, one crate for both builds.
 INSTEP_DIR = examples/instep
