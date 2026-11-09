@@ -1,12 +1,23 @@
-Bottleneck claim: no egg won.
+Server feedback supplied by the user, Nov 5, 2026 at 1:45pm.
 
-Reported by the user on Nov 5, 2026 after submitting this claim.
-This records the user-reported outcome, not a verbatim server reply.
-The user clarified that the result was no egg won, rather than an
-execution failure. No detailed server diagnostics were supplied.
+Claim 12 of 30: no new egg won.
 
-Recorded as claim 12, the next claim after documented claim 11.
-No new eggs: eight eggs won, 72 of 200 points unchanged.
-Claims used: 12 of 30; 18 remain.
-The server reply supplied in chat did not independently state the claim
-number, points total, or uploaded file hashes.
+Eggs won:
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+72 of 200 points (the grade shows them out of 150).
+
+- Ritul Satish
+
+Provenance: full feedback pasted in chat on Nov 5, 2026, superseding
+this file's earlier outcome-only user report. The reply confirms the claim
+number and points; it does not identify uploaded binary hashes or explain
+the detector's failure. The user previously identified this as the bottleneck
+submission. Archived binaries and source are unchanged.

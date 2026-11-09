@@ -1,0 +1,101 @@
+make: Entering directory '/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/steam_headroom'
+cargo build --offline --release --lib --target wasm32-unknown-unknown --target-dir target/switch
+   Compiling steam_headroom v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/steam_headroom)
+    Finished `release` profile [optimized] target(s) in 2.52s
+cargo build --offline --release --lib --no-default-features --target wasm32-unknown-unknown --target-dir target/detect
+   Compiling steam_headroom v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/steam_headroom)
+    Finished `release` profile [optimized] target(s) in 1.18s
+cargo build --offline --release --features audit --bins
+   Compiling steam_headroom v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/steam_headroom)
+    Finished `release` profile [optimized] target(s) in 26.52s
+cargo test --offline --lib
+   Compiling steam_headroom v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/steam_headroom)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.22s
+     Running unittests src/lib.rs (target/debug/deps/steam_headroom-c267e770a8681e14)
+
+running 9 tests
+test tests::low_rate_needs_no_floor_band_or_streak ... ok
+test tests::silence_and_steady_are_not_underuse ... ok
+test tests::relative_gap_and_identity ... ok
+test boundary_tests::profile_parser_rejects_bad_timing_capacity_and_resets ... ok
+test switch::budget_tests::serialized_callback_budgets ... ok
+test tests::telemetry_integrity ... ok
+test tests::congestion_every_path_direction_and_drops ... ok
+test switch::tests::assembly ... ok
+test tests::paired_peak_requires_ninety_percent ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+cargo test --offline --release --no-default-features --lib
+   Compiling steam_headroom v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/steam_headroom)
+    Finished `release` profile [optimized] target(s) in 20.77s
+     Running unittests src/lib.rs (target/release/deps/steam_headroom-cb889bb864d94b89)
+
+running 7 tests
+test tests::low_rate_needs_no_floor_band_or_streak ... ok
+test tests::telemetry_integrity ... ok
+test tests::relative_gap_and_identity ... ok
+test boundary_tests::profile_parser_rejects_bad_timing_capacity_and_resets ... ok
+test tests::congestion_every_path_direction_and_drops ... ok
+test tests::paired_peak_requires_ninety_percent ... ok
+test tests::silence_and_steady_are_not_underuse ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+python3 ../../scripts/check-steam-headroom.py --audit
+{"case": "addresses-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "e96aa52a6eabae7db26a1914cf2b5c0caa997489ed1d4747feb386ef566ee00b"}
+{"case": "underuse-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "6ffb89d377979c8e0c4fff7fedc89d0cbd1da2137606954a53bb69296168dacb"}
+{"case": "underuse-1.5", "expected": true, "actual": true, "ok": true, "bytes": 2400, "world_sha256": "6ffb89d377979c8e0c4fff7fedc89d0cbd1da2137606954a53bb69296168dacb", "audit_ok": true}
+{"case": "small-active-rate-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "3e4155103210f8e05649c50eefa250bbae38fff4cad275b88f8f6334513e2adc"}
+{"case": "addresses-1.5", "expected": true, "actual": true, "ok": true, "bytes": 2400, "world_sha256": "e96aa52a6eabae7db26a1914cf2b5c0caa997489ed1d4747feb386ef566ee00b"}
+{"case": "small-active-rate-1.5", "expected": true, "actual": true, "ok": true, "bytes": 2400, "world_sha256": "3e4155103210f8e05649c50eefa250bbae38fff4cad275b88f8f6334513e2adc"}
+{"case": "moderate-underuse-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "24f46777d283a3d4c7dc23ad1221a211a9c94f6373369df1df7b8851eb3c5496"}
+{"case": "phase-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "87ce8899090483f4dde13ea81d582f2b9ea048e15ded46115a0072f15ac45762"}
+{"case": "moderate-underuse-1.5", "expected": true, "actual": true, "ok": true, "bytes": 2400, "world_sha256": "24f46777d283a3d4c7dc23ad1221a211a9c94f6373369df1df7b8851eb3c5496"}
+{"case": "rate-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "499b1a7555f8c87a99d59769dcd7e4b25699a959b243b4b4cdd719252b4c8bb8"}
+{"case": "rate-1.5", "expected": true, "actual": true, "ok": true, "bytes": 2400, "world_sha256": "499b1a7555f8c87a99d59769dcd7e4b25699a959b243b4b4cdd719252b4c8bb8"}
+{"case": "phase-1.5", "expected": true, "actual": true, "ok": true, "bytes": 2400, "world_sha256": "87ce8899090483f4dde13ea81d582f2b9ea048e15ded46115a0072f15ac45762", "audit_ok": true}
+{"case": "capacity20-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "3eb0da09134585fb12edaba3354834eaba727cedc8d9d6c5e2adc3d519948e14"}
+{"case": "capacity20-1.5", "expected": true, "actual": true, "ok": true, "bytes": 2400, "world_sha256": "3eb0da09134585fb12edaba3354834eaba727cedc8d9d6c5e2adc3d519948e14"}
+{"case": "steady-high-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "3e278d2399d0881604caa13d62973b30b6d411d56da82621fec40130ac0f2730"}
+{"case": "steady-low-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "66da1125e4b9c239956bbb04a1bdf442cee8773b2993ea45dea1449123626ab2"}
+{"case": "steady-low-1.5", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "66da1125e4b9c239956bbb04a1bdf442cee8773b2993ea45dea1449123626ab2"}
+{"case": "steady-high-1.5", "expected": false, "actual": false, "ok": true, "bytes": 2400, "world_sha256": "3e278d2399d0881604caa13d62973b30b6d411d56da82621fec40130ac0f2730"}
+{"case": "on-off-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "4de3ca34b92ffe259fa84c4ca8b94c4fc6a23f0202285ce7d75b1c3cfc102d0b"}
+{"case": "on-off-1.5", "expected": false, "actual": false, "ok": true, "bytes": 2400, "world_sha256": "4de3ca34b92ffe259fa84c4ca8b94c4fc6a23f0202285ce7d75b1c3cfc102d0b"}
+{"case": "brief-peak-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "dde5451dd47c6d2a62a413b41487d59e3d6917161f466506d049fa74647133ab"}
+{"case": "brief-peak-1.5", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "dde5451dd47c6d2a62a413b41487d59e3d6917161f466506d049fa74647133ab"}
+{"case": "high-average-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "8b27540f8057e5d95e431b2dea0d84d86066ae12ff59c83e4178067e354e11e2"}
+{"case": "wrong-path-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "2e31397946b96937456bd1ab32552706919587b4de1928154fad6d6c9fae8f0b"}
+{"case": "high-average-1.5", "expected": false, "actual": false, "ok": true, "bytes": 2400, "world_sha256": "8b27540f8057e5d95e431b2dea0d84d86066ae12ff59c83e4178067e354e11e2"}
+{"case": "wrong-path-1.5", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "2e31397946b96937456bd1ab32552706919587b4de1928154fad6d6c9fae8f0b"}
+{"case": "udp-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "5e6040505d7469c42321b487f2f1303616fcd1a789297c109cb903ad2211990f"}
+{"case": "udp-1.5", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "5e6040505d7469c42321b487f2f1303616fcd1a789297c109cb903ad2211990f"}
+{"case": "link-loaded-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "a2d06a3df4e9354a4de6036ab75ff963387fac8e4ab7530fb1afeeef130c93db"}
+{"case": "reverse-loaded-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "4f9e20e6f3dd3c6d8a05811c4e84354a222f418ac377e56f9362c4657a33d67b"}
+{"case": "link-loaded-1.5", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "a2d06a3df4e9354a4de6036ab75ff963387fac8e4ab7530fb1afeeef130c93db"}
+{"case": "reverse-loaded-1.5", "expected": false, "actual": false, "ok": true, "bytes": 2400, "world_sha256": "4f9e20e6f3dd3c6d8a05811c4e84354a222f418ac377e56f9362c4657a33d67b"}
+{"case": "receiver-loaded-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "21f8c09858dfb6a6164428cd2200ba383aba9819842f67c2b12bf121a54cfed0"}
+{"case": "receiver-loaded-1.5", "expected": false, "actual": false, "ok": true, "bytes": 2400, "world_sha256": "21f8c09858dfb6a6164428cd2200ba383aba9819842f67c2b12bf121a54cfed0"}
+{"case": "host-loaded-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "1789e6777e130d6d2d4b81c3cbe610d167d6e6b1fc1995ecb64064a0216d6e97"}
+{"case": "host-loaded-1.5", "expected": false, "actual": false, "ok": true, "bytes": 2400, "world_sha256": "1789e6777e130d6d2d4b81c3cbe610d167d6e6b1fc1995ecb64064a0216d6e97"}
+{"case": "drop-path-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "ed9dd277a83c68730d6009a31cc2dbd3111635f3164e81d5332ee7ea118503f5"}
+{"case": "drop-path-1.5", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "ed9dd277a83c68730d6009a31cc2dbd3111635f3164e81d5332ee7ea118503f5"}
+{"case": "delayed-controller-1", "expected": false, "actual": false, "ok": true, "bytes": 1200, "world_sha256": "708cb2f6f4d5bd66936c8f0c07cd0939d033dbb94beef278a53cd5a9c8cd5de9"}
+{"case": "delayed-controller-1.5", "expected": false, "actual": false, "ok": true, "bytes": 1200, "world_sha256": "708cb2f6f4d5bd66936c8f0c07cd0939d033dbb94beef278a53cd5a9c8cd5de9"}
+{"case": "report-loss-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "a3086b7b77f7d74ad3748605ea35f0555b035d8654a62d701cae7763dc514e66"}
+{"case": "report-loss-1.5", "expected": false, "actual": false, "ok": true, "bytes": 1200, "world_sha256": "a3086b7b77f7d74ad3748605ea35f0555b035d8654a62d701cae7763dc514e66"}
+{"case": "four-sources-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "8770c2afa61dbee7251ebed1809c4f5c09c622114159760c3b0045c46b5a6fff"}
+{"case": "four-sources-1.5", "expected": true, "actual": true, "ok": true, "bytes": 6000, "world_sha256": "8770c2afa61dbee7251ebed1809c4f5c09c622114159760c3b0045c46b5a6fff", "audit_ok": true}
+{"case": "five-sources-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "038280d4203f9b46f4e90ebbfa63e8dc0ddd3180d0762a33620d676ef714e512"}
+{"case": "five-sources-1.5", "expected": false, "actual": false, "ok": true, "bytes": 600, "world_sha256": "038280d4203f9b46f4e90ebbfa63e8dc0ddd3180d0762a33620d676ef714e512"}
+{"case": "normal-steam-1", "expected": false, "actual": false, "ok": true, "bytes": 1200, "world_sha256": "a6b3198370966e5fb85b81dbc7b76c469e86128a237532131ce738173926347a"}
+{"case": "normal-steam-1.5", "expected": false, "actual": false, "ok": true, "bytes": 1200, "world_sha256": "a6b3198370966e5fb85b81dbc7b76c469e86128a237532131ce738173926347a"}
+{"case": "selection-below90-1", "expected": false, "actual": false, "ok": true, "bytes": 0, "world_sha256": "133c48324926b4e8f8e552172be4ca3d9348bd0f3d8c79c7ef9bdb559791f3fe"}
+{"case": "selection-below90-1.5", "expected": false, "actual": false, "ok": true, "bytes": 1200, "world_sha256": "133c48324926b4e8f8e552172be4ca3d9348bd0f3d8c79c7ef9bdb559791f3fe"}
+{"case": "selection-at90-1", "expected": false, "actual": false, "ok": true, "bytes": 2400, "world_sha256": "27cd49d44647bb480210165f8cf047eeaeaae5b9aa01c7f3752890f28bbf5a85"}
+{"case": "selection-at90-1.5", "expected": false, "actual": false, "ok": true, "bytes": 1200, "world_sha256": "27cd49d44647bb480210165f8cf047eeaeaae5b9aa01c7f3752890f28bbf5a85"}
+{"case": "selection-above90-1", "expected": false, "actual": false, "ok": true, "bytes": 2400, "world_sha256": "779f5bf8dc8d4afadbc11578487172285fdd007926adb87458379cab4d36069d"}
+{"case": "selection-above90-1.5", "expected": false, "actual": false, "ok": true, "bytes": 1200, "world_sha256": "779f5bf8dc8d4afadbc11578487172285fdd007926adb87458379cab4d36069d"}
+54/54 passed
+make: Leaving directory '/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/steam_headroom'

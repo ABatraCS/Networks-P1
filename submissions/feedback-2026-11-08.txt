@@ -1,0 +1,312 @@
+Attempt 1 Feedback
+RS
+Ritul Satish at Mon Nov 2, 2026 3:31amClaim 1 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 20 · Failure · The rebooting switch
+
+16 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Mon Nov 2, 2026 3:43amClaim 2 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 14 · Link · The one-way slow link
+Egg 20 · Failure · The rebooting switch
+
+24 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Mon Nov 2, 2026 10:05pmClaim 3 of 30: no new egg won.
+
+Eggs won:
+Egg 14 · Link · The one-way slow link
+Egg 20 · Failure · The rebooting switch
+
+24 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Mon Nov 2, 2026 10:25pmClaim 4 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 14 · Link · The one-way slow link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+32 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Mon Nov 2, 2026 10:46pmClaim 5 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+48 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Mon Nov 2, 2026 11:11pmClaim 6 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+56 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Mon Nov 2, 2026 11:51pmClaim 7 of 30: no new egg won.
+
+Eggs won:
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+56 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Tue Nov 3, 2026 10:29pmClaim 8 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+64 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Wed Nov 4, 2026 1:23pmClaim 9 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+68 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Wed Nov 4, 2026 11:17pmClaim 10 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+72 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Thu Nov 5, 2026 1:52amClaim 11 of 30: no new egg won.
+
+Eggs won:
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+72 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Thu Nov 5, 2026 1:45pmClaim 12 of 30: no new egg won.
+
+Eggs won:
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+72 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Thu Nov 5, 2026 2:41pmClaim 13 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+88 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Thu Nov 5, 2026 3:04pmClaim 14 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+92 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Thu Nov 5, 2026 4:52pmClaim 15 of 30: no new egg won.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+92 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Thu Nov 5, 2026 10:56pmClaim 16 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+108 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Sat Nov 7, 2026 4:00pmClaim 17 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+116 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Sun Nov 8, 2026 1:27amClaim 18 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+124 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Sun Nov 8, 2026 3:31amClaim 19 of 30: no new egg won.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+124 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Sun Nov 8, 2026 10:51amClaim 20 of 30: no new egg won.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+124 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Sun Nov 8, 2026 3:36pmClaim 21 of 30: no new egg won.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+124 of 200 points (the grade shows them out of 150).
+RS
+Ritul Satish at Sun Nov 8, 2026 9:12pmClaim 22 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 13 · Traffic · Fortnite cheater
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+140 of 200 points (the grade shows them out of 150).
+All comments are sent to the whole group.
+Comment

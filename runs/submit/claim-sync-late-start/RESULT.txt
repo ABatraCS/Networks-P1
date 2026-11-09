@@ -1,0 +1,42 @@
+Source: user-supplied Canvas screenshot in this conversation.
+Feedback: Ritul Satish, Nov 8, 2026 at 10:32pm (America/Chicago).
+
+Claim 23 of 30: no new egg won.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 13 · Traffic · Fortnite cheater
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+140 of 200 points (the grade shows them out of 150).
+
+- Ritul Satish
+
+Provenance: transcribed November 8, 2026. This reply followed preparation
+of the Sync late-start version 4 pair and the user's request to copy it to
+Downloads. Artifact attribution comes from that conversation sequence;
+the screenshot itself does not identify the uploaded filenames or hashes.
+The current Downloads pair was checked byte-for-byte against the preserved
+version 4 preparation before archiving this claim:
+
+switch-sync-late-start.wasm
+SHA-256 9a4622d51626750b997c2125c35347906315a2ba51da7ed0b08fe9fb6c83e95d
+detect-sync-late-start.wasm
+SHA-256 7613307dd81d6f9199a7160a7b7dce7e9a7137fdfc9b4922a718262a4826a8e7
+
+Archived here as switch.wasm and detect.wasm, without rebuilding.
+Previous score: 140 at claim 22. Delta: 0; no new difficulty classification.
+Claims used: 23 of 30; 7 remain. Fourteen eggs won; six remain.
+The reply does not explain which hidden cases failed or establish that
+Sync's delayed start is ordinary background rather than an egg.

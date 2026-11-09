@@ -1,14 +1,17 @@
 # Eggs left, by difficulty
 
 Handout: 20 hidden eggs. easy 4 (4 pts), medium 9 (8 pts), hard 7 (16 pts).
-Updated after claim 16 (Nov 5, 2026). Claims used: 16 of 30.
+Updated Nov 8, 2026 against full feedback through claim 24 (10:47pm).
+Claims used: **24 of 30; 6 remaining**. Score: **156 of 200**.
 
 | Level | Total | Won | Left | Won eggs |
 |---|---|---|---|---|
 | easy | 4 | 3 | **1** | 1, 7, 17 |
-| medium | 9 | 4 | **5** | 10, 14, 18, 19 |
-| hard | 7 | 4 | **3** | 12, 15, 16, 20 |
-| all | 20 | 11 | **9** | 108 of 200 points |
+| medium | 9 | 6 | **3** | 8, 10, 11, 14, 18, 19 |
+| hard | 7 | 6 | **1** | 6, 12, 13, 15, 16, 20 |
+| all | 20 | 15 | **5** | 156 of 200 points |
+
+Remaining egg IDs: **2, 3, 4, 5, 9**. Their individual levels are unknown.
 
 ## How the levels were found
 
@@ -28,8 +31,25 @@ added, from `RESULT.txt` in each `runs/submit/claim-*/`:
 | 16 | C13 | 72 -> 88 | hard |
 | 1 | C14 | 88 -> 92 | easy |
 | 12 | C16 | 92 -> 108 | hard |
+| 11 | C17 | 108 -> 116 | medium |
+| 8 | C18 | 116 -> 124 | medium |
+| 13 | C22 | 124 -> 140 | hard |
+| 6 | C24 | 140 -> 156 | hard |
 
-Claim 15 won no egg; the score remained 92. Claim 16 added 16 points.
-Both replies are transcribed from the user-supplied Canvas screenshot.
+Claims 15, 19–21 and 23 won no egg; all still consume a claim.
+Claims 17–22 are preserved in the corresponding feedback-only RESULT.txt
+folders, with C18 in `runs/submit/claim-echo-feedback/`.
+The supplied history through C22 is `submissions/feedback-2026-11-08.txt`.
+Detector and binary attribution for C17–C22 remains unconfirmed.
 
-Check: 3 x 4 + 4 x 8 + 4 x 16 = 108.
+Claim 23's screenshot is transcribed in `runs/submit/claim-sync-late-start/RESULT.txt`.
+It adds zero points; the difficulty counts are unchanged. Its Sync version 4
+artifact attribution comes from the immediately preceding Downloads handoff,
+not from filenames or hashes displayed in the screenshot.
+
+Claim 24 won **Egg 6 · Customer · Steam polite downloader**. The screenshot
+is transcribed in `runs/submit/claim-steam-headroom/RESULT.txt`; +16 points
+establishes hard difficulty. Artifact attribution follows the Steam Downloads
+handoff, whose bytes match the preserved preparation.
+
+Check: **3 x 4 + 6 x 8 + 6 x 16 = 156**; 15 won + 5 left = 20.

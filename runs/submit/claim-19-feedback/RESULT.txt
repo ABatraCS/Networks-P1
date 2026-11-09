@@ -1,0 +1,25 @@
+Source: user-supplied full Canvas feedback, archived in submissions/feedback-2026-11-08.txt.
+Feedback: Ritul Satish at Sun Nov 8, 2026 3:31am (America/Chicago).
+
+Claim 19 of 30: no new egg won.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+124 of 200 points (the grade shows them out of 150).
+
+Provenance: recorded November 8, 2026. The feedback does not identify
+the submitted detector or uploaded binary hashes; no artifact attribution
+is inferred. Original claim binaries, where present elsewhere, are unchanged.

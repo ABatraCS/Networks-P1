@@ -1,0 +1,2 @@
+PASS: 216 cumulative source/host/link ingress counters within raw trace timestamp bounds.
+Evidence { src: 181534967, dst: 181600443, peak_bps: 9000000.0, average_bps: 1179310.3448275863, gap_bps: 7820689.655172413, active_clean_intervals: 29, matched: true }

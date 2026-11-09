@@ -1,0 +1,34 @@
+Source: user-supplied Canvas screenshot in this conversation.
+Feedback: Ritul Satish, Nov 8, 2026 at 10:47pm (America/Chicago).
+
+Claim 24 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 6 · Customer · Steam polite downloader
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 13 · Traffic · Fortnite cheater
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+156 of 200 points (the grade shows them out of 150).
+
+- Ritul Satish
+
+Provenance: transcribed November 8, 2026. This feedback followed the Steam
+Downloads handoff (switch-steam.wasm and detect-steam.wasm). Both Downloads
+files match the preserved simple-validation package byte-for-byte. Copied
+here as switch.wasm and detect.wasm without rebuilding; see SHA256SUMS.
+The screenshot establishes the outcome but does not display uploaded hashes.
+
+Previous score: 140 at claim 23. Egg 6 adds 16 points, so it is hard.
+Claims used: 24 of 30; 6 remain. Fifteen eggs won; five remain.

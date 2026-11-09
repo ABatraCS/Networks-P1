@@ -1,0 +1,651 @@
+{
+  "runs": {
+    "1": {
+      "bytes": 64509,
+      "decoded_bytes": 64509,
+      "sha256": "034037e30545102f77bbfa4be78b9a3dbe6a5f355cb1ffe89d1169569c301c89",
+      "forward_low_mbps": {
+        "min": 1.264,
+        "max": 2.304
+      },
+      "reverse_low_mbps": {
+        "min": 0.05056,
+        "max": 0.09184
+      },
+      "forward_high_mbps": {
+        "min": 9.992,
+        "max": 10.0
+      },
+      "missing_forward_seconds": [
+        3
+      ],
+      "missing_reverse_seconds": [],
+      "path_capacity_bps": {
+        "S7p3": 10000000,
+        "S12p0": 10000000
+      },
+      "reported_path_drops": [],
+      "individual_Steam_rates_available": false
+    },
+    "2": {
+      "bytes": 50490,
+      "decoded_bytes": 50490,
+      "sha256": "f272f10a34727443e2843aad65f25138f994a5445057a3afffd8b07d68056a75",
+      "forward_low_mbps": {
+        "min": 1.584,
+        "max": 2.864
+      },
+      "reverse_low_mbps": {
+        "min": 0.06336,
+        "max": 0.11456
+      },
+      "forward_high_mbps": {
+        "min": 9.928,
+        "max": 10.0
+      },
+      "missing_forward_seconds": [],
+      "missing_reverse_seconds": [],
+      "path_capacity_bps": {
+        "S7p3": 10000000,
+        "S12p0": 10000000
+      },
+      "reported_path_drops": [],
+      "individual_Steam_rates_available": true,
+      "reconstruction_max_abs_error_mbps": {
+        "forward": 0.040000000000000036,
+        "reverse": 0.038720000000000004
+      },
+      "reconstruction_note": "Reverse host reconstruction omits unattributed customer-0 traffic. Use the direct link counter for run2 load; do not assign the residual to a named flow."
+    },
+    "3": {
+      "bytes": 47295,
+      "decoded_bytes": 47295,
+      "sha256": "caec5e7558b5fe7f7f90d7feb14ee4aa3233a556f1a1140effcfc368b0d922f9",
+      "path_capacity_bps": {
+        "S7p3": 10000000,
+        "S7p107": 10000000,
+        "S12p0": 10000000,
+        "S12p105": 10000000
+      },
+      "forward_low_mbps": {
+        "min": 1.9039986595849436,
+        "max": 3.4340012087684255
+      },
+      "reverse_low_mbps": {
+        "min": 0.07624,
+        "max": 0.13744
+      },
+      "forward_low_both_end_sums_mbps": {
+        "min": 1.9039986595849436,
+        "max": 3.436
+      },
+      "reverse_low_both_end_sums_mbps": {
+        "min": 0.07623994632707778,
+        "max": 0.13744004837889703
+      },
+      "host_forward_low_mbps": {
+        "min": 0.7496248157782023,
+        "max": 0.756
+      },
+      "host_reverse_low_mbps": {
+        "min": 0.029984971532268027,
+        "max": 0.030480010728963777
+      },
+      "low_windows_below_70pct": 7,
+      "forward_model_endpoint_max_abs_error_mbps": 0.00800352070524113,
+      "note": "Route-based estimate from all 19 host-port counters at S7/S12; seven low four-second windows. Conditional on run2 route membership continuing in run3."
+    }
+  },
+  "assumptions": [
+    "Run3 uses the source/destination membership observed in run2; run3 did not log routes.",
+    "Host sums include all observed packet classes. Packet/control overhead and unobserved transit are not added to the run3 estimate.",
+    "Four-second averages do not establish every one-second interval or exclude subsecond congestion."
+  ],
+  "route_membership_from_run2": [
+    {
+      "switch": 7,
+      "customer": 16,
+      "prefix": "10.28.235.0/24",
+      "name": "Steam",
+      "direction": 0,
+      "entries": [
+        {
+          "second": 0,
+          "bits": 16
+        },
+        {
+          "second": 10,
+          "bits": 16
+        },
+        {
+          "second": 20,
+          "bits": 16
+        },
+        {
+          "second": 30,
+          "bits": 16
+        }
+      ]
+    },
+    {
+      "switch": 7,
+      "customer": 16,
+      "prefix": "10.28.235.0/24",
+      "name": "Steam",
+      "direction": 1,
+      "entries": [
+        {
+          "second": 0,
+          "bits": 128
+        },
+        {
+          "second": 10,
+          "bits": 128
+        },
+        {
+          "second": 20,
+          "bits": 128
+        },
+        {
+          "second": 30,
+          "bits": 128
+        }
+      ]
+    },
+    {
+      "switch": 7,
+      "customer": 17,
+      "prefix": "10.29.156.0/24",
+      "name": "Amazon (shoppers)",
+      "direction": 0,
+      "entries": [
+        {
+          "second": 0,
+          "bits": 16
+        },
+        {
+          "second": 10,
+          "bits": 16
+        },
+        {
+          "second": 20,
+          "bits": 16
+        },
+        {
+          "second": 30,
+          "bits": 16
+        }
+      ]
+    },
+    {
+      "switch": 7,
+      "customer": 17,
+      "prefix": "10.29.156.0/24",
+      "name": "Amazon (shoppers)",
+      "direction": 1,
+      "entries": [
+        {
+          "second": 0,
+          "bits": 128
+        },
+        {
+          "second": 10,
+          "bits": 128
+        },
+        {
+          "second": 20,
+          "bits": 128
+        },
+        {
+          "second": 30,
+          "bits": 128
+        }
+      ]
+    },
+    {
+      "switch": 7,
+      "customer": 22,
+      "prefix": "10.34.207.0/24",
+      "name": "Amazon (shoppers)",
+      "direction": 0,
+      "entries": [
+        {
+          "second": 3,
+          "bits": 16
+        },
+        {
+          "second": 10,
+          "bits": 16
+        },
+        {
+          "second": 20,
+          "bits": 16
+        },
+        {
+          "second": 30,
+          "bits": 16
+        }
+      ]
+    },
+    {
+      "switch": 7,
+      "customer": 22,
+      "prefix": "10.34.207.0/24",
+      "name": "Amazon (shoppers)",
+      "direction": 1,
+      "entries": [
+        {
+          "second": 4,
+          "bits": 128
+        },
+        {
+          "second": 10,
+          "bits": 128
+        },
+        {
+          "second": 20,
+          "bits": 128
+        },
+        {
+          "second": 30,
+          "bits": 128
+        }
+      ]
+    },
+    {
+      "switch": 12,
+      "customer": 16,
+      "prefix": "10.28.235.0/24",
+      "name": "Steam",
+      "direction": 0,
+      "entries": [
+        {
+          "second": 0,
+          "bits": 128
+        },
+        {
+          "second": 10,
+          "bits": 128
+        },
+        {
+          "second": 20,
+          "bits": 128
+        },
+        {
+          "second": 30,
+          "bits": 128
+        }
+      ]
+    },
+    {
+      "switch": 12,
+      "customer": 16,
+      "prefix": "10.28.235.0/24",
+      "name": "Steam",
+      "direction": 1,
+      "entries": [
+        {
+          "second": 0,
+          "bits": 2
+        },
+        {
+          "second": 10,
+          "bits": 2
+        },
+        {
+          "second": 20,
+          "bits": 2
+        },
+        {
+          "second": 30,
+          "bits": 2
+        }
+      ]
+    },
+    {
+      "switch": 12,
+      "customer": 17,
+      "prefix": "10.29.156.0/24",
+      "name": "Amazon (shoppers)",
+      "direction": 0,
+      "entries": [
+        {
+          "second": 0,
+          "bits": 32
+        },
+        {
+          "second": 10,
+          "bits": 32
+        },
+        {
+          "second": 20,
+          "bits": 32
+        },
+        {
+          "second": 30,
+          "bits": 32
+        }
+      ]
+    },
+    {
+      "switch": 12,
+      "customer": 17,
+      "prefix": "10.29.156.0/24",
+      "name": "Amazon (shoppers)",
+      "direction": 1,
+      "entries": [
+        {
+          "second": 0,
+          "bits": 2
+        },
+        {
+          "second": 10,
+          "bits": 2
+        },
+        {
+          "second": 20,
+          "bits": 2
+        },
+        {
+          "second": 30,
+          "bits": 2
+        }
+      ]
+    },
+    {
+      "switch": 12,
+      "customer": 22,
+      "prefix": "10.34.207.0/24",
+      "name": "Amazon (shoppers)",
+      "direction": 0,
+      "entries": [
+        {
+          "second": 4,
+          "bits": 128
+        },
+        {
+          "second": 10,
+          "bits": 128
+        },
+        {
+          "second": 20,
+          "bits": 128
+        },
+        {
+          "second": 30,
+          "bits": 128
+        }
+      ]
+    },
+    {
+      "switch": 12,
+      "customer": 22,
+      "prefix": "10.34.207.0/24",
+      "name": "Amazon (shoppers)",
+      "direction": 1,
+      "entries": [
+        {
+          "second": 4,
+          "bits": 2
+        },
+        {
+          "second": 10,
+          "bits": 2
+        },
+        {
+          "second": 20,
+          "bits": 2
+        },
+        {
+          "second": 30,
+          "bits": 2
+        }
+      ]
+    }
+  ],
+  "run3_host_inventory": [
+    {
+      "switch": 7,
+      "port": 100,
+      "names": "Amazon (Prime member)",
+      "selected": false,
+      "observed_peer_names": [
+        "Amazon (Prime member)'s peer"
+      ],
+      "prefix": [
+        "10.29.156.200/32"
+      ],
+      "bytes_sent": 405200
+    },
+    {
+      "switch": 7,
+      "port": 101,
+      "names": "Fastly",
+      "selected": false,
+      "observed_peer_names": [
+        "Home users"
+      ],
+      "prefix": [
+        "10.50.151.0/24"
+      ],
+      "bytes_sent": 891120
+    },
+    {
+      "switch": 7,
+      "port": 102,
+      "names": "Cloudflare",
+      "selected": false,
+      "observed_peer_names": [
+        "Cloudflare users"
+      ],
+      "prefix": [
+        "10.28.45.0/24"
+      ],
+      "bytes_sent": 19656000
+    },
+    {
+      "switch": 7,
+      "port": 103,
+      "names": "Akamai",
+      "selected": false,
+      "observed_peer_names": [
+        "Akamai users"
+      ],
+      "prefix": [
+        "10.41.47.0/24"
+      ],
+      "bytes_sent": 54240
+    },
+    {
+      "switch": 7,
+      "port": 104,
+      "names": "Amazon (shoppers)",
+      "selected": true,
+      "observed_peer_names": [
+        "Amazon (shoppers)'s peer"
+      ],
+      "prefix": [
+        "10.29.156.0/24"
+      ],
+      "bytes_sent": 3828000
+    },
+    {
+      "switch": 7,
+      "port": 105,
+      "names": "Cam-A's peer",
+      "selected": false,
+      "observed_peer_names": [
+        "Cam-A"
+      ],
+      "prefix": [
+        "10.59.113.0/24"
+      ],
+      "bytes_sent": 155040
+    },
+    {
+      "switch": 7,
+      "port": 106,
+      "names": "Cam-B's peer",
+      "selected": false,
+      "observed_peer_names": [
+        "Cam-B"
+      ],
+      "prefix": [
+        "10.17.224.0/24"
+      ],
+      "bytes_sent": 155040
+    },
+    {
+      "switch": 7,
+      "port": 107,
+      "names": "Steam",
+      "selected": true,
+      "observed_peer_names": [
+        "Steam's peer"
+      ],
+      "prefix": [
+        "10.28.235.0/24"
+      ],
+      "bytes_sent": 12626000
+    },
+    {
+      "switch": 7,
+      "port": 108,
+      "names": "Login",
+      "selected": false,
+      "observed_peer_names": [
+        "Login"
+      ],
+      "prefix": [
+        "10.22.59.0/24"
+      ],
+      "bytes_sent": 135100
+    },
+    {
+      "switch": 7,
+      "port": 109,
+      "names": "Amazon (shoppers)",
+      "selected": true,
+      "observed_peer_names": [],
+      "prefix": [
+        "10.34.207.0/24"
+      ],
+      "bytes_sent": 2311000
+    },
+    {
+      "switch": 7,
+      "port": 110,
+      "names": "Vault's peer",
+      "selected": false,
+      "observed_peer_names": [
+        "Vault"
+      ],
+      "prefix": [
+        "10.26.92.0/24"
+      ],
+      "bytes_sent": 226800
+    },
+    {
+      "switch": 7,
+      "port": 111,
+      "names": "unmapped (zero sent bytes)",
+      "selected": false,
+      "observed_peer_names": [],
+      "prefix": [],
+      "bytes_sent": 0
+    },
+    {
+      "switch": 12,
+      "port": 100,
+      "names": "Amazon (shoppers)'s peer",
+      "selected": true,
+      "observed_peer_names": [
+        "Amazon (shoppers)"
+      ],
+      "prefix": [
+        "10.36.149.0/24"
+      ],
+      "bytes_sent": 153080
+    },
+    {
+      "switch": 12,
+      "port": 101,
+      "names": "Dropbox's peer",
+      "selected": false,
+      "observed_peer_names": [
+        "Dropbox"
+      ],
+      "prefix": [
+        "10.1.81.0/24"
+      ],
+      "bytes_sent": 119960
+    },
+    {
+      "switch": 12,
+      "port": 102,
+      "names": "Dropbox's peer",
+      "selected": false,
+      "observed_peer_names": [
+        "Dropbox"
+      ],
+      "prefix": [
+        "10.62.20.0/24"
+      ],
+      "bytes_sent": 149600
+    },
+    {
+      "switch": 12,
+      "port": 103,
+      "names": "Backup",
+      "selected": false,
+      "observed_peer_names": [
+        "Backup's peer"
+      ],
+      "prefix": [
+        "10.8.134.0/24"
+      ],
+      "bytes_sent": 29459000
+    },
+    {
+      "switch": 12,
+      "port": 104,
+      "names": "Amazon (shoppers)'s peer",
+      "selected": true,
+      "observed_peer_names": [],
+      "prefix": [
+        "10.27.6.0/24"
+      ],
+      "bytes_sent": 92400
+    },
+    {
+      "switch": 12,
+      "port": 105,
+      "names": "Steam's peer",
+      "selected": true,
+      "observed_peer_names": [
+        "Steam"
+      ],
+      "prefix": [
+        "10.40.113.0/24"
+      ],
+      "bytes_sent": 505000
+    },
+    {
+      "switch": 12,
+      "port": 106,
+      "names": "Dropbox-2",
+      "selected": false,
+      "observed_peer_names": [],
+      "prefix": [
+        "10.5.178.0/24"
+      ],
+      "bytes_sent": 1260000
+    }
+  ],
+  "provenance": {
+    "decoder_path": "/tmp/networks-fortnite-review-5670e37/scripts/run3-validation.py",
+    "decoder_sha256": "50c9b6eef11ff55f5430a22eb9f4915a73a6d52e1cb831a07b9a271276d07b60",
+    "old_decoder_sha256": "b92ab2352f15545b339072c650fa8a8d1b699b9b9cb5c8fd885f5487ec55a330",
+    "script_sha256": "a7311ff43244a831dbaf139e88353f961011a55336e42319cbf55ff3518d7a98"
+  }
+}

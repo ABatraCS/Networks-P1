@@ -1,0 +1,17 @@
+{
+  "status": "prepared, not submitted",
+  "rule": "Paired two-second peak >=90% capacity with zero port drops; source average <=50% of peak across >=8 active one-second intervals with <=70% load on each measured port direction and zero port drops.",
+  "removed": [
+    "1%-25% low-rate band",
+    "four-consecutive-interval condition",
+    "5% paired rate agreement",
+    "5% plus 16 kbit/s interval agreement"
+  ],
+  "zero_intervals": "excluded from average and sample count",
+  "simulator_cases": 54,
+  "raw_ingress_audits": 3,
+  "native_tests": 9,
+  "release_detector_tests": 7,
+  "previous_package": "runs/steam-headroom-90pct-peak-validation/prepared",
+  "simulator_sha256": "76a40a8ae1edb231c3e0ca34c4de83810c426a8aa0d7cca1aa522a3670d57331"
+}
