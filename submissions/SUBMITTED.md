@@ -31,8 +31,9 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 | C17 | Nov 7, 2026 | Many-to-one UDP flood: one destination bucket at S7's host ports gets >=600 UDP pkt/s from >=8 source slots for 6 s, one unlogged second allowed (another team's Egg 11 rule; #32) | `runs/submit/claim-ddos-fanin/` | **Won egg 11 · Traffic · Cloudflare DDoS**. 116 points |
 | C18 | Nov 8, 2026 | One host port sends every data packet twice: runs of repeated (seq, size), split by any ack going back out that port, at most 1/5 odd over >=40 runs in 3 intervals at one (switch, port) (Vault at S3; local egg 35, #33) | `runs/submit/claim-echo/` | **Won egg 8 · Traffic · The echo**. 124 points |
 | C21 | Nov 8, 2026 | Two sources at S6 bursting in step on S6->S7: 105-195 packets each in the same 100 ms bins about once a second, with drops in those bursts (Cam-A and Cam-B; local egg 38) | `runs/submit/claim-instep/` | No egg. 124 points unchanged |
+| C22 | Nov 8, 2026 | One UDP source silent about a second, then a catch-up burst: per-source 100 ms bins at S2, four one-second windows at <= 1/5 of the median second, each followed by one at >= 1.5x, at one 100 ms phase (Fortnite player at S2 p103; another team's Egg 13 rule, searched over phases; #37) | `runs/submit/claim-fortnite/` | **Won egg 13 · Traffic · Fortnite cheater**. 140 points |
 
-Won: eggs 1, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19 and 20, 124 of 200 points. Claims used: 21 of 30; 9 remain.
+Won: eggs 1, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, 140 of 200 points. Claims used: 22 of 30; 8 remain.
 
 Claim 8 is confirmed by the supplied Canvas screenshot. Downloads
 `switch8.wasm` / `detect8.wasm` match the packaged egg 27 files byte for
@@ -119,3 +120,12 @@ yes on the truth runs. This rule read the cameras' in-step bursts, and
 it was right on 48 of 48 local runs. The reply doesn't say which hidden
 runs it got wrong. So either in-step bursting also happens in the
 egg-off runs, or the on runs look different from truth.
+
+Claim 22 is the reply the user pasted on Nov 8 after
+`runs/submit/claim-fortnite/` (built from f188a23, #37) was exported to
+~/Downloads/fortnite-any-phase. Egg 13 added 16 points (124 -> 140), so
+it is hard. The reply files it under Traffic; run 3's lead said
+Customer. Another team's aligned whole-second rule is this rule's phase
+0, so the win doesn't show whether the phase search was needed. The
+earlier five-cycle pair in `runs/submit/claim-udp-catchup/` did not win
+and is superseded.
