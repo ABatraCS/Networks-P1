@@ -1,0 +1,35 @@
+Source: user-supplied screenshot in this conversation, identified by the user as "camera drops".
+Reply timestamp displayed: Nov 8 at 11:24pm (2026 from session context).
+The preceding reply ends at 156 points; this reply ends at 164.
+
+--- Screenshot transcription ---
+Nov 8 at 11:24pm
+
+Claim 25 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 6 · Customer · Steam polite downloader
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 9 · Traffic · The microburst
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 13 · Traffic · Fortnite cheater
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+164 of 200 points (the grade shows them out of 150).
+- Ritul Satish
+--- End transcription ---
+
+New egg: 9, Traffic, The microburst. Score delta: 164 - 156 = 8 (medium).
+Artifact attribution: user's identification plus the preceding camera-drops
+Downloads handoff. Both Downloads files match prepared-relaxed and this archive.
+The screenshot itself does not display binary hashes.

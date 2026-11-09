@@ -1,0 +1,186 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "path": "submissions/run1/team.log",
+      "sha256": "034037e30545102f77bbfa4be78b9a3dbe6a5f355cb1ffe89d1169569c301c89",
+      "bytes": 64509,
+      "decoded_bytes": 64509,
+      "seconds_without_drop_record": {
+        "6": [],
+        "12": [
+          0,
+          1,
+          3,
+          7,
+          9,
+          10,
+          15,
+          16,
+          17,
+          18,
+          23,
+          24,
+          25,
+          33,
+          34
+        ]
+      },
+      "directions": [
+        {
+          "switch": 6,
+          "port": 2,
+          "peer": 7,
+          "drops": 3467,
+          "drop_seconds": 39,
+          "drops_2_to_32": 2604,
+          "seconds_ge_10_drops_2_to_32": 30,
+          "received_load_pct_in_drop_seconds": [
+            15.68,
+            20.72
+          ],
+          "received_proxy_qualifying_2_to_32": 30
+        },
+        {
+          "switch": 12,
+          "port": 2,
+          "peer": 13,
+          "drops": 2361,
+          "drop_seconds": 23,
+          "drops_2_to_32": 1809,
+          "seconds_ge_10_drops_2_to_32": 18,
+          "received_load_pct_in_drop_seconds": [
+            38.16,
+            94.96
+          ],
+          "received_proxy_qualifying_2_to_32": 15
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "path": "runs/submit/run2/team.log",
+      "sha256": "f272f10a34727443e2843aad65f25138f994a5445057a3afffd8b07d68056a75",
+      "bytes": 50490,
+      "decoded_bytes": 50490,
+      "seconds_without_drop_record": {
+        "6": [],
+        "12": [
+          0,
+          1,
+          7,
+          9,
+          10,
+          15,
+          16,
+          17,
+          18,
+          23,
+          24,
+          25,
+          26,
+          31,
+          34
+        ]
+      },
+      "directions": [
+        {
+          "switch": 6,
+          "port": 2,
+          "peer": 7,
+          "drops": 4699,
+          "drop_seconds": 39,
+          "drops_2_to_32": 3561,
+          "seconds_ge_10_drops_2_to_32": 30,
+          "received_load_pct_in_drop_seconds": [
+            16.32,
+            21.36
+          ],
+          "received_proxy_qualifying_2_to_32": 30
+        },
+        {
+          "switch": 12,
+          "port": 2,
+          "peer": 13,
+          "drops": 2307,
+          "drop_seconds": 24,
+          "drops_2_to_32": 1772,
+          "seconds_ge_10_drops_2_to_32": 18,
+          "received_load_pct_in_drop_seconds": [
+            37.44,
+            96.48
+          ],
+          "received_proxy_qualifying_2_to_32": 16
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "path": "runs/submit/run3/team.log",
+      "sha256": "caec5e7558b5fe7f7f90d7feb14ee4aa3233a556f1a1140effcfc368b0d922f9",
+      "bytes": 47295,
+      "decoded_bytes": 47295,
+      "seconds_without_drop_record": {
+        "7": [],
+        "10": [],
+        "11": [],
+        "12": [],
+        "13": [],
+        "14": [],
+        "0": [],
+        "1": [],
+        "2": [],
+        "3": [],
+        "4": [],
+        "5": [
+          30,
+          31,
+          32,
+          33
+        ],
+        "6": [],
+        "8": [],
+        "9": []
+      },
+      "directions": [
+        {
+          "switch": 6,
+          "port": 2,
+          "peer": 7,
+          "drops": 5150,
+          "drop_seconds": 39,
+          "drops_2_to_32": 3913,
+          "seconds_ge_10_drops_2_to_32": 30,
+          "received_load_pct_in_drop_seconds": null,
+          "received_proxy_qualifying_2_to_32": null
+        },
+        {
+          "switch": 12,
+          "port": 2,
+          "peer": 13,
+          "drops": 2323,
+          "drop_seconds": 25,
+          "drops_2_to_32": 1781,
+          "seconds_ge_10_drops_2_to_32": 20,
+          "received_load_pct_in_drop_seconds": null,
+          "received_proxy_qualifying_2_to_32": null
+        }
+      ],
+      "S6_host_bytes_at_36": {
+        "100": 11200,
+        "101": 6232000,
+        "102": 10240,
+        "103": 6232000
+      }
+    }
+  ],
+  "notes": [
+    "Received-load proxy is historical evidence, not execution of the new offered-load detector.",
+    "Run1/2 drop records are sparse; absence alone does not establish a telemetry outage or a measured zero.",
+    "Run3 has no complete inter-switch load series. S5 drop reports miss seconds 30-33."
+  ],
+  "decoder_hashes": {
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/scripts/stress-check.py": "b92ab2352f15545b339072c650fa8a8d1b699b9b9cb5c8fd885f5487ec55a330",
+    "/tmp/networks-fortnite-review-5670e37/scripts/run3-validation.py": "50c9b6eef11ff55f5430a22eb9f4915a73a6d52e1cb831a07b9a271276d07b60"
+  }
+}

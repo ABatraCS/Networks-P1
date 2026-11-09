@@ -39,9 +39,18 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 
 | C24 | Nov 8, 2026; reply at 10:47pm | Steam: near-capacity paired peak with a low active average during spare-capacity, zero-drop intervals; attributed from the preceding Downloads handoff | `runs/submit/claim-steam-headroom/` | **Won egg 6 · Customer · Steam polite downloader**. 156 points; +16, hard |
 
-Won: eggs **1, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20**:
-15 recorded wins, **156 of 200 points**, **24 of 30 claims used** (6 remaining).
-Remaining eggs: 2, 3, 4, 5, 9.
+| C25 | Nov 8, 2026; reply at 11:24pm | Camera drops: S6→S7 ≥10 queue refusals and 0 < offered load ≤70% in ≥20 observed adjacent-second intervals during seconds 2–32; relaxed sampling | `runs/submit/claim-camera-drops/` | **Won egg 9 · Traffic · The microburst**. 164 points; +8, medium |
+
+Won: eggs **1, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20**:
+16 recorded wins, **164 of 200 points**, **25 of 30 claims used** (5 remaining).
+Remaining eggs: 2, 3, 4, 5.
+
+Claim 25 is confirmed by the user’s Nov 8, 11:24pm screenshot and identification
+as camera drops. Egg 9, Traffic, The microburst added 8 points (medium).
+The Downloads pair matches the archived relaxed build byte-for-byte; the
+screenshot itself does not identify hashes. See `runs/submit/claim-camera-drops/`.
+This confirms the camera-drop symptom matched an egg; the older failed claims
+do not establish which stricter predicates caused their failures.
 
 Claim 24 is confirmed by the user's Nov 8, 10:47pm screenshot. The Downloads
 Steam pair matches the preserved simple-validation package and the local
