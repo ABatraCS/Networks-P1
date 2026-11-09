@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 ROOT=Path(__file__).resolve().parent.parent
-OUT=ROOT/'runs/udp-catchup-100ms-any-phase-validation'
+OUT=ROOT/'runs/udp-catchup-100ms-aligned-cycles-validation'
 CRATE=ROOT/'examples/udp_catchup_100ms'
 SIM=ROOT/'target/release/competitive_net_sim'
 SW=CRATE/'target/switch/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm'
@@ -26,21 +26,25 @@ spec=importlib.util.spec_from_file_location('worlds',ROOT/'scripts/make-traffic-
 t=importlib.util.module_from_spec(spec);spec.loader.exec_module(t)
 CASES=[
  ('burst10ms',True,{}),('burst100ms',True,{'burst':100}),('burst200ms',True,{'burst':200}),
- ('phase50ms',True,{'phase':50}),('phase250ms',True,{'phase':250}),
- ('phase500ms',True,{'phase':500}),('phase975ms',True,{'phase':975}),
+ # Aligned seconds: a hold starting 0.25 s or more into a second leaves > N/5 in it.
+ ('phase50ms',True,{'phase':50}),('phase250ms',False,{'phase':250}),
+ ('phase500ms',False,{'phase':500}),('phase975ms',True,{'phase':975}),
  ('rate10',False,{'rate':10}),('rate25',True,{'rate':25}),('rate100',True,{'rate':100}),
  ('shuffled',True,{'prefix':'10.211.77.0/24','host':99}),
  ('steady',False,{'steady':True}),('no-catchup',False,{'catchup':False}),
  ('excess-burst',True,{'extra':3}),('late-burst',True,{'late':500}),
+ # The second after its catch-up reads exactly 1.25N (70 of 56): on the ordinary bound.
  ('whole-second-double',True,{'burst':1000}),
- ('short-gap',False,{'quiet':500}),('long-gap',True,{'quiet':2000}),
- # 0.8 s leaves about N/5 in the best window, on the threshold: not asserted.
+ # A 2 s hold silences the second where the catch-up belongs.
+ ('short-gap',False,{'quiet':500}),('long-gap',False,{'quiet':2000}),
+ # 0.8 s leaves about N/5 in the dip second, on the threshold: not asserted.
  ('gap700ms',False,{'quiet':700}),('gap1600ms',True,{'quiet':1600}),
- ('period4',True,{'period':4000}),('period6',True,{'period':6000}),
+ ('period4',False,{'period':4000}),('period6',False,{'period':6000}),
  ('three-events',False,{'start':5000,'stop':20000}),
  ('four-events',True,{'start':5000,'stop':25000}),
  ('five-events',True,{'start':5000,'stop':30000}),
- ('late-start-20s',True,{'start':20000}),
+ # Four back-to-back cycles must start by 19 s.
+ ('late-start-20s',False,{'start':20000}),
  ('tcp',False,{'proto':'tcp'}),('wrong-switch',False,{'switch':3}),
  ('same-source-background',False,{'same_background':56}),
  ('sixteen-sources',True,{'sources':16,'rate':30,'burst':200,'clean':True}),
@@ -128,9 +132,11 @@ def log_tests():
         return result
     def rec(n,ip=123,kind=1):return struct.pack('<3BHI390H',197,3,kind,390,ip,*n)
     cases=[]
+    # A hold r bins into a second leaves r 6s in the dip second (N/5 = 12); at 9 it silences the next.
+    want_by_phase=[True,True,True,False,False,False,False,False,False,True]
     for split in [1,2,3]:
-        for phase in range(10):cases.append((f'split{split}-phase{phase}',rec(shape(split,phase)),True))
-    for quiet,want in [(7,False),(9,True),(10,True),(16,True),(20,True)]:
+        for phase in range(10):cases.append((f'split{split}-phase{phase}',rec(shape(split,phase)),want_by_phase[phase]))
+    for quiet,want in [(7,False),(9,False),(10,True),(16,True),(20,False)]:
         cases.append((f'quiet-{quiet}-deciseconds',rec(shape(3,0,quiet)),want))
     a=shape();good=rec(a)
     bad=bytearray(good);bad[1]=2
@@ -146,12 +152,18 @@ def log_tests():
     n=shape()
     for i in range(13,390,50):n[i]=0
     cases.append(('zero-third-bin',rec(n),True))
-    def seconds(normal,dips):
+    def seconds(normal,dips,third=None):
         s=[normal]*39
-        for at in dips:s[at]=0;s[at+1]=2*normal
+        for at in dips:
+            s[at]=0;s[at+1]=2*normal
+            if third is not None:s[at+2]=third
         return [v//10+int(j<v%10) for v in s for j in range(10)]
-    cases += [('three-pairs',rec(seconds(50,[3,11,20])),False),('four-pairs',rec(seconds(50,[3,11,20,33])),True),
-        ('median-19',rec(seconds(19,range(0,39,5))),False),('median-20',rec(seconds(20,range(0,39,5))),True)]
+    cases += [('three-cycles',rec(seconds(50,[0,5,10])),False),('four-cycles',rec(seconds(50,[0,5,10,15])),True),
+        ('four-irregular-pairs',rec(seconds(50,[3,11,20,33])),False),
+        ('median-19',rec(seconds(19,range(0,39,5))),False),('median-20',rec(seconds(20,range(0,39,5))),True),
+        # N = 40: ordinary seconds must read 30..=50.
+        ('ordinary-50-of-40',rec(seconds(40,range(0,39,5),50)),True),
+        ('ordinary-51-of-40',rec(seconds(40,range(0,39,5),51)),False)]
     results=[]
     for name,data,want in cases:
         path=OUT/f'log-{name}.team';path.write_bytes(data);actual=detect(path)

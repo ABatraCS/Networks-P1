@@ -1,7 +1,7 @@
 {
   "hashes": {
-    "udp_catchup_100ms.wasm0": "848a334b72e44fcf6630b4c5316d138978460db2607c854eed7fce47a9992f17",
-    "udp_catchup_100ms.wasm1": "daabcda7660c6dfe5a3b6739e5cc5c13de17ebfdf7b6fcac7e7f369cd7a0909a"
+    "udp_catchup_100ms.wasm0": "e228d5162cc541ba7eccbc13e30e8bd259f4642e1f678b112e7d3cdcafa59da7",
+    "udp_catchup_100ms.wasm1": "8dcd9140e5ede4e8a385f5099ab7cbd9b4bf11c0d95207fb55c9e7db93694843"
   },
   "simulations": [
     {
@@ -62,31 +62,31 @@
     },
     {
       "case": "phase250ms-1",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "phase250ms-1.5",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "phase500ms-1",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "phase500ms-1.5",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "phase975ms-1",
@@ -244,17 +244,17 @@
     },
     {
       "case": "long-gap-1",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "long-gap-1.5",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "gap700ms-1",
@@ -286,31 +286,31 @@
     },
     {
       "case": "period4-1",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "period4-1.5",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "period6-1",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "period6-1.5",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "three-events-1",
@@ -356,17 +356,17 @@
     },
     {
       "case": "late-start-20s-1",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "late-start-20s-1.5",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true,
-      "log_bytes": 789
+      "log_bytes": 0
     },
     {
       "case": "tcp-1",
@@ -516,38 +516,38 @@
     },
     {
       "case": "split1-phase3",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split1-phase4",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split1-phase5",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split1-phase6",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split1-phase7",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split1-phase8",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
@@ -576,38 +576,38 @@
     },
     {
       "case": "split2-phase3",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split2-phase4",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split2-phase5",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split2-phase6",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split2-phase7",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split2-phase8",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
@@ -636,38 +636,38 @@
     },
     {
       "case": "split3-phase3",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split3-phase4",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split3-phase5",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split3-phase6",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split3-phase7",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
       "case": "split3-phase8",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
@@ -684,8 +684,8 @@
     },
     {
       "case": "quiet-9-deciseconds",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
@@ -702,8 +702,8 @@
     },
     {
       "case": "quiet-20-deciseconds",
-      "expected": true,
-      "actual": true,
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
@@ -785,15 +785,21 @@
       "ok": true
     },
     {
-      "case": "three-pairs",
+      "case": "three-cycles",
       "expected": false,
       "actual": false,
       "ok": true
     },
     {
-      "case": "four-pairs",
+      "case": "four-cycles",
       "expected": true,
       "actual": true,
+      "ok": true
+    },
+    {
+      "case": "four-irregular-pairs",
+      "expected": false,
+      "actual": false,
       "ok": true
     },
     {
@@ -806,6 +812,18 @@
       "case": "median-20",
       "expected": true,
       "actual": true,
+      "ok": true
+    },
+    {
+      "case": "ordinary-50-of-40",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "ordinary-51-of-40",
+      "expected": false,
+      "actual": false,
       "ok": true
     }
   ],

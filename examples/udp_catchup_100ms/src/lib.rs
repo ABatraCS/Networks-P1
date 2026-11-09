@@ -1,4 +1,5 @@
-//! UDP host-ingress dip/rebound seconds: a near-silent second, then a catch-up second.
+//! UDP host-ingress 5 s cycles in aligned seconds: a near-silent second, a catch-up
+//! second, then three ordinary seconds, four times back to back.
 #[cfg(feature = "switch")]
 mod switch;
 #[cfg(feature = "switch")]
@@ -13,43 +14,34 @@ pub const MAX_PROFILES: usize = 16;
 pub const RECORD_LEN: usize = 9 + BINS * 2;
 
 const MIN_MEDIAN_RATE: u64 = 20;
-const MIN_PAIRS: usize = 4;
-const WINDOWS: usize = BINS - 9;
+const SECONDS: usize = BINS / 10;
+const CYCLE_SECONDS: usize = 5;
+const RUN_SECONDS: usize = 4 * CYCLE_SECONDS;
 const UNKNOWN_SUM: u64 = u64::MAX;
 
-/// Count in the one-second window starting at each bin; UNKNOWN_SUM if any bin in it is unknown.
+/// Count in each aligned second; UNKNOWN_SUM if any of its bins is unknown.
 /// Plain loops and a sentinel: iterator chains and Options cost several times the fuel
 /// in the switch callback, which classifies 64 sources under a 4M-instruction ceiling.
-fn windows(n: &[u32; BINS]) -> [u64; WINDOWS] {
-    let mut out = [UNKNOWN_SUM; WINDOWS];
-    let (mut sum, mut unknown) = (0u64, 0u32);
-    for i in 0..BINS {
-        if n[i] == UNKNOWN {
-            unknown += 1;
-        } else {
-            sum += n[i] as u64;
-        }
-        if i >= 10 {
-            if n[i - 10] == UNKNOWN {
-                unknown -= 1;
-            } else {
-                sum -= n[i - 10] as u64;
+fn seconds(n: &[u32; BINS]) -> [u64; SECONDS] {
+    let mut out = [0u64; SECONDS];
+    for s in 0..SECONDS {
+        for i in s * 10..s * 10 + 10 {
+            if n[i] == UNKNOWN {
+                out[s] = UNKNOWN_SUM;
+                break;
             }
-        }
-        if i >= 9 && unknown == 0 {
-            out[i - 9] = sum;
+            out[s] += n[i] as u64;
         }
     }
     out
 }
 /// N is the median of the known aligned seconds and must be at least 20 packets/s.
-/// At one 100 ms phase, at least four times, a second carries <= N/5 and the next
-/// carries >= 1.5N. Pairs may be anywhere, at any spacing; unknown seconds count as neither.
+/// Starting by second 19, four back-to-back 5 s cycles each read: a dip <= N/5, a
+/// catch-up >= 1.5N, then three ordinary seconds within 75-125% of N. Unknown seconds fail.
 pub fn matches(n: &[u32; BINS]) -> bool {
-    let windows = windows(n);
-    let mut known: Vec<u64> = windows
+    let seconds = seconds(n);
+    let mut known: Vec<u64> = seconds
         .iter()
-        .step_by(10)
         .copied()
         .filter(|&sum| sum != UNKNOWN_SUM)
         .collect();
@@ -60,19 +52,29 @@ pub fn matches(n: &[u32; BINS]) -> bool {
     if median < MIN_MEDIAN_RATE {
         return false;
     }
-    // A pair starting at bin b belongs to phase b % 10; the dip test fails fast.
-    let mut pairs = [0; 10];
-    for b in 0..WINDOWS - 10 {
-        let (dip, rebound) = (windows[b], windows[b + 10]);
-        if dip != UNKNOWN_SUM
-            && dip * 5 <= median
-            && rebound != UNKNOWN_SUM
-            && rebound * 2 >= median * 3
-        {
-            pairs[b % 10] += 1;
+    // Position 0 is the dip, 1 the catch-up, 2..=4 ordinary seconds.
+    let fits = |second: usize, position: usize| {
+        let sum = seconds[second];
+        sum != UNKNOWN_SUM
+            && match position {
+                0 => sum * 5 <= median,
+                1 => sum * 2 >= median * 3,
+                _ => sum * 4 >= median * 3 && sum * 4 <= median * 5,
+            }
+    };
+    for start in 0..=SECONDS - RUN_SECONDS {
+        let mut run = true;
+        for i in 0..RUN_SECONDS {
+            if !fits(start + i, i % CYCLE_SECONDS) {
+                run = false;
+                break;
+            }
+        }
+        if run {
+            return true;
         }
     }
-    pairs.iter().any(|&count| count >= MIN_PAIRS)
+    false
 }
 
 /// v3: magic/version/kind, end tick u16, source IPv4 u32, 390 exact u16 bins.
@@ -176,10 +178,38 @@ mod tests {
         assert!(matches(&with_pairs(47, 0, 94, &EVERY_FIVE)));
     }
     #[test]
-    fn needs_four_pairs_at_any_spacing_or_start() {
-        assert!(!matches(&with_pairs(50, 0, 100, &[3, 11, 20])));
-        assert!(matches(&with_pairs(50, 0, 100, &[3, 11, 20, 33])));
-        assert!(matches(&with_pairs(50, 0, 100, &[20, 25, 30, 35]))); // Lag starting at 20 s.
+    fn needs_four_back_to_back_cycles_starting_by_nineteen_seconds() {
+        let cases: [(&[usize], bool); 8] = [
+            (&[0, 5, 10], false),
+            (&[0, 5, 10, 15], true),
+            (&[19, 24, 29, 34], true),  // The fourth cycle ends at second 38.
+            (&[20, 25, 30, 35], false), // Its last ordinary second would be 39.
+            (&[0, 5, 10, 20], false),   // A missed cycle breaks the run.
+            (&[3, 11, 20, 33], false),
+            (&[0, 4, 8, 12, 16], false), // A dip lands where an ordinary second belongs.
+            (&[0, 6, 12, 18], false),
+        ];
+        for (dips, want) in cases {
+            assert_eq!(matches(&with_pairs(50, 0, 100, dips)), want, "{dips:?}");
+        }
+    }
+    #[test]
+    fn ordinary_seconds_stay_within_a_quarter_of_the_median() {
+        // N = 40, so each of the three seconds after a catch-up must read 30..=50.
+        for offset in 2..5 {
+            for (ordinary, want) in [(29, false), (30, true), (50, true), (51, false)] {
+                let mut seconds = [40; BINS / 10];
+                for s in EVERY_FIVE {
+                    seconds[s] = 0;
+                    seconds[s + 1] = 80;
+                    if s + offset < BINS / 10 {
+                        seconds[s + offset] = ordinary;
+                    }
+                }
+                let n = from_seconds(&seconds);
+                assert_eq!(matches(&n), want, "offset {offset} ordinary {ordinary}");
+            }
+        }
     }
     #[test]
     fn median_rate_must_reach_twenty_packets_per_second() {
@@ -207,37 +237,31 @@ mod tests {
         assert!(!matches(&with_pairs(50, 50, 100, &EVERY_FIVE)));
     }
     #[test]
-    fn hold_must_silence_most_of_a_second() {
-        // A 0.7 s hold leaves three ordinary bins (> N/5) in every one-second window.
-        for (quiet, want) in [(7, false), (9, true), (10, true), (16, true), (20, true)] {
+    fn hold_silences_one_aligned_second_then_catches_up_in_the_next() {
+        // N = 60. A 0.9 s hold leaves a 24-packet catch-up bin in the dip second;
+        // a 2 s hold silences the second where the catch-up belongs.
+        for (quiet, want) in [(7, false), (9, false), (10, true), (16, true), (20, false)] {
             assert_eq!(matches(&shape(6, 0, quiet, 3)), want, "quiet {quiet}");
         }
     }
     #[test]
-    fn holds_match_at_any_100ms_phase() {
+    fn holds_match_only_near_a_second_boundary() {
+        // A hold starting r bins into a second leaves r ordinary 6s in the dip second,
+        // and N/5 = 12; one starting a bin early silences the whole next second.
+        let want_by_offset = [true, true, true, false, false, false, false, false, false, true];
         for phase in 0..50 {
             for split in 1..=3 {
-                assert!(matches(&shape(6, phase, 11, split)), "{phase} {split}");
+                let n = shape(6, phase, 11, split);
+                assert_eq!(matches(&n), want_by_offset[phase % 10], "{phase} {split}");
             }
         }
     }
     #[test]
-    fn all_four_pairs_must_share_one_phase() {
-        // Holds alternating half a second apart in phase give each offset only two pairs.
-        for (starts, want) in [([50, 100, 150, 200], true), ([50, 105, 150, 205], false)] {
-            let mut n = [6; BINS];
-            for start in starts {
-                n[start..start + 11].fill(0);
-                n[start + 11..start + 14].fill(28);
-            }
-            assert_eq!(matches(&n), want, "{starts:?}");
-        }
-    }
-    #[test]
-    fn unknown_seconds_are_neither_dips_nor_rebounds() {
+    fn unknown_seconds_fail_only_the_cycles_they_fall_in() {
         let four = with_pairs(50, 0, 100, &[5, 10, 15, 20]);
         assert!(matches(&four));
-        for (bin, want) in [(52, false), (113, false), (300, true)] {
+        // Dip, catch-up and last ordinary second of the run; seconds just outside it.
+        for (bin, want) in [(49, true), (52, false), (113, false), (245, false), (250, true)] {
             let mut gap = four;
             gap[bin] = UNKNOWN;
             assert_eq!(matches(&gap), want, "bin {bin}");

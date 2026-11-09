@@ -82,13 +82,16 @@ fn measured_twenty_seconds_pass_for_every_peak_assignment() {
 }
 
 #[test]
-fn synthetic_extensions_pass_at_every_phase() {
+fn synthetic_extensions_pass_only_near_a_second_boundary() {
+    // Holds starting 3..=7 bins into a second leave >= 3 ordinary bins (> N/5) in the
+    // dip second. At 8, only the 9-packet bin lands there and the peak follows.
+    let want_by_offset = [true, true, true, false, false, false, false, false, true, true];
     for c in 0..4 {
         for peak in 64..=69 {
             let c = cycle(c, peak);
             for phase in 0..50 {
                 for scale in [1, 2, 4] {
-                    check(&extended(&c, phase, scale), true);
+                    check(&extended(&c, phase, scale), want_by_offset[phase % 10]);
                 }
             }
         }
@@ -160,21 +163,21 @@ fn counterexamples_preserve_the_measured_ordinary_bins() {
 }
 
 #[test]
-fn unknown_seconds_remove_only_their_own_pairs() {
+fn unknown_seconds_remove_only_the_cycles_they_fall_in() {
     let c = cycle(1, 69);
     let mut n = [UNKNOWN; BINS];
     for i in 0..6 {
         n[i * 50..(i + 1) * 50].copy_from_slice(&c);
     }
-    n[2] = UNKNOWN; // Drops the first pair; five remain.
+    n[2] = UNKNOWN; // Drops the run starting at 0 s; runs at 5 s and 10 s remain.
     check(&n, true);
-    // Another phase skips an unknown hold edge; one inside the hold or catch-up drops the pair.
-    let cases: [(&[usize], bool); 5] = [
-        (&[50, 100], true),
-        (&[55], true),
+    let cases: [(&[usize], bool); 6] = [
+        (&[55], true),  // A dip of the 5 s run only.
+        (&[61], true),  // A catch-up of the 5 s run only.
+        (&[255], true), // The last dip of the 10 s run only.
         (&[55, 105], false),
-        (&[61], true),
         (&[61, 111], false),
+        (&[55, 255], false),
     ];
     for (bins, want) in cases {
         let mut missing = n;

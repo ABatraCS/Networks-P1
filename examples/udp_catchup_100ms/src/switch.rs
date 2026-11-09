@@ -293,7 +293,8 @@ mod tests {
             if tick <= BINS {
                 count += n[tick - 1] as u64;
             }
-            if mode == 1 && tick == 200 || mode == 5 && tick == 2 {
+            // Every run of four cycles covers second 19, so mid-run gaps sit at 30 s.
+            if mode == 1 && tick == 300 || mode == 5 && tick == 2 {
                 continue;
             }
             let mut ev = event(tick as u64, count);
@@ -303,7 +304,7 @@ mod tests {
             if mode == 3 && tick == 390 {
                 ev.counters[2].values[2] = 1;
             }
-            if mode == 4 && tick == 200 || mode == 6 && tick == 2 || mode == 7 && tick == 390 {
+            if mode == 4 && tick == 300 || mode == 6 && tick == 2 || mode == 7 && tick == 390 {
                 ev.counters.pop();
             }
             for action in l.on_timer(ev) {
