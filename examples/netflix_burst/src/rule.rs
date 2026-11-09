@@ -10,7 +10,9 @@ pub const MIN_LEVEL: u32 = 5;
 pub const ON_SHARE: u64 = 4;
 pub const BURST_BINS: RangeInclusive<usize> = 15..=25;
 pub const GAP_BINS: RangeInclusive<usize> = 15..=25;
-pub const MIN_BURSTS: usize = 3;
+/// About 26 s of bursting. A carve-out runs all run (9 bursts from 0 s);
+/// C19's 3 (10 s) lost, likely to a near miss that bursts for part of it.
+pub const MIN_BURSTS: usize = 7;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Bin {
@@ -96,22 +98,34 @@ pub mod tests {
         }
     }
 
-    #[test]
-    fn a_late_start_matches_while_three_bursts_fit() {
-        assert!(matches(&truth(29.2, 26.5)));
-        assert!(!matches(&truth(29.2, 31.5)), "only two bursts");
+    /// `n` whole 2/2 bursts from 5.05 s, then silence.
+    fn bursts(n: f64) -> [u32; BINS] {
+        on_off(29.2, 2.0, 2.0, 5.05, 5.05 + 4.0 * n - 1.0)
     }
 
     #[test]
-    fn three_bursts_match_and_two_do_not() {
-        let bursts = |n: f64| on_off(29.2, 2.0, 2.0, 5.05, 5.05 + 4.0 * n - 1.0);
-        assert!(!matches(&bursts(2.0)));
-        assert!(matches(&bursts(3.0)));
+    fn a_late_start_matches_while_seven_bursts_fit() {
+        assert!(matches(&truth(29.2, 12.5)), "bursts at 12.5-36.5 s");
+        assert!(!matches(&truth(29.2, 13.5)), "only six bursts before 39 s");
+        assert!(!matches(&truth(29.2, 21.1)), "four bursts from practice's latest moment");
+    }
+
+    #[test]
+    fn seven_bursts_match_and_six_do_not() {
+        assert!(!matches(&bursts(6.0)));
+        assert!(matches(&bursts(7.0)));
+    }
+
+    #[test]
+    fn bursts_for_part_of_the_run_do_not_match() {
+        for until in [10.0, 14.0, 20.0, 26.0] {
+            assert!(!matches(&on_off(29.2, 2.0, 2.0, 0.0, until)), "bursts until {until} s");
+        }
+        assert!(matches(&on_off(29.2, 2.0, 2.0, 0.0, 30.0)), "bursts at 4-28 s");
     }
 
     #[test]
     fn the_longest_chain_counts_linked_bursts() {
-        let bursts = |n: f64| on_off(29.2, 2.0, 2.0, 5.05, 5.05 + 4.0 * n - 1.0);
         assert_eq!([1.0, 2.0, 5.0].map(|n| longest_chain(&bursts(n))), [1, 2, 5]);
         assert_eq!(longest_chain(&truth(29.2, 0.0)), 9, "bursts at 4-36 s; the one at 0 s touches the edge");
         assert_eq!(longest_chain(&[29; BINS]), 0);
@@ -160,30 +174,32 @@ pub mod tests {
 
     #[test]
     fn a_dip_below_a_quarter_of_the_level_splits_a_burst() {
-        let mut counts = on_off(29.2, 2.0, 2.0, 5.0, 16.0);
+        let mut counts = on_off(29.2, 2.0, 2.0, 5.0, 32.0);
         assert!(matches(&counts));
         counts[100] = 7;
-        assert!(!matches(&counts), "the middle burst is cut in two");
+        assert!(!matches(&counts), "the second of seven bursts is cut in two");
         counts[100] = 8;
         assert!(matches(&counts));
     }
 
     #[test]
     fn an_unknown_bin_breaks_the_burst_or_gap_it_falls_in() {
-        let three = on_off(29.2, 2.0, 2.0, 5.0, 16.0);
+        let seven = on_off(29.2, 2.0, 2.0, 5.0, 32.0);
         for unknown_at in [100, 120] {
-            let mut counts = three;
+            let mut counts = seven;
             counts[unknown_at] = UNKNOWN;
             assert!(!matches(&counts), "unknown at bin {unknown_at}");
         }
-        let mut counts = three;
+        let mut counts = seven;
         counts[2] = UNKNOWN;
         assert!(matches(&counts), "outside the bursts");
     }
 
     #[test]
     fn a_burst_cut_by_the_window_edge_is_not_counted() {
-        assert!(!matches(&on_off(29.2, 2.0, 2.0, 0.0, 10.0)), "the first burst touches bin 0");
-        assert!(!matches(&on_off(29.2, 2.0, 2.0, 29.0, 40.0)), "the third burst runs off the end");
+        assert!(matches(&on_off(29.2, 2.0, 2.0, 1.0, 27.0)));
+        assert!(!matches(&on_off(29.2, 2.0, 2.0, 0.0, 26.0)), "the first of seven touches bin 0");
+        assert!(matches(&on_off(29.2, 2.0, 2.0, 12.5, 40.0)));
+        assert!(!matches(&on_off(29.2, 2.0, 2.0, 13.0, 40.0)), "the seventh runs off the end");
     }
 }

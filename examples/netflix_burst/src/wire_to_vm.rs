@@ -13,6 +13,7 @@ fn field(field: wire::PacketFieldW) -> PacketField {
         F::Kind => PacketField::Kind,
         F::IpProto => PacketField::IpProto,
         F::IpSrc => PacketField::IpSrc,
+        F::Size => PacketField::Size,
         other => panic!("field {other:?} is not used by the netflix_burst program"),
     }
 }

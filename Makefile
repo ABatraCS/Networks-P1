@@ -477,7 +477,8 @@ check-echo: sim logger-echo detector-echo
 
 # The claim for egg 37 (a customer sends TCP in repeated ~2 s bursts):
 # examples/netflix_burst; the audit checks every logged bin against an
-# independent ledger from the full trace.
+# independent ledger from the full trace, and the diff checks the pair
+# differs from C19's archived one only on the near misses tagged closes.
 NFB_DIR = examples/netflix_burst
 NFB_SWITCH = $(NFB_DIR)/target/switch/wasm32-unknown-unknown/release/netflix_burst.wasm
 NFB_DETECT = $(NFB_DIR)/target/detect/wasm32-unknown-unknown/release/netflix_burst.wasm
@@ -497,6 +498,8 @@ check-netflix-burst: sim logger-netflix-burst detector-netflix-burst
 	    $(NFB_DIR)/target/release/audit $(NFB_DIR)/target/$$w.simlog || exit 1; \
 	done
 	python3 scripts/practice-check.py --worlds worlds/netflix-burst --switch $(NFB_SWITCH) --detect $(NFB_DETECT) --egg 37
+	python3 -m unittest scripts/test_netflix_burst_diff.py
+	python3 scripts/netflix-burst-diff.py --switch $(NFB_SWITCH) --detect $(NFB_DETECT)
 
 # The claim for local egg 38 (two sources burst in step on S6 -> S7):
 # examples/instep, one crate for both builds.

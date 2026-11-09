@@ -1,10 +1,12 @@
-//! Independent ledger of TCP data packets in from S3's host ports, per
-//! source and 100 ms bin, rebuilt from full simulator events and compared
-//! with every logged profile; every source whose true bins pass the rule
-//! must be logged unless its table bucket overflowed.
+//! Independent ledger of TCP data packets and bytes in from S3's host
+//! ports, per source and 100 ms bin, rebuilt from full simulator events and
+//! compared with every logged profile and its totals; every source whose
+//! true bins pass the rule, and every source in its /24, must be logged
+//! unless its table bucket overflowed.
 use competitive_net_sim::sim_log::{LogEvent, writer::decode_all};
+use netflix_burst::anchor::{Totals, same_slash_24};
 use netflix_burst::record::{PROFILE, RECORD_LEN, decode};
-use netflix_burst::rule::{longest_chain, matches};
+use netflix_burst::rule::{MIN_BURSTS, longest_chain, matches};
 use netflix_burst::{BINS, TICK_NS, UNKNOWN, detect};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::Ipv4Addr;
@@ -34,6 +36,7 @@ fn main() {
         })
         .expect("S3 config in trace");
     let mut ledger = BTreeMap::<u32, [u32; BINS]>::new();
+    let mut ledger_totals = BTreeMap::<u32, Totals>::new();
     let mut log = Vec::new();
     for f in &frames {
         match &f.event {
@@ -43,6 +46,9 @@ fn main() {
                 let bin = (f.at_ns.saturating_sub(delay) / TICK_NS) as usize;
                 if bin < BINS {
                     ledger.entry(p.ip_src).or_insert([0; BINS])[bin] += 1;
+                    let totals = ledger_totals.entry(p.ip_src).or_default();
+                    totals.packets += 1;
+                    totals.bytes += p.size_bytes;
                 }
             }
             LogEvent::TeamLogWritten { switch: LOGGER, bytes } => {
@@ -59,8 +65,10 @@ fn main() {
     let mut logged = BTreeSet::new();
     let mut compared = 0;
     for record in log.chunks_exact(RECORD_LEN) {
-        let (kind, ip, counts) = decode(record).expect("record decodes");
+        let (kind, ip, totals, counts) = decode(record).expect("record decodes");
         assert_eq!(kind, PROFILE, "the switch logged the invalid marker");
+        let true_totals = ledger_totals.get(&ip).copied().unwrap_or_default();
+        assert_eq!(totals, true_totals, "{} totals", Ipv4Addr::from(ip));
         let truth = ledger.get(&ip).copied().unwrap_or([0; BINS]);
         for (bin, (&got, &want)) in counts.iter().zip(&truth).enumerate() {
             if got != UNKNOWN {
@@ -74,22 +82,35 @@ fn main() {
         *buckets.entry((ip as u64 + 1) % BUCKETS).or_default() += 1;
         buckets
     });
+    let counted_alone = |ip: u32| per_bucket[&((ip as u64 + 1) % BUCKETS)] <= WAYS;
+    let bursters: Vec<u32> =
+        ledger.iter().filter(|&(&ip, counts)| matches(counts) && counted_alone(ip)).map(|(&ip, _)| ip).collect();
     let missed: Vec<Ipv4Addr> = ledger
-        .iter()
-        .filter(|(ip, counts)| matches(counts) && !logged.contains(ip))
-        .filter(|(ip, _)| per_bucket[&((**ip as u64 + 1) % BUCKETS)] <= WAYS)
-        .map(|(&ip, _)| Ipv4Addr::from(ip))
+        .keys()
+        .copied()
+        .filter(|&ip| counted_alone(ip) && bursters.iter().any(|&burster| same_slash_24(ip, burster)))
+        .filter(|ip| !logged.contains(ip))
+        .map(Ipv4Addr::from)
         .collect();
-    assert!(missed.is_empty(), "sources that pass the rule but were not logged: {missed:?}");
+    assert!(missed.is_empty(), "bursters or their /24 neighbours that were not logged: {missed:?}");
     let total: u64 = ledger.values().flatten().map(|&n| n as u64).sum();
     let chains: Vec<String> =
         ledger.iter().map(|(&ip, counts)| format!("{}={}", Ipv4Addr::from(ip), longest_chain(counts))).collect();
+    // Mean TCP data packet size per logged source, which the anchor reads (750 B needed).
+    let means: Vec<String> = logged
+        .iter()
+        .map(|ip| {
+            let totals = ledger_totals.get(ip).copied().unwrap_or_default();
+            format!("{}={}x{}B", Ipv4Addr::from(*ip), totals.packets, totals.bytes.checked_div(totals.packets).unwrap_or(0))
+        })
+        .collect();
     println!(
-        "PASS: {compared} logged bins match the ledger; {} of {} sources logged ({total} packets); detect = {}; \
-         longest chains (3 needed): {}",
+        "PASS: {compared} logged bins and their totals match the ledger; {} of {} sources logged ({total} packets); \
+         detect = {}; logged: {}; longest chains ({MIN_BURSTS} needed): {}",
         logged.len(),
         ledger.len(),
         detect(&log),
+        means.join(" "),
         chains.join(" ")
     );
 }

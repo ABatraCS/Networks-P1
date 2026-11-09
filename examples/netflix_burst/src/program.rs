@@ -1,5 +1,5 @@
-//! The data plane at S3: count TCP data packets in from host ports per
-//! source IP, in a 64-bucket, 5-way table that never evicts.
+//! The data plane at S3: count TCP data packets and bytes in from host
+//! ports per source IP, in a 64-bucket, 5-way table that never evicts.
 
 /// `a1`: the key (source IP + 1, 0 = empty) held in each slot.
 pub const KEYS_REGISTER: u32 = 1;
@@ -8,6 +8,8 @@ pub const KEYS_COUNTER: u32 = 1;
 pub const COUNTS_COUNTER: u32 = 2;
 /// `c3`: per bucket, packets from a sixth source that found no slot.
 pub const OVERFLOW_COUNTER: u32 = 3;
+/// `c4`: each slot's bytes, for the anchor's mean packet size.
+pub const BYTES_COUNTER: u32 = 4;
 pub const BUCKETS: usize = 64;
 pub const WAYS: usize = 5;
 pub const SLOTS: usize = BUCKETS * WAYS;
@@ -37,7 +39,7 @@ const FILTER: &str = "
 ";
 
 /// Stage 2 finds or claims the source's slot in bucket `(ip + 1) & 63`,
-/// probing slot, slot + 64, ... for `WAYS` ways, and counts the packet.
+/// probing slot, slot + 64, ... for `WAYS` ways, and counts the packet and its bytes.
 fn table() -> String {
     let probe = "
         rread a1[r6] -> r7
@@ -54,6 +56,7 @@ fn table() -> String {
         eq r2, r0, r1
         bif r2 -> @end
         load r3, ip_src
+        load r11, size
         const r4, 1
         add r3, r3, r4
         const r5, 63
@@ -68,6 +71,7 @@ fn table() -> String {
         counter c1[r6], r3
         count:
         counter c2[r6], r4
+        counter c4[r6], r11
         end:
         noop
         "
@@ -96,8 +100,8 @@ fn stage(body: &str) -> String {
             None => line.to_string(),
         })
         .collect();
-    // mem counts instructions in the text: 9 in the table stage, at most 8 on one path.
-    format!("stage alu=64 mem=9\n{}\n", code.join("\n"))
+    // mem counts instructions in the text: 10 in the table stage, at most 9 on one path.
+    format!("stage alu=64 mem=10\n{}\n", code.join("\n"))
 }
 
 /// The assembled program text.
@@ -133,14 +137,19 @@ mod tests {
             state.counters.push(CounterArray::new(CounterArrayId::new(KEYS_COUNTER), SLOTS));
             state.counters.push(CounterArray::new(CounterArrayId::new(COUNTS_COUNTER), SLOTS));
             state.counters.push(CounterArray::new(CounterArrayId::new(OVERFLOW_COUNTER), BUCKETS));
-            // The server took one stage with several arrays in claims 14 and 16; the kit's default allows one.
-            let limits = vm::ValidatorLimits { max_memory_resources_per_stage: 4, ..Default::default() };
+            state.counters.push(CounterArray::new(CounterArrayId::new(BYTES_COUNTER), SLOTS));
+            // The server took one stage with several arrays in claims 14, 16 and 19; the kit's default allows one.
+            let limits = vm::ValidatorLimits { max_memory_resources_per_stage: 5, ..Default::default() };
             vm::validate(&TinyProgram { stages: stages.clone() }, &state, &limits).expect("program validates");
             Self { stages, state }
         }
 
         fn send(&mut self, ip: u32, port: u16, proto: u8, kind: PacketKind) {
-            let mut packet = Packet::new(PacketId::new(0), std::time::Duration::ZERO, 1000);
+            self.send_sized(ip, port, proto, kind, 1000);
+        }
+
+        fn send_sized(&mut self, ip: u32, port: u16, proto: u8, kind: PacketKind, size: u64) {
+            let mut packet = Packet::new(PacketId::new(0), std::time::Duration::ZERO, size);
             packet.ip_src = IpAddr(ip);
             packet.ingress_port = Some(PortId::new(port));
             packet.ip_proto = proto;
@@ -161,6 +170,13 @@ mod tests {
             slot.map_or(0, |slot| self.state.counters[1].data[slot])
         }
 
+        /// Bytes counted for `ip`, wherever its slot is.
+        fn bytes(&self, ip: u32) -> u64 {
+            let keys = &self.state.counters[0].data;
+            let slot = keys.iter().position(|&key| key == ip as u64 + 1);
+            slot.map_or(0, |slot| self.state.counters[3].data[slot])
+        }
+
         fn overflow(&self) -> u64 {
             self.state.counters[2].data.iter().sum()
         }
@@ -173,6 +189,23 @@ mod tests {
         p.tcp(NETFLIX_LIVE - 1, 2);
         p.send(NETFLIX_LIVE, 131, TCP, PacketKind::Data);
         assert_eq!((p.counted(NETFLIX_LIVE), p.counted(NETFLIX_LIVE - 1)), (4, 2));
+    }
+
+    #[test]
+    fn tcp_data_bytes_are_counted_per_source() {
+        let mut p = Pipeline::new();
+        (0..3).for_each(|_| p.send_sized(NETFLIX_LIVE, 104, TCP, PacketKind::Data, 988));
+        p.send_sized(NETFLIX_LIVE - 1, 105, TCP, PacketKind::Data, 500);
+        p.send_sized(NETFLIX_LIVE - 1, 105, TCP, PacketKind::Ack, 64);
+        assert_eq!((p.bytes(NETFLIX_LIVE), p.bytes(NETFLIX_LIVE - 1)), (3 * 988, 500));
+    }
+
+    #[test]
+    fn an_overflowing_source_adds_no_bytes() {
+        let mut p = Pipeline::new();
+        let same_bucket: Vec<u32> = (0..6).map(|k| NETFLIX_LIVE + 64 * k).collect();
+        same_bucket.iter().for_each(|&ip| p.send_sized(ip, 104, TCP, PacketKind::Data, 700));
+        assert_eq!(p.state.counters[3].data.iter().sum::<u64>(), WAYS as u64 * 700);
     }
 
     #[test]
