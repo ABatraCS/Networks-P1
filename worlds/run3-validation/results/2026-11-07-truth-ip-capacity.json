@@ -1,0 +1,172 @@
+[
+  {
+    "source": "run1/team.log",
+    "sha256": "034037e30545102f77bbfa4be78b9a3dbe6a5f355cb1ffe89d1169569c301c89",
+    "bytes": 64509,
+    "decoded_bytes": 64509,
+    "semantics": "observed exact endpoint identities, lower bounds; missing identities and transit-only visibility are not reconstructed",
+    "global_distinct_ips": 368,
+    "switches": [
+      {
+        "switch": 0,
+        "pair_endpoint_ips": 2,
+        "all_exact_observed_ips": 2
+      },
+      {
+        "switch": 1,
+        "pair_endpoint_ips": 8,
+        "all_exact_observed_ips": 8
+      },
+      {
+        "switch": 2,
+        "pair_endpoint_ips": 221,
+        "all_exact_observed_ips": 221
+      },
+      {
+        "switch": 3,
+        "pair_endpoint_ips": 17,
+        "all_exact_observed_ips": 17
+      },
+      {
+        "switch": 4,
+        "pair_endpoint_ips": 5,
+        "all_exact_observed_ips": 5
+      },
+      {
+        "switch": 5,
+        "pair_endpoint_ips": 0,
+        "all_exact_observed_ips": 0
+      },
+      {
+        "switch": 6,
+        "pair_endpoint_ips": 6,
+        "all_exact_observed_ips": 6
+      },
+      {
+        "switch": 7,
+        "pair_endpoint_ips": 248,
+        "all_exact_observed_ips": 248
+      },
+      {
+        "switch": 8,
+        "pair_endpoint_ips": 7,
+        "all_exact_observed_ips": 7
+      },
+      {
+        "switch": 9,
+        "pair_endpoint_ips": 2,
+        "all_exact_observed_ips": 2
+      },
+      {
+        "switch": 10,
+        "pair_endpoint_ips": 2,
+        "all_exact_observed_ips": 2
+      },
+      {
+        "switch": 11,
+        "pair_endpoint_ips": 5,
+        "all_exact_observed_ips": 5
+      },
+      {
+        "switch": 12,
+        "pair_endpoint_ips": 9,
+        "all_exact_observed_ips": 9
+      },
+      {
+        "switch": 13,
+        "pair_endpoint_ips": 3,
+        "all_exact_observed_ips": 3
+      },
+      {
+        "switch": 14,
+        "pair_endpoint_ips": 0,
+        "all_exact_observed_ips": 0
+      }
+    ]
+  },
+  {
+    "source": "run2/team.log",
+    "sha256": "f272f10a34727443e2843aad65f25138f994a5445057a3afffd8b07d68056a75",
+    "bytes": 50490,
+    "decoded_bytes": 50490,
+    "semantics": "observed exact endpoint identities, lower bounds; missing identities and transit-only visibility are not reconstructed",
+    "global_distinct_ips": 399,
+    "switches": [
+      {
+        "switch": 0,
+        "pair_endpoint_ips": 2,
+        "all_exact_observed_ips": 2
+      },
+      {
+        "switch": 1,
+        "pair_endpoint_ips": 8,
+        "all_exact_observed_ips": 8
+      },
+      {
+        "switch": 2,
+        "pair_endpoint_ips": 230,
+        "all_exact_observed_ips": 230
+      },
+      {
+        "switch": 3,
+        "pair_endpoint_ips": 17,
+        "all_exact_observed_ips": 17
+      },
+      {
+        "switch": 4,
+        "pair_endpoint_ips": 5,
+        "all_exact_observed_ips": 5
+      },
+      {
+        "switch": 5,
+        "pair_endpoint_ips": 0,
+        "all_exact_observed_ips": 0
+      },
+      {
+        "switch": 6,
+        "pair_endpoint_ips": 6,
+        "all_exact_observed_ips": 6
+      },
+      {
+        "switch": 7,
+        "pair_endpoint_ips": 290,
+        "all_exact_observed_ips": 290
+      },
+      {
+        "switch": 8,
+        "pair_endpoint_ips": 7,
+        "all_exact_observed_ips": 7
+      },
+      {
+        "switch": 9,
+        "pair_endpoint_ips": 2,
+        "all_exact_observed_ips": 2
+      },
+      {
+        "switch": 10,
+        "pair_endpoint_ips": 0,
+        "all_exact_observed_ips": 0
+      },
+      {
+        "switch": 11,
+        "pair_endpoint_ips": 0,
+        "all_exact_observed_ips": 0
+      },
+      {
+        "switch": 12,
+        "pair_endpoint_ips": 9,
+        "all_exact_observed_ips": 9
+      },
+      {
+        "switch": 13,
+        "pair_endpoint_ips": 3,
+        "all_exact_observed_ips": 3
+      },
+      {
+        "switch": 14,
+        "pair_endpoint_ips": 0,
+        "all_exact_observed_ips": 0
+      }
+    ]
+  }
+]

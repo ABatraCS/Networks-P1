@@ -105,7 +105,79 @@ def variants(base):
     cases['selection-pressure']=(selection,'13 qualifying UDP app slots at one switch, exactly16 total host ports; tests deterministic12 limit and explicit rejected count.')
     short=truth.change(pause,'app',lambda block:'\nid = 200\n' in block,lambda block:truth.field(block,'off_ms',800))
     cases['short-pause']=(short,'Only800ms quiet between large UDP bursts: must not satisfy nine consecutive quiet100ms bins.')
+    ttl_case=base
+    for index,ttl in enumerate([64,65,66,67,255]):
+        ttl_case+=add_app(250+index,0,f'10.250.{index}.0/24',127,
+            name=f'Arrival TTL {ttl}',preset='amazon',proto='udp',
+            rate_mbps=0.01024,size_bytes=128,on_ms=40000,off_ms=1,
+            ttl_start=ttl,hosts=[1])
+    cases['ttl-boundaries']=(ttl_case,'Arrival TTL64/65/66/67/255 across real harness decrements and multiple switch inputs; subtype13 must count pre-decrement arrival thresholds.')
+    # Match the recorded run2 attachments explicitly: S6 p101 Cam-B, p102 Cam-A.
+    # The old inferred run1 baseline has different app ordering and stays unchanged.
+    blocks=truth.sections(base)
+    s6=[b for b in blocks if b.startswith('[[app]]') and '\nswitch = 6\n' in b]
+    by_id={int(re.search(r'^id = (\d+)',b,re.M).group(1)):b for b in s6}
+    ordered=iter(by_id[i] for i in [130,132,133,131])
+    pinned=''.join(next(ordered) if b in s6 else b for b in blocks)
+    for i in range(10):
+        pinned+=add_app(260+i,4,f'10.252.{i}.0/24',126,
+            name=f'Busier camera distractor {i}',preset='netflix',proto='tcp',
+            rate_mbps=0.512,size_bytes=128,hosts=[1])
+    cases['camera-pinned-competition']=(pinned,'Run2 camera attachments compete against ten busier steady TCP sources; both source and remote offer windows must survive.')
+    remapped=truth.variants(pinned)['addresses-2'][0]
+    cases['camera-pinned-addresses']=(remapped,'Same reserved attachments and competing TCP sources after IP prefix permutation; no camera IP may be hardcoded.')
+    late = base + add_app(300, 0, '10.253.0.0/24', 301,
+        name='Late many-source UDP flood', preset='amazon', proto='udp',
+        rate_mbps=2.56, size_bytes=128, hosts=list(range(1,33)),
+        start_ms=15000, on_ms=14000, off_ms=40000)
+    late += add_app(301, 10, '10.253.1.0/24', name='Late flood destination', hosts=[8])
+    cases['late-flood'] = (late, '32 source IPs first appear at15s after baseline pair pressure; require their identities at the collector.')
+    echo = truth.change(late, 'app', lambda b:'\nid = 300\n' in b,
+        lambda b:truth.field(b, 'echo', 'true'))
+    cases['late-flood-echo'] = (echo, 'Same late flood with real generator echoes; require observed duplicate sequences and late pair coverage.')
+    distributed = base
+    for i, (source, peer) in enumerate([(0,10),(1,11),(3,13)]):
+        distributed += add_app(320+2*i, source, f'10.254.{2*i}.0/24', 321+2*i,
+            name=f'Dictionary source {i}', preset='amazon', proto='udp',
+            rate_mbps=0.065536, size_bytes=128, hosts=list(range(1,65)),
+            on_ms=40000, off_ms=1)
+        distributed += add_app(321+2*i, peer, f'10.254.{2*i+1}.0/24',
+            name=f'Dictionary destination {i}', hosts=list(range(1,65)))
+    cases['dictionary-distributed'] = (distributed, '384 added endpoints spread over three source switches; require >512 exact logged IPs without exceeding350 observed ingress endpoints at one switch.')
     return cases
+
+def audit_challenge(name, oracle, rows, world_text):
+    """Stronger scenario-specific coverage; never infer receipt from producer state.
+
+    Full late-pair retention is a stress objective, not a promise of the bounded
+    inventory. Failing it makes this challenge incomplete, not numerically wrong.
+    """
+    missing = {}
+    result = dict(missing=missing)
+    if name.startswith('late-flood'):
+        app=next(a for a in tomllib.loads(world_text)['app'] if a['id']==300)
+        network=ipaddress.ip_network(app['prefix'])
+        expected={p for p in oracle.pairs if p[0]==app['switch'] and p[3]==2
+                  and ipaddress.ip_address(p[1]) in network}
+        logged={(r['switch'],r['src'],r['dst'],r['class']) for r in rows if r['kind']=='pair'}
+        ports={port for sw,src,port in oracle.source_ports if sw==app['switch'] and ipaddress.ip_address(src) in network}
+        echoes=sum(n for (sw,port,tick,kind),n in oracle.repeats_tick.items()
+                   if sw==app['switch'] and port in ports and kind=='equal')
+        result.update(expected_pairs=len(expected), received_pairs=len(expected & logged),
+                      source_ips=len({p[1] for p in expected}), equal_sequences=echoes)
+        if len({p[1] for p in expected})!=32:missing['fixture_sources']=32
+        if any(oracle.pair_first_ns.get(p,0)<15_000_000_000 for p in expected):missing['fixture_started_early']=True
+        if expected-logged:missing['late_pairs']=[list(p) for p in sorted(expected-logged)]
+        if name.endswith('-echo') and not echoes:missing['fixture_echo_absent']=True
+        if not name.endswith('-echo') and echoes:missing['fixture_unexpected_echo']=echoes
+    elif name=='dictionary-distributed':
+        observed=defaultdict(set)
+        for sw,src,dst,cls in oracle.pairs:observed[sw].update((src,dst))
+        logged={r[k] for r in rows for k in ('src','dst') if k in r and r[k] is not None}
+        result.update(logged_exact_ips=len(logged), observed_ips_by_switch={str(sw):len(ips) for sw,ips in sorted(observed.items())})
+        if len(logged)<=512:missing['dictionary_overflow_not_exercised']=len(logged)
+        if any(len(ips)>350 for ips in observed.values()):missing['fixture_native_ip_pressure']=True
+    return result
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -136,7 +208,8 @@ class Oracle:
         self.destinations = []
         self.destination_cache = {}
         self.repeats = Counter()  # switch, app port, second, equal/below
-        self.ttl = Counter()  # switch, input, 100ms, gt64/gt66
+        self.ttl = Counter()  # legacy post-decrement thresholds
+        self.arrival_ttl = Counter()  # current pre-decrement arrival thresholds
         self.highest = {}
         self.repeats_tick = Counter()
         self.installs = []
@@ -152,6 +225,7 @@ class Oracle:
         self.ports = set()
         self.app_ports = {}
         self.pairs = set()
+        self.pair_first_ns = {}
         self.source_ports = set()
         self.packet_kinds = Counter()
         self.diagnostics = Counter()
@@ -202,14 +276,20 @@ class Oracle:
             for limit in (64,66):
                 self.ttl[sw,port,tick,limit] += int(ttl > limit)
                 self.timed_add('ttl'+str(limit),(sw,port),ns,int(ttl>limit))
+                arrival_high=int(packet['ip_ttl']>limit)
+                self.arrival_ttl[sw,port,tick,limit] += arrival_high
+                self.timed_add('arrival_ttl'+str(limit),(sw,port),ns,arrival_high)
             self.arrived[sw,port,tick] += 1
             dst=packet['ip_dst']
             if dst not in self.destination_cache:
                 destination=ipaddress.ip_address(dst)
                 self.destination_cache[dst]=next(((owner,out_port) for network,owner,out_port in self.destinations if destination in network),None)
             route=self.destination_cache[dst]
+            sync_class=3 if packet['kind']==4 else {6:1,17:2}.get(packet['ip_proto'],0)
             if route is not None and route[0]==sw:
                 out_port=route[1]
+                if packet['size_bytes']>0:self.timed_add('sync',(sw,out_port,'egress',sync_class),ns,1)
+                if packet['kind']==4:self.timed_add('acks',(sw,out_port,'egress'),ns,1)
                 self.basic[sw,out_port,'egress',tick,'packets'] += 1
                 self.basic[sw,out_port,'egress',tick,'bytes'] += packet['size_bytes']
                 self.timed_add('basic_packets',(sw,out_port,'egress'),ns,1)
@@ -219,6 +299,8 @@ class Oracle:
                     self.timed_add('camera_offered',(packet['ip_src'],sw),ns,1)
             if port < 100:
                 return
+            if packet['size_bytes']>0:self.timed_add('sync',(sw,port,'ingress',sync_class),ns,1)
+            if packet['kind']==4:self.timed_add('acks',(sw,port,'ingress'),ns,1)
             cls = 3 if packet['kind'] == 4 else {6:1,17:2}.get(packet['ip_proto'],0)
             self.host[sw,sec] += 1; self.host_bytes[sw,sec] += packet['size_bytes']
             self.fine[sw,port,cls,tick] += 1
@@ -240,7 +322,9 @@ class Oracle:
             if packet['kind']==0:
                 self.camera_send[packet['ip_src'],sw,tick] += 1
                 self.timed_add('camera_send',(packet['ip_src'],sw),ns,1)
-            self.pairs.add((sw,packet['ip_src'],packet['ip_dst'],cls))
+            pair=(sw,packet['ip_src'],packet['ip_dst'],cls)
+            self.pairs.add(pair)
+            self.pair_first_ns.setdefault(pair,ns)
             self.source_ports.add((sw,packet['ip_src'],port))
             seq = packet['seq']
             # Planted observation copies expose a synthetic full-width seq.
@@ -333,6 +417,12 @@ def audit_normalized(oracle, rows):
     interval_ambiguities=0
     for row in rows:
         kind=row['kind']
+        if kind=='dictionary_full':
+            checked[kind]+=1
+            continue
+        if kind in ('manifest','counter_reset','summary_end'):
+            checked[kind]+=1
+            continue
         identity=(kind, row.get('switch'), row.get('port'), row.get('class'), row.get('tick'), row.get('second'), row.get('cutoff_tick'),row.get('direction'),row.get('dst'),row.get('observation'),row.get('cutoff_ns'),row.get('src'))
         if kind == 'pair': identity=(kind,row['switch'],row['src'],row['dst'],row['class'])
         if identity in seen:
@@ -341,6 +431,11 @@ def audit_normalized(oracle, rows):
         seen[identity]=row
         if kind == 'source_port':
             if (row['switch'],row['src'],row['port']) not in oracle.source_ports:errors.append('invented source-port mapping '+str(identity))
+        elif kind == 'camera_pin':
+            if row['switch']!=7:errors.append('camera reservation was not recorded by collector')
+            if row['src'] is not None:
+                if (6,row['src'],row['port']) not in oracle.source_ports:errors.append('camera reservation lacks observed attachment')
+                if not any(sw==6 and src==row['src'] and cls==1 for sw,src,dst,cls in oracle.pairs):errors.append('camera reservation lacks TCP source')
         elif kind == 'pair':
             key=(row['switch'],row['src'],row['dst'],row['class'])
             if key not in oracle.pairs: errors.append(f'invented pair {key}')
@@ -366,6 +461,9 @@ def audit_normalized(oracle, rows):
             for field in ('packets','bytes'):
                 exact=oracle.timed_sum('basic_'+field,(row['switch'],row['port'],row['direction']),row['start_tick']*100_000_000,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
                 if row[field] != exact: errors.append(f'basic {identity} {field}: {row[field]} != {exact}')
+        elif kind == 'acks':
+            exact=oracle.timed_sum('acks',(row['switch'],row['port'],row['direction']),row.get('start_tick',0)*100_000_000,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
+            if row['packets']!=exact:errors.append(f'acks {identity}: {row["packets"]} != {exact}')
         elif kind == 'repeat_cumulative':
             for label in ('equal','below'):
                 exact=oracle.timed_sum('repeat_'+label,(row['switch'],row['port']),0,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
@@ -389,7 +487,8 @@ def audit_normalized(oracle, rows):
                 if row[label] != oracle.repeats[key+(label,)]: errors.append(f'repeat {key} {label}: {row[label]} != {oracle.repeats[key+(label,)]}')
         elif kind == 'ttl':
             for limit in (64,66):
-                exact=oracle.timed_sum('ttl'+str(limit),(row['switch'],row['port']),0,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
+                prefix='arrival_ttl' if row.get('ttl_semantics')=='arrival' else 'ttl'
+                exact=oracle.timed_sum(prefix+str(limit),(row['switch'],row['port']),0,row.get('cutoff_ns',row['cutoff_tick']*100_000_000))
                 if row[f'gt{limit}'] != exact: errors.append(f'ttl {identity} gt{limit}: {row[f"gt{limit}"]} != {exact}')
         elif kind == 'fine':
             if not row['valid']: continue
@@ -403,7 +502,18 @@ def audit_normalized(oracle, rows):
             lo,hi=count_range(row['code'])
             if upper<lo or hi is not None and lower>hi: errors.append(f'fine {identity}: code excludes actual timing envelope [{lower},{upper}]')
             interval_ambiguities+=int(lower!=upper)
-        elif kind == 'camera':
+        elif kind in ('sync','sync_total'):
+            if kind=='sync' and not row['valid']:continue
+            if row['switch'] not in timing:continue
+            low_offset,high_offset=timing[row['switch']]
+            key=(row['switch'],row['port'],row['direction'],row['class'])
+            ticks=[row['tick']] if kind=='sync' else [row['tick']+i for i,valid in enumerate(row['validity']) if valid]
+            lower=sum(oracle.timed_sum('sync',key,t*100_000_000+high_offset,(t+1)*100_000_000+low_offset) for t in ticks)
+            upper=sum(oracle.timed_sum('sync',key,t*100_000_000+low_offset,(t+1)*100_000_000+high_offset) for t in ticks)
+            lo,hi=count_range(row['code']) if kind=='sync' else (row['total'],row['total'])
+            if upper<lo or hi is not None and lower>hi:errors.append(f'{kind} {identity}: excludes actual timing envelope [{lower},{upper}]')
+            interval_ambiguities+=int(lower!=upper)
+        elif kind in ('camera','camera_reference'):
             if not row['valid']: continue
             source={'actual_send':oracle.sent,'ingress_receive':oracle.arrived,'source_ip_emission':oracle.camera_send,'source_ip_offered_to_host':oracle.camera_offered}.get(row['observation'])
             if source is None:
@@ -449,13 +559,14 @@ def quiet_gap_qualifies(activity, quiet):
             if totals[right_start+10]-totals[right_start]>=20:return True
     return False
 
-def audit_coverage(oracle, rows, fortnite_rule="quiet9"):
+def audit_coverage(oracle, rows, fortnite_rule="quiet9", require_camera_pins=False):
     """Check explicit final coverage independently of numerical correctness."""
     expected_switches={sw for sw,_ in oracle.ports}
+    revised=any(row['kind']=='summary_end' for row in rows)
     expected_host_ports={(sw,p) for sw,p in oracle.ports if p>=100}
     timing={r['switch']:(r['min_offset_ns'],r['max_offset_ns']) for r in rows if r['kind']=='timing_bounds'}
     last_basic={};last_ttl={};last_status={};ends={};fine=defaultdict(set)
-    destination_rows=defaultdict(set);camera=defaultdict(set);camera_valid=Counter();selected_ips=set();pair_coverage=[]
+    destination_rows=defaultdict(set);camera=defaultdict(set);camera_valid=Counter();camera_valid_ticks=defaultdict(set);selected_ips=set();pair_coverage=[]
     for row in rows:
         kind=row['kind'];sw=row.get('switch')
         if kind=='pair_coverage':pair_coverage.append(row)
@@ -469,21 +580,63 @@ def audit_coverage(oracle, rows, fortnite_rule="quiet9"):
         elif kind=='camera':
             camera[sw,row['src'],row['observation']].add(row['tick'])
             camera_valid[row['src'],row['observation']]+=int(row['valid'])
+            if row['valid']:camera_valid_ticks[row['src'],row['observation']].add(row['tick'])
         elif kind=='camera_selection':selected_ips.add(row['src'])
     missing={}
+    missing['dictionary_exhaustion']=[r for r in rows if r['kind']=='dictionary_full']
     missing['basic_ports']=[list(k) for k in sorted(expected_host_ports-last_basic.keys())]
-    missing['early_basic_cutoff']=[dict(switch=k[0],port=k[1],cutoff=t) for k,t in last_basic.items() if t<390]
-    missing['early_interface_cutoff']=[dict(switch=k[0],port=k[1],cutoff=t) for k,t in last_ttl.items() if t<390]
+    missing['early_basic_cutoff']=[dict(switch=k[0],port=k[1],cutoff=t) for k,t in last_basic.items() if t<(360 if revised else 390)]
+    missing['early_interface_cutoff']=[dict(switch=k[0],port=k[1],cutoff=t) for k,t in last_ttl.items() if t<(360 if revised else 390)]
     missing['interface_ports']=[list(k) for k in sorted(oracle.ports-last_ttl.keys())]
     missing['status_switches']=sorted(expected_switches-last_status.keys())
     missing['timing_switches']=sorted(expected_switches-timing.keys())
     if not pair_coverage:missing['pair_coverage_record']=[True]
     missing['history_end_switches']=sorted(expected_switches-ends.keys())
     missing['destination_rows']=[dict(switch=sw,cutoff=status['cutoff_tick'],expected=status['ips'],received=len(destination_rows[sw,status['cutoff_tick']])) for sw,status in last_status.items() if len(destination_rows[sw,status['cutoff_tick']])<status['ips']]
-    missing['history_chunks']=[dict(switch=sw,port=port,missing_bins=len(set(range(ends[sw]['cutoff']))-ticks),declared_truncated=bool(ends[sw]['flags']&2)) for (sw,port),ticks in fine.items() if sw in ends and set(range(ends[sw]['cutoff']))-ticks]
+    if revised:
+        summary_ends=[r for r in rows if r['kind']=='summary_end']
+        missing['summary_drain']=[r for r in summary_ends if r['pending'] or r['queued']!=r['written'] or not 385<=r['freeze_tick']<400]
+        manifested={(r['switch'],r['port']) for r in rows if r['kind']=='manifest'}
+        missing['manifest_ports']=[list(k) for k in sorted(oracle.ports-manifested)]
+        ack_cutoffs={}
+        for r in rows:
+            if r['kind']=='acks':ack_cutoffs[r['switch'],r['port'],r['direction']]=r['cutoff_tick']
+        missing['ack_coverage']=[dict(switch=sw,port=p,direction=d,cutoff=ack_cutoffs.get((sw,p,d))) for sw,p in sorted(expected_host_ports) for d in ('ingress','egress') if ack_cutoffs.get((sw,p,d),-1)<360]
+        latest_dest={}
+        for r in rows:
+            if r['kind']=='destination':latest_dest[r['switch'],r['dst']]=max(r['cutoff_ns'],latest_dest.get((r['switch'],r['dst']),0))
+        missing['destination_rows']=[dict(switch=sw,ip=ip,last_cutoff_ns=latest_dest.get((sw,ip))) for (sw,ip),installed in sorted(oracle.destination_installed.items()) if installed<32_000_000_000 and latest_dest.get((sw,ip),0)<32_000_000_000]
+    missing['history_chunks']=[dict(switch=sw,port=port,received_bins=len(ticks),first_tick=min(ticks),last_tick=max(ticks),declared_truncated=bool(ends[sw]['flags']&2)) for (sw,port),ticks in fine.items() if sw in ends and ((len(ticks)!=200 or max(ticks)-min(ticks)+1!=200) if revised else bool(set(range(ends[sw]['cutoff']))-ticks))]
+    if revised:
+        sync=defaultdict(dict);sync_totals=defaultdict(dict);reference=defaultdict(set);reference_valid=defaultdict(set)
+        for row in rows:
+            if row['kind']=='sync':sync[row['switch'],row['port'],row['direction'],row['class']][row['tick']]=row['valid']
+            elif row['kind']=='sync_total':sync_totals[row['switch'],row['port'],row['direction'],row['class']][row['tick']]=row
+            elif row['kind']=='camera_reference':
+                reference[row['switch'],row['src'],row['observation']].add(row['tick'])
+                if row['valid']:reference_valid[row['src'],row['observation']].add(row['tick'])
+        expected_sync={(1,port,direction,cls) for port in (101,102) for direction in ('ingress','egress') for cls in range(4)}
+        missing['sync_channels']=[list(key) for key in sorted(expected_sync-sync.keys())]
+        missing['sync_history_bins']=[dict(key=list(key),missing_bins=sorted(set(range(180,280))-sync[key].keys()),invalid_bins=sorted(t for t,valid in sync[key].items() if not valid)) for key in sorted(expected_sync) if set(sync[key])!=set(range(180,280)) or not all(sync[key].values())]
+        missing['sync_exact_total_chunks']=[dict(key=list(key),missing_starts=sorted(set(range(180,280,20))-sync_totals[key].keys())) for key in sorted(expected_sync) if set(sync_totals[key])!=set(range(180,280,20))]
+        missing['sync_total_validity_mismatch']=[dict(key=list(key),start=start) for key,chunks in sync_totals.items() for start,chunk in chunks.items() if any(sync[key].get(start+i)!=valid for i,valid in enumerate(chunk['validity']))]
+        reserved={row['src'] for row in rows if row['kind']=='camera_pin' and row['src'] is not None}
+        observations=('source_ip_emission','source_ip_offered_to_host')
+        missing['camera_reference_rows']=[dict(switch=sw,src=ip,observation=obs,missing_bins=sorted(set(range(10,60))-reference[sw,ip,obs])) for sw in sorted(expected_switches) for ip in sorted(reserved) for obs in observations if reference[sw,ip,obs]!=set(range(10,60))]
+        missing['camera_reference_valid_bins']=[dict(src=ip,observation=obs,missing_bins=sorted(set(range(10,60))-reference_valid[ip,obs])) for ip in sorted(reserved) for obs in observations if reference_valid[ip,obs]!=set(range(10,60))]
     missing['selected_histories']=[dict(switch=sw,selected=end['selected'],received=sum(s==sw for s,p in fine)) for sw,end in ends.items() if sum(s==sw for s,p in fine)<end['selected']]
     missing['selected_camera_ips']=sorted(selected_ips-{src for sw,src,obs in camera})
     missing['camera_direction_without_valid_bins']=[dict(src=ip,observation=obs) for ip in sorted(selected_ips) for obs in ('source_ip_emission','source_ip_offered_to_host') if camera_valid[ip,obs]==0]
+    pin_rows=[r for r in rows if r['kind']=='camera_pin']
+    pins={r['port']:r['src'] for r in pin_rows}
+    if pin_rows or require_camera_pins:
+        missing['camera_pin_status']=[p for p in (101,102) if p not in pins]
+        missing['reserved_camera_selection']=[dict(port=p,src=src) for p,src in pins.items() if src is not None and src not in selected_ips]
+        resolved={src for src in pins.values() if src is not None}
+        if len(selected_ips-resolved)>6:missing['general_camera_slot_limit']=[len(selected_ips-resolved)]
+        if require_camera_pins:
+            missing['unresolved_camera_pins']=[p for p in (101,102) if pins.get(p) is None]
+            missing['reserved_camera_windows']=[dict(port=p,src=src,observation=obs,bins=len(camera_valid_ticks[src,obs]&set(range(150,250)))) for p,src in pins.items() if src is not None for obs in ('source_ip_emission','source_ip_offered_to_host') if not set(range(150,250))<=camera_valid_ticks[src,obs]]
     eligible=defaultdict(list)
     selection_unknown=[]
     for sw,port in sorted(expected_host_ports):
@@ -523,6 +676,33 @@ def decode_records(raw):
     bounds, masks and records are checked here directly from team-log bytes.
     """
     dec=truth.decoder(); records=[]; sizes=Counter(); pos=0; last_latency={}
+    ip_dictionary=[]; ip_ids={}; customers=[]
+    exact_ips=[]; exact_ids={}; new_references=[]; definition_start=0
+    def learn_ip(ip):
+        if ip not in ip_ids and len(ip_dictionary)<512:
+            ip_ids[ip]=len(ip_dictionary);ip_dictionary.append(ip)
+    def endpoint(mode):
+        if mode in (0,1):
+            identity=take('<B' if mode==0 else '<H')[0]
+            if identity>=len(ip_dictionary) or (mode==1 and identity<256):raise ValueError('invalid exact IP reference')
+            ip=ip_dictionary[identity]
+        elif mode==2:
+            customer,host=take('<BB')
+            if not 1<=customer<=len(customers):raise ValueError('missing customer address map')
+            prefix,length=customers[customer-1]
+            if length==24:ip=(prefix&0xffffff00)|host
+            elif length==32 and host==0:ip=prefix
+            else:raise ValueError('unsupported customer address encoding')
+        elif mode==3:ip=take('<I')[0]
+        else:raise ValueError('invalid endpoint mode')
+        learn_ip(ip);return ip
+    def exact_ip(identity):
+        if identity>=len(exact_ips):raise ValueError('undefined exact IP ID')
+        if identity>=definition_start and identity not in new_references:new_references.append(identity)
+        return exact_ips[identity]
+    def single_ip(packed):
+        if packed==2:return exact_ip(take('<H')[0])
+        return endpoint(take('<B')[0]) if packed else take('<I')[0]
     def take(fmt):
         nonlocal pos
         size=struct.calcsize(fmt)
@@ -549,34 +729,92 @@ def decode_records(raw):
             if not valid and code: raise ValueError('nonzero code in missing bin')
             result.append(code if valid else None)
         return result
+    def compressed_bins():
+        mode=take('<B')[0]
+        if mode==0:return bins(20)
+        if mode!=1:raise ValueError('invalid history compression mode')
+        n=take('<B')[0]
+        if not 1<=n<=20:raise ValueError('invalid compressed history count')
+        result=[]
+        while len(result)<n:
+            count,valid,code=take('<BBB')
+            if count==0 or len(result)+count>n or valid>1 or (not valid and code):raise ValueError('invalid history run')
+            value=code if valid else None
+            if result and result[-1]==value:raise ValueError('noncanonical adjacent history runs')
+            result.extend([value]*count)
+        return result
     while pos<len(raw):
         begin=pos;tag=take('<B')[0]
+        definition_start=len(exact_ips);new_references=[];added=0
+        if tag in (54,57):
+            added=take('<H')[0]
+            if not 1<=added<=2048-len(exact_ips):raise ValueError('invalid definition count')
+            for _ in range(added):
+                identity,ip=take('<HI') if tag==54 else (len(exact_ips),take('<I')[0])
+                if identity!=len(exact_ips) or ip in exact_ids:raise ValueError('invalid or reused IP definition')
+                exact_ids[ip]=identity;exact_ips.append(ip)
+            tag=take('<B')[0]
+            if tag not in (55,56):raise ValueError('definitions must precede an ID record')
+        packed=2 if tag in (55,56) else 1 if tag in (52,53) else 0
+        if tag in (52,55):tag=51
+        elif tag in (53,56):tag=50
         if tag==51:
             subtype,sw,tick=take('<BBH');offset_ns=varint();n=take('<B')[0]
             if offset_ns>=100_000_000: raise ValueError('invalid cutoff offset')
-            if tick>400 or subtype>12: raise ValueError('invalid run3 header')
+            if tick>400 or subtype>19: raise ValueError('invalid run3 header')
             rows=[]
+            if packed and subtype not in (0,1,6,7,10,14):raise ValueError('invalid dictionary record subtype')
             for _ in range(n):
-                if subtype==0: rows.append(take('<IIB'))
-                elif subtype==10: rows.append(take('<IH'))
+                if subtype==0:
+                    if packed==2:
+                        v=int.from_bytes(bytes(take('<BBB')),'little')
+                        rows.append((exact_ip((v>>2)&2047),exact_ip(v>>13),v&3))
+                    elif packed:
+                        flags=take('<B')[0]
+                        if flags&0xc0:raise ValueError('invalid pair control flags')
+                        rows.append((endpoint((flags>>2)&3),endpoint((flags>>4)&3),flags&3))
+                    else:
+                        row=take('<IIB')
+                        if row[2]>3:raise ValueError('invalid pair class')
+                        rows.append(row)
+                elif subtype==10: rows.append((single_ip(packed),take('<H')[0]))
+                elif subtype==14:
+                    port,present=take('<HB')
+                    if n>2 or port not in (101,102) or present not in (0,1) or any(row[0]==port for row in rows):raise ValueError('invalid camera reservation')
+                    rows.append((port,single_ip(packed) if present else None))
                 elif subtype in (1,6,7):
-                    ip=take('<I')[0]; rows.append((ip,)+tuple(varint() for _ in range(2 if subtype==1 else 1)))
-                elif subtype in (2,3,4):
-                    port=take('<H')[0];rows.append((port,)+tuple(varint() for _ in range(2 if subtype==4 else 4)))
-                else: rows.append(tuple(varint() for _ in range(1 if subtype==12 else 3 if subtype==11 else 2 if subtype==9 else 4 if subtype==8 else 10)))
-            if subtype in (5,8,9,11,12) and n!=1: raise ValueError('invalid status row count')
+                    ip=single_ip(packed); rows.append((ip,)+tuple(varint() for _ in range(2 if subtype==1 else 1)))
+                elif subtype in (2,3,4,13,15):
+                    port=take('<H')[0];rows.append((port,)+tuple(varint() for _ in range(2 if subtype in (4,15) else 4)))
+                elif subtype==16: rows.append(take('<H'))
+                elif subtype==17: rows.append(take('<BIH'))
+                else: rows.append(tuple(varint() for _ in range(1 if subtype in (12,19) else 3 if subtype==11 else 2 if subtype==9 else 4 if subtype in (8,18) else 10)))
+            if subtype in (5,8,9,11,12,18,19) and n!=1: raise ValueError('invalid status row count')
+            for row in rows:
+                if subtype==0:learn_ip(row[0]);learn_ip(row[1])
+                elif subtype in (1,6,7,10):learn_ip(row[0])
+                elif subtype==14 and row[1] is not None:learn_ip(row[1])
             records.append((tag,(subtype,sw,tick,offset_ns),rows)); sizes['run3_'+str(subtype)]+=pos-begin
         elif tag==50:
             subtype=take('<B')[0]
+            if packed and subtype not in ((4,5,6) if packed==2 else (4,5)):raise ValueError('invalid dictionary history subtype')
             if subtype==0:
                 sw,identity,start,flags=take('<BHHB'); first=bins(20)
                 if start+len(first)>400: raise ValueError('history beyond run')
                 head=dict(subtype=subtype,switch=sw,id=identity,start=start,flags=flags,first=first)
             elif subtype in (4,5):
-                sw,ip,flags=take('<BIB')
+                sw=take('<B')[0];ip=single_ip(packed);flags=take('<B')[0];learn_ip(ip)
                 first=bins(100) if subtype==4 else [None]*100
                 second=bins(100) if subtype==4 else [None]*100
                 head=dict(subtype=subtype,switch=sw,ip=ip,flags=flags,first=first,second=second)
+            elif subtype==6:
+                sw=take('<B')[0];ip=single_ip(packed);start,flags=take('<HB');first=bins(100);second=bins(100)
+                if len(first)!=len(second) or start+len(first)>400:raise ValueError('invalid camera reference window')
+                head=dict(subtype=subtype,switch=sw,ip=ip,start=start,flags=flags,first=first,second=second)
+            elif subtype==7:
+                sw,port,direction,cls,start,flags,total=take('<BHBBHBQ');first=compressed_bins()
+                if direction>1 or cls>3 or start+len(first)>400 or (all(x is None for x in first) and total):raise ValueError('invalid class history')
+                head=dict(subtype=subtype,switch=sw,port=port,direction=direction,cls=cls,start=start,flags=flags,total=total,first=first)
             elif subtype==3:
                 sw,cutoff,selected,rejected,cam_selected,cam_rejected,flags=take('<BHHHHHB')
                 head=dict(subtype=subtype,switch=sw,cutoff=cutoff,selected=selected,rejected=rejected,camera_selected=cam_selected,camera_rejected=cam_rejected,flags=flags)
@@ -600,9 +838,12 @@ def decode_records(raw):
             hf,cf=dec.HEAD[tag];head=take(hf);cells=[take(cf) for _ in range(head[-1])] if cf else []
             sizes[dec.NAMES[tag]]+=pos-begin
             if tag==12: last_latency[head[0]]=cells
+            if tag==3:customers=cells
             if tag in dec.SHORT:
                 tag,widen=dec.SHORT[tag];cells=[widen(c) for c in cells]
             records.append((tag,head,cells))
+        if added and new_references!=list(range(definition_start,definition_start+added)):
+            raise ValueError('unused or reordered IP definitions')
     return records,pos,sizes
 
 
@@ -624,11 +865,13 @@ def normalize_records(records):
                 elif subtype==2:
                     for direction,p,b in [('ingress',cell[1],cell[2]),('egress',cell[3],cell[4])]:
                         rows.append(dict(kind='basic',**base,port=cell[0],direction=direction,start_tick=0,packets=p,bytes=b))
-                elif subtype==3:
+                elif subtype in (3,13):
                     for direction,count in [('ingress',cell[1]),('egress',cell[2])]: rows.append(dict(kind='ports',**base,port=cell[0],direction=direction,nonzero=count))
-                    rows.append(dict(kind='ttl',**base,port=cell[0],gt64=cell[3],gt66=cell[4]))
+                    rows.append(dict(kind='ttl',**base,port=cell[0],gt64=cell[3],gt66=cell[4],ttl_semantics='arrival' if subtype==13 else 'observed'))
                 elif subtype==4:
                     rows.append(dict(kind='repeat_cumulative',**base,port=cell[0],equal=cell[1],below=cell[2]))
+                elif subtype==14:
+                    rows.append(dict(kind='camera_pin',**base,source_switch=6,port=cell[0],src=cell[1]))
                 elif subtype==7:
                     rows.append(dict(kind='camera_selection',**base,src=cell[0],score=cell[1]))
                 elif subtype==9:
@@ -636,8 +879,14 @@ def normalize_records(records):
                     rows.append(dict(kind='timing_bounds',**base,min_offset_ns=cell[0],max_offset_ns=cell[1]))
                 elif subtype==8:
                     rows.append(dict(kind='selection_status',**base,candidates=cell[0],selected=cell[1],rejected=cell[2],collector_skipped=cell[3]))
+                elif subtype==15:
+                    for direction,value in [('ingress',cell[1]),('egress',cell[2])]:rows.append(dict(kind='acks',**base,port=cell[0],direction=direction,start_tick=0,packets=value))
+                elif subtype==16:rows.append(dict(kind='manifest',**base,port=cell[0]))
+                elif subtype==17:rows.append(dict(kind='counter_reset',**base,record_kind=cell[0],identity=cell[1],reset_tick=cell[2]))
+                elif subtype==19:rows.append(dict(kind='dictionary_full',**base,limit=cell[0]))
+                elif subtype==18:rows.append(dict(kind='summary_end',**base,freeze_tick=cell[0],queued=cell[1],written=cell[2],pending=cell[3]))
                 elif subtype==5:
-                    rows.append(dict(kind='status',**base,generation=cell[0],ips=cell[1],pairs=cell[2],full_attempts=cell[3],untracked_packets=cell[4],untracked_bytes=cell[5],unknown_packets=cell[6],unknown_bytes=cell[7],flags=cell[8],collector_skipped=cell[9]))
+                    rows.append(dict(kind='status' ,**base,generation=cell[0],ips=cell[1],pairs=cell[2],full_attempts=cell[3],untracked_packets=cell[4],untracked_bytes=cell[5],unknown_packets=cell[6],unknown_bytes=cell[7],flags=cell[8],collector_skipped=cell[9]))
         elif tag==50:
             sw=head['switch'];subtype=head['subtype']
             if subtype==0:
@@ -645,6 +894,13 @@ def normalize_records(records):
             elif subtype in (4,5):
                 for key,observation in [('first','source_ip_emission'),('second','source_ip_offered_to_host')]:
                     for offset,code in enumerate(head[key]): rows.append(dict(kind='camera',switch=sw,src=head['ip'],tick=150+offset,valid=code is not None,code=code or 0,observation=observation,flags=head['flags']))
+            elif subtype==6:
+                for key,observation in [('first','source_ip_emission'),('second','source_ip_offered_to_host')]:
+                    for offset,code in enumerate(head[key]):rows.append(dict(kind='camera_reference',switch=sw,src=head['ip'],tick=head['start']+offset,valid=code is not None,code=code or 0,observation=observation,flags=head['flags']))
+            elif subtype==7:
+                base=dict(switch=sw,port=head['port'],direction='ingress' if head['direction']==0 else 'egress',**{'class':head['cls']},flags=head['flags'])
+                for offset,code in enumerate(head['first']):rows.append(dict(kind='sync',**base,tick=head['start']+offset,valid=code is not None,code=code or 0))
+                rows.append(dict(kind='sync_total',**base,tick=head['start'],total=head['total'],validity=[code is not None for code in head['first']]))
             elif subtype==3: rows.append(dict(kind='history_end',**{k:v for k,v in head.items() if k!='subtype'}))
     return rows
 
@@ -741,8 +997,10 @@ def main():
                 if final['logged_rows']!=pair_rows or final['logged_bytes']!=by_kind.get('run3_0',0):
                     report['features']['errors'].append('pair coverage totals disagree with actual binary inventory bytes/rows')
             report['fortnite_rule']=args.fortnite_rule
-            report['coverage']=audit_coverage(oracle,rows,args.fortnite_rule)
+            report['coverage']=audit_coverage(oracle,rows,args.fortnite_rule,require_camera_pins=name.startswith('camera-pinned-'))
             if report['coverage']['missing']: report['features']['pending'].append('final coverage')
+            report['challenge']=audit_challenge(name,oracle,rows,cases[name][0])
+            if report['challenge']['missing']:report['features']['pending'].append('challenge coverage')
             if not report['coverage']['expected_fine_sources'] and report['coverage']['all_history_ends'] and report['coverage']['reported_fine_selected']==0:
                 report['features']['pending']=[kind for kind in report['features']['pending'] if kind!='fine']
                 report['features']['fine_negative_control_verified']=not report['coverage']['fine_selection_unknown']

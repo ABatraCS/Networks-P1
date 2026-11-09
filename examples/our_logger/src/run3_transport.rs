@@ -244,3 +244,131 @@ fn floods_exclude_host_and_ingress_ports_and_preserve_unsent_backlog_at_cap() {
     assert_eq!(packets(&next).len(), 4);
     assert!(me.pending_reports.is_empty());
 }
+
+#[test]
+fn empty_sender_queue_is_not_evidence_of_final_report_delivery() {
+    use competitive_net_sim::observe::{ExportBucket, REPORT_HEADER_BYTES};
+    use std::time::Duration;
+    let mut sender = node(2);
+    sender.heard.insert(2, (LOGGER, 39 * SECOND_NS));
+    let mut out = vec![];
+    sender.queue_reports(
+        vec![Record::Run3(run3::Report {
+            switch: 2,
+            tick: 390,
+            offset_ns: 0,
+            rows: run3::Rows::Destinations(vec![(0xabcdef12, 50000, 70000000)]),
+        })],
+        39 * SECOND_NS,
+        &mut out,
+    );
+    fits(&out);
+    let copies = packets(&out);
+    assert!(!copies.is_empty());
+    let mut budget = ExportBucket::new(16000, 8000);
+    assert!(budget.take(Duration::ZERO, 8000));
+    let delivered: Vec<_> = copies
+        .into_iter()
+        .filter(|(_, p)| budget.take(Duration::ZERO, REPORT_HEADER_BYTES + p.len() as u64))
+        .collect();
+    assert!(delivered.is_empty());
+    // Characterizes the current no-ACK transport. Do not use this queue state
+    // as an end-to-end success assertion: all copies were rejected downstream.
+    assert!(sender.pending_reports.is_empty());
+    let mut collector = node(LOGGER);
+    let received: Vec<_> = delivered
+        .into_iter()
+        .flat_map(|(_, p)| recv(&mut collector, 39 * SECOND_NS, p, 0))
+        .collect();
+    assert!(
+        !received
+            .iter()
+            .any(|a| matches!(a, Action::LogWrite { .. }))
+    );
+}
+
+#[test]
+fn blocked_summary_write_retries_without_phantom_ip_ids_or_duplicate_destinations() {
+    let mut collector = node(LOGGER);
+    let record = Record::Run3(run3::Report {
+        switch: 2,
+        tick: 320,
+        offset_ns: 0,
+        rows: run3::Rows::Destinations(vec![(0xfedcba98, 17, 2176), (0xabcdef01, 3, 384)]),
+    });
+    let envelope = |seq: u32| {
+        let mut bytes = 2u32.to_le_bytes().to_vec();
+        bytes.extend(seq.to_le_bytes());
+        bytes.extend(record.encode());
+        bytes
+    };
+    assert!(recv(&mut collector, 38 * SECOND_NS, envelope(1), 0).is_empty());
+    let event = |tick: u16| TimerEvent {
+        now_ns: u64::from(tick) * TICK_NS,
+        counters: vec![],
+        port_drops: vec![],
+    };
+    collector.logged = LOG_LIMIT_BYTES;
+    let blocked = collector.on_timer(event(385));
+    fits(&blocked);
+    assert!(!blocked.iter().any(|a| matches!(a, Action::LogWrite { .. })));
+    assert!(
+        !collector
+            .run3
+            .as_ref()
+            .unwrap()
+            .summaries
+            .pending
+            .is_empty()
+    );
+    assert_eq!(collector.run3.as_ref().unwrap().summaries.written, 0);
+    // Restore capacity only to test transactional write behavior: actual log
+    // capacity never resets. Pending summary must retain original identities.
+    collector.logged = 0;
+    let out = collector.on_timer(event(386));
+    fits(&out);
+    let bytes: Vec<_> = out
+        .into_iter()
+        .flat_map(|a| {
+            if let Action::LogWrite { bytes } = a {
+                bytes
+            } else {
+                vec![]
+            }
+        })
+        .collect();
+    let (decoded, consumed) = Record::decode_with_consumed(&bytes);
+    assert_eq!(consumed, bytes.len());
+    let mut dest: Vec<_> = decoded
+        .into_iter()
+        .filter_map(|r| {
+            if let Record::Run3(run3::Report {
+                switch: 2,
+                tick: 320,
+                rows: run3::Rows::Destinations(v),
+                ..
+            }) = r
+            {
+                Some(v)
+            } else {
+                None
+            }
+        })
+        .flatten()
+        .collect();
+    dest.sort_unstable();
+    assert_eq!(dest, vec![(0xabcdef01, 3, 384), (0xfedcba98, 17, 2176)]);
+    assert!(
+        collector
+            .run3
+            .as_ref()
+            .unwrap()
+            .summaries
+            .pending
+            .is_empty()
+    );
+    assert!(
+        recv(&mut collector, 39 * SECOND_NS, envelope(2), 0).is_empty(),
+        "postfreeze retry must not append an unfrozen duplicate"
+    );
+}

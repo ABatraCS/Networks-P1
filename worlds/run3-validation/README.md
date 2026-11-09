@@ -24,7 +24,7 @@ submissions occur. Program and simulator/dump-tool bytes are copied to SHA256-na
 world, program, simulator, dump and team-log hashes are recorded in the audit.
 A failed case does not stop the remaining requested cases.
 
-The runner generates twelve worlds and a manifest with descriptions and hashes:
+The runner generates sixteen worlds and a manifest with descriptions and hashes:
 
 | Case | Challenge |
 |---|---|
@@ -40,6 +40,10 @@ The runner generates twelve worlds and a manifest with descriptions and hashes:
 | healthy-links | Existing camera bottleneck ablation; timing skew remains possible |
 | addresses-2 | Seeded full-prefix permutation preserving baseline structure |
 | late-stop | Existing Login stream continues into the final second |
+| short-pause | 800 ms pause negative control for nine quiet sampled bins |
+| ttl-boundaries | Real harness arrival TTL 64/65/66/67/255 threshold controls |
+| camera-pinned-competition | Exact S6 p101/p102 cameras against ten busier steady TCP sources |
+| camera-pinned-addresses | Same competing-source workload with all IP prefixes permuted |
 
 ## Oracle and outcome meanings
 
@@ -124,10 +128,19 @@ The raw tag 50/tag 51 decoder and normalized adapters are implemented. Final com
 | LATENCY preserved; reserve/full log cap | decoded LATENCY and ≤65,535 B checks | Executable; saturation priority stress pending |
 | Nonzero SrcPort/DstPort, both count once, absent egress | public worlds supply zero transport ports only | Implemented native `nonzero_transport_counts_once_per_direction_and_missing_egress_never_is_port_zero` |
 | Physical port0/host/transit separated and internal exclusions | TTL/sequence oracle negative tests, small-flow traffic | Oracle |
-| TTL observed64/65/66/67, 255, strict overlapping thresholds | world starts65/66/67/68; `test_ttl_decrement_strict_thresholds_and_physical_port_zero` | Observed 255 impossible in TOML; implemented native `ttl_thresholds_raw_at_each_input_and_internal_packets_are_excluded` |
+| TTL observed64/65/66/67, 255, strict overlapping thresholds | world starts65/66/67/68; `test_ttl_decrement_strict_thresholds_and_physical_port_zero` | Observed 255 impossible in TOML; implemented native `ttl_thresholds_account_for_harness_decrement_and_exclude_internal_packets` |
 | TTL cumulative retry replacement, generation survival, cutoff/zeros | `test_cumulative_cutoffs_replace_not_sum` | Oracle; generation survival Core |
 | 8 stages,≤64instructions, one memoryresource/stage,≤4096B input/output | full-width combined program tests | Core; not inferred from small final log |
 | Fuel, report congestion and final drain | actual WASM simulator run; out diagnostics; pressure/late worlds | Actual new-program runs pending |
+
+## TTL correction follow-up
+
+The `ttl-boundaries` case adds senders starting at TTL64/65/66/67/255 to the
+baseline and audits counters after real harness forwarding/decrement. Current
+subtype13 counts arrival TTL >64/>66; legacy subtype3 keeps post-decrement
+semantics. The independent decoder/oracle tests both formats. See the follow-up
+in [TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md) for its separate artifact
+and result; earlier13-case results below remain historical.
 
 ## Current completed execution
 
@@ -203,3 +216,71 @@ they do not imply missing mandatory totals. The audit verifies those explicit
 inventory byte/row counts against the actual binary log. Missing final totals,
 history chunks or either camera observation direction remain coverage gaps even
 when all received rows agree numerically.
+
+## Reserved-camera validation
+
+The camera-pinned cases explicitly reorder the inferred baseline's S6 app blocks
+to match the recorded run2 attachments: p101 Cam-B and p102 Cam-A. The original
+baseline world is unchanged. Both cases require the logged attachment map, both
+reserved IPs in the selection, at most six general IPs, and every one of the 100
+bins at both source-emission and receiver-side host-offer observations. The oracle
+also validates the observed TCP source/attachment and numerical history values.
+Deleting a camera selection or even one valid bin fails coverage; duplicate bins
+cannot hide missing time. These assertions test camera identity, not just eight
+arbitrary valid selections.
+
+Both cases passed with complete required coverage on 2026-11-07; their log sizes
+were 50,942 B and 50,999 B. See [the audits](results/2026-11-07-camera-pins.json)
+for frozen artifact hashes, numerical checks, and the explicit 100-bin source
+and receiver-side observations for each camera. Historical stress gaps remain
+listed in [TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md).
+
+## Collector dictionary validation
+
+The independent decoder supports packed tags 52/53, the shared 512-IP dictionary,
+all endpoint modes, raw overflow and strict missing/malformed-reference errors.
+Raw switch reports still use full IPs. Native tests cover skipped writes and
+transactional dictionary updates; the replay auditor charges pair coverage using
+actual encoded bytes rather than re-encoding the expanded records.
+
+The optimized collector completed `camera-pinned-competition` with all required
+coverage (771 pairs / 4,086 B), and `heavy-mixed` with 775 pairs / 4,088 B and the
+existing S2 final-destination gap. Both have zero numerical mismatches and no
+execution failures. [Audit records](results/2026-11-07-dictionary.json) and
+[TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md) include hashes, test counts,
+and the first implementation's fuel failure and subsequent correction.
+
+## Late-pair and distributed-dictionary challenges
+
+Three additional controlled worlds exercise collector receipt, not just sender
+queue drain or serializer round trips:
+
+- `late-flood`: adds 32 rotating UDP source IPs on S0, one destination on S10,
+  2,500 packets/s from 15 s for 14 s, after the original baseline has already
+  consumed pair inventory space.
+- `late-flood-echo`: the same world with real generator echoes. The independent
+  oracle requires equal-sequence observations on that app's ingress port; the
+  ordinary numerical audit also checks every received repeat counter.
+- `dictionary-distributed`: adds 384 endpoints spread over three source switches
+  and three UDP peers at 64 packets/s per source app. It requires more than 512
+  distinct exact IPs in the decoded log while checking that no switch observes
+  more than 350 distinct host-ingress endpoints. This separates collector
+  dictionary overflow from native IP-table exhaustion.
+
+`audit_challenge` independently compares late flood pair identities with the
+packet oracle, checks that all 32 sources actually sent traffic after 15 s, and
+rejects absent echo fixtures. Missing late pairs produce `pending` / nonzero exit
+status even if all normal counters are correct. Complete late inventory is a
+stress objective beyond the current bounded pair quota, not an existing delivery
+guarantee. The reports retain each missing identity instead of inferring it from
+an omission count. The final destination coverage audit counts distinct IPs at
+the final cutoff: duplicate rows or an older snapshot cannot fill a missing row.
+
+Run with:
+
+```sh
+make run3-validation RUN3_CASES="late-flood late-flood-echo dictionary-distributed"
+```
+
+See [TEST_RUNS.md](../../examples/our_logger/TEST_RUNS.md) for actual outcomes and
+[the audits](results/2026-11-07-expanded-challenges.json) for exact artifact hashes.

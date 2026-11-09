@@ -1,0 +1,23 @@
+Claim 17 of 30: you won 1 new egg.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+116 of 200 points (the grade shows them out of 150).
+
+Pasted by the user on Nov 7, 2026, after this folder's switch.wasm and
+detect.wasm were exported from det/egg11-ddos-fanin to ~/Downloads,
+matching SHA256SUMS. Built from b6bbf40, packaged at a81e15a (merged as
+#32). The reply doesn't show the uploaded files' hashes. Egg 11 added 8
+points (108 -> 116), so it is medium.

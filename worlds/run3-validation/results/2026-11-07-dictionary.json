@@ -1,0 +1,533 @@
+{
+  "camera-pinned-competition": {
+    "execution": {
+      "simulator_exit": 0,
+      "trace_decode": "complete"
+    },
+    "oracle": {
+      "host_ingress_packets": 727345,
+      "host_ingress_bytes": 165513756,
+      "max_100ms_packets": 518,
+      "pairs": 878,
+      "equal_to_highest": 388,
+      "below_highest": 5353,
+      "observed_gt64": 0,
+      "observed_gt66": 0,
+      "actual_transmissions": 2365612,
+      "host_deliveries": 723819,
+      "diagnostics": {
+        "ObservationDropped": 7
+      }
+    },
+    "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+    "world_sha256": "bfd58607daaa1c5c16544830927228b4869c7665e95f2099f725e7eef8063492",
+    "harness_sha256": "28b9bc2a010bfe6bcf90f5442b30c941a65662ad341ba3403e6e49e6e005fb52",
+    "load": 1.0,
+    "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+    "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+    "aggregate": {
+      "status": "replaced by basic/destination oracle"
+    },
+    "decoded_bytes": 48336,
+    "log_bytes": 48336,
+    "bytes_by_kind": {
+      "run3_2": 9204,
+      "run3_5": 2132,
+      "customers": 212,
+      "run3_0": 4086,
+      "run3_10": 1931,
+      "capacity": 687,
+      "run3_4": 2095,
+      "drops": 3375,
+      "run3_1": 12654,
+      "silent": 140,
+      "heard": 161,
+      "run3_14": 19,
+      "run3_7": 41,
+      "fine_history": 4578,
+      "run3_9": 196,
+      "run3_13": 777,
+      "latency": 5994,
+      "run3_11": 28,
+      "run3_8": 26
+    },
+    "integrity_errors": [],
+    "team_sha256": "f2ac1bf47c1d9a3c394874fc5d3ecf0325f580c21ab80243e2a4aa1111ff8db2",
+    "features": {
+      "checked": {
+        "basic": 1386,
+        "destination_partition": 89,
+        "pair": 771,
+        "source_port": 314,
+        "repeat": 210,
+        "repeat_cumulative": 210,
+        "destination": 2199,
+        "camera_pin": 2,
+        "camera": 1600,
+        "ports": 214,
+        "ttl": 107
+      },
+      "errors": [],
+      "pending": [],
+      "timing_bounds": {
+        "7": [
+          0,
+          2097728
+        ],
+        "3": [
+          0,
+          2049856
+        ],
+        "10": [
+          0,
+          2008128
+        ],
+        "9": [
+          0,
+          2008128
+        ],
+        "0": [
+          0,
+          2008128
+        ],
+        "6": [
+          0,
+          2027008
+        ],
+        "12": [
+          0,
+          2040000
+        ],
+        "1": [
+          0,
+          2025024
+        ],
+        "11": [
+          0,
+          2018880
+        ],
+        "4": [
+          0,
+          2027328
+        ],
+        "13": [
+          0,
+          2016064
+        ],
+        "8": [
+          0,
+          2025920
+        ],
+        "5": [
+          0,
+          2008128
+        ],
+        "14": [
+          0,
+          2008128
+        ],
+        "2": [
+          0,
+          2069568
+        ]
+      },
+      "timing_ambiguous_bins": 1446,
+      "fine_negative_control_verified": true,
+      "fine_selection_ambiguous": false
+    },
+    "fortnite_rule": "quiet9",
+    "coverage": {
+      "missing": {},
+      "reported_cutoff_ticks": [
+        390
+      ],
+      "unobserved_tail_ms": 1000,
+      "explicit_invalid_fine_bins": 0,
+      "explicit_invalid_camera_bins": 22400,
+      "camera_observation_series": 240,
+      "camera_selected_ips": 8,
+      "camera_valid_bins": [
+        {
+          "src": 169081719,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 169081719,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 169810732,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 169810732,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 184287233,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 184287233,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 184287489,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 184287489,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 184287745,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 184287745,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 184288001,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 184288001,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 184288257,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 184288257,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 184288513,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 184288513,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        }
+      ],
+      "expected_fine_sources": {},
+      "fine_selection_unknown": [],
+      "all_history_ends": true,
+      "reported_fine_selected": 0,
+      "pair_inventory_coverage": [
+        {
+          "kind": "pair_coverage",
+          "switch": 7,
+          "cutoff_tick": 398,
+          "cutoff_ns": 39802000576,
+          "logged_bytes": 4086,
+          "logged_rows": 771,
+          "omitted_rows": 62
+        },
+        {
+          "kind": "pair_coverage",
+          "switch": 7,
+          "cutoff_tick": 399,
+          "cutoff_ns": 39902000576,
+          "logged_bytes": 4086,
+          "logged_rows": 771,
+          "omitted_rows": 62
+        }
+      ]
+    },
+    "status": "audited",
+    "dictionary_validation": {
+      "observed_distinct_exported_ips": 363,
+      "dictionary_capacity": 512,
+      "pair_log_budget": 4096,
+      "pair_rows": 771,
+      "pair_encoded_bytes": 4086
+    }
+  },
+  "heavy-mixed": {
+    "execution": {
+      "simulator_exit": 0,
+      "trace_decode": "complete"
+    },
+    "oracle": {
+      "host_ingress_packets": 617413,
+      "host_ingress_bytes": 169968916,
+      "max_100ms_packets": 800,
+      "pairs": 959,
+      "equal_to_highest": 129167,
+      "below_highest": 7489,
+      "observed_gt64": 2050,
+      "observed_gt66": 1410,
+      "actual_transmissions": 1594273,
+      "host_deliveries": 578675,
+      "diagnostics": {
+        "ObservationDropped": 17
+      }
+    },
+    "program_sha256": "d589bd6c7adb807272c9456622b840455968cf92fa754cf084fd3c7aebacf628",
+    "world_sha256": "3b8328013fbdcdabf1b6a1d39cc0efc2ce353adc4cbadcc9519c4d12c6586319",
+    "harness_sha256": "28b9bc2a010bfe6bcf90f5442b30c941a65662ad341ba3403e6e49e6e005fb52",
+    "load": 1.0,
+    "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+    "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+    "aggregate": {
+      "status": "replaced by basic/destination oracle"
+    },
+    "decoded_bytes": 53407,
+    "log_bytes": 53407,
+    "bytes_by_kind": {
+      "run3_2": 9075,
+      "run3_5": 2128,
+      "customers": 222,
+      "run3_0": 4088,
+      "run3_10": 2219,
+      "capacity": 705,
+      "run3_4": 2767,
+      "drops": 3505,
+      "fine_history": 7768,
+      "run3_1": 12784,
+      "silent": 112,
+      "heard": 133,
+      "run3_14": 17,
+      "run3_7": 37,
+      "run3_9": 195,
+      "run3_13": 807,
+      "latency": 6789,
+      "run3_11": 30,
+      "run3_8": 26
+    },
+    "integrity_errors": [],
+    "team_sha256": "f8062ffd00eabb6fd5ee76ffc83a230eafe86bfdfe174f1866d25cc97dadbecd",
+    "features": {
+      "checked": {
+        "basic": 1452,
+        "destination_partition": 89,
+        "pair": 775,
+        "source_port": 348,
+        "repeat": 267,
+        "repeat_cumulative": 267,
+        "fine": 390,
+        "destination": 2180,
+        "camera_pin": 2,
+        "camera": 1400,
+        "ports": 220,
+        "ttl": 110
+      },
+      "errors": [],
+      "pending": [
+        "final coverage"
+      ],
+      "timing_bounds": {
+        "7": [
+          0,
+          2092096
+        ],
+        "3": [
+          0,
+          2052672
+        ],
+        "10": [
+          0,
+          2013248
+        ],
+        "9": [
+          0,
+          2008080
+        ],
+        "6": [
+          0,
+          2026752
+        ],
+        "0": [
+          0,
+          2041408
+        ],
+        "12": [
+          0,
+          2040000
+        ],
+        "1": [
+          0,
+          2025024
+        ],
+        "11": [
+          0,
+          2018880
+        ],
+        "13": [
+          0,
+          2016064
+        ],
+        "4": [
+          0,
+          2016064
+        ],
+        "8": [
+          0,
+          2025920
+        ],
+        "5": [
+          0,
+          2007792
+        ],
+        "14": [
+          0,
+          2007360
+        ],
+        "2": [
+          0,
+          2069568
+        ]
+      },
+      "timing_ambiguous_bins": 1247
+    },
+    "fortnite_rule": "quiet9",
+    "coverage": {
+      "missing": {
+        "destination_rows": [
+          {
+            "switch": 2,
+            "cutoff": 390,
+            "expected": 221,
+            "received": 101
+          }
+        ]
+      },
+      "reported_cutoff_ticks": [
+        390
+      ],
+      "unobserved_tail_ms": 1000,
+      "explicit_invalid_fine_bins": 0,
+      "explicit_invalid_camera_bins": 19600,
+      "camera_observation_series": 210,
+      "camera_selected_ips": 7,
+      "camera_valid_bins": [
+        {
+          "src": 168904819,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 168904819,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 169081719,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 169081719,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 169608716,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 169608716,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 169667575,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 169667575,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 169810732,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 169810732,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 171087624,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 171087624,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        },
+        {
+          "src": 171865278,
+          "observation": "source_ip_emission",
+          "bins": 100
+        },
+        {
+          "src": 171865278,
+          "observation": "source_ip_offered_to_host",
+          "bins": 100
+        }
+      ],
+      "expected_fine_sources": {},
+      "fine_selection_unknown": [
+        [
+          0,
+          101
+        ]
+      ],
+      "all_history_ends": true,
+      "reported_fine_selected": 1,
+      "pair_inventory_coverage": [
+        {
+          "kind": "pair_coverage",
+          "switch": 7,
+          "cutoff_tick": 398,
+          "cutoff_ns": 39802000576,
+          "logged_bytes": 4088,
+          "logged_rows": 775,
+          "omitted_rows": 133
+        },
+        {
+          "kind": "pair_coverage",
+          "switch": 7,
+          "cutoff_tick": 399,
+          "cutoff_ns": 39902000576,
+          "logged_bytes": 4088,
+          "logged_rows": 775,
+          "omitted_rows": 133
+        }
+      ]
+    },
+    "status": "pending",
+    "dictionary_validation": {
+      "observed_distinct_exported_ips": 404,
+      "dictionary_capacity": 512,
+      "pair_log_budget": 4096,
+      "pair_rows": 775,
+      "pair_encoded_bytes": 4088
+    }
+  }
+}

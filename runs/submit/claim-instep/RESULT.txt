@@ -1,0 +1,32 @@
+Claim 21 of 30: no new egg won.
+
+Eggs won:
+Egg 1 · Customer · Netflix side channel
+Egg 7 · Traffic · The traceroute
+Egg 8 · Traffic · The echo
+Egg 10 · Traffic · The shuffle
+Egg 11 · Traffic · Cloudflare DDoS
+Egg 12 · Traffic · Amazon shopping bot
+Egg 14 · Link · The one-way slow link
+Egg 15 · Link · The breathing link
+Egg 16 · Link · The leaky link
+Egg 17 · Failure · The hung server
+Egg 18 · Failure · The flapping link
+Egg 19 · Failure · The shared risk link group (SRLG)
+Egg 20 · Failure · The rebooting switch
+
+124 of 200 points (the grade shows them out of 150).
+
+Pasted by the user on Nov 8, 2026, after this folder's switch.wasm and
+detect.wasm were exported from abatra/instep-bursts-6-7 to
+~/Downloads/claim-instep, matching SHA256SUMS. Built from 1b95809,
+packaged at dbdf5b3. The reply doesn't show the uploaded files' hashes.
+
+No egg: still thirteen eggs won, 124 points, 21 claims used, 9 claims
+remaining. The rule: a pair of sources at S6 sends 105-195 packets each
+in the same 100 ms bins about once a second, with S6->S7 refusing at
+least a tenth of each burst and 4/5 of its drops in those bursts. It
+said yes on 21 of 21 local on runs and no on 27 of 27 local off runs.
+The server doesn't say which runs it got wrong, so either in-step
+bursting also happens in the egg-off runs, or the egg's on runs look
+different from truth (a later start, another burst size, one camera).
