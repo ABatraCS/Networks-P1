@@ -153,8 +153,8 @@ for all of these:
   - in-phase camera bursts.
 
   That points to `[[harness.queue]]` on S6→S7.
-- **Earlier claims:** C11 claimed a shallow queue and C12 claimed
-  unfair delivery. Both lost
+- **Earlier claims:** C11 claimed a shallow queue, C12 claimed unfair
+  delivery and C21 claimed the cameras' in-step bursts. All three lost
   ([SUBMITTED.md](../../../submissions/SUBMITTED.md)).
 - **Reading:** the thing to fix is the rule, not the evidence.
 

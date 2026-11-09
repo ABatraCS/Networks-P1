@@ -462,3 +462,19 @@ check-echo: sim logger-echo detector-echo
 	    $(ECHO_DIR)/target/release/audit $(ECHO_DIR)/target/$$w.simlog || exit 1; \
 	done
 	python3 scripts/practice-check.py --worlds worlds/echo --switch $(ECHO_SWITCH) --detect $(ECHO_DETECT) --egg 35
+
+# The claim for local egg 38 (two sources burst in step on S6 -> S7):
+# examples/instep, one crate for both builds.
+INSTEP_DIR = examples/instep
+INSTEP_SWITCH = $(INSTEP_DIR)/target/switch/wasm32-unknown-unknown/release/instep.wasm
+INSTEP_DETECT = $(INSTEP_DIR)/target/detect/wasm32-unknown-unknown/release/instep.wasm
+
+.PHONY: logger-instep detector-instep check-instep
+logger-instep:
+	cargo build --offline --release --manifest-path $(INSTEP_DIR)/Cargo.toml --target wasm32-unknown-unknown --target-dir $(INSTEP_DIR)/target/switch
+detector-instep:
+	cargo build --offline --release --manifest-path $(INSTEP_DIR)/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir $(INSTEP_DIR)/target/detect
+check-instep: sim logger-instep detector-instep
+	cargo test --offline --manifest-path $(INSTEP_DIR)/Cargo.toml --lib
+	cargo test --offline --manifest-path $(INSTEP_DIR)/Cargo.toml --lib --no-default-features
+	python3 scripts/practice-check.py --worlds worlds/instep --switch $(INSTEP_SWITCH) --detect $(INSTEP_DETECT) --egg 38
