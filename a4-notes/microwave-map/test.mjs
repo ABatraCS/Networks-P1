@@ -91,5 +91,28 @@ console.log('A E -> B E ring:', res[Bas(1)].ring.ms, show(res[Bas(1)].ring));
 res = A.analyze(g, Aas(0));
 console.log('A W -> B W mw  :', res[Bas(0)].mw.ms, show(res[Bas(0)].mw));
 console.log('A W -> B W ring:', res[Bas(0)].ring.ms, show(res[Bas(0)].ring));
+// AS-hop reach (handoffs to another AS; passes and the owner's own link cost 0)
+const hr = A.hopReach(g, Aas(1));
+eq('S1A E ring reach within 1 hop', hr.ring[1], 23);
+eq('S1A E ring reach within 2 hops', hr.ring[2], 39);
+eq('S1A E microwave reach within 2 hops', hr.mw[2], 55);
+eq('S1A E furthest hub ring-only (hops)', hr.maxRing, 4);
+eq('S1A E furthest hub with microwave (hops)', hr.maxMW, 3);
+eq('owner within 1 hop with microwave', A.hopReach(g, C).mw[1], 39);
+let tier1Wins = 0;
+for (let s2 = 0; s2 < 64; s2++) { const r2 = A.analyze(g, s2); for (let d = 0; d < 64; d++) if (r2[d] && (s2 >> 1) !== (d >> 1) && Math.min(r2[d].ring.ms, r2[d].mw.ms) > A.TIER1) tier1Wins++; }
+eq('pairs where Tier-1 (64 ms) beats the best route', tier1Wins, 0);
+// Traffic mix table (S1A E origin, owner S1C E): group sizes and Trading late counts (west hub to the 28 west hubs outside the sector)
+const tt = A.trafficTable(g, Aas(1));
+eq('own-sector hubs', tt[0].n, 7); eq('next-door hubs', tt[1].n, 16); eq('far hubs', tt[2].n, 40); eq('trading destination hubs', tt[3].n, 28);
+eq('trading late, ring only', tt[3].lateRing, 12); eq('trading late, with link', tt[3].lateBest, 8);
+eq('far side Web late with link', tt[2].lateBest, 0);
+const ls = A.lateShare(tt);
+eq('AS traffic volume Mb/s', Math.round(ls.total * 10) / 10, 182.8);
+eq('late share with link (0.4% of volume)', Math.round(ls.best * 1000) / 10, 0.4);
+eq('late share ring only (0.7% of volume)', Math.round(ls.ring * 1000) / 10, 0.7);
+eq('far side slowest route, ring only', tt[2].worstRing, 44); eq('far side slowest route, with link', tt[2].worstBest, 25);
+eq('trading slowest route, ring then link', tt[3].worstRing + '>' + tt[3].worstBest, '44>34');
+eq('volumes add to total', tt.reduce((a, r) => a + r.mbps, 0) + 30, 182.8);
 console.log(fails ? `${fails} FAILURES` : 'ALL PASS');
 process.exit(fails ? 1 : 0);

@@ -40,8 +40,21 @@ transit through the owner's AS needs export policies that allow it. The page ass
 
 The map is drawn in pixel units from the container width (labels stay 12 px); below 460 px it shortens sector labels.
 Wedges (16, one per sector end) are tinted for a generic AS (not the owner, not the origin's AS). The 64 dots and the
-owner's two diamonds are the precise, individually clickable hubs. Keyboard equivalent: the origin/destination
+owner's two diamonds are the precise, individually clickable hubs. A click on a wedge (a whole W or E town) or a dot sets the origin by default; two buttons switch it to set the destination instead. Keyboard equivalent: the origin/destination
 dropdowns. Colour is paired with hatching (ring faster) and signed ms labels.
+
+## Views on the page
+
+1. **Impact chart (top):** share of the other 63 hubs within k AS hops of the chosen origin, without and with the link (`hopReach`).
+   An AS hop is a handoff to another AS at an IXP (or the remote switch's 1 ms spoke); crossing your own AS and the owner's link cost 0 hops.
+   Ring-only reach is the same for every origin (1, 23, 39, 55, 63 hubs at 0 to 4 hops; furthest is 4 hops, one hop reaches 37%).
+2. **Map:** colour by the chosen origin's destinations, by how many destinations each origin gains, or overlay every route that prefers the link.
+3. **Traffic table ("is any traffic late, and does the link fix it?"):** leads with the answer, then one row per traffic type in Mb/s from rules.json
+   (company to homes in sector 30, homes to next-door 60, homes to far five 60, Trading 2.8, Tier-1 content 30; 182.8 total, so 16/33/33/1.5/16%, not the handout's rough "a quarter each").
+   Each row shows its tightest target (Calls 80 in sector, Web 200 elsewhere, Trading 30), the slowest route ring vs link, and destinations on time. Only Trading can be late.
+   Trading goes from the AS's west hub (company sites attach straight to a hub in `worlds/practice/full.toml`, no access link) to the 28 west hubs outside the sector.
+   Default link: 12 of 28 late on the ring, 8 with the link, i.e. 0.4% of Mb/s late anyway (0.7% ring only). `trafficTable`, `lateShare` in the core.
+4. **Matrix:** every origin town against every destination town, with a Tier-1 check (64 ms hub to hub never beats the best route).
 
 ## Checks
 

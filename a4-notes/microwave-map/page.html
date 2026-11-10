@@ -59,12 +59,20 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
       <select class="form-select" id="a4mw-dst"></select>
     </div>
     <div class="viz-row" role="group" aria-label="What a click on the map sets">
-      <button type="button" class="btn" id="a4mw-pick-src" aria-pressed="false">Click sets origin</button>
-      <button type="button" class="btn" id="a4mw-pick-dst" aria-pressed="true">Click sets destination</button>
+      <button type="button" class="btn" id="a4mw-pick-src" aria-pressed="true">Map click sets origin (A)</button>
+      <button type="button" class="btn" id="a4mw-pick-dst" aria-pressed="false">Map click sets destination (B)</button>
       <button type="button" class="btn btn-ghost" id="a4mw-swap">Swap A and B</button>
     </div>
   </div>
+  <div id="a4mw-hops" class="a4mw-hops"></div>
+  <div id="a4mw-traffic" class="a4mw-traffic"></div>
+  <div class="viz-row" role="group" aria-label="What the map shows">
+    <button type="button" class="btn" id="a4mw-view-dest" aria-pressed="true">Colour by chosen origin</button>
+    <button type="button" class="btn" id="a4mw-view-reach" aria-pressed="false">Colour by destinations gained</button>
+    <button type="button" class="btn" id="a4mw-view-paths" aria-pressed="false">Show paths that prefer the link</button>
+  </div>
   <div id="a4mw-map" class="a4mw-map"></div>
+  <div id="a4mw-matrix" class="a4mw-matrix"></div>
   <div id="a4mw-detail" class="a4mw-detail" aria-live="polite"></div>
 </div>
 <style>
@@ -74,6 +82,20 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   #a4mw-root svg text { fill: var(--foreground); font-size: 12px; }
   #a4mw-root svg text.sub { fill: var(--muted-foreground); }
   #a4mw-root svg .wedge, #a4mw-root svg .dot, #a4mw-root svg .diamond { cursor: pointer; }
+  #a4mw-root .a4mw-hops { min-width: 0; }
+  #a4mw-root .a4mw-hops h3 { margin: 4px 0 2px; font-size: 15px; font-weight: 600; }
+  #a4mw-root .a4mw-hops svg { display: block; width: 100%; height: auto; }
+  #a4mw-root .a4mw-traffic { min-width: 0; }
+  #a4mw-root .a4mw-traffic h3 { margin: 4px 0 2px; font-size: 15px; font-weight: 600; }
+  #a4mw-root .a4mw-tw { overflow-x: auto; }
+  #a4mw-root table.a4mw-t { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #a4mw-root table.a4mw-t th, #a4mw-root table.a4mw-t td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  #a4mw-root table.a4mw-t th:first-child, #a4mw-root table.a4mw-t td:first-child { text-align: left; white-space: normal; min-width: 8em; }
+  #a4mw-root table.a4mw-t th { font-weight: 500; color: var(--muted-foreground); font-size: 12px; }
+  #a4mw-root .a4mw-matrix { min-width: 0; }
+  #a4mw-root .a4mw-matrix h3 { margin: 4px 0 2px; font-size: 15px; font-weight: 600; }
+  #a4mw-root .a4mw-matrix svg { display: block; width: 100%; height: auto; }
+  #a4mw-root .a4mw-matrix .cell { cursor: pointer; }
   #a4mw-root .a4mw-detail { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 8px; }
   #a4mw-root .a4mw-summary { grid-column: 1 / -1; }
   #a4mw-root .a4mw-chain { line-height: 1.9; overflow-wrap: anywhere; }
@@ -137,6 +159,66 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     }
     return { dist: dist, prev: prev, src: src };
   }
+  /* Fewest AS hops (handoffs to another AS) regardless of latency: a handoff or remote-switch spoke costs 1; a pass or the owner's own microwave link costs 0. */
+  function hopDist(g, src, useMW) {
+    var n = M + 1, dist = [], done = [], i;
+    for (i = 0; i < n; i++) { dist.push(Infinity); done.push(false); }
+    dist[src] = 0;
+    for (;;) {
+      var u = -1;
+      for (i = 0; i < n; i++) { if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) { u = i; } }
+      if (u < 0) { break; }
+      done[u] = true;
+      g.adj[u].forEach(function (e) {
+        if (e.kind === 'mw' && !useMW) { return; }
+        var d = dist[u] + ((e.kind === 'hand' || e.kind === 'spoke') ? 1 : 0);
+        if (d < dist[e.to]) { dist[e.to] = d; }
+      });
+    }
+    return dist;
+  }
+  /* For one origin: number of the other 63 hubs reachable within k AS hops, k = 0..max, ring only and with the microwave. */
+  function hopReach(g, src) {
+    var r0 = hopDist(g, src, false), r1 = hopDist(g, src, true), out = { ring: [], mw: [], maxRing: 0, maxMW: 0 }, d, k;
+    for (d = 0; d < 64; d++) { if (d !== src) { out.maxRing = Math.max(out.maxRing, r0[d]); out.maxMW = Math.max(out.maxMW, r1[d]); } }
+    for (k = 0; k <= Math.max(out.maxRing, out.maxMW); k++) {
+      var c0 = 0, c1 = 0;
+      for (d = 0; d < 64; d++) { if (d !== src) { if (r0[d] <= k) { c0++; } if (r1[d] <= k) { c1++; } } }
+      out.ring.push(c0); out.mw.push(c1);
+    }
+    return out;
+  }
+  /* Traffic mix (handout + rules.json). Shares: about a quarter each within the sector, to next-door sectors, to the far five sectors, to Tier-1-only content.
+     Binding class deadline per group: Calls 80 ms inside the sector (company to homes), Web 200 ms to other sectors; Video 400 ms is looser. Trading (30 ms) goes
+     from your west hub, where the company site attaches directly (no access link in full.toml), to the west hubs of every AS outside your sector.
+     VOL = real Mb/s per AS from rules.json: company Web 6, Video 21, Calls 1.5 each way, Trading 1.4 each way; homes to other sectors Web 18 + Video 42, each way; Tier-1 content Web 9 + Video 21. */
+  var VOL = { web: 6 + 36 + 9, video: 21 + 84 + 21, calls: 3, trading: 2.8 };
+  function trafficTable(g, src) {
+    var so = info(src).s, res = analyze(g, src);
+    var wsrc = id(so, info(src).a, 0), resW = (wsrc === src) ? res : analyze(g, wsrc);
+    var defs = [
+      { key: 'own', label: 'Company sites \u2192 homes in your sector', mbps: 30, share: 0.25, cls: 'Calls 80 ms', dl: 80, r: res, test: function (d, n) { return d === 0; } },
+      { key: 'adjacent', label: 'Homes \u2194 next-door sectors', mbps: 60, share: 0.25, cls: 'Web 200 ms', dl: 200, r: res, test: function (d, n) { return d === 1 || d === 7; } },
+      { key: 'far', label: 'Homes \u2194 far five sectors', mbps: 60, share: 0.25, cls: 'Web 200 ms', dl: 200, r: res, test: function (d, n) { return d >= 2 && d <= 6; } },
+      { key: 'trading', label: 'Trading \u2194 Jane Street sites in other sectors', mbps: 2.8, share: null, cls: 'Trading 30 ms', dl: 30, r: resW, test: function (d, n) { return d !== 0 && (n & 1) === 0; } }
+    ];
+    return defs.map(function (def) {
+      var n = 0, ring = 0, best = 0, helped = 0, lateR = 0, lateB = 0, worstR = 0, worstB = 0, dn;
+      for (dn = 0; dn < 64; dn++) {
+        var r = def.r[dn]; if (!r) { continue; }
+        if (!def.test((info(dn).s - so + 8) % 8, dn)) { continue; }
+        var b = Math.min(r.ring.ms, r.mw.ms);
+        n++; ring += r.ring.ms; best += b; worstR = Math.max(worstR, r.ring.ms); worstB = Math.max(worstB, b); if (b < r.ring.ms) { helped++; }
+        if (r.ring.ms > def.dl) { lateR++; } if (b > def.dl) { lateB++; }
+      }
+      return { key: def.key, label: def.label, mbps: def.mbps, worstRing: worstR, worstBest: worstB, share: def.share, cls: def.cls, dl: def.dl, n: n, ringAvg: ring / n, bestAvg: best / n, helped: helped, lateRing: lateR, lateBest: lateB };
+    });
+  }
+  /* Share of one AS's traffic volume that misses its deadline: only Trading can, so this is its late fraction times its volume share. */
+  function lateShare(rows) {
+    var tot = VOL.web + VOL.video + VOL.calls + VOL.trading, t = rows[3];
+    return { total: tot, trading: VOL.trading, tradingShare: VOL.trading / tot, ring: VOL.trading / tot * t.lateRing / t.n, best: VOL.trading / tot * t.lateBest / t.n };
+  }
   function ms(r, t) { return Math.floor(r.dist[t] / SCALE); }
   /* nodes from r.src to t */
   function pathTo(r, t) { var p = [t]; while (p[0] !== r.src) { p.unshift(r.prev[p[0]]); } return p; }
@@ -167,7 +249,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     }
     return out;
   }
-  root.A4 = { N: N, K: K, M: M, CROSS: CROSS, HAND: HAND, MW: MW, TIER1: TIER1, LET: LET, id: id, info: info, ixpOf: ixpOf, name: name, hubsAt: hubsAt, build: build, analyze: analyze, dijkstra: dijkstra, edgeKind: edgeKind, edgeMs: edgeMs };
+  root.A4 = { N: N, K: K, M: M, CROSS: CROSS, HAND: HAND, MW: MW, TIER1: TIER1, LET: LET, id: id, info: info, ixpOf: ixpOf, name: name, hubsAt: hubsAt, build: build, analyze: analyze, dijkstra: dijkstra, hopDist: hopDist, hopReach: hopReach, trafficTable: trafficTable, lateShare: lateShare, edgeKind: edgeKind, edgeMs: edgeMs };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
 <script id="a4-ui">
@@ -178,7 +260,8 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   var detailEl = document.getElementById('a4mw-detail');
   var sel = { os: document.getElementById('a4mw-os'), oa: document.getElementById('a4mw-oa'), oe: document.getElementById('a4mw-oe'), src: document.getElementById('a4mw-src'), dst: document.getElementById('a4mw-dst') };
   var btnSrc = document.getElementById('a4mw-pick-src'), btnDst = document.getElementById('a4mw-pick-dst'), btnSwap = document.getElementById('a4mw-swap');
-  var state = { owner: A.id(1, 2, 1), src: A.id(1, 0, 1), dst: A.id(5, 1, 1), mode: 'dst' };
+  var state = { owner: A.id(1, 2, 1), src: A.id(1, 0, 1), dst: A.id(5, 1, 1), mode: 'src', view: 'dest' };
+  var matrixEl = document.getElementById('a4mw-matrix'), hopsEl = document.getElementById('a4mw-hops'), trafficEl = document.getElementById('a4mw-traffic');
   var graph, results, width = 0;
   var SVGNS = 'http://www.w3.org/2000/svg';
   var DEADLINES = [['Trading', 30], ['Calls', 80], ['Web', 200], ['Video', 400]];
@@ -259,11 +342,126 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     return d;
   }
 
+
+
+  /* ---------- impact chart: share of the network within k AS hops, without and with the microwave ---------- */
+  var avgCache = { owner: -1, ring: null, mw: null, gain2: 0 };
+  function hopAverages() {
+    if (avgCache.owner === state.owner) { return avgCache; }
+    var ring = [0, 0, 0, 0, 0, 0], mw = [0, 0, 0, 0, 0, 0], gain = 0, n;
+    for (n = 0; n < 64; n++) {
+      var r = A.hopReach(graph, n), k;
+      for (k = 0; k < 6; k++) { ring[k] += r.ring[Math.min(k, r.ring.length - 1)] / 63 / 64; mw[k] += r.mw[Math.min(k, r.mw.length - 1)] / 63 / 64; }
+      if (r.mw[2] > r.ring[2]) { gain++; }
+    }
+    avgCache = { owner: state.owner, ring: ring, mw: mw, gain2: gain };
+    return avgCache;
+  }
+  function firstFull(arr) { for (var k = 0; k < arr.length; k++) { if (arr[k] >= 63) { return k; } } return arr.length - 1; }
+  function pct(x) { return Math.round(100 * x); }
+  function drawHops() {
+    var w = width || 360, r = A.hopReach(graph, state.src), K = 4, k, h = '';
+    var pad = { l: 44, r: 18, t: 26, b: 40 }, ht = w < 460 ? 210 : 250;
+    var pw = w - pad.l - pad.r, ph = ht - pad.t - pad.b;
+    function X(i) { return pad.l + pw * i / K; }
+    function Y(v) { return pad.t + ph * (1 - v); }
+    var ring = [], mw = [];
+    for (k = 0; k <= K; k++) { ring.push(r.ring[Math.min(k, r.ring.length - 1)] / 63); mw.push(r.mw[Math.min(k, r.mw.length - 1)] / 63); }
+    h += '<h3>Impact of the microwave: how much of the network is within k hops of ' + esc(nm(state.src)) + '</h3>';
+    h += '<svg viewBox="0 0 ' + w + ' ' + ht + '" role="img" aria-label="Share of the other 63 hubs reachable within k AS hops, without and with the microwave link">';
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+      h += '<line x1="' + pad.l + '" x2="' + (pad.l + pw) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="var(--foreground)" stroke-opacity="0.12"/>';
+      h += '<text class="sub" x="' + (pad.l - 6) + '" y="' + Y(v).toFixed(1) + '" text-anchor="end" dominant-baseline="central" style="font-size:11px">' + Math.round(v * 100) + '%</text>';
+    });
+    for (k = 0; k <= K; k++) { h += '<text class="sub" x="' + X(k).toFixed(1) + '" y="' + (pad.t + ph + 16) + '" text-anchor="middle" style="font-size:11px">' + k + '</text>'; }
+    h += '<text class="sub" x="' + (pad.l + pw / 2) + '" y="' + (ht - 6) + '" text-anchor="middle" style="font-size:11px" data-axis="x">' + (w < 460 ? 'AS hops (handoffs to another AS)' : 'AS hops (handoffs to another AS; crossing your own AS is 0)') + '</text>';
+    /* gap = impact */
+    var up = '', dn = '';
+    for (k = 0; k <= K; k++) { up += (k ? ' L' : 'M') + X(k).toFixed(1) + ' ' + Y(mw[k]).toFixed(1); }
+    for (k = K; k >= 0; k--) { dn += ' L' + X(k).toFixed(1) + ' ' + Y(ring[k]).toFixed(1); }
+    h += '<path d="' + up + dn + ' Z" fill="var(--a4-mw)" fill-opacity="0.18"/>';
+    function line(vals, color, dash) {
+      var d = ''; for (var i = 0; i <= K; i++) { d += (i ? ' L' : 'M') + X(i).toFixed(1) + ' ' + Y(vals[i]).toFixed(1); }
+      return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.5"' + (dash ? ' stroke-dasharray="6 4"' : '') + ' stroke-linejoin="round"/>';
+    }
+    h += line(ring, 'var(--a4-ring)', true) + line(mw, 'var(--a4-mw)', false);
+    for (k = 0; k <= K; k++) {
+      h += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(ring[k]).toFixed(1) + '" r="3.5" fill="var(--background)" stroke="var(--a4-ring)" stroke-width="2"><title>' + k + ' hops, ring only: ' + r.ring[Math.min(k, r.ring.length - 1)] + ' of 63 hubs (' + pct(ring[k]) + '%)</title></circle>';
+      h += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(mw[k]).toFixed(1) + '" r="3.5" fill="var(--a4-mw)"><title>' + k + ' hops, with microwave: ' + r.mw[Math.min(k, r.mw.length - 1)] + ' of 63 hubs (' + pct(mw[k]) + '%)</title></circle>';
+      if (k > 0 && k < K) {
+        if (mw[k] > ring[k]) {
+          h += '<text x="' + X(k).toFixed(1) + '" y="' + (Y(mw[k]) - 9).toFixed(1) + '" text-anchor="middle" style="font-size:11px">' + pct(mw[k]) + '%</text>';
+          h += '<text class="sub" x="' + X(k).toFixed(1) + '" y="' + (Y(ring[k]) + 16).toFixed(1) + '" text-anchor="middle" style="font-size:11px">' + pct(ring[k]) + '%</text>';
+        } else { h += '<text x="' + X(k).toFixed(1) + '" y="' + (Y(mw[k]) - 9).toFixed(1) + '" text-anchor="middle" style="font-size:11px">' + pct(mw[k]) + '%</text>'; }
+      }
+    }
+    /* direct series labels */
+    h += '</svg>';
+    h += '<div class="a4mw-legend text-small"><span><span class="a4mw-sw" style="background:var(--a4-mw)"></span>With the microwave</span><span><span class="a4mw-sw" style="background:repeating-linear-gradient(45deg,var(--a4-ring) 0 2px,transparent 2px 5px)"></span>Ring only</span><span>Shaded gap = what the link adds</span></div>';
+    var f0 = firstFull(r.ring), f1 = firstFull(r.mw), av = hopAverages();
+    h += '<div class="text-small">From ' + esc(nm(state.src)) + ' (of the other 63 hubs): within 1 hop ' + r.ring[1] + ' (' + pct(r.ring[1] / 63) + '%) without the link and ' + r.mw[1] + ' (' + pct(r.mw[1] / 63) + '%) with it; within 2 hops ' + r.ring[2] + ' (' + pct(r.ring[2] / 63) + '%) and ' + r.mw[2] + ' (' + pct(r.mw[2] / 63) + '%). The furthest hub is ' + f0 + ' hops away without the link and ' + f1 + ' with it. Averaged over all 64 origin hubs, the share within 2 hops goes from ' + pct(av.ring[2]) + '% to ' + pct(av.mw[2]) + '%, and ' + av.gain2 + ' of 64 origins gain at that range.</div>';
+    hopsEl.innerHTML = h;
+  }
+
+
+  /* ---------- traffic table for the chosen origin: is anything late, and does the link fix it? ---------- */
+  function drawTraffic() {
+    var rows = A.trafficTable(graph, state.src), ls = A.lateShare(rows), tr = rows[3], h = '';
+    function pc1(x) { return (Math.round(x * 1000) / 10) + '%'; }
+    function mb(x) { return (Math.round(x * 10) / 10); }
+    function ontime(r) { return r.lateRing === 0 && r.lateBest === 0 ? 'all' : (r.n - r.lateRing) + ' of ' + r.n + ' → ' + (r.n - r.lateBest) + ' of ' + r.n; }
+    var tot = ls.total;
+    h += '<h3>Is any traffic late, and does the link fix it? (from ' + esc(nm(state.src)) + ')</h3>';
+    h += '<div><strong>Latency is almost never the problem.</strong> Web, Video and Calls, ' + pc1(1 - ls.tradingShare) + ' of this AS’s ' + mb(tot) + ' Mb/s, are on time on every ring route with or without the link. Only Trading (' + mb(ls.trading) + ' Mb/s, ' + pc1(ls.tradingShare) + ', target 30 ms) can be late: ' + tr.lateRing + ' of its ' + tr.n + ' destinations on the ring, ' + tr.lateBest + ' with the link. That is <strong>' + pc1(ls.best) + ' of traffic late even with the link</strong> (' + pc1(ls.ring) + ' with ring only).</div>';
+    h += '<div class="a4mw-tw"><table class="a4mw-t"><thead><tr><th scope="col">Traffic</th><th scope="col">Mb/s (share of AS)</th><th scope="col">Tightest target</th><th scope="col">Slowest route ms, ring → link</th><th scope="col">Destinations on time</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      h += '<tr><td>' + esc(r.label) + '</td><td>' + mb(r.mbps) + ' (' + pc1(r.mbps / tot) + ')</td><td>' + r.cls + '</td><td>' + Math.round(r.worstRing) + ' → ' + Math.round(r.worstBest) + '</td><td>' + ontime(r) + '</td></tr>';
+    });
+    h += '<tr><td>Content only reachable through the Tier-1 → homes</td><td>30 (' + pc1(30 / tot) + ')</td><td>Web 200 ms</td><td>64 via Tier-1, link not used</td><td>all, while the Tier-1 links have room</td></tr>';
+    h += '</tbody></table></div>';
+    h += '<div class="text-small text-muted">Hub-to-hub propagation only, no queueing; home access adds 6 ms at each end; company sites attach straight to a hub, so Trading is measured west hub to west hub. Volumes are the rules.json rates (the handout’s “a quarter each” is the rough version: here 16% / 33% / 33% / 16%). Trading’s contract is split by on-time share squared, so its ' + pc1(ls.tradingShare) + ' of Mb/s is worth more than ' + pc1(ls.tradingShare) + ' of dollars. Own-sector, next-door and Trading rows are the same for every origin; only the far side changes with the origin and the link.</div>';
+    trafficEl.innerHTML = h;
+  }
+
+  /* ---------- extra views ---------- */
+  var reachCache = { owner: -1, counts: null, max: 1 };
+  function reachCounts() {
+    if (reachCache.owner === state.owner) { return reachCache; }
+    var counts = [], max = 1, n, d;
+    for (n = 0; n < 64; n++) {
+      var res = A.analyze(graph, n), c = 0;
+      for (d = 0; d < 64; d++) { if (res[d] && res[d].delta > 0) { c++; } }
+      counts.push(c); max = Math.max(max, c);
+    }
+    reachCache = { owner: state.owner, counts: counts, max: max };
+    return reachCache;
+  }
+  function reachFill(count, max) {
+    if (count === 0) { return { fill: 'var(--muted-foreground)', op: 0.3 }; }
+    return { fill: 'var(--a4-mw)', op: 0.15 + 0.75 * count / max };
+  }
+  function pathsSummary() {
+    var use = {}, n = 0;
+    results.forEach(function (r) {
+      if (!r || r.delta <= 0) { return; }
+      n++;
+      r.mw.hops.forEach(function (hop) {
+        if (hop.kind === 'mw') { return; }
+        var key = Math.min(hop.from, hop.to) + '-' + Math.max(hop.from, hop.to);
+        if (!use[key]) { use[key] = { n: 0, hop: hop }; }
+        use[key].n++;
+      });
+    });
+    var top = Object.keys(use).map(function (k) { return use[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 3);
+    var list = top.map(function (u) { return (u.hop.kind === 'pass' ? 'pass ' : '') + nm(u.hop.from) + ' ↔ ' + nm(u.hop.to) + ' (' + u.n + ')'; }).join('; ');
+    return '<div class="text-small">From ' + esc(nm(state.src)) + ', ' + n + ' of 63 destination hubs prefer the microwave; each of those routes crosses the link. Busiest other hops: ' + (list || 'none') + '.</div>';
+  }
+
   /* ---------- drawing ---------- */
   function draw() {
     var g = geom(width), s, a, e, j;
     var maxAbs = 1; results.forEach(function (r) { if (r) { maxAbs = Math.max(maxAbs, Math.abs(r.delta)); } });
-    var o = A.info(state.owner);
+    var o = A.info(state.owner), view = state.view, rc = view === 'reach' ? reachCounts() : null;
     var h = '<svg viewBox="0 0 ' + width + ' ' + width + '" role="img" aria-labelledby="a4mw-t a4mw-d"><title id="a4mw-t">Ring of eight IXPs; destination hubs coloured by microwave versus ring</title><desc id="a4mw-d">Each sector has a west and an east town with four AS hubs each. Origin ' + esc(nm(state.src)) + '. Select hubs with the dropdowns above or by clicking.</desc>';
     h += '<defs><pattern id="a4mw-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--a4-ring)" fill-opacity="0.18"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--a4-ring)" stroke-width="3"/></pattern></defs>';
     /* wedges: one per (sector, end), tinted with the generic non-owner, non-origin AS's result */
@@ -271,13 +469,14 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     for (s = 0; s < 8; s++) {
       for (e = 0; e < 2; e++) {
         var rep = -1;
-        for (a = 0; a < 4; a++) { if ((s === o.s && a === o.a) || (s === si.s && a === si.a)) { continue; } rep = A.id(s, a, e); break; }
-        var r = results[rep], st = fillFor(r.delta, maxAbs);
+        for (a = 0; a < 4; a++) { if ((s === o.s && a === o.a) || (view !== 'reach' && s === si.s && a === si.a)) { continue; } rep = A.id(s, a, e); break; }
+        var r = view === 'reach' ? null : results[rep], st = view === 'reach' ? reachFill(rc.counts[rep], rc.max) : fillFor(r.delta, maxAbs);
+        var winfo = view === 'reach' ? (rc.counts[rep] + ' of 63 hubs reached faster with the microwave') : verdictText(r) + ' (microwave ' + r.mw.ms + ' ms, ring ' + r.ring.ms + ' ms)';
         var a0 = g.theta(s) + e * 22.5 + 0.35, a1 = g.theta(s) + (e + 1) * 22.5 - 0.35;
         var lab = (e ? 'E' : 'W') + ' town, sector ' + s + ' (IXP ' + A.ixpOf(rep) + ')';
-        h += '<path class="wedge" data-rep="' + rep + '" d="' + wedgePath(g, a0, a1) + '" fill="' + st.fill + '" fill-opacity="' + st.op + '"><title>' + esc(lab + ': ' + verdictText(r) + ' (microwave ' + r.mw.ms + ' ms, ring ' + r.ring.ms + ' ms). Click to choose a generic AS here.') + '</title></path>';
+        h += '<path class="wedge" data-rep="' + rep + '" d="' + wedgePath(g, a0, a1) + '" fill="' + st.fill + '" fill-opacity="' + st.op + '"><title>' + esc(lab + ': ' + winfo + '. Click to use this town as the ' + (state.mode === 'src' ? 'origin' : 'destination') + '.') + '</title></path>';
         var lp = g.pt(g.ro + (width >= 460 ? 13 : 12), g.theta(s) + e * 22.5 + 11.25);
-        h += '<text class="sub" x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central">' + (width >= 520 ? (e ? 'E ' : 'W ') : '') + signed(r.delta) + '</text>';
+        h += '<text class="sub" x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central">' + (width >= 520 ? (e ? 'E ' : 'W ') : '') + (view === 'reach' ? rc.counts[rep] : signed(r.delta)) + '</text>';
       }
       var sp = g.pt(g.ro + (width >= 520 ? 36 : 22), g.theta(s) + 22.5);
       h += '<text x="' + sp[0].toFixed(1) + '" y="' + sp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500">' + (width >= 460 ? 'Sector ' : 'S') + s + '</text>';
@@ -301,6 +500,9 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     h += '<line x1="' + ho[0].toFixed(1) + '" y1="' + ho[1].toFixed(1) + '" x2="' + rm[0].toFixed(1) + '" y2="' + rm[1].toFixed(1) + '" stroke="var(--a4-mw)" stroke-width="3.5" stroke-linecap="round"/>';
     h += '<rect x="' + (rm[0] - 7).toFixed(1) + '" y="' + (rm[1] - 7).toFixed(1) + '" width="14" height="14" rx="3" fill="var(--a4-mw)"/>';
     h += '<text x="' + rm[0].toFixed(1) + '" y="' + (rm[1] + 20).toFixed(1) + '" text-anchor="middle">remote @X' + far + '</text>';
+    if (view === 'paths') {
+      results.forEach(function (rr2) { if (rr2 && rr2.delta > 0) { h += '<path d="' + pathFor(g, rr2.mw.nodes, state.owner) + '" fill="none" stroke="var(--a4-mw)" stroke-width="2" stroke-opacity="0.13" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>'; } });
+    }
     /* routes for the selected destination */
     var cur = results[state.dst];
     if (cur && state.dst !== state.src) {
@@ -312,7 +514,8 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
       var n = A.id(s, a, e), p = g.hub(n), rr = results[n], isOwner = (s === o.s && a === o.a);
       var tip = nm(n) + ' (IXP ' + A.ixpOf(n) + ')' + (isOwner ? ' — microwave owner' : '') + (rr ? ': ' + verdictText(rr) + ' (microwave ' + rr.mw.ms + ' ms, ring ' + rr.ring.ms + ' ms)' : ': origin');
       var fillc = 'var(--background)', fo = 1;
-      if (rr) { var f2 = fillFor(rr.delta, maxAbs); fillc = f2.fill; fo = Math.max(0.85, f2.op); }
+      if (view === 'reach') { var f3 = reachFill(rc.counts[n], rc.max); fillc = f3.fill; fo = Math.max(0.85, f3.op); tip = nm(n) + ' (IXP ' + A.ixpOf(n) + ')' + (isOwner ? ' \u2014 microwave owner' : '') + ': ' + rc.counts[n] + ' of 63 hubs reached faster with the microwave'; }
+      else if (rr) { var f2 = fillFor(rr.delta, maxAbs); fillc = f2.fill; fo = Math.max(0.85, f2.op); }
       var cls = isOwner ? 'diamond' : 'dot';
       if (isOwner) {
         var q = g.dotR * 1.35;
@@ -331,7 +534,11 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     var oc = g.pt(Math.hypot(ho[0] - g.cx, ho[1] - g.cy) - g.dotR - 13, Math.atan2(ho[1] - g.cy, ho[0] - g.cx) * 180 / Math.PI);
     if (state.owner !== state.src && state.owner !== state.dst) { h += '<text x="' + oc[0].toFixed(1) + '" y="' + oc[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500" pointer-events="none">C</text>'; }
     h += '</svg>';
+    if (view === 'reach') { h += '<div class="a4mw-legend text-small" aria-label="Legend"><span><span class="a4mw-sw" style="background:var(--a4-mw)"></span>Number of the other 63 hubs this origin reaches faster with the microwave (darker = more; 0 = gray)</span><span>\u25c6 owner C \u00b7 \u25cf other AS hubs</span></div>'; }
+    else {
     h += '<div class="a4mw-legend text-small" aria-label="Legend"><span><span class="a4mw-sw" style="background:var(--a4-mw)"></span>Microwave faster (+ms saved)</span><span><span class="a4mw-sw" style="background:repeating-linear-gradient(45deg,var(--a4-ring) 0 2px,transparent 2px 5px)"></span>Ring faster (−ms)</span><span><span class="a4mw-sw" style="background:var(--muted-foreground);opacity:.5"></span>Tie (=)</span><span>◆ owner C · ● other AS hubs · solid = microwave route · dashed = ring route</span></div>';
+    }
+    if (view === 'paths') { h += pathsSummary(); }
     mapEl.innerHTML = h;
   }
 
@@ -362,15 +569,93 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     graph = A.build(state.owner);
     results = A.analyze(graph, state.src);
     sel.src.value = state.src; sel.dst.value = state.dst;
+    ['dest', 'reach', 'paths'].forEach(function (v) { document.getElementById('a4mw-view-' + v).setAttribute('aria-pressed', state.view === v); });
     btnSrc.setAttribute('aria-pressed', state.mode === 'src'); btnDst.setAttribute('aria-pressed', state.mode === 'dst');
     syncOwnerSelects();
-    if (width) { draw(); }
+    if (width) { drawHops(); draw(); drawMatrix(); }
+    drawTraffic();
     drawDetail();
   }
 
+
+  /* ---------- who benefits: every origin town x destination town, for the current link ---------- */
+  var mxCache = { owner: -1, items: null, cells: null, maxAbs: 1, wins: 0, total: 0 };
+  function mxItems() {
+    var o = A.info(state.owner), items = [], s, e, ai;
+    for (s = 0; s < 8; s++) { for (e = 0; e < 2; e++) {
+      var asl = [0, 1, 2, 3].filter(function (a) { return !(s === o.s && a === o.a); });
+      items.push({ s: s, e: e, owner: false, asl: asl, label: 'S' + s + (e ? 'E' : 'W') });
+    } }
+    [0, 1].forEach(function (e) { items.push({ s: o.s, e: e, owner: true, asl: [o.a], label: 'C' + (e ? 'E' : 'W') }); });
+    return items;
+  }
+  function mxNode(it, other) {
+    if (it.owner) { return A.id(it.s, it.asl[0], it.e); }
+    var base = A.id(it.s, it.asl[0], it.e);
+    if (other && !other.owner && other.s === it.s) { return A.id(it.s, it.asl[1], it.e); }
+    return base;
+  }
+  function mxCompute() {
+    if (mxCache.owner === state.owner) { return mxCache; }
+    var items = mxItems(), cells = [], maxAbs = 1, wins = 0, total = 0, ring = 0;
+    items.forEach(function (oi, i) {
+      var on = mxNode(oi, null), res = A.analyze(graph, on), row = [];
+      items.forEach(function (di, j) {
+        var dn = mxNode(di, oi);
+        if (dn === on) { row.push(null); return; }
+        var r = res[dn]; row.push({ o: on, d: dn, delta: r.delta, mw: r.mw.ms, ring: r.ring.ms });
+        maxAbs = Math.max(maxAbs, Math.abs(r.delta));
+        if (!oi.owner && !di.owner) { total++; if (r.delta > 0) { wins++; } }
+      });
+      cells.push(row);
+    });
+    mxCache = { owner: state.owner, items: items, cells: cells, maxAbs: maxAbs, wins: wins, total: total };
+    return mxCache;
+  }
+  function drawMatrix() {
+    var mx = mxCompute(), n = mx.items.length, w = width || 360;
+    var gut = w < 460 ? 30 : 44, cs = Math.min(34, (w - gut - 4) / n), size = gut + cs * n + 2, i, j, h = '';
+    var showTxt = cs >= 26;
+    var curO = state.src, curD = state.dst;
+    h += '<h3>Who benefits: every origin town against every destination town</h3>';
+    h += '<div class="text-small text-muted">Rows are origins, columns are destinations, ordered around the ring. Teal: microwave saves ms. Hatched: ring is faster. S1E means any non-owner AS at the east town of sector 1; C is the link owner. Click a cell to load that pair above.</div>';
+    h += '<svg viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="Matrix of microwave saving for every origin and destination town" style="max-width:' + size + 'px">';
+    mx.items.forEach(function (it, k) {
+      var lab = w < 460 ? it.label.replace(/^S/, '') : it.label;
+      h += '<text class="sub" x="' + (gut - 4) + '" y="' + (gut + cs * k + cs / 2) + '" text-anchor="end" dominant-baseline="central" style="font-size:11px">' + lab + '</text>';
+      h += '<text class="sub" x="' + (gut + cs * k + cs / 2) + '" y="' + (gut - 6) + '" text-anchor="middle" style="font-size:11px">' + lab + '</text>';
+    });
+    mx.cells.forEach(function (row, i2) {
+      row.forEach(function (c, j2) {
+        var x = gut + cs * j2, y = gut + cs * i2;
+        if (!c) { h += '<rect x="' + x + '" y="' + y + '" width="' + (cs - 1) + '" height="' + (cs - 1) + '" fill="var(--muted)"/>'; return; }
+        var f = fillFor(c.delta, mx.maxAbs);
+        var tip = nm(c.o) + ' → ' + nm(c.d) + ': ' + verdictText({ delta: c.delta }) + ' (microwave ' + c.mw + ' ms, ring ' + c.ring + ' ms)';
+        h += '<g class="cell" data-o="' + c.o + '" data-d="' + c.d + '"><rect x="' + x + '" y="' + y + '" width="' + (cs - 1) + '" height="' + (cs - 1) + '" fill="' + f.fill + '" fill-opacity="' + f.op + '"/>';
+        if (showTxt) { h += '<text x="' + (x + cs / 2 - 0.5) + '" y="' + (y + cs / 2 - 0.5) + '" text-anchor="middle" dominant-baseline="central" style="font-size:11px">' + signed(c.delta) + '</text>'; }
+        h += '<title>' + esc(tip) + '</title></g>';
+      });
+    });
+    /* outline the currently loaded origin row, destination column and pair */
+    var oi = -1, dj = -1;
+    mx.cells.forEach(function (row, i2) { row.forEach(function (c, j2) { if (c && c.o === curO) { oi = i2; } if (c && c.d === curD) { dj = j2; } }); });
+    if (oi >= 0) { h += '<rect x="' + (gut - 1) + '" y="' + (gut + cs * oi - 1) + '" width="' + (cs * n + 1) + '" height="' + (cs + 1) + '" fill="none" stroke="var(--foreground)" stroke-width="1.5" pointer-events="none"/>'; }
+    if (dj >= 0) { h += '<rect x="' + (gut + cs * dj - 1) + '" y="' + (gut - 1) + '" width="' + (cs + 1) + '" height="' + (cs * n + 1) + '" fill="none" stroke="var(--foreground)" stroke-width="1.5" stroke-dasharray="4 3" pointer-events="none"/>'; }
+    h += '</svg>';
+    h += '<div class="text-small">Microwave is faster for ' + mx.wins + ' of ' + mx.total + ' non-owner origin–destination pairs (' + Math.round(100 * mx.wins / mx.total) + '%). Largest saving ' + mx.maxAbs + ' ms in either direction.</div>';
+    var t1 = 0, worst = 0;
+    mx.cells.forEach(function (row) { row.forEach(function (c) { if (c) { var b = Math.min(c.mw, c.ring); worst = Math.max(worst, b); if (b > A.TIER1) { t1++; } } }); });
+    h += '<div class="text-small">Tier-1 (' + A.TIER1 + ' ms hub to hub) beats the best of ring and microwave in ' + t1 + ' of these pairs; the slowest best route is ' + worst + ' ms. It also costs a fee per Mb and has 40 Mb/s per link.</div>';
+    matrixEl.innerHTML = h;
+  }
+  matrixEl.addEventListener('click', function (ev) {
+    var g = ev.target.closest('.cell'); if (!g) { return; }
+    state.src = +g.getAttribute('data-o'); state.dst = +g.getAttribute('data-d'); recompute();
+  });
+
   /* ---------- events ---------- */
   function setNode(n) {
-    if (state.mode === 'src') { state.src = n; state.mode = 'dst'; if (state.dst === n) { state.dst = (n + 8) % 64; } }
+    if (state.mode === 'src') { state.src = n; if (state.dst === n) { state.dst = (n + 8) % 64; } }
     else { state.dst = n; if (state.src === n) { state.src = (n + 8) % 64; } }
     recompute();
   }
@@ -384,9 +669,10 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   sel.dst.addEventListener('change', function () { state.dst = +sel.dst.value; if (state.dst === state.src) { state.src = (state.dst + 8) % 64; } recompute(); });
   btnSrc.addEventListener('click', function () { state.mode = 'src'; recompute(); });
   btnDst.addEventListener('click', function () { state.mode = 'dst'; recompute(); });
+  ['dest', 'reach', 'paths'].forEach(function (v) { document.getElementById('a4mw-view-' + v).addEventListener('click', function () { state.view = v; recompute(); }); });
   btnSwap.addEventListener('click', function () { var t = state.src; state.src = state.dst; state.dst = t; recompute(); });
 
-  function measure() { var w = Math.round(mapEl.getBoundingClientRect().width); if (w && w !== width) { width = Math.min(w, 760); draw(); } }
+  function measure() { var w = Math.round(mapEl.getBoundingClientRect().width); if (w && w !== width) { width = Math.min(w, 760); drawHops(); draw(); drawMatrix(); } }
   if (window.ResizeObserver) { new ResizeObserver(measure).observe(mapEl); } else { window.addEventListener('resize', measure); }
   recompute(); measure();
   window.__a4mw = { state: state, recompute: recompute };
