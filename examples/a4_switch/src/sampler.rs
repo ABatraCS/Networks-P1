@@ -9,7 +9,7 @@ use switch_program_sdk::*;
 /// Classes in rotation order; the position is the class index.
 pub const CLASSES: [u8; 4] = [wire::A4_WEB, wire::A4_VIDEO, wire::A4_CALLS, wire::A4_TRADING];
 /// Packets of the sampled class per marked packet, by class index.
-pub const EVERY: [u64; 4] = [8, 8, 8, 8];
+pub const EVERY: [u64; 4] = [8, 16, 2, 1];
 /// How long each class is sampled before the next.
 pub const WINDOW_NS: u64 = 1_000_000_000;
 /// Metadata key the matched entry sets to `every`.
