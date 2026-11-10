@@ -33,6 +33,8 @@ Answers what the website escapes and how its cap counts.
 | `full` warning | none | Share too small; shrink or resize from run 1 |
 | `log full: N later writes dropped` warning | none | The AS hit the 65,536 raw-byte cap; later records are lost |
 | `selfcheck.csv` | `first_trace_ms` > 0 on switches that probe a border (traces work on the website); `counters_seen` 0 | `first_trace_ms` 0 everywhere: no trace reply came back, so trace sampling cannot work. `counters_seen` 1: counters exist, use them instead |
+| `delivery.csv` | rows for every class in both directions after a few snapshots | None: traces do not come back, see `selfcheck.csv` |
+| `drop_causes.csv` | reasons and dropping switches that match the failures and congestion | |
 | `coverage.csv` | empty or small | Rows name the record kinds the log omitted |
 | `routes_offered.csv` | one row per route our neighbours offer: prefix, border switch, port, relationship, AS path; from the lowest-numbered switch only | Rows match the world's border links; a cut shows as a `routes_offered` row in `coverage.csv` |
 | `ports.csv` | one row per border port: peer AS and relationship, with the queue size | Matches the map; a bigger `queue_bytes` than 12500 means a buffer upgrade is installed |

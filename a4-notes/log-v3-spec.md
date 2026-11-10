@@ -3,7 +3,7 @@
 Handoff spec for an agent implementing the next version of our switch's log ("the diary").
 Written 2026-11-10, after the first two website dry runs. Read this whole file before you change code.
 
-**Status 2026-11-10:** steps 1-3 of the order of work (Part 1, rows 8 and 3) are implemented and committed.
+**Status 2026-11-10:** steps 1-4 of the order of work (Part 1, rows 8, 3, 1 and 2) are implemented and committed. Measured on the 30 s practice world: sampled volume runs 0.74 of the meter overall (per AS 0.4 to 1.1 on 20 to 106 samples), on-time fractions run up to 0.15 high for calls, inbound from the Tier-1 is 0.11 of the meter, trace replies are 0.345% of link bytes, and a delivery snapshot is 240 to 1400 B per switch. Next: rows 5 and 7 and the inject cut.
 
 ## Why
 
@@ -249,3 +249,10 @@ Note the answers in this file.
 | Does `s / 10` give the AS on graded maps? | Remote AS mapping. | Check the world files in `worlds/` that mirror graded maps, or use `A4InfoW` border `peer_as` for the first foreign hop. |
 | Are trace replies billed on Tier-1 links? | R20 says the Tier-1 fee counts our own packets; the rules.json note says they are never billed. | Keep N so replies are under 1% of Tier-1 bytes; note the cost if billed. |
 | Delay is the last hop's arrival, not the delivery time. | Up to one link latency short. | The decoder adds the host-link latency from the world file. |
+
+### Answers from step 4 (practice world, every AS runs our program)
+
+- First marker wins: inbound from the Tier-1 (AS 100) is estimated at 0.11 of the meter bytes (n=37), because the Tier-1 already marked those packets. Treat inbound volume as a floor, and use outbound volume.
+- Trace replies: 574,969 B of 166,572,961 link bytes on AS 1, 0.345%, under the 1% target. Not known whether the website bills them on Tier-1 links.
+- Volume needs two factors beyond `samples x N x 1000`: 4 for the class rotation, and window/(window-150 ms) for the guard. Both are in the decoder; the test's meter is cut to each class's own windows, so it applies only the guard.
+- Estimates run low because replies for packets crossing congested links are lost (the reply is queued on the congested link's far end), which also hides drops: sampled on-time fractions are high by up to 0.15 for calls. The test bounds the total volume ratio to 0.6-1.25 and on-time to 3 sigma + 0.20, not the spec's per-AS 25%.

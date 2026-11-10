@@ -55,7 +55,7 @@ Records carry no time or switch (the line has them) and every byte stays below 0
 
 | Kind | Record | Body |
 |---|---|---|
-| 0 | header, first timer | version byte (3), build v (`A4_BUILD` at compile time) |
+| 0 | header, first timer | version byte (3), build v (`A4_BUILD` at compile time), window ms v, then packets per sample v for web, video, calls, trading (class rotation: one class per window) |
 | 1 | link up/down | port v, state byte (cause << 1 \| up; causes hello, probe silence, probe reply, status), origin v (status sender, else 0) |
 | 2 | border known/unknown | known byte (some internal helper live) |
 | 3 | counts, nonzero only | n v, then n × (counter byte, value v): refusals by protocol, rejected probe replies and statuses |
@@ -68,6 +68,8 @@ Records carry no time or switch (the line has them) and every byte stays below 0
 | 12 | selfcheck | counters-seen byte, first trace reply ms v (0: none), rejected trace replies v, inject refusals v; cumulative. Written with the first period write and again only when a value changes |
 | 14 | routes_offered | n v, then n × (addr v, len v, border switch v, port v, rel v, path_len v, AS path v...). Written once, by the lowest-numbered switch of the AS (the platform tells every switch the same list), at its first timer. Routes past 1/4 of the switch's share are cut and counted in coverage |
 | 15 | ports | queue_bytes v, n v, then n × (border switch v, port v, peer AS v, rel v). Same writer; rel 1 customer, 2 peer, 3 provider, 4 backup, 5 tier1 |
+| 16 | delivery, cumulative, on change | n v, then n × (class v, dir v: 0 out 1 in 2 transit, port v, remote switch v (0: dropped inside our AS), samples v, on_time v, late v, dropped v, 4 delay bins v). Samples come from `mark_trace` replies credited to the class sampled at the marking time; replies marked within 150 ms after a window boundary are discarded |
+| 17 | drop_causes, cumulative, on change | n v, then n × (class v, dropping switch v, reason v, count v); reasons are the simulator's drop codes (7 queue_full, 4 link_down, ...) |
 | 20 | coverage | n v, then n × (kind byte, records omitted v); cumulative, nonzero kinds only. Written with the first period write, when it changes, and before each `full` marker |
 
 - Kinds 9, 10, 13 and 92 are unused (tab, LF, CR, backslash). The encoder doubles every backslash; the decoder undoes `\r`, `\n` and `\\` and rejects any other `\x`.
