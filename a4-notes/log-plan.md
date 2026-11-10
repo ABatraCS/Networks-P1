@@ -30,6 +30,11 @@ Motivating local example: full-ring Tier-1 run, AS 1 delivered 7.5 of 29.5 Mb Ca
 9. **Diary in the switch.** `diary.rs`: encoder unit tests, byte-volume check in a practice run, then the website dry run.
 10. **Round report.** One markdown summary per round: per-neighbour business table and per-port switch table, with recommended changes.
 
+## Status
+
+- 2026-11-10: steps 2-4 in [tools/a4_replay](../tools/a4_replay/README.md). Ledger bins are 5 s meter epochs, not seconds.
+  Validated on a local practice replay against statement `tier1_mb`; the meter check waits on step 1.
+
 ## Order and stopping points
 
 - Steps 1-4 first: they feed agreement decisions, which have the longest lead time (cutoffs, partner replies).
