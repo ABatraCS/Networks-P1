@@ -34,6 +34,8 @@ Motivating local example: full-ring Tier-1 run, AS 1 delivered 7.5 of 29.5 Mb Ca
 
 - 2026-11-10: steps 2-4 in [tools/a4_replay](../tools/a4_replay/README.md). Ledger bins are 5 s meter epochs, not seconds.
   Validated on a local practice replay against statement `tier1_mb`; the meter check waits on step 1.
+- 2026-11-10: step 9 local parts done. Diary in the switch, `a4_diary` decoder and failover join (step 7's detection half).
+  Practice run, 30 s, 5 failures: 116-150 B per switch, no counts, no `full`. Website dry run pending: [diary-dry-run.md](diary-dry-run.md).
 
 ## Order and stopping points
 

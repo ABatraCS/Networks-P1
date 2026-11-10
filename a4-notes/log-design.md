@@ -33,12 +33,21 @@ So traffic statistics are computed offline from the replay at any bin size, not 
 
 ## Log contents (the diary)
 
-- Header per switch, once: build hash, switch id, start time.
-- On change, ms timestamp: link up/down with its cause (hello, probe silence, status from switch N), border unknown/known.
-- Every 5 s per switch, nonzero only: budget refusals by protocol (hello, LSA, probe, status), rejected inputs.
-- Expected 1-3 KB per round, mostly independent of round length; event records stop at a hard cap well under 64 KiB.
+Little-endian binary; every record starts with kind u8, switch u32, t_ms u32. Encoder: [diary.rs](../examples/a4_switch/src/diary.rs).
+
+| Kind | Record | Body | Bytes |
+|---|---|---|---|
+| 0 | header, first timer | version u8, build u32 (`A4_BUILD` at compile time) | 14 |
+| 1 | link up/down | port u16, up u8, cause u8 (hello, probe silence, probe reply, status), origin u32 (status sender, else 0) | 17 |
+| 2 | border known/unknown | known u8 (some internal helper live) | 10 |
+| 3 | counts, every 5 s, nonzero only | n u8, then n × (counter u8, value u16): refusals by protocol, rejected probe replies and statuses | 10 + 3n |
+| 4 | full, once | none | 9 |
+
+- Each switch writes at most 64 KiB / switch count, then one `full` record.
+- Internal-link changes learned only from another switch's LSA are not logged; that switch logs its own.
+- Measured, practice run, 30 s, 5 failures: 116-150 B per switch (about 5 B/s), no counts, no `full`.
 
 ## Open risks
 
-- If A4 needs one named logging switch (as A3 did), the others ship diary lines to it on the injection budget.
-- Confirm on the website's practice dry run that the log appears and decodes, before relying on it.
+- Every switch calls `name_logging_switch`. If the website keeps only one switch's log (as A3 did), we see one switch's diary; shipping lines to it would cost injection budget.
+- Confirm on the website's practice dry run that the log appears and decodes, before relying on it: [diary-dry-run.md](diary-dry-run.md).
