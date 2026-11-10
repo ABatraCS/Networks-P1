@@ -28,8 +28,8 @@ marker bit; the original AIMD and rate-matching behavior is unchanged.
 
 This is an A2 reference, not an A4-ready submission. It discovers topology and
 customer prefixes through its own link-state protocol and does not use
-`input.a4` or A4's agreement-selected routes. Use `examples/a4_starter` as the
-A4 integration point when reusing these queueing or failover ideas.
+`input.a4` or A4's agreement-selected routes. The integrated A4 submission is
+`examples/a4_switch`; make further A4 changes there.
 
 The imported design documents retain their historical paths and measurements.
 PR #12 notes that some design documentation predates its class-queue changes;

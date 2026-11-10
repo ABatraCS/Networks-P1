@@ -26,13 +26,47 @@ check that the website's dry run passes before the cutoff.
   remaining service equally. Queue caps derive from `input.a4.queue_bytes`,
   including buffer upgrades, rather than A2's fixed shared pool.
 - A2's hello timeout, sequence-numbered LSA flooding, and route updates.
-  The LSA codec is reused directly from `our_switch`. Hellos run every 50 ms;
+  The LSA codec was copied from `our_switch`. Hellos run every 50 ms;
   an internal neighbour silent for over 200 ms is down. State is refreshed
   every 500 ms and on failures/recovery, so access switches learn failures
   elsewhere in the AS. Control traffic stays on known internal links.
 - A4's route-table diff helper, preserving unchanged entries and replacing
   stale routes when topology changes. Every data packet explicitly selects
   a class queue so another switch's metadata cannot choose it accidentally.
+
+## Feature integration and remaining work
+
+`a4_switch/src/` contains the complete submission implementation, including
+local `policy.rs` and `lsa.rs` copies. It no longer imports source files from
+the two reference examples. `a4_starter` stays the supplied comparison baseline;
+`our_switch` stays the A2 reference. Build the integrated program with `make program`.
+
+| Feature | Integration in `a4_switch` | Remaining work |
+|---|---|---|
+| A4 topology, own prefixes, offered routes | Integrated in `lib.rs` / `router.rs` | None for the basic merge |
+| Peering and transit ranking/export | Integrated in local `policy.rs` | Add ordinary-transit buyer/seller practice cases; peering and backup already have cases |
+| Forwarding and exit selection | Integrated; internal distance plus MED | Optional congestion/cost-aware exit strategy |
+| Five DRR queues | A2 mechanism adapted to control, Trading, Calls, Web, Video | Tune against A4 utility; not strict preemptive priority |
+| Packet classification | A4 DSCP replaces A2 sender-law/small-versus-big classification | No direct A2 classification port needed |
+| Buffer allocation | Derived from the switch's A4 byte budget | Evaluate class caps under heavy load and hardware upgrades |
+| Hello detection and recovery | Integrated for internal links | None for the basic internal-link merge |
+| Sequence-numbered LSA flooding | Integrated; local A2 codec, internal links only | None for the basic merge |
+| Backup transit failover | Integrated with backup routes and MED | More failure combinations and third-party seller behavior |
+| Hardware-supplied topology/buffers | Read from A4 init; microwave/buffer practice case exists | Broaden hardware scenario coverage |
+| A2 per-customer/per-port fair-rate policer | Not enabled | Requires A4 source identities and a new allocation objective; A2 customer asks are absent |
+| A2 green guaranteed-share marking | Not enabled | Depends on the redesigned policer; cannot copy A2 guarantees unchanged |
+| A2 dynamic customer-prefix discovery | Replaced by platform-supplied A4 prefixes | None; do not rediscover or export arbitrary prefixes |
+| IXP / external border failure detection | Missing | Design detection that does not assume peers speak our hello protocol |
+
+The remaining behavior changes are separate from consolidating the source.
+Priority: ordinary-transit validation, then border failover, then queue tuning.
+Per-source policing is an optional strategy change, not a prerequisite for
+peering or transit support.
+
+Consolidation checked on 2026-11-10: `make test` passed all 66 switch tests
+and `make program` rebuilt `submission/switch.wasm`. Policy and LSA behavior
+were preserved; only module locations changed. Practice results below refer
+to the earlier artifact, not a fresh practice run of this build.
 
 ## Scope and limits
 

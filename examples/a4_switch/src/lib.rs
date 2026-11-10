@@ -1,9 +1,7 @@
 //! A4 starting point: agreement-selected routes plus A2-style class queues
 //! and hello/sequence-numbered link-state failover inside our own AS.
 mod control;
-#[path = "../../our_switch/src/lsa.rs"]
 mod lsa;
-#[path = "../../a4_starter/src/policy.rs"]
 mod policy;
 mod queues;
 mod router;

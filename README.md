@@ -85,7 +85,8 @@ updates routes, `src/queues.rs` sets the class queues, and `src/control.rs`
 detects internal link failures. See its [README](examples/a4_switch/README.md)
 for the integration details and remaining limits.
 
-The routing policy is reused from `examples/a4_starter/src/policy.rs`, the usual rule: `rank` picks the
+The routing policy lives in `examples/a4_switch/src/policy.rs`, initially copied
+from the A4 starter. It follows the usual rule: `rank` picks the
 route your AS uses to each destination, `announce` decides which
 neighbours hear about it. Delete the `policy_program!` line and you get
 the usual rule anyway. `docs/a4-api-guide.md` says how for both.
