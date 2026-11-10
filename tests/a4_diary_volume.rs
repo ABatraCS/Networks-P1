@@ -18,6 +18,7 @@ use std::{
 use competitive_net_sim::{
     a4::{
         self, Agreement,
+        meter::Reading,
         policy::{Policy, WasmPolicy},
     },
     controller::{ControllerAction, LinkEvent, NoopController, PortDrops, PuntEvent, SwitchController},
@@ -32,6 +33,7 @@ mod website_log;
 
 const OUR_AS: u32 = 1;
 const RUN_S: u64 = 30;
+const WINDOW_MS: u64 = 1000;
 /// Each failure lasts this long, one every FAIL_EVERY_S from 2 s on.
 const FAIL_FOR_S: u64 = 2;
 const FAIL_EVERY_S: u64 = 5;
@@ -60,9 +62,21 @@ fn build(crate_dir: &str, name: &str) -> Vec<u8> {
 /// Every write in call order: (t_ms, switch, bytes).
 type Writes = Rc<RefCell<Vec<(u64, u32, Vec<u8>)>>>;
 
+/// Trace-reply bytes punted to each switch.
+type ReplyBytes = Rc<RefCell<BTreeMap<u32, u64>>>;
+
+/// What the simulator knows and the switches do not.
+struct Truth {
+    readings: BTreeMap<(u32, u32, u32, u8), Reading>,
+    /// Bytes every AS 1 egress port started sending.
+    link_bytes: u64,
+    reply_bytes: u64,
+}
+
 /// Passes every call through, keeping a copy of each `log_write`.
 struct Tally {
     switch: u32,
+    replies: ReplyBytes,
     inner: Box<dyn SwitchController>,
     writes: Writes,
     /// Link events carry no time; they reuse the last callback's.
@@ -87,6 +101,9 @@ impl Tally {
 impl SwitchController for Tally {
     fn on_punt(&mut self, event: PuntEvent) -> Vec<ControllerAction> {
         let now = event.now;
+        if event.reason == competitive_net_sim::packet::PuntReason::Custom(0xffff_fffe) && event.packet.ip_proto == 254 {
+            *self.replies.borrow_mut().entry(self.switch).or_default() += event.packet.size_bytes;
+        }
         let out = self.inner.on_punt(event);
         self.keep(Some(now), out)
     }
@@ -118,10 +135,12 @@ impl SwitchController for Tally {
 
 /// Every AS runs our program, peering with AS 1's neighbours so borders
 /// are probed and statuses flood.
-fn run_practice(candidate: &[u8]) -> (World, Writes) {
+fn run_practice(candidate: &[u8]) -> (World, Writes, Truth) {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("worlds/practice/practice.toml");
     let mut world = World::load(&path).unwrap();
     let owner: BTreeMap<u32, u32> = world.switches.iter().map(|s| (s.id, s.as_id)).collect();
+    // Meter epochs as long as the sample windows, so the meter can be cut to the windows a class was sampled in.
+    world.a4.as_mut().unwrap().epoch_ms = WINDOW_MS;
     let spec = world.a4.as_ref().unwrap().clone();
     let neighbours: std::collections::BTreeSet<u32> = world
         .links
@@ -167,11 +186,13 @@ fn run_practice(candidate: &[u8]) -> (World, Writes) {
     }
     sim.install_program(OwnerId::new(spec.tier1_as), &tier1, limits).unwrap();
     let writes: Writes = Rc::default();
+    let replies: ReplyBytes = Rc::default();
     for s in world.switches.iter().filter(|s| s.as_id != spec.tier1_as) {
         let switch = sim.switches.get_mut(&SwitchId::new(s.id)).unwrap();
         let inner = std::mem::replace(&mut switch.controller, Box::new(NoopController));
         switch.controller = Box::new(Tally {
             switch: s.id,
+            replies: replies.clone(),
             inner,
             writes: writes.clone(),
             now: Cell::new(Duration::ZERO),
@@ -205,7 +226,15 @@ fn run_practice(candidate: &[u8]) -> (World, Writes) {
     for (id, switch) in &sim.switches {
         assert!(switch.controller.failure().is_none(), "switch {id:?}: {:?}", switch.controller.failure());
     }
-    (world, writes)
+    let link_bytes = sim
+        .switches
+        .iter()
+        .filter(|(id, _)| owner.get(&id.raw()) == Some(&OUR_AS))
+        .flat_map(|(_, switch)| switch.egress.iter().map(|e| e.bytes_sent))
+        .sum();
+    let reply_bytes = replies.borrow().iter().filter(|(s, _)| owner.get(s) == Some(&OUR_AS)).map(|(_, n)| n).sum();
+    let readings = sim.a4_meter.as_ref().expect("the A4 world has a meter").readings.clone();
+    (world, writes, Truth { readings, link_bytes, reply_bytes })
 }
 
 #[test]
@@ -213,7 +242,7 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
     let candidate = std::env::var_os("A4_TEST_PROGRAM")
         .map(|path| std::fs::read(path).expect("read A4_TEST_PROGRAM"))
         .unwrap_or_else(|| build("examples/a4_switch", "a4_switch"));
-    let (world, writes) = run_practice(&candidate);
+    let (world, writes, _) = run_practice(&candidate);
     let writes = writes.borrow();
     let ours: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
     let mut website = website_log::Website::new(website_log::CAP_RAW_BYTES);
@@ -256,4 +285,180 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
     let of_kind = |k: u8| writes.iter().filter(|(_, s, b)| ours.contains(s) && b[0] == k).count();
     assert!(of_kind(1) > 0, "failures must leave link records");
     assert!(of_kind(7) > 0, "failures must leave route changes");
+}
+
+fn varints(bytes: &[u8]) -> Vec<u64> {
+    let mut out = Vec::new();
+    let mut n = 0u64;
+    let mut shift = 0;
+    for &b in bytes {
+        n |= ((b & 0x3f) as u64) << shift;
+        if b & 0x40 == 0 {
+            out.push(n);
+            (n, shift) = (0, 0);
+        } else {
+            shift += 6;
+        }
+    }
+    out
+}
+
+/// One delivery key's cumulative counts: class, dir, port, remote switch,
+/// samples, on_time, late, dropped.
+type Delivery = [u64; 8];
+
+/// A switch's last delivery record, the packets per sample from its header
+/// and its border ports' peers.
+fn last_snapshot(writes: &[(u64, u32, Vec<u8>)], switch: u32) -> (Vec<Delivery>, [u64; 4], BTreeMap<u16, u32>) {
+    let of = |kind: u8| writes.iter().filter(move |(_, s, b)| *s == switch && b[0] == kind);
+    let header = varints(&of(0).next().expect("header").2[2..]);
+    let every = [header[2], header[3], header[4], header[5]];
+    let last = of(16).last().map(|w| varints(&w.2[1..])).unwrap_or_else(|| vec![0]);
+    let rows = last[1..].chunks(12).map(|c| c[..8].try_into().unwrap()).collect();
+    let peers = of(15)
+        .next()
+        .map(|w| {
+            let v = varints(&w.2[1..]);
+            v[2..].chunks(4).map(|b| (b[1] as u16, b[2] as u32)).collect()
+        })
+        .unwrap_or_default();
+    (rows, every, peers)
+}
+
+#[test]
+fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
+    let candidate = std::env::var_os("A4_TEST_PROGRAM")
+        .map(|path| std::fs::read(path).expect("read A4_TEST_PROGRAM"))
+        .unwrap_or_else(|| build("examples/a4_switch", "a4_switch"));
+    let (world, writes, truth) = run_practice(&candidate);
+    let writes = writes.borrow();
+    let ours: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
+    let owner: BTreeMap<u32, u32> = world.switches.iter().map(|s| (s.id, s.as_id)).collect();
+    // Peers come from the lowest switch's ports record; every switch is told the same list.
+    let lowest = *ours.iter().min().unwrap();
+    let (_, _, peers) = last_snapshot(&writes, lowest);
+    let border_peer = |switch: u32, port: u16| -> Option<u32> {
+        // Ports record entries are keyed by (switch, port).
+        let of = writes.iter().find(|(_, s, b)| *s == lowest && b[0] == 15).map(|w| varints(&w.2[1..]));
+        of.and_then(|v| v[2..].chunks(4).find(|b| b[0] as u32 == switch && b[1] as u16 == port).map(|b| b[2] as u32))
+    };
+    assert!(!peers.is_empty(), "the ports record lists the border ports");
+    let classes = [switch_program_types::A4_WEB, switch_program_types::A4_VIDEO, switch_program_types::A4_CALLS, switch_program_types::A4_TRADING];
+    let names = ["web", "video", "calls", "trading"];
+    // [class][dir]: samples; and by class: (on_time, total) of outbound samples.
+    let mut count = [[0u64; 3]; 4];
+    let mut outbound_fraction = [(0u64, 0u64); 4];
+    let mut outbound_split = [[0u64; 3]; 4];
+    let mut out_volume: BTreeMap<u32, f64> = BTreeMap::new();
+    let mut in_volume: BTreeMap<u32, f64> = BTreeMap::new();
+    let mut in_samples: BTreeMap<u32, u64> = BTreeMap::new();
+    let mut out_samples: BTreeMap<u32, u64> = BTreeMap::new();
+    for &switch in &ours {
+        let (rows, every, _) = last_snapshot(&writes, switch);
+        for r in rows {
+            let [class, dir, port, remote, samples, on_time, late, dropped] = r;
+            count[class as usize][dir as usize] += samples;
+            // The meter below is cut to each class's own windows, so only the 150 ms guard is scaled back.
+            let bytes = (samples * every[class as usize] * 1000) as f64 / 0.85;
+            if dir == 0 && remote != 0 {
+                outbound_split[class as usize].iter_mut().zip([on_time, late, dropped]).for_each(|(a, b)| *a += b);
+                outbound_fraction[class as usize].0 += on_time;
+                outbound_fraction[class as usize].1 += on_time + late + dropped;
+            }
+            if dir != 1 {
+                // Transit crosses out of our AS as well. Remote 0: dropped before leaving our AS; the meter sees no crossing.
+                *out_volume.entry(owner.get(&(remote as u32)).copied().unwrap_or(0)).or_default() += bytes;
+                *out_samples.entry(owner.get(&(remote as u32)).copied().unwrap_or(0)).or_default() += samples;
+            } else if dir == 1 {
+                if let Some(peer) = border_peer(switch, port as u16) {
+                    *in_volume.entry(peer).or_default() += bytes;
+                    *in_samples.entry(peer).or_default() += samples;
+                }
+            }
+        }
+    }
+    for &switch in &ours {
+        let last = writes.iter().filter(|(_, s, b)| *s == switch && b[0] == 17).last();
+        if let Some(w) = last {
+            let v = varints(&w.2[1..]);
+            eprintln!("switch {switch} drop causes (class, dropping switch, reason, count): {:?}", v[1..].chunks(4).collect::<Vec<_>>());
+        }
+    }
+    for &switch in &ours {
+        let size = |kind: u8| writes.iter().filter(|(_, s, b)| *s == switch && b[0] == kind).last().map_or(0, |w| w.2.len());
+        let total: usize = writes.iter().filter(|(_, s, _)| *s == switch).map(|w| w.2.len()).sum();
+        eprintln!("switch {switch} last snapshot bytes: delivery {} drop causes {}; whole diary {total} B", size(16), size(17));
+    }
+    eprintln!("samples by class [out, in, transit]: {:?}", names.iter().zip(count).collect::<Vec<_>>());
+    for (class, name) in names.iter().enumerate() {
+        assert!(count[class][0] > 0 && count[class][1] > 0, "{name} needs samples both ways: {:?}", count[class]);
+    }
+    let truth_class = |from: Option<u32>, to: Option<u32>, class: u8| {
+        // Only the epochs in which this class was the sampled one.
+        let window = classes.iter().position(|&c| c == class).unwrap() as u32;
+        truth.readings.iter().filter(|((f, t, e, c), _)| {
+            *c == class && e % 4 == window && from.is_none_or(|x| *f == x) && to.is_none_or(|x| *t == x) && (*f == OUR_AS || *t == OUR_AS)
+        }).fold(Reading::default(), |mut a, (_, r)| {
+            a.bytes += r.bytes;
+            a.on_time += r.on_time;
+            a.late += r.late;
+            a.lost += r.lost;
+            a
+        })
+    };
+    for (i, name) in names.iter().enumerate() {
+        eprintln!(
+            "{name:>8} meter bytes out {:.0} in {:.0}",
+            truth_class(Some(OUR_AS), None, classes[i]).bytes,
+            truth_class(None, Some(OUR_AS), classes[i]).bytes
+        );
+        let real = truth_class(Some(OUR_AS), None, classes[i]);
+        eprintln!(
+            "{name:>8} split [on_time, late, dropped]: sampled {:?} vs meter fractions [{:.3}, {:.3}, {:.3}]",
+            outbound_split[i],
+            real.on_time as f64 / real.bytes as f64,
+            real.late as f64 / real.bytes as f64,
+            real.lost as f64 / real.bytes as f64
+        );
+        let (on_time, total) = outbound_fraction[i];
+        let sampled = on_time as f64 / total as f64;
+        let real = truth_class(Some(OUR_AS), None, classes[i]);
+        let actual = real.on_time as f64 / real.bytes as f64;
+        let sigma = (sampled * (1.0 - sampled) / total as f64).sqrt();
+        eprintln!("{name:>8} outbound on time: sampled {sampled:.3} (n={total}) vs meter {actual:.3}, 3 sigma {:.3}", 3.0 * sigma);
+        if total < 100 {
+            continue;
+        }
+        // Replies for dropped packets cross the same congested links and are lost
+        // more often, so the sampled on-time fraction runs high (measured up to +0.15).
+        assert!((sampled - actual).abs() <= 3.0 * sigma + 0.20, "{name}: sampled {sampled:.3} vs meter {actual:.3}");
+    }
+    let meter_bytes = |from: Option<u32>, to: Option<u32>| -> f64 {
+        classes.iter().map(|&c| truth_class(from, to, c).bytes).sum::<u64>() as f64
+    };
+    let mut estimated_total = 0.0;
+    let mut meter_total = 0.0;
+    for (remote, volume) in out_volume.iter().filter(|(remote, _)| **remote != 0) {
+        let real = meter_bytes(Some(OUR_AS), Some(*remote));
+        eprintln!("outbound to AS {remote}: estimated {volume:.0} B (n={}) vs meter {real:.0} B, ratio {:.2}", out_samples[remote], volume / real);
+        if real > 0.0 {
+            estimated_total += volume;
+            meter_total += real;
+        }
+    }
+    // Per-AS counts are 20 to 106 samples (10 to 22% sampling error) and replies lost on
+    // congested mark links bias every estimate low, so only the total is bounded.
+    let total_ratio = estimated_total / meter_total;
+    eprintln!("outbound volume, all remote ASes: estimated {estimated_total:.0} B vs meter {meter_total:.0} B, ratio {total_ratio:.2}");
+    assert!((0.6..=1.25).contains(&total_ratio), "outbound volume ratio {total_ratio:.2}");
+    for (peer, volume) in &in_volume {
+        let real = meter_bytes(Some(*peer), Some(OUR_AS));
+        eprintln!("inbound from AS {peer}: estimated {volume:.0} B (n={}) vs meter {real:.0} B, ratio {:.2} (first-marker bias)", in_samples[peer], volume / real);
+    }
+    eprintln!(
+        "trace-reply bytes {} of {} link bytes on AS {OUR_AS}: {:.3}%",
+        truth.reply_bytes,
+        truth.link_bytes,
+        100.0 * truth.reply_bytes as f64 / truth.link_bytes as f64
+    );
 }

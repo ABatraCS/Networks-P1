@@ -9,6 +9,114 @@ fn by_time_then_switch(entries: &[Entry]) -> Vec<&Entry> {
     sorted
 }
 
+const CLASSES: [&str; 4] = ["web", "video", "calls", "trading"];
+const DIRECTIONS: [&str; 3] = ["out", "in", "transit"];
+const PACKET_BYTES: u64 = 1000;
+
+fn name(labels: &[&'static str], id: u8) -> String {
+    labels.get(id as usize).map_or(id.to_string(), |l| l.to_string())
+}
+
+fn reason_label(reason: u8) -> String {
+    const REASONS: [&str; 10] = [
+        "delivered", "ttl", "no_route", "no_egress_link", "link_down", "switch_failed", "recirc", "queue_full", "policy",
+        "wire_loss",
+    ];
+    name(&REASONS, reason)
+}
+
+/// Switch s belongs to AS s / 10 on the practice map; check this on graded maps.
+fn as_of(switch: u32) -> u32 {
+    switch / 10
+}
+
+fn megabits(packets: f64) -> f64 {
+    packets * (PACKET_BYTES * 8) as f64 / 1e6
+}
+
+/// Classes take turns being sampled, one per window.
+const CLASS_ROTATION: u64 = 4;
+/// Replies marked this long after a window boundary are discarded.
+const GUARD_MS: u64 = 150;
+
+/// One row per key and snapshot. Volume is samples x packets per sample x
+/// 1000 B, scaled by the class rotation and the guard, with the packets per
+/// sample and window from that switch's header.
+pub fn delivery_csv(entries: &[Entry]) -> Result<String, String> {
+    let every: BTreeMap<u32, (u64, [u64; 4])> = entries
+        .iter()
+        .filter_map(|e| match e.record {
+            Record::Header { every, window_ms, .. } => Some((e.switch, (window_ms, every))),
+            _ => None,
+        })
+        .collect();
+    let mut previous: BTreeMap<(u32, u8, u8, u16, u32), (u64, u64, u64, u64, f64)> = BTreeMap::new();
+    let mut csv = "t_ms,switch,class,dir,port,remote_switch,remote_as,samples,d_samples,on_time,d_on_time,late,d_late,dropped,d_dropped,bin_half,bin_1x,bin_2x,bin_over,volume_mb,d_volume_mb\n".to_string();
+    for e in by_time_then_switch(entries) {
+        let Record::Delivery(rows) = &e.record else { continue };
+        for r in rows {
+            let (window_ms, every) = every
+                .get(&e.switch)
+                .ok_or_else(|| format!("delivery from switch {} has no header to give its packets per sample", e.switch))?;
+            if *window_ms <= GUARD_MS {
+                return Err(format!("switch {} window of {window_ms} ms leaves no time after the guard", e.switch));
+            }
+            let n = *every.get(r.class as usize).ok_or_else(|| format!("delivery class {} out of range", r.class))?;
+            let packets = (r.samples * n * CLASS_ROTATION) as f64 * *window_ms as f64 / (*window_ms - GUARD_MS) as f64;
+            let now = (r.samples, r.on_time, r.late, r.dropped, packets);
+            let was = previous.insert((e.switch, r.class, r.direction, r.port, r.remote_switch), now).unwrap_or_default();
+            let remote_as = if r.remote_switch == 0 { String::new() } else { as_of(r.remote_switch).to_string() };
+            csv.push_str(&format!(
+                "{},{},{},{},{},{},{remote_as},{},{},{},{},{},{},{},{},{},{},{},{},{:.3},{:.3}\n",
+                e.t_ms,
+                e.switch,
+                name(&CLASSES, r.class),
+                name(&DIRECTIONS, r.direction),
+                r.port,
+                r.remote_switch,
+                now.0,
+                now.0.saturating_sub(was.0),
+                now.1,
+                now.1.saturating_sub(was.1),
+                now.2,
+                now.2.saturating_sub(was.2),
+                now.3,
+                now.3.saturating_sub(was.3),
+                r.bins[0],
+                r.bins[1],
+                r.bins[2],
+                r.bins[3],
+                megabits(now.4),
+                megabits(now.4 - was.4),
+            ));
+        }
+    }
+    Ok(csv)
+}
+
+pub fn drop_causes_csv(entries: &[Entry]) -> String {
+    let mut previous: BTreeMap<(u32, u8, u32, u8), u64> = BTreeMap::new();
+    let mut csv = "t_ms,switch,class,drop_switch,drop_as,reason,count,d_count\n".to_string();
+    for e in by_time_then_switch(entries) {
+        let Record::DropCauses(causes) = &e.record else { continue };
+        for c in causes {
+            let was = previous.insert((e.switch, c.class, c.switch, c.reason), c.count).unwrap_or(0);
+            csv.push_str(&format!(
+                "{},{},{},{},{},{},{},{}\n",
+                e.t_ms,
+                e.switch,
+                name(&CLASSES, c.class),
+                c.switch,
+                as_of(c.switch),
+                reason_label(c.reason),
+                c.count,
+                c.count.saturating_sub(was)
+            ));
+        }
+    }
+    csv
+}
+
 pub fn selfcheck_csv(entries: &[Entry]) -> String {
     let mut previous: BTreeMap<u32, (u64, u64)> = BTreeMap::new();
     let mut csv = "t_ms,switch,counters_seen,first_trace_ms,rejected_replies,d_rejected_replies,inject_refusals,d_inject_refusals\n".to_string();
@@ -88,7 +196,7 @@ pub fn ports_csv(entries: &[Entry]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diary::{OfferedBorder, OfferedRoute};
+    use crate::diary::{DeliveryRow, DropCause, OfferedBorder, OfferedRoute};
 
     fn at(t_ms: u32, switch: u32, record: Record) -> Entry {
         Entry { switch, t_ms, record }
@@ -151,6 +259,70 @@ mod tests {
         assert_eq!(
             ports_csv(&entries),
             "t_ms,switch,queue_bytes,border_switch,port,peer_as,rel\n0,11,12500,11,3,99,tier1\n"
+        );
+    }
+
+    fn header(every: [u64; 4]) -> Record {
+        Record::Header { version: 3, build: 0, window_ms: 1000, every }
+    }
+
+    fn row(samples: u64, on_time: u64, late: u64, dropped: u64) -> DeliveryRow {
+        DeliveryRow {
+            class: 2,
+            direction: 1,
+            port: 3,
+            remote_switch: 31,
+            samples,
+            on_time,
+            late,
+            dropped,
+            bins: [on_time, 0, late, 0],
+        }
+    }
+
+    #[test]
+    fn delivery_rows_name_the_class_direction_and_remote_as_with_changes_and_volume() {
+        let entries = vec![
+            at(0, 11, header([8, 8, 4, 8])),
+            at(10_000, 11, Record::Delivery(vec![row(30, 20, 5, 5)])),
+            at(5_000, 11, Record::Delivery(vec![row(10, 8, 1, 1)])),
+        ];
+        // Calls sample 1 in 4, four classes rotate and 150 ms of each 1000 ms
+        // window is guarded: 10 samples are 160/0.85 packets of 1000 B = 1.506 Mb.
+        assert_eq!(
+            delivery_csv(&entries).unwrap(),
+            "t_ms,switch,class,dir,port,remote_switch,remote_as,samples,d_samples,on_time,d_on_time,late,d_late,dropped,d_dropped,bin_half,bin_1x,bin_2x,bin_over,volume_mb,d_volume_mb\n\
+             5000,11,calls,in,3,31,3,10,10,8,8,1,1,1,1,8,0,1,0,1.506,1.506\n\
+             10000,11,calls,in,3,31,3,30,20,20,12,5,4,5,4,20,0,5,0,4.518,3.012\n"
+        );
+    }
+
+    #[test]
+    fn delivery_without_a_header_for_its_switch_is_an_error() {
+        let entries = vec![at(5_000, 12, Record::Delivery(vec![row(1, 1, 0, 0)]))];
+        let err = delivery_csv(&entries).unwrap_err();
+        assert!(err.contains("switch 12") && err.contains("header"), "{err}");
+    }
+
+    #[test]
+    fn a_trace_that_never_left_our_as_has_no_remote_as() {
+        let mut inside = row(1, 0, 0, 1);
+        inside.direction = 0;
+        inside.remote_switch = 0;
+        let entries = vec![at(0, 11, header([8; 4])), at(5_000, 11, Record::Delivery(vec![inside]))];
+        let csv = delivery_csv(&entries).unwrap();
+        assert!(csv.contains("5000,11,calls,out,3,0,,1,"), "{csv}");
+    }
+
+    #[test]
+    fn drop_cause_rows_name_the_reason_and_the_dropping_as_with_changes() {
+        let cause = |count| Record::DropCauses(vec![DropCause { class: 0, switch: 22, reason: 7, count }]);
+        let entries = vec![at(10_000, 11, cause(5)), at(5_000, 11, cause(2))];
+        assert_eq!(
+            drop_causes_csv(&entries),
+            "t_ms,switch,class,drop_switch,drop_as,reason,count,d_count\n\
+             5000,11,web,22,2,queue_full,2,2\n\
+             10000,11,web,22,2,queue_full,5,3\n"
         );
     }
 }

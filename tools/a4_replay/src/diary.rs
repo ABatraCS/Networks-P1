@@ -9,7 +9,8 @@ pub const VERSION: u8 = 3;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Record {
-    Header { version: u8, build: u32 },
+    /// `every`: packets per sample for each class (web, video, calls, trading).
+    Header { version: u8, build: u32, window_ms: u64, every: [u64; 4] },
     Link { port: u16, up: bool, cause: Cause, origin: u32 },
     Border { known: bool },
     Counts(Vec<(Counter, u64)>),
@@ -27,6 +28,10 @@ pub enum Record {
     Coverage(Vec<(u8, u64)>),
     /// Every route a neighbour offered our AS (cut at the end if too long).
     RoutesOffered(Vec<OfferedRoute>),
+    /// Cumulative sampled traces by class, direction, our port and remote switch.
+    Delivery(Vec<DeliveryRow>),
+    /// Cumulative drops among sampled traces.
+    DropCauses(Vec<DropCause>),
     /// Border ports and the per-port queue size in bytes.
     Ports { queue_bytes: u64, borders: Vec<OfferedBorder> },
     /// The website's end marker: the cap was hit and this many later writes
@@ -34,6 +39,31 @@ pub enum Record {
     LogFull { dropped: u64 },
     /// The text ended inside this line, after `bytes` of it.
     Cut { bytes: usize },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeliveryRow {
+    /// 0 web, 1 video, 2 calls, 3 trading.
+    pub class: u8,
+    /// 0 outbound, 1 inbound, 2 transit.
+    pub direction: u8,
+    pub port: u16,
+    /// 0: the packet never left our AS.
+    pub remote_switch: u32,
+    pub samples: u64,
+    pub on_time: u64,
+    pub late: u64,
+    pub dropped: u64,
+    /// Delay up to half the target, the target, twice it, more.
+    pub bins: [u64; 4],
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DropCause {
+    pub class: u8,
+    pub switch: u32,
+    pub reason: u8,
+    pub count: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -170,6 +200,8 @@ pub fn kind_label(kind: u8) -> String {
         12 => "selfcheck",
         14 => "routes_offered",
         15 => "ports",
+        16 => "delivery",
+        17 => "drop_causes",
         20 => "coverage",
         other => return other.to_string(),
     }
@@ -331,7 +363,13 @@ impl Reader<'_> {
                 if version != VERSION {
                     return self.bad(at, format!("diary version {version} (decoder knows {VERSION})"));
                 }
-                Record::Header { version, build: fit(self.varint()?, "build")? }
+                let build = fit(self.varint()?, "build")?;
+                let window_ms = self.varint()?;
+                let mut every = [0; 4];
+                for n in &mut every {
+                    *n = self.varint()?;
+                }
+                Record::Header { version, build, window_ms, every }
             }
             1 => {
                 let port = fit(self.varint()?, "port")?;
@@ -423,6 +461,35 @@ impl Reader<'_> {
                     })
                     .collect::<Result<_, Stop>>()?,
             },
+            16 => Record::Delivery(
+                (0..self.count()?)
+                    .map(|_| {
+                        Ok(DeliveryRow {
+                            class: fit(self.varint()?, "class")?,
+                            direction: fit(self.varint()?, "direction")?,
+                            port: fit(self.varint()?, "port")?,
+                            remote_switch: fit(self.varint()?, "remote switch")?,
+                            samples: self.varint()?,
+                            on_time: self.varint()?,
+                            late: self.varint()?,
+                            dropped: self.varint()?,
+                            bins: [self.varint()?, self.varint()?, self.varint()?, self.varint()?],
+                        })
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            ),
+            17 => Record::DropCauses(
+                (0..self.count()?)
+                    .map(|_| {
+                        Ok(DropCause {
+                            class: fit(self.varint()?, "class")?,
+                            switch: fit(self.varint()?, "switch")?,
+                            reason: fit(self.varint()?, "reason")?,
+                            count: self.varint()?,
+                        })
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            ),
             20 => Record::Coverage(
                 (0..self.count()?)
                     .map(|_| Ok((self.byte()?, self.varint()?)))
@@ -503,7 +570,7 @@ pub(crate) mod tests {
         ]
         .concat();
         let text = [
-            line(0, 11, &[0, VERSION, 0x6d, 0x53, 0x56, 0x2a]),
+            line(0, 11, &[0, VERSION, 0x6d, 0x53, 0x56, 0x2a, 0x68, 15, 8, 8, 8, 8]),
             line(5, 11, &[1, 0x64, 1, 1, 0]),
             line(5, 12, &[1, 3, 6, 14]),
             line(6, 11, &[2, 0]),
@@ -517,7 +584,7 @@ pub(crate) mod tests {
         assert_eq!(
             decode(&text).unwrap(),
             vec![
-                at(0, 11, Record::Header { version: VERSION, build: 11_101_421 }),
+                at(0, 11, Record::Header { version: VERSION, build: 11_101_421, window_ms: 1000, every: [8; 4] }),
                 at(5, 11, link(100, true, Cause::Hello, 0)),
                 at(5, 12, link(3, false, Cause::Status, 14)),
                 at(6, 11, Record::Border { known: false }),
@@ -554,6 +621,35 @@ pub(crate) mod tests {
                 ),
                 at(5_000, 11, Record::Coverage(vec![(5, 3), (6, 64)])),
                 at(9_000, 12, Record::Coverage(vec![])),
+            ]
+        );
+    }
+
+    #[test]
+    fn delivery_and_drop_cause_records_decode_to_their_cumulative_values() {
+        let text = [
+            line(5_000, 11, &[16, 1, 2, 1, 3, 31, 5, 3, 1, 1, 1, 2, 1, 0]),
+            line(5_000, 11, &[17, 1, 0, 22, 7, 2]),
+            line(9_000, 12, &[16, 0]),
+        ]
+        .concat();
+        let row = DeliveryRow {
+            class: 2,
+            direction: 1,
+            port: 3,
+            remote_switch: 31,
+            samples: 5,
+            on_time: 3,
+            late: 1,
+            dropped: 1,
+            bins: [1, 2, 1, 0],
+        };
+        assert_eq!(
+            decode(&text).unwrap(),
+            vec![
+                at(5_000, 11, Record::Delivery(vec![row])),
+                at(5_000, 11, Record::DropCauses(vec![DropCause { class: 0, switch: 22, reason: 7, count: 2 }])),
+                at(9_000, 12, Record::Delivery(vec![])),
             ]
         );
     }

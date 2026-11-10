@@ -15,7 +15,10 @@ fn pairs<T>(items: &[(T, u64)], label: impl Fn(&T) -> &'static str) -> String {
 
 fn rows(record: &Record) -> Vec<Row> {
     match record {
-        Record::Header { version, build } => vec![row("header", "", format!("version={version} build={build}"))],
+        Record::Header { version, build, window_ms, every } => {
+            let every: Vec<String> = every.iter().map(u64::to_string).collect();
+            vec![row("header", "", format!("version={version} build={build} window_ms={window_ms} every={}", every.join("/")))]
+        }
         Record::Link { port, up, cause, origin } => vec![(
             "link",
             port.to_string(),
@@ -60,6 +63,8 @@ fn rows(record: &Record) -> Vec<Row> {
             let detail = omitted.iter().map(|(k, n)| format!("{}={n}", kind_label(*k))).collect::<Vec<_>>().join(" ");
             vec![row("coverage", "", detail)]
         }
+        Record::Delivery(rows) => vec![row("delivery", "", format!("count={}", rows.len()))],
+        Record::DropCauses(causes) => vec![row("drop_causes", "", format!("count={}", causes.len()))],
         Record::RoutesOffered(routes) => vec![row("routes_offered", "", format!("count={}", routes.len()))],
         Record::Ports { queue_bytes, borders } => {
             vec![row("ports", "", format!("queue_bytes={queue_bytes} count={}", borders.len()))]
@@ -108,6 +113,17 @@ mod tests {
     }
 
     #[test]
+    fn delivery_and_drop_causes_are_summarised_in_the_main_csv() {
+        let entries = vec![at(0, 11, Record::Delivery(vec![])), at(0, 11, Record::DropCauses(vec![]))];
+        assert_eq!(
+            to_csv(&entries),
+            "t_ms,switch,record,port,state,cause,origin,detail\n\
+             0,11,delivery,,,,,count=0\n\
+             0,11,drop_causes,,,,,count=0\n"
+        );
+    }
+
+    #[test]
     fn the_csv_sorts_by_time_and_names_every_record() {
         let doubled = (0..0x80u8).flat_map(|b| if b == b'\\' { vec![b, b] } else { vec![b] }).collect::<Vec<u8>>();
         let probe = website_log::escape(&doubled);
@@ -115,7 +131,7 @@ mod tests {
             at(900, 12, Record::Counts(vec![(Counter::StatusRejected, 2), (Counter::HelloRefused, 1)])),
             at(100, 11, Record::Link { port: 4, up: false, cause: Cause::ProbeSilence, origin: 0 }),
             at(500, 13, Record::Link { port: 4, up: true, cause: Cause::Status, origin: 11 }),
-            at(0, 11, Record::Header { version: 3, build: 7 }),
+            at(0, 11, Record::Header { version: 3, build: 7, window_ms: 1000, every: [8, 8, 4, 2] }),
             at(0, 14, Record::EscapeProbe { rendered: probe }),
             at(0, 14, Record::EscapeProbe { rendered: b"\x00\\t".to_vec() }),
             at(0, 14, Record::Fill { seq: 3 }),
@@ -145,7 +161,7 @@ mod tests {
         assert_eq!(
             to_csv(&entries),
             "t_ms,switch,record,port,state,cause,origin,detail\n\
-             0,11,header,,,,,version=3 build=7\n\
+             0,11,header,,,,,version=3 build=7 window_ms=1000 every=8/8/4/2\n\
              0,14,escape_probe,,intact,,,\n\
              0,14,escape_probe,,changed,,,rendered=005c74\n\
              0,14,fill,,,,,seq=3\n\

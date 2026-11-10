@@ -13,9 +13,9 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-/// Switch 12 at t = 7 ms: header (version 3, build 5), then border unknown.
+/// Switch 12 at t = 7 ms: header (version 3, build 5, 40 ms window, 8/8/4/2 per sample), then border unknown.
 fn log() -> Vec<u8> {
-    b"7 12 \x00\x03\x05\n7 12 \x02\x00\n".to_vec()
+    b"7 12 \x00\x03\x05\x28\x08\x08\x04\x02\n7 12 \x02\x00\n".to_vec()
 }
 
 fn run(dir: &Path, log: &[u8]) -> Output {
@@ -38,7 +38,7 @@ fn a_log_file_decodes_to_diary_csv() {
     assert_eq!(
         csv,
         "t_ms,switch,record,port,state,cause,origin,detail\n\
-         7,12,header,,,,,version=3 build=5\n\
+         7,12,header,,,,,version=3 build=5 window_ms=40 every=8/8/4/2\n\
          7,12,border,,unknown,,,\n"
     );
 }
@@ -114,5 +114,5 @@ fn a_corrupt_log_exits_nonzero_with_the_offset() {
     let out = run(&dir, &bad);
     assert!(!out.status.success());
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("as1.log") && err.contains("offset 22"), "{err}");
+    assert!(err.contains("as1.log") && err.contains("offset 27"), "{err}");
 }
