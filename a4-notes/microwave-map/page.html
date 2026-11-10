@@ -6,15 +6,18 @@
   --background: #fbfbfa; --foreground: #1b1f23; --muted-foreground: #5f6670;
   --muted: #eef0f1; --card: #f1f3f4; --border: #c9cfd4; --primary: #1b1f23; --primary-foreground: #fbfbfa;
   --viz-series-2: #d9701f; --viz-series-6: #0f9a8f; --accent-soft: #dfe9f7; --focus: #2b6fd6;
+  --pie-1: #2f6fb5; --pie-2: #d9701f; --pie-3: #0f9a8f; --pie-4: #a5559c; --pie-5: #7d8a22; --pie-6: #c2434f; --pie-7: #8a9199;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --background: #14181c; --foreground: #e8ebee; --muted-foreground: #9aa3ac;
   --muted: #232a30; --card: #1d2328; --border: #3a444d; --primary: #e8ebee; --primary-foreground: #14181c;
-  --viz-series-2: #f59a56; --viz-series-6: #4fd0c4; --accent-soft: #243247; --focus: #7aa8ff; color-scheme: dark; } }
+  --viz-series-2: #f59a56; --viz-series-6: #4fd0c4; --accent-soft: #243247; --focus: #7aa8ff; color-scheme: dark;
+  --pie-1: #6ea2e6; --pie-2: #f59a56; --pie-3: #4fd0c4; --pie-4: #cf8bc7; --pie-5: #b4c25a; --pie-6: #ee7c86; --pie-7: #8d96a0; } }
 :root[data-theme="dark"] {
   --background: #14181c; --foreground: #e8ebee; --muted-foreground: #9aa3ac;
   --muted: #232a30; --card: #1d2328; --border: #3a444d; --primary: #e8ebee; --primary-foreground: #14181c;
-  --viz-series-2: #f59a56; --viz-series-6: #4fd0c4; --accent-soft: #243247; --focus: #7aa8ff; color-scheme: dark; }
+  --viz-series-2: #f59a56; --viz-series-6: #4fd0c4; --accent-soft: #243247; --focus: #7aa8ff; color-scheme: dark;
+  --pie-1: #6ea2e6; --pie-2: #f59a56; --pie-3: #4fd0c4; --pie-4: #cf8bc7; --pie-5: #b4c25a; --pie-6: #ee7c86; --pie-7: #8d96a0; }
 body { background: var(--background); color: var(--foreground); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .a4mw { max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
@@ -66,6 +69,8 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   </div>
   <div id="a4mw-hops" class="a4mw-hops"></div>
   <div id="a4mw-traffic" class="a4mw-traffic"></div>
+  <div id="a4mw-dollars" class="a4mw-dollars"></div>
+  <div id="a4mw-agree" class="a4mw-agree"></div>
   <div class="viz-row" role="group" aria-label="What the map shows">
     <button type="button" class="btn" id="a4mw-view-dest" aria-pressed="true">Colour by chosen origin</button>
     <button type="button" class="btn" id="a4mw-view-reach" aria-pressed="false">Colour by destinations gained</button>
@@ -92,6 +97,19 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   #a4mw-root table.a4mw-t th, #a4mw-root table.a4mw-t td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
   #a4mw-root table.a4mw-t th:first-child, #a4mw-root table.a4mw-t td:first-child { text-align: left; white-space: normal; min-width: 8em; }
   #a4mw-root table.a4mw-t th { font-weight: 500; color: var(--muted-foreground); font-size: 12px; }
+  #a4mw-root .a4mw-dollars { min-width: 0; display: grid; gap: 10px; }
+  #a4mw-root .a4mw-dollars h3 { margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+  #a4mw-root .a4mw-dollars h4 { margin: 12px 0 0; font-size: 14px; font-weight: 600; }
+  #a4mw-root .a4mw-pies { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-start; }
+  #a4mw-root .a4mw-pie { min-width: 0; flex: 1 1 200px; max-width: 260px; }
+  #a4mw-root .a4mw-pie svg { display: block; width: 100%; max-width: 170px; height: auto; margin: 0 auto 6px; }
+  #a4mw-root .a4mw-pie .cap { font-weight: 500; margin-bottom: 4px; }
+  #a4mw-root .a4mw-pie ul { list-style: none; margin: 0; padding: 0; font-size: 12px; display: grid; gap: 2px; }
+  #a4mw-root .a4mw-pie li { display: flex; gap: 6px; align-items: baseline; }
+  #a4mw-root .a4mw-pie .sw { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+  #a4mw-root .a4mw-agree { min-width: 0; display: grid; gap: 8px; }
+  #a4mw-root .a4mw-agree h3 { margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+  #a4mw-root .a4mw-agree svg { display: block; width: 100%; height: auto; }
   #a4mw-root .a4mw-matrix { min-width: 0; }
   #a4mw-root .a4mw-matrix h3 { margin: 4px 0 2px; font-size: 15px; font-weight: 600; }
   #a4mw-root .a4mw-matrix svg { display: block; width: 100%; height: auto; }
@@ -110,6 +128,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
 (function (root) {
   var N = 8, K = 4, CROSS = 10, HAND = 1, MW = 12, TIER1 = 64, M = 64, SCALE = 1000;
   var LET = 'ABCD';
+  function setLinkMs(x) { MW = x; }
   function id(s, a, e) { return s * 8 + a * 2 + e; }
   function info(n) { return { s: n >> 3, a: (n >> 1) & 3, e: n & 1 }; }
   function ixpOf(n) { var i = info(n); return (i.s + i.e) % N; }
@@ -219,6 +238,141 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     var tot = VOL.web + VOL.video + VOL.calls + VOL.trading, t = rows[3];
     return { total: tot, trading: VOL.trading, tradingShare: VOL.trading / tot, ring: VOL.trading / tot * t.lateRing / t.n, best: VOL.trading / tot * t.lateBest / t.n };
   }
+
+  /* ---------- Dollars per AS per round (rules.json prices; round = 10 s, `duration_ms` in worlds/practice/full.toml, money on real Mb) ---------- */
+  var ROUND_S = 10, FEE = 1.5, CONTRACT = { web: 200, video: 600, calls: 1600, trading: 800 }, PRICE = { web: 1, video: 1, calls: 35 };
+  /* Mb/s per AS (rules.json traffic): homes Web = company 6 + other sectors 18 each way + Tier-1 content 9; Video 21 + 42 each way + 21; Calls 1.5 each way. */
+  var HOME_MBPS = { web: 6 + 36 + 9, video: 21 + 84 + 21, calls: 3 }, EXT_MBPS_REAL = 30;
+  function dollarTable(winAll) {
+    var rows = [], gross = 0;
+    [['Homes: Web', 'web'], ['Homes: Video', 'video'], ['Homes: Calls', 'calls']].forEach(function (c) {
+      var mb = HOME_MBPS[c[1]] * ROUND_S, d = mb * PRICE[c[1]]; gross += d; rows.push({ label: c[0], kind: 'home', mb: mb, rate: PRICE[c[1]], dollars: d });
+    });
+    [['Company contract: Web', 'web'], ['Company contract: Video', 'video'], ['Company contract: Calls', 'calls'], ['Company contract: Trading', 'trading']].forEach(function (c) {
+      var d = winAll ? CONTRACT[c[1]] : CONTRACT[c[1]] / 4; gross += d; rows.push({ label: c[0], kind: 'company', mb: null, rate: null, dollars: d, all: !!winAll });
+    });
+    var fee = EXT_MBPS_REAL * ROUND_S * FEE;
+    return { rows: rows, gross: gross, fee: fee, net: gross - fee, extMb: EXT_MBPS_REAL * ROUND_S };
+  }
+  /* Trading contract: q = on-time share of Trading traffic through an AS; AS i earns contract * q_i^2 / sum q^2 (R10). The buyer has the link, its three sector-mates do not. */
+  function linkTradingValue(ownerNode, linkMs, rivalsBum) {
+    var oi = info(ownerNode), wnode = id(oi.s, oi.a, 0), old = MW;
+    setLinkMs(linkMs);
+    var t = trafficTable(build(ownerNode), wnode)[3];
+    setLinkMs(old);
+    var qr = rivalsBum ? 0 : (t.n - t.lateRing) / t.n, qo = (t.n - t.lateBest) / t.n, base = rivalsBum ? 1 : 0.25;
+    var share = qo * qo / (qo * qo + 3 * qr * qr), gain = CONTRACT.trading * (share - base);
+    return { n: t.n, lateRing: t.lateRing, lateLink: t.lateBest, qRing: (t.n - t.lateRing) / t.n, qLink: qo, share: share, gain: gain, perRound: gain };
+  }
+
+  /* ---------- Agreements model (separate from the latency model) ----------
+     32 ASes (AS = sector*4 + index). Routes follow the course's usual rule (R22): rank customer > peer > provider, then shortest AS path; export own and
+     customers' routes to everyone, peers' and providers' routes only to customers; routes containing you are dropped; iterate to a fixed point, at most 32
+     passes (R24). Only the origin AS's agreements are chosen. Everyone else is "mesh" (peers with all 11 neighbours, plus the owner's 8 far-IXP neighbours
+     when the microwave exists). Anything not reached falls back to the Tier-1. */
+  var RANK = { own: 0, customer: 1, peer: 2, provider: 3 };
+  var GROUP_MBPS = { own: 30, adjacent: 60, far: 60, ext: 30 }; /* real Mb/s per AS from rules.json; Trading (2.8) ignored here */
+  var T1_CAP = 80; /* two 40 Mb/s Tier-1 links, assumed per direction */
+  function asSector(a) { return a >> 2; }
+  function asNeighbours(a) {
+    var s = asSector(a), out = [], k;
+    for (k = 0; k < 4; k++) { if (s * 4 + k !== a) { out.push(s * 4 + k); } }
+    [(s + 7) % 8, (s + 1) % 8].forEach(function (t) { for (k = 0; k < 4; k++) { out.push(t * 4 + k); } });
+    return out;
+  }
+  function farAses(ownerAS, ownerEnd) {
+    var s = asSector(ownerAS), j = (s + ownerEnd) % 8, f = (j + 4) % 8, out = [], k;
+    [f, (f + 7) % 8].forEach(function (t) { for (k = 0; k < 4; k++) { out.push(t * 4 + k); } });
+    return out;
+  }
+  function inverseRel(t) { return t === 'customer' ? 'provider' : t === 'provider' ? 'customer' : 'peer'; }
+  /* agr: { neighbourAS: 'peer' | 'provider' | 'customer' } as seen from origin. opts: { mesh: bool, owner: { as, end } | null } */
+  function policyReach(origin, agr, opts) {
+    var n = 32, rel = [], u, w;
+    for (u = 0; u < n; u++) { rel.push({}); }
+    function link(a, b, tAB) { rel[a][b] = tAB; rel[b][a] = inverseRel(tAB); }
+    if (opts.mesh) {
+      for (u = 0; u < n; u++) { asNeighbours(u).forEach(function (x) { if (u < x && u !== origin && x !== origin) { link(u, x, 'peer'); } }); }
+      if (opts.owner && opts.owner.as !== origin) { farAses(opts.owner.as, opts.owner.end).forEach(function (x) { if (x !== origin) { link(opts.owner.as, x, 'peer'); } }); }
+    }
+    Object.keys(agr).forEach(function (k) { link(origin, +k, agr[k]); });
+    var best = [];
+    for (u = 0; u < n; u++) { best.push({}); best[u][u] = { path: [], rel: 'own' }; }
+    var pass, changed = true;
+    function sig(tbl) { return Object.keys(tbl).sort().map(function (x) { return x + ':' + tbl[x].path.join('.') + tbl[x].rel; }).join('|'); }
+    for (pass = 0; pass < 32 && changed; pass++) {
+      changed = false;
+      var next = [];
+      for (u = 0; u < n; u++) {
+        var nb = {};
+        nb[u] = best[u][u];
+        Object.keys(rel[u]).forEach(function (vs) {
+          var vv = +vs, t = rel[u][vv];
+          Object.keys(best[vv]).forEach(function (dd) {
+            var r = best[vv][dd];
+            if (!(r.rel === 'own' || r.rel === 'customer' || rel[vv][u] === 'customer')) { return; }
+            if (+dd === u || r.path.indexOf(u) >= 0) { return; }
+            var cand = { path: [vv].concat(r.path), rel: t }, cur = nb[dd];
+            if (!cur || RANK[cand.rel] < RANK[cur.rel] || (RANK[cand.rel] === RANK[cur.rel] && (cand.path.length < cur.path.length || (cand.path.length === cur.path.length && cand.path[0] < cur.path[0])))) { nb[dd] = cand; }
+          });
+        });
+        next.push(nb);
+        if (sig(nb) !== sig(best[u])) { changed = true; }
+      }
+      best = next;
+    }
+    var reach = {}; Object.keys(best[origin]).forEach(function (dd) { if (+dd !== origin) { reach[dd] = best[origin][dd]; } });
+    return { reach: reach, passes: pass, converged: !changed };
+  }
+  /* Mb/s of the origin's traffic that stays off the Tier-1, by group */
+  function agreementCoverage(origin, agr, opts) {
+    var pr = policyReach(origin, agr, opts), so = asSector(origin), g = { own: [0, 3], adjacent: [0, 8], far: [0, 20] }, d;
+    for (d = 0; d < 32; d++) {
+      if (d === origin) { continue; }
+      var diff = (asSector(d) - so + 8) % 8, key = diff === 0 ? 'own' : (diff === 1 || diff === 7) ? 'adjacent' : 'far';
+      if (pr.reach[d]) { g[key][0]++; }
+    }
+    var off = 0, tot = GROUP_MBPS.ext, rows = [];
+    ['own', 'adjacent', 'far'].forEach(function (k) { var got = GROUP_MBPS[k] * g[k][0] / g[k][1]; off += got; tot += GROUP_MBPS[k]; rows.push({ key: k, reached: g[k][0], of: g[k][1], mbps: GROUP_MBPS[k], offT1: got }); });
+    return { rows: rows, offT1: off, total: tot, t1Load: tot - off, over: tot - off > T1_CAP, count: Object.keys(agr).length, passes: pr.passes, converged: pr.converged, reach: pr.reach };
+  }
+  /* best set of k transit purchases for k = 1..maxK, checked exhaustively (a peering reaches only the partner, so transit dominates); stops when k adds nothing */
+  function bestAgreements(origin, cands, opts, maxK) {
+    var out = [], prev = 0, k;
+    function walk(start, set, k, best) {
+      if (set.length === k) {
+        var agr = {}; set.forEach(function (x) { agr[x] = 'provider'; });
+        var off = agreementCoverage(origin, agr, opts).offT1;
+        if (!best.v || off > best.v.offT1 + 1e-9) { best.v = { set: set.slice(), offT1: off }; }
+        return;
+      }
+      for (var i = start; i < cands.length; i++) { set.push(cands[i]); walk(i + 1, set, k, best); set.pop(); }
+    }
+    for (k = 1; k <= maxK; k++) {
+      var best = { v: null }; walk(0, [], k, best);
+      if (!best.v || best.v.offT1 <= prev + 1e-9) { break; }
+      out.push(best.v); prev = best.v.offT1;
+    }
+    return out;
+  }
+  /* greedy: add the single (neighbour, type) that keeps the most extra traffic off the Tier-1, until nothing improves */
+  function greedyAgreements(origin, cands, opts, max) {
+    var agr = {}, steps = [], cur = agreementCoverage(origin, agr, opts).offT1, i;
+    for (i = 0; i < (max || 20); i++) {
+      var bestC = null;
+      cands.forEach(function (c) {
+        if (agr[c]) { return; }
+        ['peer', 'provider'].forEach(function (t) {
+          var a2 = Object.assign({}, agr); a2[c] = t;
+          var o = agreementCoverage(origin, a2, opts).offT1;
+          if (o > cur + 1e-9 && (!bestC || o > bestC.off + 1e-9)) { bestC = { c: c, t: t, off: o }; }
+        });
+      });
+      if (!bestC) { break; }
+      agr[bestC.c] = bestC.t; cur = bestC.off; steps.push({ nbr: bestC.c, type: bestC.t, offT1: cur });
+    }
+    return { agr: agr, steps: steps };
+  }
   function ms(r, t) { return Math.floor(r.dist[t] / SCALE); }
   /* nodes from r.src to t */
   function pathTo(r, t) { var p = [t]; while (p[0] !== r.src) { p.unshift(r.prev[p[0]]); } return p; }
@@ -249,7 +403,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     }
     return out;
   }
-  root.A4 = { N: N, K: K, M: M, CROSS: CROSS, HAND: HAND, MW: MW, TIER1: TIER1, LET: LET, id: id, info: info, ixpOf: ixpOf, name: name, hubsAt: hubsAt, build: build, analyze: analyze, dijkstra: dijkstra, hopDist: hopDist, hopReach: hopReach, trafficTable: trafficTable, lateShare: lateShare, edgeKind: edgeKind, edgeMs: edgeMs };
+  root.A4 = { N: N, K: K, M: M, CROSS: CROSS, HAND: HAND, MW: MW, TIER1: TIER1, LET: LET, id: id, info: info, ixpOf: ixpOf, name: name, hubsAt: hubsAt, build: build, analyze: analyze, dijkstra: dijkstra, setLinkMs: setLinkMs, policyReach: policyReach, agreementCoverage: agreementCoverage, greedyAgreements: greedyAgreements, bestAgreements: bestAgreements, asNeighbours: asNeighbours, farAses: farAses, GROUP_MBPS: GROUP_MBPS, T1_CAP: T1_CAP, dollarTable: dollarTable, linkTradingValue: linkTradingValue, hopDist: hopDist, hopReach: hopReach, trafficTable: trafficTable, lateShare: lateShare, edgeKind: edgeKind, edgeMs: edgeMs };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
 <script id="a4-ui">
@@ -261,7 +415,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   var sel = { os: document.getElementById('a4mw-os'), oa: document.getElementById('a4mw-oa'), oe: document.getElementById('a4mw-oe'), src: document.getElementById('a4mw-src'), dst: document.getElementById('a4mw-dst') };
   var btnSrc = document.getElementById('a4mw-pick-src'), btnDst = document.getElementById('a4mw-pick-dst'), btnSwap = document.getElementById('a4mw-swap');
   var state = { owner: A.id(1, 2, 1), src: A.id(1, 0, 1), dst: A.id(5, 1, 1), mode: 'src', view: 'dest' };
-  var matrixEl = document.getElementById('a4mw-matrix'), hopsEl = document.getElementById('a4mw-hops'), trafficEl = document.getElementById('a4mw-traffic');
+  var matrixEl = document.getElementById('a4mw-matrix'), hopsEl = document.getElementById('a4mw-hops'), dollarsEl = document.getElementById('a4mw-dollars'), agreeEl = document.getElementById('a4mw-agree'), trafficEl = document.getElementById('a4mw-traffic');
   var graph, results, width = 0;
   var SVGNS = 'http://www.w3.org/2000/svg';
   var DEADLINES = [['Trading', 30], ['Calls', 80], ['Web', 200], ['Video', 400]];
@@ -423,6 +577,125 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     trafficEl.innerHTML = h;
   }
 
+
+  /* ---------- dollars: where an AS's money comes from and what each link is worth ---------- */
+  function money(x) { return (x < 0 ? '−$' : '$') + Math.abs(Math.round(x)).toLocaleString('en-US'); }
+  function pie(slices, caption, label) {
+    var tot = slices.reduce(function (a, c) { return a + c.value; }, 0), ang = -Math.PI / 2, R = 80, h = '';
+    h += '<div class="a4mw-pie"><div class="cap">' + esc(caption) + '</div><svg viewBox="0 0 170 170" role="img" aria-label="' + esc(label) + '">';
+    slices.forEach(function (c) {
+      if (c.value <= 0) { return; }
+      var a1 = ang + 2 * Math.PI * c.value / tot, large = (a1 - ang) > Math.PI ? 1 : 0;
+      if (c.value >= tot - 1e-9) { h += '<circle cx="85" cy="85" r="' + R + '" fill="' + c.color + '"/>'; }
+      else {
+        var x0 = 85 + R * Math.cos(ang), y0 = 85 + R * Math.sin(ang), x1 = 85 + R * Math.cos(a1), y1 = 85 + R * Math.sin(a1);
+        h += '<path d="M85 85 L' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + R + ' ' + R + ' 0 ' + large + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' Z" fill="' + c.color + '" stroke="var(--background)" stroke-width="1.5"><title>' + esc(c.label + ': ' + money(c.value) + ' (' + Math.round(100 * c.value / tot) + '%)') + '</title></path>';
+      }
+      ang = a1;
+    });
+    h += '</svg><ul>';
+    slices.forEach(function (c) { h += '<li><span class="sw" style="background:' + c.color + '"></span><span>' + esc(c.label) + ' ' + money(c.value) + ' (' + Math.round(100 * c.value / tot) + '%)</span></li>'; });
+    return h + '</ul></div>';
+  }
+  function dollarBlock(bum) {
+    var dt = A.dollarTable(bum), o = A.info(state.owner), h = '', i;
+    var opts = [];
+    [['Microwave (12 ms, 50 Mb/s)', 12, '25 cr'], ['Ordinary link (22 ms, 100 Mb/s)', 22, '20 cr']].forEach(function (L) {
+      [0, 1].forEach(function (e) { var v = A.linkTradingValue(A.id(o.s, o.a, e), L[1], bum); opts.push({ name: L[0], end: e, credits: L[2], v: v, ixp: A.ixpOf(A.id(o.s, o.a, e)) }); });
+    });
+    var bestMW = opts[0].v.gain >= opts[1].v.gain ? opts[0] : opts[1];
+    h += '<div>One round is 10 s of traffic at real rates. ' + (bum ? 'If your three sector-mates deliver nothing on time, you take the whole company contract in your sector: ' : 'With an even split, a typical AS earns ') + '<strong>' + money(dt.gross) + '</strong> gross' + (bum ? ' (' + money(dt.gross - 3200) + ' from homes, $3,200 from the four contracts)' : '') + ' and pays <strong>' + money(dt.fee) + '</strong> in Tier-1 fees for content that only the Tier-1 reaches. ' + (bum ? 'Because you already take 100% of the Trading contract, a latency link adds <strong>$0</strong> to it. The link only pays when rivals are competitive: then it is worth ' + money(A.linkTradingValue(A.id(o.s, o.a, bestMW.end), 12, false).gain) + ' per round at ' + esc(nm(A.id(o.s, o.a, bestMW.end))) + ' (see section A).' : 'Latency can only move the Trading contract: a link at <strong>' + esc(nm(A.id(o.s, o.a, bestMW.end))) + '</strong> is worth about <strong>' + money(bestMW.v.gain * 1) + ' per round</strong> (' + money(bestMW.v.gain * 9) + ' over nine rounds) from the microwave, and only if you also sign agreements at the far IXP so the link carries traffic.') + '</div>';
+    /* table A */
+    h += '<div class="a4mw-tw"><table class="a4mw-t"><thead><tr><th scope="col">Source (prices from rules.json)</th><th scope="col">Mb per round</th><th scope="col">Rate</th><th scope="col">$ per round</th><th scope="col">Share of gross</th></tr></thead><tbody>';
+    dt.rows.forEach(function (r) { h += '<tr><td>' + esc(r.label) + '</td><td>' + (r.mb === null ? 'fixed' : r.mb) + '</td><td>' + (r.rate === null ? (r.all ? 'all 4 shares' : '÷ 4 ASes') : '$' + r.rate + '/Mb') + '</td><td>' + money(r.dollars) + '</td><td>' + Math.round(100 * r.dollars / dt.gross) + '%</td></tr>'; });
+    h += '<tr><td><strong>Gross</strong></td><td></td><td></td><td><strong>' + money(dt.gross) + '</strong></td><td>100%</td></tr>';
+    h += '<tr><td>Tier-1 fee on content only the Tier-1 reaches</td><td>' + dt.extMb + '</td><td>$1.5/Mb</td><td>' + money(-dt.fee) + '</td><td></td></tr>';
+    h += '<tr><td><strong>Net if everything else goes through agreements and is on time</strong></td><td></td><td></td><td><strong>' + money(dt.net) + '</strong></td><td></td></tr></tbody></table></div>';
+    h += '<div class="text-small text-muted">Homes pay per Mb that arrives on time, sent or received. Company contracts are $200 Web, $600 Video, $1,600 Calls and $800 Trading per sector per round, split among four ASes by on-time share squared; ' + (bum ? 'all four shares are assumed yours' : 'an even split is shown') + '. Trading homes pay $0. Content only the Tier-1 reaches costs more in fees ($1.50/Mb) than it earns ($1/Mb for Web and Video), so it loses money at any latency. The 10 s round is from <code>duration_ms</code> in <code>worlds/practice/full.toml</code>, assumed to match graded rounds.</div>';
+    /* pies row 1 */
+    var gx = dt.gross, tradingLink = bestMW.v.gain, trades = dt.rows[6].dollars;
+    h += '<div class="a4mw-pies">';
+    h += pie(dt.rows.map(function (r, k) { return { label: r.label.replace('Company contract: ', 'Contract: '), value: r.dollars, color: 'var(--pie-' + (k + 1) + ')' }; }), 'Where the gross comes from', 'Gross dollars per round by source');
+    h += pie([{ label: 'Not affected by latency', value: gx - trades, color: 'var(--pie-7)' }, { label: bum ? 'Trading contract (all yours)' : 'Trading contract, even split', value: trades, color: 'var(--pie-2)' }, { label: 'Extra Trading share from the best link', value: tradingLink, color: 'var(--pie-3)' }], 'Gross with the best link, and what it moves', 'Gross dollars per round with the best link, showing the part a link can change');
+    h += '</div>';
+    /* table B + pies row 2 */
+    if (!bum) {
+    h += '<div class="a4mw-tw"><table class="a4mw-t"><thead><tr><th scope="col">If ' + esc(nm(A.id(o.s, o.a, 0)).replace('·W', '')) + ' buys it</th><th scope="col">Installed at</th><th scope="col">Cost</th><th scope="col">Trading on time (of 28)</th><th scope="col">Trading contract share</th><th scope="col">+$ per round</th><th scope="col">+$ over 9 rounds</th></tr></thead><tbody>';
+    opts.forEach(function (op) { h += '<tr><td>' + esc(op.name) + '</td><td>' + (op.end ? 'E' : 'W') + ' hub, IXP ' + op.ixp + ' → ' + ((op.ixp + 4) % 8) + '</td><td>' + op.credits + '</td><td>' + (op.v.n - op.v.lateRing) + ' → ' + (op.v.n - op.v.lateLink) + '</td><td>' + (bum ? 100 : 25) + '% → ' + Math.round(100 * op.v.share) + '%</td><td>' + money(op.v.gain) + '</td><td>' + money(op.v.gain * 9) + '</td></tr>'; });
+    h += '</tbody></table></div>';
+    h += '<div class="text-small text-muted">Trading sites attach at the west hub, so a link installed at the west hub shortens Trading routes directly and one at the east hub first pays a 10 ms crossing. Gains assume your three sector-mates have no link. The credit costs are Auction 1 reserves (credits are not dollars). Web, Video and Calls are on time on the ring already, so they gain nothing. The link also carries nothing until you have an agreement at the far IXP, and a seller can earn transit revenue on top: at a price of $0.10/Mb, a full 50 Mb/s microwave carries 500 Mb per direction per round, worth $50. Second cable, buffer, faster port and repair crew change capacity and outages, not latency, and need a traffic simulation to price; they are not estimated here.</div>';
+    }
+    if (!bum) { h += '<div class="a4mw-pies">';
+    var sh = function (v) { return [{ label: 'You', value: v, color: 'var(--a4-mw)' }, { label: 'Three sector-mates', value: 1 - v, color: 'var(--pie-7)' }]; };
+    var mwBest = opts[0].v.gain >= opts[1].v.gain ? opts[0] : opts[1], ordBest = opts[2].v.gain >= opts[3].v.gain ? opts[2] : opts[3];
+    h += pie(sh(0.25).map(function (c) { return { label: c.label, value: c.value * 800, color: c.color }; }), 'Trading contract ($800), no link', 'Trading contract split with no link');
+    h += pie(sh(ordBest.v.share).map(function (c) { return { label: c.label, value: c.value * 800, color: c.color }; }), 'With the ordinary link', 'Trading contract split with an ordinary link');
+    h += pie(sh(mwBest.v.share).map(function (c) { return { label: c.label, value: c.value * 800, color: c.color }; }), 'With the microwave', 'Trading contract split with a microwave link');
+    h += '</div>'; }
+    return h;
+  }
+  function drawDollars() {
+    dollarsEl.innerHTML = '<h3>Dollars: what one AS earns per round, and what a link can change</h3><h4>A. Company contracts split evenly among the four ASes</h4>' + dollarBlock(false) + '<h4>B. Your three sector-mates deliver nothing on time: you take all four shares</h4>' + dollarBlock(true);
+  }
+
+
+  /* ---------- agreements: how many to get traffic off the Tier-1, with and without the microwave ---------- */
+  var agCache = { key: '', data: null };
+  function asName(a) { return 'S' + (a >> 2) + A.LET[a & 3]; }
+  function agreementData() {
+    var ownerAS = state.owner >> 1, end = state.owner & 1, key = ownerAS + '-' + end;
+    if (agCache.key === key) { return agCache.data; }
+    var nb = A.asNeighbours(ownerAS), far = A.farAses(ownerAS, end);
+    var noLink = A.bestAgreements(ownerAS, nb, { mesh: true, owner: null }, 3);
+    var withLink = A.bestAgreements(ownerAS, nb.concat(far), { mesh: true, owner: { as: ownerAS, end: end } }, 3);
+    var base = A.agreementCoverage(ownerAS, {}, { mesh: true, owner: null });
+    agCache = { key: key, data: { ownerAS: ownerAS, noLink: noLink, withLink: withLink, base: base } };
+    return agCache.data;
+  }
+  function drawAgreements() {
+    var d = agreementData(), w = width || 360, K, k, h = '';
+    var maxOff = A.GROUP_MBPS.own + A.GROUP_MBPS.adjacent + A.GROUP_MBPS.far, perMb = 10 * 1.5;
+    function series(g) { var v = [0]; g.forEach(function (st) { v.push(st.offT1); }); return v; }
+    var a0 = series(d.noLink), a1 = series(d.withLink);
+    K = Math.max(a0.length, a1.length) - 1;
+    function at(v, i) { return v[Math.min(i, v.length - 1)]; }
+    var pad = { l: 44, r: 18, t: 26, b: 40 }, ht = w < 460 ? 210 : 250, pw = w - pad.l - pad.r, ph = ht - pad.t - pad.b;
+    function X(i) { return pad.l + pw * i / K; }
+    function Y(v) { return pad.t + ph * (1 - v / maxOff); }
+    h += '<h3>Agreements: how few does it take to keep traffic off the Tier-1? (for ' + esc(asName(d.ownerAS)) + ', the link owner)</h3>';
+    var two0 = at(a0, 2), two1 = at(a1, 2), four0 = at(a0, 3), four1 = at(a1, 3);
+    h += '<div>With <strong>2 agreements</strong> the owner keeps <strong>' + Math.round(two0) + ' Mb/s</strong> off the Tier-1 without the link and <strong>' + Math.round(two1) + '</strong> with it, which is <strong>' + money((two1 - two0) * perMb) + ' more fees avoided per round</strong>; with 3 agreements, ' + Math.round(four0) + ' versus ' + Math.round(four1) + ' Mb/s (' + money((four1 - four0) * perMb) + ' per round). Of the ' + (maxOff + 30) + ' Mb/s an AS sends, only ' + maxOff + ' can ever leave the Tier-1 (the other 30 is content only the Tier-1 reaches). With no agreements all ' + (maxOff + 30) + ' Mb/s go over two 40 Mb/s Tier-1 links, so about ' + (maxOff + 30 - A.T1_CAP) + ' Mb/s would be dropped; 2 agreements bring the load to ' + Math.round(maxOff + 30 - two0) + ' Mb/s without the link and ' + Math.round(maxOff + 30 - two1) + ' with it.</div>';
+    h += '<svg viewBox="0 0 ' + w + ' ' + ht + '" role="img" aria-label="Mb/s kept off the Tier-1 against number of agreements, with and without the microwave link">';
+    [0, 50, 100, 150].forEach(function (v) {
+      h += '<line x1="' + pad.l + '" x2="' + (pad.l + pw) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="var(--foreground)" stroke-opacity="0.12"/><text class="sub" x="' + (pad.l - 6) + '" y="' + Y(v).toFixed(1) + '" text-anchor="end" dominant-baseline="central" style="font-size:11px">' + v + '</text>';
+    });
+    for (k = 0; k <= K; k++) { h += '<text class="sub" x="' + X(k).toFixed(1) + '" y="' + (pad.t + ph + 16) + '" text-anchor="middle" style="font-size:11px">' + k + '</text>'; }
+    h += '<text class="sub" x="' + (pad.l + pw / 2) + '" y="' + (ht - 6) + '" text-anchor="middle" style="font-size:11px">Agreements signed by the owner (best set of that size)</text>';
+    h += '<text class="sub" x="4" y="12" style="font-size:11px">Mb/s kept off the Tier-1</text>';
+    var up = '', dn = '';
+    for (k = 0; k <= K; k++) { up += (k ? ' L' : 'M') + X(k).toFixed(1) + ' ' + Y(at(a1, k)).toFixed(1); }
+    for (k = K; k >= 0; k--) { dn += ' L' + X(k).toFixed(1) + ' ' + Y(at(a0, k)).toFixed(1); }
+    h += '<path d="' + up + dn + ' Z" fill="var(--a4-mw)" fill-opacity="0.18"/>';
+    function line(v, color, dash) { var p2 = ''; for (var i = 0; i <= K; i++) { p2 += (i ? ' L' : 'M') + X(i).toFixed(1) + ' ' + Y(at(v, i)).toFixed(1); } return '<path d="' + p2 + '" fill="none" stroke="' + color + '" stroke-width="2.5"' + (dash ? ' stroke-dasharray="6 4"' : '') + ' stroke-linejoin="round"/>'; }
+    h += line(a0, 'var(--a4-ring)', true) + line(a1, 'var(--a4-mw)', false);
+    for (k = 0; k <= K; k++) {
+      h += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(at(a0, k)).toFixed(1) + '" r="3.5" fill="var(--background)" stroke="var(--a4-ring)" stroke-width="2"><title>' + k + ' agreements, no link: ' + Math.round(at(a0, k)) + ' Mb/s off the Tier-1</title></circle>';
+      h += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(at(a1, k)).toFixed(1) + '" r="3.5" fill="var(--a4-mw)"><title>' + k + ' agreements, with the link: ' + Math.round(at(a1, k)) + ' Mb/s off the Tier-1</title></circle>';
+      if (k > 0 && at(a1, k) > at(a0, k) + 0.5) { h += '<text x="' + X(k).toFixed(1) + '" y="' + (Y(at(a1, k)) - 9).toFixed(1) + '" text-anchor="middle" style="font-size:11px">' + Math.round(at(a1, k)) + '</text><text class="sub" x="' + X(k).toFixed(1) + '" y="' + (Y(at(a0, k)) + 16).toFixed(1) + '" text-anchor="middle" style="font-size:11px">' + Math.round(at(a0, k)) + '</text>'; }
+    }
+    h += '</svg>';
+    h += '<div class="a4mw-legend text-small"><span><span class="a4mw-sw" style="background:var(--a4-mw)"></span>With the microwave</span><span><span class="a4mw-sw" style="background:repeating-linear-gradient(45deg,var(--a4-ring) 0 2px,transparent 2px 5px)"></span>Without the link</span><span>Shaded gap = extra traffic the link keeps off the Tier-1</span></div>';
+    h += '<div class="a4mw-tw"><table class="a4mw-t"><thead><tr><th scope="col">Agreements</th><th scope="col">Without the link</th><th scope="col">With the microwave</th><th scope="col">Fees avoided per round, without → with</th></tr></thead><tbody>';
+    for (k = 1; k <= K; k++) {
+      var s0 = d.noLink[k - 1], s1 = d.withLink[k - 1];
+      function cell(st) { return st ? 'buy transit from ' + st.set.map(asName).join(' + ') + ' \u2192 ' + Math.round(st.offT1) + ' Mb/s' : 'no better set'; }
+      h += '<tr><td>' + k + '</td><td>' + cell(s0) + '</td><td>' + cell(s1) + '</td><td>' + money(at(a0, k) * perMb) + ' → ' + money(at(a1, k) * perMb) + '</td></tr>';
+    }
+    h += '</tbody></table></div>';
+    h += '<div class="text-small text-muted">Assumes every other AS peers with all its neighbours (and the owner with its 8 far-IXP neighbours when the link exists), the usual routing rule (customer over peer over provider, peers’ routes only to customers), and the owner choosing the best set of transit purchases of each size, checked exhaustively up to 3. Pure peering reaches only the partner’s own addresses (peering with all 11 neighbours keeps 90 Mb/s off the Tier-1); reach beyond that needs transit. One provider on each side of your sector covers more than a sector-mate does. A non-owner who only peers with the owner reaches just the owner: to use the link a non-owner must buy transit from the owner, or the owner must announce more. Fees avoided are $1.50 per Mb over a 10 s round. Reach is one direction and ignores whether the partner also has a route back.</div>';
+    agreeEl.innerHTML = h;
+  }
+
   /* ---------- extra views ---------- */
   var reachCache = { owner: -1, counts: null, max: 1 };
   function reachCounts() {
@@ -574,6 +847,8 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     syncOwnerSelects();
     if (width) { drawHops(); draw(); drawMatrix(); }
     drawTraffic();
+    drawDollars();
+    drawAgreements();
     drawDetail();
   }
 
@@ -672,7 +947,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   ['dest', 'reach', 'paths'].forEach(function (v) { document.getElementById('a4mw-view-' + v).addEventListener('click', function () { state.view = v; recompute(); }); });
   btnSwap.addEventListener('click', function () { var t = state.src; state.src = state.dst; state.dst = t; recompute(); });
 
-  function measure() { var w = Math.round(mapEl.getBoundingClientRect().width); if (w && w !== width) { width = Math.min(w, 760); drawHops(); draw(); drawMatrix(); } }
+  function measure() { var w = Math.round(mapEl.getBoundingClientRect().width); if (w && w !== width) { width = Math.min(w, 760); drawHops(); draw(); drawMatrix(); drawAgreements(); } }
   if (window.ResizeObserver) { new ResizeObserver(measure).observe(mapEl); } else { window.addEventListener('resize', measure); }
   recompute(); measure();
   window.__a4mw = { state: state, recompute: recompute };

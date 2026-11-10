@@ -49,3 +49,89 @@ have not been verified. Proposed strategies below have not been implemented.
 - **Karmanyaah Malhotra:** For traffic already received from Tier-1, the fee is sunk. Dropping it does not refund that fee; delivering it on time recovers the home revenue. Therefore incoming and outgoing traffic require different decisions even though both directions are charged. [Fee calculation](../src/a4/mod.rs)
 - **Karmanyaah Malhotra:** **Untested strategy:** selectively drop our outbound home-originated Web/Video only when it would use Tier-1. Do not generalize this to Calls, our company traffic, paid transit traffic, or traffic with usable peer routes: their home, company, or settlement value can justify carrying them. Validate the net utility in practice before enabling this policy.
 - **Karmanyaah Malhotra:** **Untested competitive strategy:** R10 explicitly allows slowing competitors' company traffic into our homes, but this sacrifices our own home revenue. Any gain in company contract share must exceed that loss. This is distinct from exploiting the DSCP settlement inconsistency. [Rule book, R10](../CS356-A4-Handout-2026-11-07.pdf)
+
+## 2026-11-10 — Peering findings and follow-up work
+
+Logged by Codex from the follow-up discussion with Karmanyaah Malhotra. The
+measurements below are Codex's local experiments, not live-game results or
+claims of an optimal strategy.
+
+- **Codex — finding:** Broad free peering performed well in the tested scenarios, but this does not prove every individual agreement increases our utility. Evaluate each agreement by `change in home revenue + change in company revenue - change in Tier-1 fees + change in net settlements`, including congestion and failure effects.
+- **Codex — finding:** A peer can be worse than Tier-1 if its service is poor; our usual policy prefers peer routes without measuring their delivery quality. Routing policy runs before the round and has no persistent state between calls. Our current switch detects internal failures, but does not detect border-link failures. A useful response must respect those interface limits. [API](../docs/a4-api-guide.md), [current switch limits](../examples/a4_switch/README.md)
+- **Codex — finding:** Same-sector peers are also competitors for company contracts. Improving their delivery can reduce our contract share, even while saving Tier-1 fees and improving home delivery. Free peering has no settlement payment, but can still consume crossing capacity and buffers. The usual export policy does not automatically give a peer transit through our other peers.
+- **Codex — finding:** A same-pass neighbour may be a useful peer but is not a reliable backup for our crossing: a pass failure cuts both crossings. Peering and backup service are separate decisions. [Handout](../CS356-A4-Handout-2026-11-07.pdf)
+
+### Local benchmarks from the discussion
+
+Full ring, AS 1, current submission, seed 0, healthy 10-second runs, ordinary
+zero-payment peerings and the local provisional numbers:
+
+| Other ASes' configuration | Our 11 local peers | Our 11 local peers plus microwave and 8 far-side peers |
+|---|---:|---:|
+| Every AS runs our current switch and peers with all its local neighbours | $2,217.64 | $2,849.89 |
+| Other ASes run the starter and accept our peerings, but make no other agreements | $3,344.93 | $3,746.73 |
+
+- **Codex — evidence limits:** Only our AS owns the microwave in those columns, with a far-switch buffer upgrade. These are organized-versus-passive configurations, not models proving equally intelligent or irrational opponents' optimal choices. All four runs completed without stopped programs, policy failures, unsettled routes, or settlement failures. Statements, world files, logs and the experiment script were retained temporarily under `/tmp/p4-peering-estimates/` and `/tmp/p4-peering-estimates.py`; those temporary files may not persist. No exhaustive search, failure sweep, or live submission was performed.
+- **Codex — interpretation:** Without microwave, our company revenue was about $799 against organized neighbours versus $1,982 against passive neighbours. In the latter run we received all $800 of Jane Street's contract because our sector competitors delivered none of its traffic on time. The advantage depends on relative performance and can disappear when competitors improve; the earlier two-peer $1,268.53 small-ring result is not a ceiling.
+
+### TODOs, in order
+
+- [ ] **Karmanyaah Malhotra — first: detect and respond to poorly performing peers.** Determine which observations can identify poor service: border meters, end-to-end on-time/late/lost readings after a round, and any valid in-round signals. Separate a peer's fault from our congestion, downstream problems, and traffic-mix changes; missing traffic alone is not proof of poor service. Define what we should do and when: change exit/queueing, use another permitted route if available, revise the next round's policy, or decline renewal. Test the utility impact, detection delay and recovery behavior, with current agreement and routing constraints.
+- [ ] **Karmanyaah Malhotra — then: free peering versus charging above a traffic ratio.** Investigate whether ordinary peering should remain free or use paid peering when one side sends more than an agreed multiple of what it receives. Verify the template's exact measurement and charging semantics, then sweep ratios and excess-Mb prices. Compare both parties' utility, Tier-1 alternatives, traffic classes, congestion and company-contract effects; byte imbalance alone need not mean unequal benefit. Include scarce cross-ring connectivity and avoid charging multiple times for the same promised service. Record when either party would rationally decline or not renew. This remains an investigation, not a decision to charge every peer.
+
+## 2026-11-10 — Microwave value, transit vs peering, backup transit
+
+Logged by Claude from the discussion with Karmanyaah Malhotra. Numbers come from local models and practice-world runs, not
+the live game. Interactive version (private; ask Karmanyaah to share it): https://claude.ai/artifact/7aeasxNvKAFwkRHqbzhphK.
+Model and tests: [microwave-map/](microwave-map/README.md).
+
+### Latency: the microwave rarely decides on-time delivery
+
+- **Claude — finding:** The slowest ring route between any two hubs is 44 ms (one-way propagation, all agreements assumed). Tier-1 (64 ms hub to hub) is never faster. Web (200 ms), Video (400 ms) and Calls (80 ms, own sector only) are on time on every ring route, so a cross-ring link does not change them.
+- **Claude — finding:** Only Trading (30 ms, 2.8 of 182.8 Mb/s per AS) can be late. Trading sites attach directly to the **west** hub (`worlds/practice/full.toml`), so Trading runs west hub to west hub: 12 of its 28 destinations are over 30 ms on the ring. A microwave installed at the owner's west hub fixes all 12; at the east hub only 4. **If we buy a cross-ring link, install it at our west hub.**
+
+### Dollars per AS per round
+
+Round = 10 s of traffic at real rates (`duration_ms` in `worlds/practice/full.toml`; not in rules.json, assumed for graded rounds).
+
+| | Contracts split evenly | We win all four contracts |
+|---|---:|---:|
+| Homes: Web / Video / Calls | $510 / $1,260 / $1,050 | same |
+| Contracts: Web / Video / Calls / Trading | $50 / $150 / $400 / $200 | $200 / $600 / $1,600 / $800 |
+| Gross | $3,620 | $6,020 |
+| Tier-1 fee on Tier-1-only content | −$450 | −$450 |
+
+- **Claude — finding:** The Tier-1-only content costs $450 in fees and earns $300, and we cannot stop it: it is an open-loop push (two `role = "external"` apps, no requests to block), and dropping it after it arrives keeps the fee and loses the $300.
+- **Claude — finding:** Latency value of a link (Trading contract only, sector-mates without a link): microwave at west hub **+$204/round**, at east hub +$74; ordinary 22 ms link at west hub +$74, east hub $0. If we already win the whole Trading contract this is $0.
+
+### Agreements: reach per agreement (routing model)
+
+Model: usual rule, everyone else peers with all 11 neighbours, reach counted one direction, example AS = S1C. Of 180 Mb/s an AS sends, 150 can leave the Tier-1.
+
+| Our agreements | Mb/s kept off the Tier-1 |
+|---|---:|
+| Peer with all 11 neighbours (11 agreements) | 90 |
+| Buy transit from one sector-mate (1) | 90 |
+| Buy transit from one AS on each side of our sector, e.g. S0A + S2A (2) | 114, the most possible without a cross-ring link |
+| With a microwave: transit from S0A + S2A + one far-IXP AS (3) | 150 (+36 Mb/s ≈ +$540/round in Tier-1 fees) |
+
+- **Claude — finding:** A peer gives only its own addresses; transit gives everything the provider reaches. The transit template bills the customer for **every byte between the two ASes, both directions**, including traffic they would swap free as peers. Routes prefer peers over providers, so peer wherever possible and use transit only for gaps.
+- **Claude — finding:** At $0.50/Mb, 2 transit purchases cost about $420/round (~840 Mb billed); adding all 11 peerings cuts the billed part to ~240 Mb (~$120). The extra 11 agreements are worth about $300/round.
+- **Claude — finding:** A non-owner who only peers with a microwave owner reaches just the owner; to use the link it must buy transit from the owner. This is in line with Codex's full-ring benchmark above (+$632 / +$402 for microwave plus 8 far peers).
+- **Claude — recommendation (judgment, not computed):** Peer with sector-mates (they compete for contracts, so do not buy transit from them); buy or sell transit with adjacent-sector ASes. Buyers' ceiling is $1.50/Mb (Tier-1), roughly $0.25–0.50 to pay and $0.50–0.75 to ask. When selling, watch our crossing (100 Mb/s): customer traffic entering and leaving at the same IXP uses only that port. Seats with no team run the starter and never sign, so the "everyone peers" assumption overstates reach.
+
+### Backup transit in a landslide (measured, practice world)
+
+`worlds/practice/practice.toml`, AS 1 on `submission/switch.wasm` (which uses backup routes for failover; the starter does not),
+`failures/landslide.toml` (AS 1 and AS 2 crossings down 3–7 s of 10 s), backup bought from AS 3 (other pass). Deterministic runs, AS 1 utility per round:
+
+| AS 1's agreements | Calm | Landslide | + backup (free) | + repair crew | + both | Backup Mb |
+|---|---:|---:|---:|---:|---:|---:|
+| none | −$11 | −$168 | −$156 | −$77 | | 0 |
+| peer with 3 sector-mates | $1,837 | $1,509 | $1,552 | $1,672 | | 41 |
+| peer with all 11 neighbours | $4,015 | $3,212 | $3,439 | $3,618 | $3,726 | 81 |
+
+- **Claude — finding:** The better peered we are, the more a landslide costs (−$803) and the more backup recovers (+$227, ~28% of the loss), mostly by avoiding Tier-1 failover fees ($1,257 → $886) while home on-time drops 93% → 87% (the seller's crossing is shared). At $1/Mb the 81 Mb costs $81, net +$146 per landslide. Carrying it free cost the seller ~$32.
+- **Claude — finding:** A repair crew recovers more (+$406) and costs only credits; with both, +$514.
+- **Claude — recommendation:** Value per round = (chance our pass fails that round) × gain; the rate is not published (R29: every pass equally often). Prefer a low fixed fee plus a per-Mb price so we pay mainly when it is used. Buy backup only from an AS in the **other** pass.
+- **Claude — evidence limits:** One traffic draw; small practice ring whose other ASes have no agreements; a 4 s outage is long. Reproduce: copy `practice.toml` with `../../` replaced by the repo path, append `[[a4.agreement]]` rows (`kind = "backup"`, `a = 1`, `b = 3`, `settle_backup.wasm`, `terms = { fee = 0, price = 0 }`), run `competitive_net_sim run-a4 <world> --program submission/switch.wasm --as 1 --failures worlds/practice/failures/landslide.toml --json out.json`; `price = 1` shows carried Mb in `paid_to`; for the repair crew set AS 1's `up_ms` to 5000.

@@ -114,5 +114,32 @@ eq('late share ring only (0.7% of volume)', Math.round(ls.ring * 1000) / 10, 0.7
 eq('far side slowest route, ring only', tt[2].worstRing, 44); eq('far side slowest route, with link', tt[2].worstBest, 25);
 eq('trading slowest route, ring then link', tt[3].worstRing + '>' + tt[3].worstBest, '44>34');
 eq('volumes add to total', tt.reduce((a, r) => a + r.mbps, 0) + 30, 182.8);
+// Dollars (rules.json prices, 10 s round)
+const dtab = A.dollarTable();
+eq('gross $ per round', dtab.gross, 3620); eq('Tier-1 fee $ per round', dtab.fee, 450);
+eq('home Calls $', dtab.rows[2].dollars, 1050);
+const lv = (e, ms) => Math.round(A.linkTradingValue(A.id(1, 2, e), ms).gain);
+eq('microwave at west hub, $ per round', lv(0, 12), 204); eq('microwave at east hub', lv(1, 12), 74);
+eq('ordinary at west hub', lv(0, 22), 74); eq('ordinary at east hub', lv(1, 22), 0);
+eq('link latency restored to 12 ms', A.build(A.id(1, 2, 1)).adj[64].find(e => e.kind === 'mw').w, 12);
+const dwin = A.dollarTable(true);
+eq('gross when you win all four contracts', dwin.gross, 6020); eq('net when you win all four', dwin.net, 5570);
+eq('link adds nothing when rivals deliver nothing', Math.round(A.linkTradingValue(A.id(1, 2, 0), 12, true).gain), 0);
+// Agreements model (AS S1C = 6; everyone else peers with all neighbours)
+const O6 = 6, meshO = { mesh: true, owner: null }, mwO = { mesh: true, owner: { as: O6, end: 0 } };
+eq('zero agreements: nothing off the Tier-1', A.agreementCoverage(O6, {}, meshO).offT1, 0);
+eq('peer with one sector-mate reaches only it', Object.keys(A.policyReach(O6, { 5: 'peer' }, meshO).reach).join(','), '5');
+eq('non-owner peering with owner reaches only the owner', Object.keys(A.policyReach(4, { 6: 'peer' }, mwO).reach).length, 1);
+eq('non-owner buying transit from owner reaches 19', Object.keys(A.policyReach(4, { 6: 'provider' }, mwO).reach).length, 19);
+eq('fixed point within 32 passes', A.agreementCoverage(O6, { 4: 'provider', 20: 'provider' }, mwO).converged, true);
+const gNo = A.greedyAgreements(O6, A.asNeighbours(O6), meshO, 8), gYes = A.greedyAgreements(O6, A.asNeighbours(O6).concat(A.farAses(O6, 0)), mwO, 8);
+eq('greedy is myopic: its 2nd step without the link', Math.round(gNo.steps[1].offT1), 102);
+const bNo = A.bestAgreements(O6, A.asNeighbours(O6), meshO, 3), bYes = A.bestAgreements(O6, A.asNeighbours(O6).concat(A.farAses(O6, 0)), mwO, 3);
+eq('best 2 transit purchases without the link', Math.round(bNo[1].offT1) + ' via ' + bNo[1].set.join('+'), '114 via 0+8');
+eq('no-link plateau reached at 2 agreements', bNo.length, 2);
+eq('best 2 with the microwave', Math.round(bYes[1].offT1), 126);
+eq('best 3 with the microwave reaches all 150', Math.round(bYes[2].offT1), 150);
+const allPeer = {}; A.asNeighbours(O6).forEach(x => { allPeer[x] = 'peer'; });
+eq('peering with all 11 neighbours', Math.round(A.agreementCoverage(O6, allPeer, meshO).offT1), 90);
 console.log(fails ? `${fails} FAILURES` : 'ALL PASS');
 process.exit(fails ? 1 : 0);
