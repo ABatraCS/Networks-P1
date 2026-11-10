@@ -1,4 +1,4 @@
-.PHONY: program test practice practice-programs test-realistic queue-bench program-fairness test-fairness
+.PHONY: program test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay
 
 program:
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml
@@ -36,3 +36,7 @@ test-fairness: program-fairness
 	cargo test --locked --manifest-path examples/a4_switch/Cargo.toml --features source-fairness
 	cargo test --locked --release --test a4_fairness
 	A4_SWITCH_WASM=$(CURDIR)/submission/switch-fairness-experimental.wasm cargo test --locked --release --test a4_probe_guard
+
+# Replay analyzer: unit tests plus a 3 s practice replay checked against its statement.
+test-replay: practice-programs
+	cargo test --locked --manifest-path tools/a4_replay/Cargo.toml

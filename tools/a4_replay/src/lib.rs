@@ -1,0 +1,8 @@
+//! Offline analysis of one A4 round's replay from one AS's point of view.
+//! Uses only events at that AS's own switches, which is what the website
+//! replay contains (R6), and the world file for ownership and classes.
+pub mod analyze;
+pub mod crossings;
+pub mod ledger;
+pub mod tier1;
+pub mod view;
