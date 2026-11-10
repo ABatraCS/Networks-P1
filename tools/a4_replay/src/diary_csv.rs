@@ -65,6 +65,7 @@ fn rows(record: &Record) -> Vec<Row> {
         }
         Record::Delivery(rows) => vec![row("delivery", "", format!("count={}", rows.len()))],
         Record::DropCauses(causes) => vec![row("drop_causes", "", format!("count={}", causes.len()))],
+        Record::LinkDelay(ports) => vec![row("link_delay", "", format!("count={}", ports.len()))],
         Record::RoutesOffered(routes) => vec![row("routes_offered", "", format!("count={}", routes.len()))],
         Record::Ports { queue_bytes, borders } => {
             vec![row("ports", "", format!("queue_bytes={queue_bytes} count={}", borders.len()))]
@@ -113,13 +114,18 @@ mod tests {
     }
 
     #[test]
-    fn delivery_and_drop_causes_are_summarised_in_the_main_csv() {
-        let entries = vec![at(0, 11, Record::Delivery(vec![])), at(0, 11, Record::DropCauses(vec![]))];
+    fn delivery_drop_causes_and_link_delay_are_summarised_in_the_main_csv() {
+        let entries = vec![
+            at(0, 11, Record::Delivery(vec![])),
+            at(0, 11, Record::DropCauses(vec![])),
+            at(0, 11, Record::LinkDelay(vec![])),
+        ];
         assert_eq!(
             to_csv(&entries),
             "t_ms,switch,record,port,state,cause,origin,detail\n\
              0,11,delivery,,,,,count=0\n\
-             0,11,drop_causes,,,,,count=0\n"
+             0,11,drop_causes,,,,,count=0\n\
+             0,11,link_delay,,,,,count=0\n"
         );
     }
 

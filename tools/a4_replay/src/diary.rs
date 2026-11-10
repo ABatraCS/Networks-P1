@@ -32,6 +32,8 @@ pub enum Record {
     Delivery(Vec<DeliveryRow>),
     /// Cumulative drops among sampled traces.
     DropCauses(Vec<DropCause>),
+    /// Cumulative hellos and their one-way delay per internal port.
+    LinkDelay(Vec<LinkDelayRow>),
     /// Border ports and the per-port queue size in bytes.
     Ports { queue_bytes: u64, borders: Vec<OfferedBorder> },
     /// The website's end marker: the cap was hit and this many later writes
@@ -56,6 +58,15 @@ pub struct DeliveryRow {
     pub dropped: u64,
     /// Delay up to half the target, the target, twice it, more.
     pub bins: [u64; 4],
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkDelayRow {
+    pub port: u16,
+    pub hellos: u64,
+    pub sum_us: u64,
+    /// Since the previous snapshot of this switch.
+    pub max_us: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -202,6 +213,7 @@ pub fn kind_label(kind: u8) -> String {
         15 => "ports",
         16 => "delivery",
         17 => "drop_causes",
+        18 => "link_delay",
         20 => "coverage",
         other => return other.to_string(),
     }
@@ -490,6 +502,18 @@ impl Reader<'_> {
                     })
                     .collect::<Result<_, Stop>>()?,
             ),
+            18 => Record::LinkDelay(
+                (0..self.count()?)
+                    .map(|_| {
+                        Ok(LinkDelayRow {
+                            port: fit(self.varint()?, "port")?,
+                            hellos: self.varint()?,
+                            sum_us: self.varint()?,
+                            max_us: self.varint()?,
+                        })
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            ),
             20 => Record::Coverage(
                 (0..self.count()?)
                     .map(|_| Ok((self.byte()?, self.varint()?)))
@@ -651,6 +675,23 @@ pub(crate) mod tests {
                 at(5_000, 11, Record::DropCauses(vec![DropCause { class: 0, switch: 22, reason: 7, count: 2 }])),
                 at(9_000, 12, Record::Delivery(vec![])),
             ]
+        );
+    }
+
+    #[test]
+    fn a_link_delay_record_decodes_to_cumulative_hellos_and_microseconds_and_the_max() {
+        // 17,500 us is the varint [0x5c, 0x51, 4]; the encoder doubles the backslash.
+        let text = line(5_000, 11, &[18, 2, 1, 5, 0x5c, 0x5c, 0x51, 4, 0x68, 0x41, 1, 2, 1, 0x60, 12, 0x60, 12]);
+        assert_eq!(
+            decode(&text).unwrap(),
+            vec![at(
+                5_000,
+                11,
+                Record::LinkDelay(vec![
+                    LinkDelayRow { port: 1, hellos: 5, sum_us: 17_500, max_us: 4_200 },
+                    LinkDelayRow { port: 2, hellos: 1, sum_us: 800, max_us: 800 },
+                ])
+            )]
         );
     }
 

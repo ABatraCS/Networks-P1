@@ -116,3 +116,14 @@ fn a_corrupt_log_exits_nonzero_with_the_offset() {
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("as1.log") && err.contains("offset 27"), "{err}");
 }
+
+#[test]
+fn a_link_delay_record_gets_its_own_table() {
+    let dir = scratch("diary_cli_link_delay");
+    let mut text = log();
+    text.extend(b"5000 12 \x12\x01\x01\x05\x24\x07\n");
+    let out = run(&dir, &text);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let table = std::fs::read_to_string(dir.join("out/link_delay.csv")).unwrap();
+    assert!(table.ends_with("5000,12,1,5,5,36,36,7.2,7.2,7\n"), "{table}");
+}

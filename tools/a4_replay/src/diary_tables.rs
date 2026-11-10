@@ -117,6 +117,33 @@ pub fn drop_causes_csv(entries: &[Entry]) -> String {
     csv
 }
 
+/// One row per port and snapshot; `d_mean_us` is the mean delay of the
+/// hellos since the previous snapshot, empty if there were none.
+pub fn link_delay_csv(entries: &[Entry]) -> String {
+    let mut previous: BTreeMap<(u32, u16), (u64, u64)> = BTreeMap::new();
+    let mut csv = "t_ms,switch,port,hellos,d_hellos,sum_us,d_sum_us,mean_us,d_mean_us,max_us\n".to_string();
+    for e in by_time_then_switch(entries) {
+        let Record::LinkDelay(ports) = &e.record else { continue };
+        for p in ports {
+            let (was_hellos, was_sum) = previous.insert((e.switch, p.port), (p.hellos, p.sum_us)).unwrap_or((0, 0));
+            let (d_hellos, d_sum) = (p.hellos.saturating_sub(was_hellos), p.sum_us.saturating_sub(was_sum));
+            let mean = |sum: u64, hellos: u64| if hellos == 0 { String::new() } else { format!("{:.1}", sum as f64 / hellos as f64) };
+            csv.push_str(&format!(
+                "{},{},{},{},{d_hellos},{},{d_sum},{},{},{}\n",
+                e.t_ms,
+                e.switch,
+                p.port,
+                p.hellos,
+                p.sum_us,
+                mean(p.sum_us, p.hellos),
+                mean(d_sum, d_hellos),
+                p.max_us
+            ));
+        }
+    }
+    csv
+}
+
 pub fn selfcheck_csv(entries: &[Entry]) -> String {
     let mut previous: BTreeMap<u32, (u64, u64)> = BTreeMap::new();
     let mut csv = "t_ms,switch,counters_seen,first_trace_ms,rejected_replies,d_rejected_replies,inject_refusals,d_inject_refusals\n".to_string();
@@ -196,7 +223,7 @@ pub fn ports_csv(entries: &[Entry]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diary::{DeliveryRow, DropCause, OfferedBorder, OfferedRoute};
+    use crate::diary::{DeliveryRow, DropCause, LinkDelayRow, OfferedBorder, OfferedRoute};
 
     fn at(t_ms: u32, switch: u32, record: Record) -> Entry {
         Entry { switch, t_ms, record }
@@ -324,5 +351,25 @@ mod tests {
              5000,11,web,22,2,queue_full,2,2\n\
              10000,11,web,22,2,queue_full,5,3\n"
         );
+    }
+
+    #[test]
+    fn link_delay_rows_give_mean_and_max_with_the_mean_of_the_new_hellos() {
+        let delay = |hellos, sum_us, max_us| Record::LinkDelay(vec![LinkDelayRow { port: 2, hellos, sum_us, max_us }]);
+        let entries = vec![at(10_000, 11, delay(300, 330_000, 9_000)), at(5_000, 11, delay(100, 100_000, 1_500))];
+        // 1,000 us mean at first; the 200 hellos since then averaged 1,150 us.
+        assert_eq!(
+            link_delay_csv(&entries),
+            "t_ms,switch,port,hellos,d_hellos,sum_us,d_sum_us,mean_us,d_mean_us,max_us\n\
+             5000,11,2,100,100,100000,100000,1000.0,1000.0,1500\n\
+             10000,11,2,300,200,330000,230000,1100.0,1150.0,9000\n"
+        );
+    }
+
+    #[test]
+    fn a_snapshot_with_no_new_hellos_has_no_new_mean() {
+        let delay = Record::LinkDelay(vec![LinkDelayRow { port: 2, hellos: 4, sum_us: 400, max_us: 0 }]);
+        let entries = vec![at(5_000, 11, delay.clone()), at(10_000, 11, delay)];
+        assert!(link_delay_csv(&entries).ends_with("10000,11,2,4,0,400,0,100.0,,0\n"));
     }
 }

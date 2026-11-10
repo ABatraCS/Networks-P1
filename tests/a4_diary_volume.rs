@@ -266,7 +266,7 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
             kinds(&[0]),
             kinds(&[1]),
             kinds(&[2]),
-            kinds(&[3, 5, 6]),
+            kinds(&[3, 5, 6, 18, 19]),
             kinds(&[7]),
             kinds(&[14, 15]),
             kinds(&[12]),
@@ -279,7 +279,7 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
         let offered = if Some(&id) == ours.iter().min() { 2 } else { 0 };
         assert_eq!(kinds(&[14, 15]), offered, "only the lowest switch offers its routes and ports, once");
         assert!(bytes <= share);
-        assert!(kinds(&[3, 5, 6]) >= (RUN_S / 5 - 1) as usize, "switch {id} writes a period every 5 s");
+        assert!(kinds(&[3, 5, 6, 18, 19]) >= (RUN_S / 5 - 1) as usize, "switch {id} writes a period every 5 s");
         assert!(w.iter().all(|(_, _, b)| b.iter().all(|&x| x < 0x80)), "switch {id} keeps bytes 7-bit");
     }
     let of_kind = |k: u8| writes.iter().filter(|(_, s, b)| ours.contains(s) && b[0] == k).count();
@@ -387,7 +387,12 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
     for &switch in &ours {
         let size = |kind: u8| writes.iter().filter(|(_, s, b)| *s == switch && b[0] == kind).last().map_or(0, |w| w.2.len());
         let total: usize = writes.iter().filter(|(_, s, _)| *s == switch).map(|w| w.2.len()).sum();
-        eprintln!("switch {switch} last snapshot bytes: delivery {} drop causes {}; whole diary {total} B", size(16), size(17));
+        let period = writes.iter().filter(|(_, s, b)| *s == switch && [3, 5, 6, 18, 19].contains(&b[0])).last().map_or(0, |w| w.2.len());
+        eprintln!(
+            "switch {switch} last snapshot bytes: delivery {} drop causes {} period write {period}; whole diary {total} B",
+            size(16),
+            size(17)
+        );
     }
     eprintln!("samples by class [out, in, transit]: {:?}", names.iter().zip(count).collect::<Vec<_>>());
     for (class, name) in names.iter().enumerate() {
@@ -461,4 +466,147 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
         truth.link_bytes,
         100.0 * truth.reply_bytes as f64 / truth.link_bytes as f64
     );
+}
+
+/// A switch's link_delay snapshots: (t_ms, [(port, hellos, sum_us, max_us)]).
+type DelaySnapshots = Vec<(u64, Vec<[u64; 4]>)>;
+
+/// Reads varints and one-byte fields from a write.
+struct Cursor<'a> {
+    bytes: &'a [u8],
+    at: usize,
+}
+
+impl Cursor<'_> {
+    fn byte(&mut self) -> u8 {
+        self.at += 1;
+        self.bytes[self.at - 1]
+    }
+
+    fn varint(&mut self) -> u64 {
+        let (mut n, mut shift) = (0u64, 0);
+        loop {
+            let b = self.byte();
+            n |= ((b & 0x3f) as u64) << shift;
+            if b & 0x40 == 0 {
+                return n;
+            }
+            shift += 6;
+        }
+    }
+
+    fn skip_varints(&mut self, count: u64) {
+        (0..count).for_each(|_| {
+            self.varint();
+        });
+    }
+}
+
+/// The switch doubles every backslash in a write; the website keeps them doubled.
+fn undouble_backslashes(write: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut bytes = write.iter().peekable();
+    while let Some(&b) = bytes.next() {
+        if b == b'\\' && bytes.peek() == Some(&&b'\\') {
+            bytes.next();
+        }
+        out.push(b);
+    }
+    out
+}
+
+/// The records of `kind` in a period write, which holds counts (3), drops (5),
+/// link_delay (18), border_rtt (19) and inject (6), in that order.
+fn period_records(write: &[u8], kind: u8) -> Vec<Vec<u64>> {
+    let write = &undouble_backslashes(write);
+    let mut cursor = Cursor { bytes: write, at: 0 };
+    let mut found = Vec::new();
+    while cursor.at < write.len() {
+        let start = cursor.at;
+        let this = cursor.byte();
+        match this {
+            3 => (0..cursor.varint()).for_each(|_| {
+                cursor.byte();
+                cursor.varint();
+            }),
+            5 => (0..cursor.varint()).for_each(|_| {
+                cursor.skip_varints(3);
+                let queues = cursor.varint();
+                cursor.skip_varints(queues);
+            }),
+            18 => {
+                let n = cursor.varint();
+                cursor.skip_varints(4 * n);
+            }
+            19 => {
+                let n = cursor.varint();
+                cursor.skip_varints(6 * n);
+            }
+            6 => {
+                cursor.varint();
+                (0..cursor.varint()).for_each(|_| {
+                    cursor.byte();
+                    cursor.varint();
+                });
+            }
+            _ => return found,
+        }
+        if this == kind {
+            found.push(varints(&write[start + 1..cursor.at]));
+        }
+    }
+    found
+}
+
+fn link_delay_snapshots(writes: &[(u64, u32, Vec<u8>)], switch: u32) -> DelaySnapshots {
+    writes
+        .iter()
+        .filter(|(_, s, _)| *s == switch)
+        .flat_map(|(t, _, b)| period_records(b, 18).into_iter().map(move |v| (*t, v)))
+        .map(|(t, v)| (t, v[1..].chunks(4).map(|c| c.try_into().unwrap()).collect()))
+        .collect()
+}
+
+/// One internal port's per-snapshot change: (hellos, mean us, max us).
+fn port_windows(snapshots: &DelaySnapshots, port: u64) -> Vec<(u64, f64, u64)> {
+    let series = snapshots.iter().filter_map(|(_, ports)| ports.iter().find(|p| p[0] == port));
+    let mut was = (0, 0);
+    series
+        .map(|&[_, hellos, sum_us, max_us]| {
+            let (d_hellos, d_sum) = (hellos - was.0, sum_us - was.1);
+            was = (hellos, sum_us);
+            (d_hellos, if d_hellos == 0 { 0.0 } else { d_sum as f64 / d_hellos as f64 }, max_us)
+        })
+        .collect()
+}
+
+/// Hellos run at the control queue's priority, so congestion adds at most a
+/// packet's serialization time; a failed link carries no hellos, so the failure
+/// shows as fewer hellos in its window, not a longer delay.
+#[test]
+fn link_delay_shows_failures_as_missing_hellos_and_stays_near_the_links_latency() {
+    let candidate = std::env::var_os("A4_TEST_PROGRAM")
+        .map(|path| std::fs::read(path).expect("read A4_TEST_PROGRAM"))
+        .unwrap_or_else(|| build("examples/a4_switch", "a4_switch"));
+    let (world, writes, _) = run_practice(&candidate);
+    let writes = writes.borrow();
+    let mut deficits = 0;
+    for s in world.switches.iter().filter(|s| s.as_id == OUR_AS) {
+        let snapshots = link_delay_snapshots(&writes, s.id);
+        assert!(snapshots.len() >= (RUN_S / 5 - 1) as usize, "switch {}: {} link_delay snapshots", s.id, snapshots.len());
+        let ports: std::collections::BTreeSet<u64> = snapshots.iter().flat_map(|(_, p)| p.iter().map(|p| p[0])).collect();
+        assert!(!ports.is_empty(), "switch {} hears hellos on its internal ports", s.id);
+        for port in ports {
+            let windows = port_windows(&snapshots, port);
+            let steady = windows.iter().map(|w| w.0).max().unwrap();
+            let baseline = windows.iter().filter(|w| w.0 == steady).map(|w| w.1).fold(f64::MAX, f64::min);
+            let line = windows.iter().map(|w| format!("{}h/{:.0}us/max{}", w.0, w.1, w.2)).collect::<Vec<_>>().join(" ");
+            eprintln!("switch {} port {port}: {line}", s.id);
+            for &(hellos, mean_us, _) in &windows {
+                assert!(mean_us <= baseline + 2_000.0, "switch {} port {port}: mean {mean_us:.0} us over baseline {baseline:.0}", s.id);
+                deficits += ((hellos as f64) < 0.8 * steady as f64) as u32;
+            }
+        }
+    }
+    assert!(deficits >= 2, "two internal links failed for 2 s; {deficits} windows lost hellos");
 }

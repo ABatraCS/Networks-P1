@@ -1,7 +1,7 @@
 //! What the running switch writes to its diary: header, link beliefs with
 //! their cause, border measurability, route changes and the 5 s period.
 use crate::diary::{Cause, Counter, COUNTS_NS, VERSION};
-use crate::tests::{hello, info, packet, switch, switch_in, timer};
+use crate::tests::{hello, hello_sent, info, packet, switch, switch_in, timer};
 use crate::{border, control, A4Switch};
 use switch_program_sdk::*;
 use wire::*;
@@ -285,4 +285,40 @@ fn only_the_lowest_numbered_switch_writes_the_offered_routes_and_ports_once() {
         let out = switch(other).on_timer(timer(0));
         assert!(of_kind(&out, 14).is_empty() && of_kind(&out, 15).is_empty(), "switch {other}");
     }
+}
+
+fn varints(numbers: &[u64]) -> Vec<u8> {
+    let mut bytes = vec![];
+    numbers.iter().for_each(|&n| crate::diary::varint(&mut bytes, n));
+    bytes
+}
+
+#[test]
+fn hello_delays_are_written_each_period_ahead_of_injection_usage_with_the_max_since_last() {
+    let mut s = switch(11);
+    s.on_timer(timer(0));
+    s.on_punt(hello_sent(1, 12, 1_000_000, 4_500_000));
+    s.on_punt(hello_sent(2, 13, 2_000_000, 2_800_000));
+    s.on_punt(hello_sent(2, 13, 3_000_000, 3_200_000));
+    let record = |hellos: [u64; 2], sums: [u64; 2], maxes: [u64; 2]| {
+        let mut b = vec![18];
+        b.extend(varints(&[2, 1, hellos[0], sums[0], maxes[0], 2, hellos[1], sums[1], maxes[1]]));
+        b
+    };
+    let first = of_kind(&s.on_timer(timer(COUNTS_NS)), 18);
+    let want = record([1, 2], [3500, 1000], [3500, 800]);
+    assert_eq!(first.len(), 1, "{first:?}");
+    assert_eq!([vec![first[0].0], first[0].1.clone()].concat()[..want.len()], want[..]);
+    assert_eq!(first[0].1[want.len() - 1], 6, "inject follows");
+    s.on_punt(hello_sent(1, 12, 6_000_000_000, 6_001_000_000));
+    let second = of_kind(&s.on_timer(timer(2 * COUNTS_NS)), 18);
+    let want = record([2, 2], [4500, 1000], [1000, 0]);
+    assert_eq!([vec![second[0].0], second[0].1.clone()].concat()[..want.len()], want[..]);
+}
+
+#[test]
+fn no_hello_no_link_delay_record() {
+    let mut s = switch(11);
+    s.on_timer(timer(0));
+    assert!(of_kind(&s.on_timer(timer(COUNTS_NS)), 18).is_empty());
 }

@@ -11,6 +11,7 @@ mod diary_tests;
 mod control;
 #[cfg(feature = "source-fairness")]
 mod fairness;
+mod link_delay;
 mod lsa;
 mod offered;
 mod policy;
@@ -116,7 +117,8 @@ impl A4Switch {
         let (low_credit, sent) = self.budget.take_usage();
         let mut out = self.diary.selfcheck(&self.observed.snapshot());
         out.extend(self.diary.sampled(&self.samples));
-        out.extend(self.diary.period(&counts, &drops, low_credit, &sent));
+        let measurements = self.control.take_link_delay().into_iter().collect();
+        out.extend(self.diary.period(&counts, &drops, measurements, low_credit, &sent));
         out.extend(self.diary.coverage());
         out
     }

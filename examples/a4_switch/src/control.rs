@@ -1,6 +1,6 @@
 //! A2 hello/liveness and LSA flooding, constrained to A4's known internal
 //! links. Border peers need not run our program; no discovery crosses ASes.
-use crate::{lsa, router};
+use crate::{link_delay, lsa, router};
 use std::collections::{BTreeMap, BTreeSet};
 use switch_program_sdk::*;
 
@@ -24,6 +24,7 @@ pub struct Control {
     last_hello: Option<u64>,
     hello_ns: u64,
     refresh_ns: u64,
+    delays: link_delay::LinkDelays,
 }
 
 fn degree(info: &wire::A4InfoW, switch: u32) -> u64 {
@@ -34,7 +35,7 @@ fn degree(info: &wire::A4InfoW, switch: u32) -> u64 {
 }
 
 fn hello_period(info: &wire::A4InfoW, switch: u32) -> u64 {
-    // About 2 KB/s even after many purchased links: 24 bytes per hello.
+    // About 2.7 KB/s even after many purchased links: 32 bytes per hello.
     TICK_NS.max(degree(info, switch) * 12_000_000)
 }
 
@@ -86,7 +87,13 @@ impl Control {
             // Slow steady refreshes consistently throughout the AS while
             // still sending topology changes immediately.
             refresh_ns: refresh_period(info),
+            delays: link_delay::LinkDelays::default(),
         }
+    }
+
+    /// The diary's link_delay record, restarting the per-snapshot max.
+    pub fn take_link_delay(&mut self) -> Option<Vec<u8>> {
+        self.delays.snapshot()
     }
 
     pub fn down(&self, info: &wire::A4InfoW, me: u32) -> BTreeSet<(u32, u16)> {
@@ -170,7 +177,7 @@ impl Control {
                     router::CTRL_IP,
                     router::PROTO_HELLO,
                     1,
-                    me.to_le_bytes().to_vec(),
+                    link_delay::hello_payload(me, now),
                 ));
             }
         }
@@ -195,9 +202,10 @@ impl Control {
             return (vec![], false);
         };
         if ev.ip_proto == router::PROTO_HELLO {
-            if ev.payload.as_slice() != link.neighbour.to_le_bytes() {
+            let Some(sent) = link_delay::sent_ns(&ev.payload, link.neighbour) else {
                 return (vec![], false);
-            }
+            };
+            self.delays.add(ev.ingress_port, ev.arrived_ns.saturating_sub(sent));
             link.last_seen = ev.now_ns;
             let recovered = link.down;
             link.down = false;
@@ -239,5 +247,31 @@ impl Control {
             );
         }
         (vec![], false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A switch with `degree` internal links, all to distinct neighbours.
+    fn hub(degree: u32) -> wire::A4InfoW {
+        wire::A4InfoW {
+            switches: (1..=degree + 1).collect(),
+            internal: (0..degree)
+                .map(|i| wire::A4LinkW { a: 1, a_port: i as u16 + 1, b: i + 2, b_port: 1 })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn timestamped_hellos_stay_within_a_third_of_the_injection_budget_at_any_degree() {
+        for degree in 1..=60u32 {
+            let info = hub(degree);
+            let hello_bytes = (20 + crate::link_delay::hello_payload(1, 0).len()) as u64;
+            let per_second = degree as u64 * hello_bytes * 1_000_000_000 / hello_period(&info, 1);
+            assert!(per_second <= 2_700, "degree {degree}: {per_second} B/s");
+        }
     }
 }

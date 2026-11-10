@@ -116,10 +116,15 @@ pub(crate) fn packet(proto: u8, port: u16, payload: Vec<u8>, now: u64) -> PuntEv
 }
 
 pub(crate) fn hello(port: u16, neighbour: u32, now: u64) -> PuntEvent {
+    hello_sent(port, neighbour, now, now)
+}
+
+/// A hello the neighbour sent at `sent`, arriving at `now`.
+pub(crate) fn hello_sent(port: u16, neighbour: u32, sent: u64, now: u64) -> PuntEvent {
     packet(
         router::PROTO_HELLO,
         port,
-        neighbour.to_le_bytes().to_vec(),
+        link_delay::hello_payload(neighbour, sent),
         now,
     )
 }
@@ -319,3 +324,35 @@ fn standard_policy_does_not_export_a_peer_to_another_peer() {
     }));
 }
 
+
+#[test]
+fn a_hello_carries_the_sender_and_its_clock() {
+    let mut s = switch(11);
+    let hellos: Vec<_> = s
+        .on_timer(timer(123_456_789))
+        .into_iter()
+        .filter_map(|a| match a {
+            Action::InjectPacket { ip_proto, payload, size_bytes, .. } if ip_proto == router::PROTO_HELLO => Some((payload, size_bytes)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(hellos.len(), 2, "one per internal link");
+    for (payload, size_bytes) in hellos {
+        assert_eq!(link_delay::sent_ns(&payload, 11), Some(123_456_789));
+        assert_eq!(size_bytes, 32);
+    }
+}
+
+#[test]
+fn an_id_only_hello_or_one_from_the_wrong_sender_does_not_keep_a_link_alive() {
+    let mut s = switch(11);
+    s.on_timer(timer(0));
+    let mut old = packet(router::PROTO_HELLO, 1, 12u32.to_le_bytes().to_vec(), control::DEAD_NS);
+    old.arrived_ns = control::DEAD_NS;
+    s.on_punt(old);
+    s.on_punt(hello_sent(1, 13, control::DEAD_NS, control::DEAD_NS));
+    s.on_punt(hello(2, 13, control::DEAD_NS));
+    let actions = s.on_timer(timer(control::DEAD_NS + 1));
+    let down: Vec<_> = actions.iter().filter_map(|a| match a { Action::DeclareLink { port, up: false } => Some(port.0), _ => None }).collect();
+    assert_eq!(down, vec![1]);
+}

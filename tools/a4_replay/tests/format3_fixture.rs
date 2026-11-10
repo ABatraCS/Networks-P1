@@ -29,3 +29,20 @@ fn every_switch_logs_its_selfcheck_and_coverage() {
         assert!(has(|r| matches!(r, Record::Coverage(_))), "coverage of {switch}");
     }
 }
+
+#[test]
+fn every_switch_logs_link_delay_for_its_internal_ports_each_period() {
+    let entries = entries();
+    for switch in [11, 12, 13, 14] {
+        let snapshots: Vec<_> = entries
+            .iter()
+            .filter(|e| e.switch == switch)
+            .filter_map(|e| match &e.record {
+                Record::LinkDelay(rows) => Some(rows),
+                _ => None,
+            })
+            .collect();
+        assert!(snapshots.len() >= 5, "switch {switch}: {} link_delay snapshots", snapshots.len());
+        assert!(snapshots.iter().all(|rows| rows.iter().all(|r| r.hellos > 0 && r.sum_us / r.hellos < 20_000)));
+    }
+}
