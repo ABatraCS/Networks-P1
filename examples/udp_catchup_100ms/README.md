@@ -1,4 +1,4 @@
-# UDP catch-up: exact 100 ms logging and split-bin recovery
+# UDP catch-up: exact 100 ms logging and phase-searched dip/rebound
 
 This is the updated Fortnite candidate, kept separately from the original
 `examples/udp_catchup` one-second logger and its historical claim artifacts.
@@ -12,7 +12,7 @@ make check-fortnite-run3
 
 The [run 3 regression suite](../../tests/fixtures/fortnite-run3/README.md) uses
 the actual 200-bin truth CSV, preserving peak-count bounds and ordinary-bin
-ordering. It separates the insufficient measured history from synthetic longer
+ordering. It checks the measured history on its own and synthetic longer
 histories, and tests generated worlds through both WASMs with raw-ingress audits.
 
 ## Measurement and rule
@@ -22,49 +22,51 @@ ingress. The logger samples exact cumulative counters every 100 ms and retains
 390 bins over [0,39) s. Bins are per source IP, not shared customer totals. The
 IP, host port, packet size, and observed 56-packet/s rate are not hardcoded.
 
-For each candidate source:
+The detector sums each source's bins into one-second windows. A window with
+any unknown bin is unknown. For each candidate source:
 
-1. Find a contiguous run of **7–15 covered zero-packet bins** (7–15 deciseconds, or 0.7–1.5 s).
-   Require a covered one-second baseline before it, excluding startup silence.
-2. Sum exactly the **first three consecutive nonzero bins** immediately after
-   the zero run: one fixed 3-decisecond (300 ms) recovery window. There is no two-bin fallback
-   and no separate third-bin rate check. Never skip a zero or unknown bin to
-   find a later burst. A burst concentrated in one or two bins can still pass;
-   the remaining bins contribute their ordinary traffic to this same sum.
-3. Learn an ordinary packets/second baseline `N` from the median of fifteen
-   one-second blocks: three after each of five events. These blocks start after
-   the first three recovery bins. Require `N >= 10` and every before/after
-   baseline block to be within 75–125% of `N`.
-4. For `q` zero bins and three recovery bins, require recovered packet volume `R`
-   to be within **75–125% of `N × (q+3)/10`**. This accounts for both the
-   deferred traffic and ordinary traffic during recovery. Evaluate the integer
-   inequality `3*N*(q+3) <= 40*R <= 5*N*(q+3)`; there is no rounding tolerance
-   added and no separate five-second total limit.
-5. Require **five consecutive qualifying events**, with successive zero-run
-   starts 49–51 bins apart. Every event uses the same three-bin window.
+1. `N` is the median of the known aligned seconds [s, s+1). Require
+   `N >= 20` packets/s.
+2. A **pair** is a known one-second window carrying at most `N/5` packets
+   (`5*dip <= N`) immediately followed by the next window carrying at least
+   `1.5N` (`2*rebound >= 3*N`).
+3. Try each of the ten 100 ms phases (windows starting at s + k/10 s). Require
+   **at least four pairs at one phase**, anywhere in [0,39) s, at any spacing.
 
-The five-event / roughly five-second requirement retains the earlier candidate's
-recurrence assumption. The quiet-length range and ±25% bands are explicit design
-choices for this hypothesis, not published grader requirements. The timing rule
-allows a one-bin shift in successive starts, not arbitrary recurrence periods.
+This is the rule another team described after winning this egg (median rate at
+least 20 packets/s, a second at about a fifth of it, the next at 1.5x or more,
+at least four cycles), applied to our exact 100 ms log at every phase. Phase 0
+is exactly their aligned rule, so this accepts everything it accepts. It replaces the
+five-event three-bin rule, whose claim failed; that rule needed the lag to
+start by about 14 s, where four pairs only need a start by about 22 s.
 
 Run3 provides the motivating observation: eleven zero bins, then nine packets,
-then 64–69, then five/six per bin. With `N≈56`, the first three recovery bins sum
-to 78–84 versus an expected 78.4. It passes the recovery condition even though
-the spike is split. Run3 only supplies 20 seconds of detailed history; it cannot
-establish an end-to-end pass for this five-event detector. The native repeated
-shape test is explicitly a synthetic extension of the observed shape.
+then 64–69, then five/six per bin, every 5 s. In whole seconds that reads 0,
+about 2N, N, N, N with `N≈56`. The 20 seconds of measured history hold four
+such pairs and pass on their own.
+
+**Phases.** Aligned seconds alone only see a 1.1 s hold that starts within
+about 0.2 s after a second boundary, or about 0.1 s before one. Practice eggs
+start at arbitrary 100 ms moments, so the rule searches every phase; a hold
+silencing at least about 0.8 s now qualifies wherever it starts. All four pairs
+must share one phase, so holds whose start drifts across the second (a period
+that is not whole seconds) are missed; run3 measured an exact 5.0 s period.
+Sub-second shape inside the rebound second (split, late, or oversized bursts)
+is ignored.
 
 ## Missing samples, collisions, and bounds
 
 - Skipped callbacks or missing arrays produce unknown bins. The first snapshot
   after a gap only reestablishes a baseline; its multi-interval delta is unknown.
   Only complete snapshots permit retroactive zeros before a new key first appears.
-- Every bin in an event's before/quiet/recovery/after interval must be known.
-  Missing bins outside a selected five-event window do not reject it.
+- An unknown window is neither a dip nor a rebound; unknown aligned seconds
+  are left out of the median. Another phase can still see a pair whose hold
+  edge is unknown. Missing seconds elsewhere do not reject a source.
 - The hashmap retains 320 exact keys in 64 buckets with five ways each. A sixth
-  colliding key invalidates all sources in its bucket. Keys never evict. Another
-  flow from the same source IP can mask a pause.
+  colliding key is not counted; the five resident keys keep exact counts and
+  are still classified. Keys never evict, so a candidate that first sends after
+  its bucket is full is never logged. Another flow from the same source IP can
+  mask a pause.
 - Counter decreases, changed keys, nonmonotonic sample ticks, impossible keys,
   packet-count overflow, unencodable qualifying counts, or more than 16
   qualifying sources produce an explicit invalid marker instead of profiles.
@@ -94,6 +96,13 @@ most four profiles are then written per callback. With 320 sources and 16
 qualifying profiles, the normal schedule finishes by the 39.7 s callback,
 leaving time before the 40 s simulation end.
 
+Window sums use one running pass and plain loops because the switch classifies
+64 sources per callback under the 4,000,000-instruction ceiling. Measured in
+wasmtime, the rule costs 35–40k fuel per source (14–18k for aligned seconds
+alone). A 320-source world at 30 packets/s per source passes under a 3M
+ceiling. Separately, 320 keys first appearing in the same 100 ms tick need
+3–4M fuel to allocate their histories; this is unchanged from earlier versions.
+
 | Resource | Budget |
 |---|---:|
 | Exact history payload per source in controller | 390 × 4 = 1,560 B |
@@ -114,7 +123,8 @@ be written. There is no claim that this bounded logger survives arbitrary delays
 `scripts/check-udp-catchup-100ms.py` creates same-author hypothesis controls,
 including 10/100/200 ms bursts; 50/250/500/975 ms phase offsets; changed rates
 and addresses; steady/on-off/excess/delayed bursts; shorter/longer quiet
-intervals; four/five events; wrong protocol/switch; collisions; and resource
+intervals; three/four/five events and a lag starting at 20 s; wrong
+protocol/switch; colliders before and after the candidate; and resource
 pressure. Both 1.0 and 1.5 loads run through the simulator and actual WASMs.
 
 The separate native audit reconstructs UDP host-ingress bins from raw simulator
@@ -124,19 +134,22 @@ times. This measurement check is distinct from the detector's classification.
 Negative empty logs provide no emitted-bin comparison. These controls are not
 independently authored and do not establish a hidden-egg win.
 
-Results and generated worlds: `runs/udp-catchup-100ms-three-bin-validation/RESULTS.json`.
-Validated November 8, 2026 with the fixed three-bin rule and 7–15 quiet bins:
-**62/62 simulator cases, 47/47 actual-WASM log checks, 4/4 raw-ingress audits,
-9/9 native unit tests, and 7/7 release detector-only unit tests passed**.
+The checked-in [validation report](VALIDATION.json) preserves the tested hashes and outcomes.
+Results and generated worlds: `runs/udp-catchup-100ms-any-phase-validation/RESULTS.json`.
+Validated November 8, 2026 with the phase-searched dip/rebound rule:
+**70/70 simulator cases, 52/52 actual-WASM log checks, 4/4 raw-ingress audits,
+13/13 native unit tests, and 11/11 release detector-only unit tests passed**.
 The seven run3 fixture tests also passed in both configurations. The four raw
 trace audits compared 7,410 emitted 100 ms bins to simulator ingress.
-The previous two-or-three-bin package remains in
-`runs/udp-catchup-100ms-validation/prepared/`; it was not overwritten.
+Earlier packages (`runs/udp-catchup-100ms-validation/`,
+`runs/udp-catchup-100ms-three-bin-validation/`,
+`runs/udp-catchup-100ms-dip-rebound-validation/`) are separate directories and
+are not overwritten.
 The matching binaries are:
 
 - `target/switch/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm`
 - `target/detect/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm`
 
 Prepared copies, build inputs, hashes, and validation evidence go in
-`runs/udp-catchup-100ms-three-bin-validation/prepared/`. No upload or claim is performed
+`runs/udp-catchup-100ms-any-phase-validation/prepared/`. No upload or claim is performed
 by these commands.

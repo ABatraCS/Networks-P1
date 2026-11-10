@@ -47,7 +47,8 @@ Claims 15, 19–21 and 23 won no egg; all still consume a claim.
 Claims 17–22 are preserved in the corresponding feedback-only RESULT.txt
 folders, with C18 in `runs/submit/claim-echo-feedback/`.
 The supplied history through C22 is `submissions/feedback-2026-11-08.txt`.
-Detector and binary attribution for C17–C22 remains unconfirmed.
+Detector/archive attribution for C17–C22 is recorded in the merged claim
+packages and `SUBMITTED.md`; the screenshots themselves do not show hashes.
 
 Claim 23's screenshot is transcribed in `runs/submit/claim-sync-late-start/RESULT.txt`.
 It adds zero points; the difficulty counts are unchanged. Its Sync version 4

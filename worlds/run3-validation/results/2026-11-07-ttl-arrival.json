@@ -1,0 +1,320 @@
+{
+  "execution": {
+    "simulator_exit": 0,
+    "trace_decode": "complete"
+  },
+  "oracle": {
+    "host_ingress_packets": 329366,
+    "host_ingress_bytes": 132178476,
+    "max_100ms_packets": 200,
+    "pairs": 858,
+    "equal_to_highest": 384,
+    "below_highest": 5395,
+    "observed_gt64": 2791,
+    "observed_gt66": 1591,
+    "actual_transmissions": 773737,
+    "host_deliveries": 325820,
+    "diagnostics": {
+      "ObservationDropped": 5
+    }
+  },
+  "program_sha256": "d89edaa60d28b870214322c479f4cc9cf38d76e4ed11d9ad2edc5e46a3c1745f",
+  "world_sha256": "118b263564ec04b9eca8ac09d0c05da472119551de36eebf28f2f69981fbabe3",
+  "harness_sha256": "b1dd7cefad152e3f5e1b46edee0ed137aa4760c014787b139d4f60578f30f0e2",
+  "load": 1.0,
+  "sim_sha256": "b4d375905d90f31300901feaa6b4d8e6e5fe207b6497423be39e375b7c19af76",
+  "dump_tool_sha256": "a17d731024c369469d08fae3883979fd26fbf2fc9a5af2558307c16a58f5bbf4",
+  "prior_audit_sha256": "c5fa992493a9419bcfa49e17d709de6ef1d243231c4e6e6d5c5ac85329d0c0b5",
+  "prior_harness_sha256": "c73f667e5ee057e0a8e585d33133c07888e216914436b233487acfb0cda1b721",
+  "audit_refreshed": true,
+  "aggregate": {
+    "status": "replaced by basic/destination oracle"
+  },
+  "decoded_bytes": 49323,
+  "log_bytes": 49323,
+  "bytes_by_kind": {
+    "run3_2": 8302,
+    "run3_5": 2103,
+    "customers": 187,
+    "run3_0": 2043,
+    "run3_10": 2439,
+    "capacity": 657,
+    "run3_4": 2076,
+    "drops": 3375,
+    "run3_1": 15940,
+    "silent": 140,
+    "heard": 161,
+    "run3_7": 57,
+    "fine_history": 4818,
+    "run3_9": 195,
+    "run3_13": 761,
+    "latency": 6011,
+    "run3_11": 30,
+    "run3_8": 28
+  },
+  "integrity_errors": [],
+  "team_sha256": "c8891a73cc8332cd5828d47f80f2a1b31c21620afb71dd0442d636b71f743e46",
+  "features": {
+    "checked": {
+      "basic": 1276,
+      "destination_partition": 89,
+      "pair": 212,
+      "source_port": 309,
+      "repeat": 205,
+      "repeat_cumulative": 205,
+      "destination": 2139,
+      "camera": 1600,
+      "ports": 204,
+      "ttl": 102
+    },
+    "errors": [],
+    "pending": [],
+    "timing_bounds": {
+      "7": [
+        0,
+        2092096
+      ],
+      "3": [
+        0,
+        2049856
+      ],
+      "10": [
+        0,
+        2008128
+      ],
+      "9": [
+        0,
+        2008128
+      ],
+      "0": [
+        0,
+        2024512
+      ],
+      "6": [
+        0,
+        2027008
+      ],
+      "12": [
+        0,
+        2040000
+      ],
+      "1": [
+        0,
+        2025024
+      ],
+      "11": [
+        0,
+        2018880
+      ],
+      "13": [
+        0,
+        2016064
+      ],
+      "4": [
+        0,
+        2016064
+      ],
+      "8": [
+        0,
+        2025920
+      ],
+      "5": [
+        0,
+        2008128
+      ],
+      "14": [
+        0,
+        2008128
+      ],
+      "2": [
+        0,
+        2069568
+      ]
+    },
+    "timing_ambiguous_bins": 987,
+    "fine_negative_control_verified": false,
+    "fine_selection_ambiguous": true
+  },
+  "fortnite_rule": "quiet9",
+  "coverage": {
+    "missing": {},
+    "reported_cutoff_ticks": [
+      390
+    ],
+    "unobserved_tail_ms": 1000,
+    "explicit_invalid_fine_bins": 0,
+    "explicit_invalid_camera_bins": 22400,
+    "camera_observation_series": 240,
+    "camera_selected_ips": 8,
+    "camera_valid_bins": [
+      {
+        "src": 168904819,
+        "observation": "source_ip_emission",
+        "bins": 100
+      },
+      {
+        "src": 168904819,
+        "observation": "source_ip_offered_to_host",
+        "bins": 100
+      },
+      {
+        "src": 169081719,
+        "observation": "source_ip_emission",
+        "bins": 100
+      },
+      {
+        "src": 169081719,
+        "observation": "source_ip_offered_to_host",
+        "bins": 100
+      },
+      {
+        "src": 169557005,
+        "observation": "source_ip_emission",
+        "bins": 100
+      },
+      {
+        "src": 169557005,
+        "observation": "source_ip_offered_to_host",
+        "bins": 100
+      },
+      {
+        "src": 169608716,
+        "observation": "source_ip_emission",
+        "bins": 100
+      },
+      {
+        "src": 169608716,
+        "observation": "source_ip_offered_to_host",
+        "bins": 100
+      },
+      {
+        "src": 169667575,
+        "observation": "source_ip_emission",
+        "bins": 100
+      },
+      {
+        "src": 169667575,
+        "observation": "source_ip_offered_to_host",
+        "bins": 100
+      },
+      {
+        "src": 169810732,
+        "observation": "source_ip_emission",
+        "bins": 100
+      },
+      {
+        "src": 169810732,
+        "observation": "source_ip_offered_to_host",
+        "bins": 100
+      },
+      {
+        "src": 171087624,
+        "observation": "source_ip_emission",
+        "bins": 100
+      },
+      {
+        "src": 171087624,
+        "observation": "source_ip_offered_to_host",
+        "bins": 100
+      },
+      {
+        "src": 171865278,
+        "observation": "source_ip_emission",
+        "bins": 100
+      },
+      {
+        "src": 171865278,
+        "observation": "source_ip_offered_to_host",
+        "bins": 100
+      }
+    ],
+    "expected_fine_sources": {},
+    "fine_selection_unknown": [
+      [
+        0,
+        101
+      ],
+      [
+        0,
+        102
+      ],
+      [
+        0,
+        103
+      ],
+      [
+        0,
+        104
+      ],
+      [
+        0,
+        105
+      ]
+    ],
+    "all_history_ends": true,
+    "reported_fine_selected": 0,
+    "pair_inventory_coverage": [
+      {
+        "kind": "pair_coverage",
+        "switch": 7,
+        "cutoff_tick": 398,
+        "cutoff_ns": 39802000576,
+        "logged_bytes": 2043,
+        "logged_rows": 212,
+        "omitted_rows": 608
+      },
+      {
+        "kind": "pair_coverage",
+        "switch": 7,
+        "cutoff_tick": 399,
+        "cutoff_ns": 39902000576,
+        "logged_bytes": 2043,
+        "logged_rows": 212,
+        "omitted_rows": 608
+      }
+    ]
+  },
+  "status": "audited",
+  "source_boundary_assertions": [
+    {
+      "switch": 0,
+      "port": 101,
+      "arrival_ttl": 64,
+      "gt64": 0,
+      "gt66": 0
+    },
+    {
+      "switch": 0,
+      "port": 102,
+      "arrival_ttl": 65,
+      "gt64": 391,
+      "gt66": 0
+    },
+    {
+      "switch": 0,
+      "port": 103,
+      "arrival_ttl": 66,
+      "gt64": 391,
+      "gt66": 0
+    },
+    {
+      "switch": 0,
+      "port": 104,
+      "arrival_ttl": 67,
+      "gt64": 391,
+      "gt66": 391
+    },
+    {
+      "switch": 0,
+      "port": 105,
+      "arrival_ttl": 255,
+      "gt64": 391,
+      "gt66": 391
+    }
+  ],
+  "native_checks": {
+    "run3_library": 141,
+    "printer": 12,
+    "python": 36
+  }
+}

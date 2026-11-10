@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 ROOT=Path(__file__).resolve().parent.parent
-OUT=ROOT/'runs/udp-catchup-100ms-three-bin-validation'
+OUT=ROOT/'runs/udp-catchup-100ms-any-phase-validation'
 CRATE=ROOT/'examples/udp_catchup_100ms'
 SIM=ROOT/'target/release/competitive_net_sim'
 SW=CRATE/'target/switch/wasm32-unknown-unknown/release/udp_catchup_100ms.wasm'
@@ -28,22 +28,28 @@ CASES=[
  ('burst10ms',True,{}),('burst100ms',True,{'burst':100}),('burst200ms',True,{'burst':200}),
  ('phase50ms',True,{'phase':50}),('phase250ms',True,{'phase':250}),
  ('phase500ms',True,{'phase':500}),('phase975ms',True,{'phase':975}),
- ('rate20',True,{'rate':20}),('rate100',True,{'rate':100}),
+ ('rate10',False,{'rate':10}),('rate25',True,{'rate':25}),('rate100',True,{'rate':100}),
  ('shuffled',True,{'prefix':'10.211.77.0/24','host':99}),
  ('steady',False,{'steady':True}),('no-catchup',False,{'catchup':False}),
- ('excess-burst',False,{'extra':3}),('late-burst',False,{'late':500}),
- ('whole-second-double',False,{'burst':1000}),
- ('short-gap',False,{'quiet':500}),('long-gap',False,{'quiet':2000}),
- ('gap800ms',True,{'quiet':800}),('gap1600ms',True,{'quiet':1600}),
- ('period4',False,{'period':4000}),('period6',False,{'period':6000}),
- ('four-events',False,{'start':5000,'stop':25000}),
+ ('excess-burst',True,{'extra':3}),('late-burst',True,{'late':500}),
+ ('whole-second-double',True,{'burst':1000}),
+ ('short-gap',False,{'quiet':500}),('long-gap',True,{'quiet':2000}),
+ # 0.8 s leaves about N/5 in the best window, on the threshold: not asserted.
+ ('gap700ms',False,{'quiet':700}),('gap1600ms',True,{'quiet':1600}),
+ ('period4',True,{'period':4000}),('period6',True,{'period':6000}),
+ ('three-events',False,{'start':5000,'stop':20000}),
+ ('four-events',True,{'start':5000,'stop':25000}),
  ('five-events',True,{'start':5000,'stop':30000}),
+ ('late-start-20s',True,{'start':20000}),
  ('tcp',False,{'proto':'tcp'}),('wrong-switch',False,{'switch':3}),
  ('same-source-background',False,{'same_background':56}),
- ('sixteen-sources',True,{'sources':16,'rate':20,'burst':200,'clean':True}),
- ('seventeen-sources',False,{'sources':17,'rate':20,'burst':200,'clean':True,'invalid':True}),
+ ('sixteen-sources',True,{'sources':16,'rate':30,'burst':200,'clean':True}),
+ ('seventeen-sources',False,{'sources':17,'rate':30,'burst':200,'clean':True,'invalid':True}),
  ('five-collisions',True,{'collisions':5,'clean':True}),
+ # The candidate's first packet is at 1.2 s: sixth into a full bucket, so never logged.
  ('six-collisions',False,{'collisions':6,'clean':True}),
+ # Colliders after the candidate: the overflow no longer hides the resident candidate.
+ ('six-collisions-late',True,{'collisions':6,'collision_start':2000,'clean':True}),
  ('320-steady-sources',False,{'fill':True,'clean':True}),
 ]
 
@@ -63,7 +69,7 @@ def world(o):
         return text
     for j in range(o.get('collisions',1)-1):
         text+=t.app(920+j,2,f'10.180.{j}.0/24','Collision',f'[{host}]')
-        text+=t.flow(920+j,901,20,200,'udp',0,40000)
+        text+=t.flow(920+j,901,20,200,'udp',o.get('collision_start',0),40000)
     rate=o.get('rate',56)*count;proto=o.get('proto','udp')
     def flow(start,end,pps):
         return t.flow(900,901,pps,200,proto,max(0,start),min(40000,end)) if start<end and start<40000 else ''
@@ -124,7 +130,7 @@ def log_tests():
     cases=[]
     for split in [1,2,3]:
         for phase in range(10):cases.append((f'split{split}-phase{phase}',rec(shape(split,phase)),True))
-    for quiet,want in [(6,False),(7,True),(15,True),(16,False)]:
+    for quiet,want in [(7,False),(9,True),(10,True),(16,True),(20,True)]:
         cases.append((f'quiet-{quiet}-deciseconds',rec(shape(3,0,quiet)),want))
     a=shape();good=rec(a)
     bad=bytearray(good);bad[1]=2
@@ -132,14 +138,20 @@ def log_tests():
         ('conflict',good+rec([6]*390),False),('invalid',good+rec([0]*390,kind=2),False),('empty',b'',False),
         ('sixteen',b''.join(rec(a,ip) for ip in range(16)),True),
         ('seventeen',b''.join(rec(a,ip) for ip in range(17)),False)]
-    for at,want in [(2,True),(200,False),(389,True)]:
+    for at,want in [(2,True),(200,True),(389,True)]:
         n=shape();n[at]=65535;cases.append((f'unknown-{at}',rec(n),want))
     n=shape()
     for i in range(13,390,50):n[i]=100
-    cases.append(('oversized-third-bin',rec(n),False))
+    cases.append(('oversized-third-bin',rec(n),True))
     n=shape()
     for i in range(13,390,50):n[i]=0
-    cases.append(('zero-third-bin',rec(n),False))
+    cases.append(('zero-third-bin',rec(n),True))
+    def seconds(normal,dips):
+        s=[normal]*39
+        for at in dips:s[at]=0;s[at+1]=2*normal
+        return [v//10+int(j<v%10) for v in s for j in range(10)]
+    cases += [('three-pairs',rec(seconds(50,[3,11,20])),False),('four-pairs',rec(seconds(50,[3,11,20,33])),True),
+        ('median-19',rec(seconds(19,range(0,39,5))),False),('median-20',rec(seconds(20,range(0,39,5))),True)]
     results=[]
     for name,data,want in cases:
         path=OUT/f'log-{name}.team';path.write_bytes(data);actual=detect(path)
@@ -154,7 +166,7 @@ def main():
     with cf.ThreadPoolExecutor(4) as pool:
         results=list(pool.map(run,[(n,w,o,l) for n,w,o in chosen for l in args.loads]))
     logs=log_tests()
-    audits=[audit(n) for n in ['burst10ms','burst200ms','phase250ms','sixteen-sources'] if any(c[0]==n for c in chosen)] if args.audit else []
+    audits=[audit(n) for n in ['burst10ms','burst200ms','phase975ms','sixteen-sources'] if any(c[0]==n for c in chosen)] if args.audit else []
     report=dict(hashes={p.name+str(i):hashlib.sha256(p.read_bytes()).hexdigest() for i,p in enumerate([SW,DE])},simulations=results,log_tests=logs,audits=audits)
     (OUT/'RESULTS.json').write_text(json.dumps(report,indent=2)+'\n')
     for key,values in [('simulations',results),('WASM log tests',logs),('raw trace audits',audits)]:

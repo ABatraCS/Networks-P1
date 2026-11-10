@@ -28,13 +28,13 @@ claim's files are in `runs/submit/claim-*/` (`switch.wasm`, `detect.wasm`,
 
 | C15 | Nov 5, 2026; reply at 4:52pm | Detector/artifact identity not established by the supplied screenshot | `runs/submit/claim-15-feedback/` (reply only) | No egg. 92 points unchanged |
 | C16 | Nov 5, 2026; reply at 10:56pm | Amazon: one S7 TCP source steady for 36 consecutive seconds within ±5% of its median, with same-/24 shoppers totaling >=12 active and >=12 silent seconds | `runs/submit/claim-amazon-bot/` | **Won egg 12 · Traffic · Amazon shopping bot**. 108 points |
+| C17 | Nov 7, 2026; reply at 4:00pm | Many-to-one UDP flood: one destination bucket at S7's host ports gets >=600 UDP pkt/s from >=8 source slots for 6 s, one unlogged second allowed (another team's Egg 11 rule; #32) | `runs/submit/claim-ddos-fanin/` | **Won egg 11 · Traffic · Cloudflare DDoS**. 116 points |
+| C18 | Nov 8, 2026; reply at 1:27am | One host port sends every data packet twice: runs of repeated (seq, size), split by any ack going back out that port, at most 1/5 odd over >=40 runs in 3 intervals at one (switch, port) (Vault at S3; local egg 35, #33) | `runs/submit/claim-echo/` | **Won egg 8 · Traffic · The echo**. 124 points |
+| C19 | Nov 8, 2026; reply at 3:31am | One TCP source at S3 sends 3 bursts in a row, each 1.5-2.5 s on then 1.5-2.5 s off, in per-source 100 ms bins of data from S3's host ports (Netflix live; local egg 37, #35) | `runs/submit/claim-netflix-burst/` | No egg. 124 points unchanged |
+| C20 | Nov 8, 2026; reply at 10:51am | C19's rule widened to bursts and gaps of any 1-4 s (local egg 37, #35) | `runs/submit/claim-netflix-burst-wide/` | No egg. 124 points unchanged |
+| C21 | Nov 8, 2026; reply at 3:36pm | Two sources at S6 bursting in step on S6->S7: 105-195 packets each in the same 100 ms bins about once a second, with drops in those bursts (Cam-A and Cam-B; local egg 38) | `runs/submit/claim-instep/` | No egg. 124 points unchanged |
+| C22 | Nov 8, 2026; reply at 9:12pm | One UDP source silent about a second, then a catch-up burst: per-source 100 ms bins at S2, four one-second windows at <= 1/5 of the median second, each followed by one at >= 1.5x, at one 100 ms phase (Fortnite player at S2 p103; another team's Egg 13 rule, searched over phases; #37) | `runs/submit/claim-fortnite/` | **Won egg 13 · Traffic · Fortnite cheater**. 140 points |
 
-| C17 | Nov 7, 2026; reply at 4:00pm | Submitted detector/artifacts not identified by feedback | `runs/submit/claim-17-feedback/` (reply only) | **Won egg 11 · Traffic · Cloudflare DDoS**. 116 points; +8, medium |
-| C18 | Nov 8, 2026; reply at 1:27am | Echo; user associates the win with the Vault echo discussion; exact submitted artifacts unconfirmed | `runs/submit/claim-echo-feedback/` (reply only) | **Won egg 8 · Traffic · The echo**. 124 points; +8, medium |
-| C19 | Nov 8, 2026; reply at 3:31am | Submitted detector/artifacts not identified by feedback | `runs/submit/claim-19-feedback/` (reply only) | No egg. 124 points |
-| C20 | Nov 8, 2026; reply at 10:51am | Submitted detector/artifacts not identified by feedback | `runs/submit/claim-20-feedback/` (reply only) | No egg. 124 points |
-| C21 | Nov 8, 2026; reply at 3:36pm | Submitted detector/artifacts not identified by feedback | `runs/submit/claim-21-feedback/` (reply only) | No egg. 124 points |
-| C22 | Nov 8, 2026; reply at 9:12pm | Fortnite; exact submitted detector/artifacts unconfirmed | `runs/submit/claim-22-feedback/` (reply only) | **Won egg 13 · Traffic · Fortnite cheater**. 140 points; +16, hard |
 | C23 | Nov 8, 2026; reply at 10:32pm | Sync late start, version 4: S1 per-source TCP initial silence then three or more qualifying bursts; attributed from the preceding Downloads handoff | `runs/submit/claim-sync-late-start/` | **No new egg.** 140 points unchanged |
 
 | C24 | Nov 8, 2026; reply at 10:47pm | Steam: near-capacity paired peak with a low active average during spare-capacity, zero-drop intervals; attributed from the preceding Downloads handoff | `runs/submit/claim-steam-headroom/` | **Won egg 6 · Customer · Steam polite downloader**. 156 points; +16, hard |
@@ -60,7 +60,8 @@ display uploaded hashes. Egg 6 added 16 points, establishing hard difficulty.
 Full user-supplied feedback through C22 is archived verbatim in
 `submissions/feedback-2026-11-08.txt`; it agrees with the recorded outcomes
 through C16. C17–C22 replies establish wins, scores and claim numbers, but
-not uploaded hashes or which local detector versions were submitted.
+not uploaded hashes. Detector/archive attribution for these claims is
+preserved from the merged remote claim records below.
 The older outcome-only C18 record is superseded by the full reply.
 Fortnite is now confirmed won at C22; the temporary Fortnite note's C12
 attribution is contradicted by the full history (C12 won no egg).
@@ -130,3 +131,51 @@ screenshot itself does not show binary hashes. Original WASMs and build/source
 snapshots remain unchanged. The win does not establish every threshold as a
 necessary hidden condition. The local 60/63 result, including three failures
 on the synthetic 4-on/12-off shopper model, remains recorded honestly.
+
+Claim 17 is the reply the user pasted on Nov 7 after sending
+`runs/submit/claim-ddos-fanin/` (built from b6bbf40, #32). Egg 11 added
+8 points (108 -> 116), so it is medium. It is the flood C7 went after:
+C7 summed all UDP into S2 and won nothing. This rule counts UDP per
+destination at S7's host ports and asks for 8 source slots. The rule was
+copied from another team's win, so the win doesn't show which threshold
+the hidden runs need. The unsent `runs/submit/claim-ddos/` is superseded.
+
+Claim 18 is the reply the user pasted on Nov 8 after sending
+`runs/submit/claim-echo/` (built from ec6bfe6, #33). Egg 8 added 8
+points (116 -> 124), so it is medium. The reply files it under Traffic;
+our lead and local label (egg 35) said Customer. The rule fires on echo
+from any customer at any switch, so the win doesn't show whether the
+hidden runs put echo on anyone but Vault, or whether the ack split was
+needed.
+
+Claims 19 and 20 went after Netflix live's 2 s on / 2 s off TCP at S3,
+from another team's hint: "the host repeatedly sends TCP packets to a
+peer with burst timing". The user reports both lost, and their replies
+were not saved. The claim 21 reply shows the same thirteen eggs and 124
+points as claim 18. Which pair was which is from the user. C19 was the
+2 s pair built from 6b2e654; it matches ~/Downloads/switch.wasm and
+detect.wasm, saved at 10:45 on Nov 8. C20 was the 1-4 s pair built from
+984787a and packaged at 381d61a, then reverted by dae6da3 and restored
+from 381d61a. Both were right on every local run (81 of 81 and 93 of
+93). The replies don't say which hidden runs they got wrong. So either
+Netflix live's bursts also run in the egg-off runs (it bursts from 0 s
+in every truth run, as the S6->S7 cameras do), or the egg is another
+host or timing than the hint pointed us at.
+
+Claim 21 is the reply the user pasted on Nov 8 after
+`runs/submit/claim-instep/` (built from 1b95809) was exported to
+~/Downloads/claim-instep. It is the third loss on the S6->S7 evidence,
+after C11 (shallow queue) and C12 (unequal delivery). All three said
+yes on the truth runs. This rule read the cameras' in-step bursts, and
+it was right on 48 of 48 local runs. The reply doesn't say which hidden
+runs it got wrong. So either in-step bursting also happens in the
+egg-off runs, or the on runs look different from truth.
+
+Claim 22 is the reply the user pasted on Nov 8 after
+`runs/submit/claim-fortnite/` (built from f188a23, #37) was exported to
+~/Downloads/fortnite-any-phase. Egg 13 added 16 points (124 -> 140), so
+it is hard. The reply files it under Traffic; run 3's lead said
+Customer. Another team's aligned whole-second rule is this rule's phase
+0, so the win doesn't show whether the phase search was needed. The
+earlier five-cycle pair in `runs/submit/claim-udp-catchup/` did not win
+and is superseded.

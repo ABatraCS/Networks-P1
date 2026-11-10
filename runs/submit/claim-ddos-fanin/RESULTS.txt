@@ -1,0 +1,139 @@
+# make check-ddos-fanin practice-check, built from COMMIT
+practice-check  switch.wasm + detect.wasm  on egg 11, Many-to-one UDP flood (S7 host egress) (Traffic)
+
+ run  load   egg   said
+   1  1.00   yes   yes    ok
+   2  1.25   yes   yes    ok
+   3  1.50   yes   yes    ok
+   4  1.00   yes   yes    ok
+   5  1.25   yes   yes    ok
+   6  1.50   yes   yes    ok
+   7  1.00   yes   yes    ok
+   8  1.25   yes   yes    ok
+   9  1.50   yes   yes    ok
+  10  1.00   yes   yes    ok
+  11  1.25   yes   yes    ok
+  12  1.50   yes   yes    ok
+  13  1.00   yes   yes    ok
+  14  1.25   yes   yes    ok
+  15  1.50   yes   yes    ok
+  16  1.00   yes   yes    ok
+  17  1.25   yes   yes    ok
+  18  1.50   yes   yes    ok
+  19  1.00   yes   yes    ok
+  20  1.25   yes   yes    ok
+  21  1.50   yes   yes    ok
+  22  1.00   yes   yes    ok
+  23  1.25   yes   yes    ok
+  24  1.50   yes   yes    ok
+  25  1.00   no    no     ok
+  26  1.25   no    no     ok
+  27  1.50   no    no     ok
+  28  1.00   no    no     ok
+  29  1.25   no    no     ok
+  30  1.50   no    no     ok
+  31  1.00   no    no     ok
+  32  1.25   no    no     ok
+  33  1.50   no    no     ok
+  34  1.00   no    no     ok
+  35  1.25   no    no     ok
+  36  1.50   no    no     ok
+  37  1.00   no    no     ok
+  38  1.25   no    no     ok
+  39  1.50   no    no     ok
+  40  1.00   no    no     ok
+  41  1.25   no    no     ok
+  42  1.50   no    no     ok
+  43  1.00   no    no     ok
+  44  1.25   no    no     ok
+  45  1.50   no    no     ok
+  46  1.00   no    no     ok
+  47  1.25   no    no     ok
+  48  1.50   no    no     ok
+  49  1.00   no    no     ok
+  50  1.25   no    no     ok
+  51  1.50   no    no     ok
+  52  1.00   no    no     ok
+  53  1.25   no    no     ok
+  54  1.50   no    no     ok
+  55  1.00   yes   yes    ok
+  56  1.25   yes   yes    ok
+  57  1.50   yes   yes    ok
+  58  1.00   no    no     ok
+  59  1.25   no    no     ok
+  60  1.50   no    no     ok
+
+60 of 60 right.  Card:  Egg 11 · Traffic · Many-to-one UDP flood (S7 host egress)
+
+# Trace audit, every run: world-load, log bytes, audit line
+run01-1.0 268 PASS: 39 seconds, 16 bucket-seconds, 30000 UDP packets, 268 log bytes; busiest 2001 pkt in second 28 bucket 8 from 16 slots; detect=true
+run01-1.25 268 PASS: 39 seconds, 16 bucket-seconds, 37500 UDP packets, 268 log bytes; busiest 2503 pkt in second 24 bucket 8 from 16 slots; detect=true
+run01-1.5 268 PASS: 39 seconds, 16 bucket-seconds, 45001 UDP packets, 268 log bytes; busiest 3002 pkt in second 28 bucket 8 from 16 slots; detect=true
+run02-1.0 268 PASS: 39 seconds, 16 bucket-seconds, 30000 UDP packets, 268 log bytes; busiest 2001 pkt in second 26 bucket 13 from 16 slots; detect=true
+run02-1.25 268 PASS: 39 seconds, 16 bucket-seconds, 37500 UDP packets, 268 log bytes; busiest 2503 pkt in second 24 bucket 13 from 16 slots; detect=true
+run02-1.5 268 PASS: 39 seconds, 16 bucket-seconds, 45001 UDP packets, 268 log bytes; busiest 3002 pkt in second 24 bucket 13 from 16 slots; detect=true
+run03-1.0 268 PASS: 39 seconds, 16 bucket-seconds, 30000 UDP packets, 268 log bytes; busiest 2001 pkt in second 28 bucket 8 from 8 slots; detect=true
+run03-1.25 268 PASS: 39 seconds, 16 bucket-seconds, 37500 UDP packets, 268 log bytes; busiest 2503 pkt in second 24 bucket 8 from 8 slots; detect=true
+run03-1.5 268 PASS: 39 seconds, 16 bucket-seconds, 45001 UDP packets, 268 log bytes; busiest 3002 pkt in second 28 bucket 8 from 8 slots; detect=true
+run04-1.0 268 PASS: 39 seconds, 16 bucket-seconds, 10501 UDP packets, 268 log bytes; busiest 700 pkt in second 29 bucket 8 from 16 slots; detect=true
+run04-1.25 268 PASS: 39 seconds, 16 bucket-seconds, 13126 UDP packets, 268 log bytes; busiest 876 pkt in second 16 bucket 8 from 16 slots; detect=true
+run04-1.5 268 PASS: 39 seconds, 16 bucket-seconds, 15750 UDP packets, 268 log bytes; busiest 1051 pkt in second 28 bucket 8 from 16 slots; detect=true
+run05-1.0 212 PASS: 39 seconds, 8 bucket-seconds, 14000 UDP packets, 212 log bytes; busiest 2001 pkt in second 26 bucket 8 from 16 slots; detect=true
+run05-1.25 212 PASS: 39 seconds, 8 bucket-seconds, 17500 UDP packets, 212 log bytes; busiest 2503 pkt in second 24 bucket 8 from 16 slots; detect=true
+run05-1.5 212 PASS: 39 seconds, 8 bucket-seconds, 21001 UDP packets, 212 log bytes; busiest 3002 pkt in second 24 bucket 8 from 16 slots; detect=true
+run06-1.0 268 PASS: 39 seconds, 16 bucket-seconds, 12000 UDP packets, 268 log bytes; busiest 800 pkt in second 28 bucket 8 from 16 slots; detect=true
+run06-1.25 268 PASS: 39 seconds, 16 bucket-seconds, 15000 UDP packets, 268 log bytes; busiest 1000 pkt in second 28 bucket 8 from 16 slots; detect=true
+run06-1.5 268 PASS: 39 seconds, 16 bucket-seconds, 18000 UDP packets, 268 log bytes; busiest 1200 pkt in second 28 bucket 8 from 16 slots; detect=true
+run07-1.0 275 PASS: 39 seconds, 17 bucket-seconds, 29974 UDP packets, 275 log bytes; busiest 2001 pkt in second 17 bucket 8 from 16 slots; detect=true
+run07-1.25 275 PASS: 39 seconds, 17 bucket-seconds, 37499 UDP packets, 275 log bytes; busiest 2500 pkt in second 29 bucket 8 from 16 slots; detect=true
+run07-1.5 275 PASS: 39 seconds, 17 bucket-seconds, 44992 UDP packets, 275 log bytes; busiest 3001 pkt in second 28 bucket 8 from 16 slots; detect=true
+run08-1.0 429 PASS: 39 seconds, 39 bucket-seconds, 41700 UDP packets, 429 log bytes; busiest 2301 pkt in second 28 bucket 8 from 16 slots; detect=true
+run08-1.25 429 PASS: 39 seconds, 39 bucket-seconds, 52125 UDP packets, 429 log bytes; busiest 2878 pkt in second 24 bucket 8 from 16 slots; detect=true
+run08-1.5 429 PASS: 39 seconds, 39 bucket-seconds, 62551 UDP packets, 429 log bytes; busiest 3452 pkt in second 28 bucket 8 from 16 slots; detect=true
+run09-1.0 156 PASS: 39 seconds, 0 bucket-seconds, 0 UDP packets, 156 log bytes; busiest 0 pkt in second 0 bucket 0 from 0 slots; detect=false
+run09-1.25 156 PASS: 39 seconds, 0 bucket-seconds, 0 UDP packets, 156 log bytes; busiest 0 pkt in second 0 bucket 0 from 0 slots; detect=false
+run09-1.5 156 PASS: 39 seconds, 0 bucket-seconds, 0 UDP packets, 156 log bytes; busiest 0 pkt in second 0 bucket 0 from 0 slots; detect=false
+run10-1.0 268 PASS: 39 seconds, 16 bucket-seconds, 30000 UDP packets, 268 log bytes; busiest 2001 pkt in second 28 bucket 8 from 7 slots; detect=false
+run10-1.25 268 PASS: 39 seconds, 16 bucket-seconds, 37500 UDP packets, 268 log bytes; busiest 2503 pkt in second 24 bucket 8 from 7 slots; detect=false
+run10-1.5 268 PASS: 39 seconds, 16 bucket-seconds, 45001 UDP packets, 268 log bytes; busiest 3002 pkt in second 28 bucket 8 from 7 slots; detect=false
+run11-1.0 268 PASS: 39 seconds, 16 bucket-seconds, 30000 UDP packets, 268 log bytes; busiest 2001 pkt in second 28 bucket 8 from 1 slots; detect=false
+run11-1.25 268 PASS: 39 seconds, 16 bucket-seconds, 37500 UDP packets, 268 log bytes; busiest 2503 pkt in second 24 bucket 8 from 1 slots; detect=false
+run11-1.5 268 PASS: 39 seconds, 16 bucket-seconds, 45001 UDP packets, 268 log bytes; busiest 3002 pkt in second 28 bucket 8 from 1 slots; detect=false
+run12-1.0 268 PASS: 39 seconds, 16 bucket-seconds, 4501 UDP packets, 268 log bytes; busiest 300 pkt in second 29 bucket 8 from 16 slots; detect=false
+run12-1.25 268 PASS: 39 seconds, 16 bucket-seconds, 5625 UDP packets, 268 log bytes; busiest 376 pkt in second 24 bucket 8 from 16 slots; detect=false
+run12-1.5 268 PASS: 39 seconds, 16 bucket-seconds, 6751 UDP packets, 268 log bytes; busiest 450 pkt in second 29 bucket 8 from 16 slots; detect=false
+run13-1.0 191 PASS: 39 seconds, 5 bucket-seconds, 8000 UDP packets, 191 log bytes; busiest 2001 pkt in second 22 bucket 8 from 16 slots; detect=false
+run13-1.25 191 PASS: 39 seconds, 5 bucket-seconds, 10000 UDP packets, 191 log bytes; busiest 2500 pkt in second 22 bucket 8 from 16 slots; detect=false
+run13-1.5 191 PASS: 39 seconds, 5 bucket-seconds, 12001 UDP packets, 191 log bytes; busiest 3002 pkt in second 20 bucket 8 from 16 slots; detect=false
+run14-1.0 1052 PASS: 39 seconds, 128 bucket-seconds, 30000 UDP packets, 1052 log bytes; busiest 250 pkt in second 28 bucket 11 from 16 slots; detect=false
+run14-1.25 1052 PASS: 39 seconds, 128 bucket-seconds, 37504 UDP packets, 1052 log bytes; busiest 313 pkt in second 28 bucket 11 from 16 slots; detect=false
+run14-1.5 1052 PASS: 39 seconds, 128 bucket-seconds, 45000 UDP packets, 1052 log bytes; busiest 375 pkt in second 28 bucket 11 from 16 slots; detect=false
+run15-1.0 366 PASS: 39 seconds, 30 bucket-seconds, 30000 UDP packets, 366 log bytes; busiest 1999 pkt in second 28 bucket 8 from 16 slots; detect=false
+run15-1.25 352 PASS: 39 seconds, 28 bucket-seconds, 37500 UDP packets, 352 log bytes; busiest 2500 pkt in second 24 bucket 4 from 16 slots; detect=false
+run15-1.5 366 PASS: 39 seconds, 30 bucket-seconds, 45015 UDP packets, 366 log bytes; busiest 3000 pkt in second 28 bucket 8 from 16 slots; detect=false
+run16-1.0 156 PASS: 39 seconds, 0 bucket-seconds, 0 UDP packets, 156 log bytes; busiest 0 pkt in second 0 bucket 0 from 0 slots; detect=false
+run16-1.25 156 PASS: 39 seconds, 0 bucket-seconds, 0 UDP packets, 156 log bytes; busiest 0 pkt in second 0 bucket 0 from 0 slots; detect=false
+run16-1.5 156 PASS: 39 seconds, 0 bucket-seconds, 0 UDP packets, 156 log bytes; busiest 0 pkt in second 0 bucket 0 from 0 slots; detect=false
+run17-1.0 156 PASS: 39 seconds, 0 bucket-seconds, 0 UDP packets, 156 log bytes; busiest 0 pkt in second 0 bucket 0 from 0 slots; detect=false
+run17-1.25 156 PASS: 39 seconds, 0 bucket-seconds, 0 UDP packets, 156 log bytes; busiest 0 pkt in second 0 bucket 0 from 0 slots; detect=false
+run17-1.5 156 PASS: 39 seconds, 0 bucket-seconds, 0 UDP packets, 156 log bytes; busiest 0 pkt in second 0 bucket 0 from 0 slots; detect=false
+run18-1.0 226 PASS: 39 seconds, 10 bucket-seconds, 16000 UDP packets, 226 log bytes; busiest 2001 pkt in second 22 bucket 8 from 16 slots; detect=false
+run18-1.25 226 PASS: 39 seconds, 10 bucket-seconds, 20000 UDP packets, 226 log bytes; busiest 2503 pkt in second 16 bucket 8 from 16 slots; detect=false
+run18-1.5 226 PASS: 39 seconds, 10 bucket-seconds, 24002 UDP packets, 226 log bytes; busiest 3002 pkt in second 20 bucket 8 from 16 slots; detect=false
+run19-1.0 541 PASS: 39 seconds, 55 bucket-seconds, 60475 UDP packets, 541 log bytes; busiest 2014 pkt in second 28 bucket 1 from 2 slots; detect=true
+run19-1.25 541 PASS: 39 seconds, 55 bucket-seconds, 75595 UDP packets, 541 log bytes; busiest 2516 pkt in second 28 bucket 1 from 2 slots; detect=true
+run19-1.5 541 PASS: 39 seconds, 55 bucket-seconds, 90717 UDP packets, 541 log bytes; busiest 3020 pkt in second 26 bucket 1 from 2 slots; detect=true
+run20-1.0 429 PASS: 39 seconds, 39 bucket-seconds, 30475 UDP packets, 429 log bytes; busiest 2014 pkt in second 28 bucket 1 from 2 slots; detect=false
+run20-1.25 429 PASS: 39 seconds, 39 bucket-seconds, 38095 UDP packets, 429 log bytes; busiest 2516 pkt in second 28 bucket 1 from 2 slots; detect=false
+run20-1.5 429 PASS: 39 seconds, 39 bucket-seconds, 45716 UDP packets, 429 log bytes; busiest 3020 pkt in second 26 bucket 1 from 2 slots; detect=false
+
+# Crash check: practice truth runs moved onto the grid
+grid-a load 1.0 exit=0 log=156B detect=false
+grid-a load 1.25 exit=0 log=156B detect=false
+grid-a load 1.5 exit=0 log=156B detect=false
+grid-b load 1.0 exit=0 log=156B detect=false
+grid-b load 1.25 exit=0 log=156B detect=false
+grid-b load 1.5 exit=0 log=156B detect=false
+grid-c load 1.0 exit=0 log=156B detect=false
+grid-c load 1.25 exit=0 log=156B detect=false
+grid-c load 1.5 exit=0 log=156B detect=false
