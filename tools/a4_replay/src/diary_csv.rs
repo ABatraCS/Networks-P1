@@ -1,0 +1,126 @@
+//! The decoded diary as one CSV table, by time then switch; drops get one
+//! row per port.
+use crate::diary::{Entry, Record, probe_intact};
+
+/// record, port, state, cause, origin, detail
+type Row = (&'static str, String, &'static str, &'static str, String, String);
+
+fn row(record: &'static str, state: &'static str, detail: String) -> Row {
+    (record, String::new(), state, "", String::new(), detail)
+}
+
+fn pairs<T>(items: &[(T, u64)], label: impl Fn(&T) -> &'static str) -> String {
+    items.iter().map(|(k, n)| format!("{}={n}", label(k))).collect::<Vec<_>>().join(" ")
+}
+
+fn rows(record: &Record) -> Vec<Row> {
+    match record {
+        Record::Header { version, build } => vec![row("header", "", format!("version={version} build={build}"))],
+        Record::Link { port, up, cause, origin } => vec![(
+            "link",
+            port.to_string(),
+            if *up { "up" } else { "down" },
+            cause.label(),
+            if *origin == 0 { String::new() } else { origin.to_string() },
+            String::new(),
+        )],
+        Record::Border { known } => vec![row("border", if *known { "known" } else { "unknown" }, String::new())],
+        Record::Counts(counts) => vec![row("counts", "", pairs(counts, |c| c.label()))],
+        Record::Full { everything } => vec![row("full", if *everything { "all" } else { "periodic" }, String::new())],
+        Record::Drops(ports) => ports
+            .iter()
+            .map(|d| {
+                let queues: Vec<String> = d.queues.iter().map(u32::to_string).collect();
+                let detail = format!("dropped={} policy={} queues={}", d.dropped, d.policy, queues.join("/"));
+                ("drops", d.port.to_string(), "", "", String::new(), detail)
+            })
+            .collect(),
+        Record::Inject { low_credit, sent } => {
+            let detail = format!("low_credit={low_credit} {}", pairs(sent, |p| p.label()));
+            vec![row("inject", "", detail.trim_end().to_string())]
+        }
+        Record::Routes { added, removed, default } => {
+            let default = default.map_or("none".to_string(), |p| p.to_string());
+            vec![row("routes", "", format!("added={added} removed={removed} default={default}"))]
+        }
+        Record::EscapeProbe { rendered } if probe_intact(rendered) => vec![row("escape_probe", "intact", String::new())],
+        Record::EscapeProbe { rendered } => {
+            let hex: String = rendered.iter().map(|b| format!("{b:02x}")).collect();
+            vec![row("escape_probe", "changed", format!("rendered={hex}"))]
+        }
+        Record::Fill { seq } => vec![row("fill", "", format!("seq={seq}"))],
+        Record::Cut { bytes } => vec![row("cut", "", format!("bytes={bytes}"))],
+    }
+}
+
+pub fn to_csv(entries: &[Entry]) -> String {
+    let mut sorted: Vec<&Entry> = entries.iter().collect();
+    sorted.sort_by_key(|e| (e.t_ms, e.switch));
+    let header = "t_ms,switch,record,port,state,cause,origin,detail\n".to_string();
+    sorted.iter().flat_map(|e| rows(&e.record).into_iter().map(move |r| (e, r))).fold(
+        header,
+        |mut csv, (e, (name, port, state, cause, origin, detail))| {
+            csv.push_str(&format!("{},{},{name},{port},{state},{cause},{origin},{detail}\n", e.t_ms, e.switch));
+            csv
+        },
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::diary::{Cause, Counter, PortDrop, Proto};
+
+    fn at(t_ms: u32, switch: u32, record: Record) -> Entry {
+        Entry { switch, t_ms, record }
+    }
+
+    #[test]
+    fn the_csv_sorts_by_time_and_names_every_record() {
+        let probe = [(0..0x0d).collect::<Vec<u8>>(), b"\\r".to_vec(), (0x0e..0x80).collect()].concat();
+        let entries = vec![
+            at(900, 12, Record::Counts(vec![(Counter::StatusRejected, 2), (Counter::HelloRefused, 1)])),
+            at(100, 11, Record::Link { port: 4, up: false, cause: Cause::ProbeSilence, origin: 0 }),
+            at(500, 13, Record::Link { port: 4, up: true, cause: Cause::Status, origin: 11 }),
+            at(0, 11, Record::Header { version: 2, build: 7 }),
+            at(0, 14, Record::EscapeProbe { rendered: probe }),
+            at(0, 14, Record::EscapeProbe { rendered: b"\x00\\t".to_vec() }),
+            at(0, 14, Record::Fill { seq: 3 }),
+            at(0, 14, Record::Cut { bytes: 40 }),
+            at(950, 14, Record::Border { known: false }),
+            at(960, 11, Record::Routes { added: 2, removed: 1, default: Some(3) }),
+            at(961, 12, Record::Routes { added: 0, removed: 4, default: None }),
+            at(
+                900,
+                12,
+                Record::Drops(vec![
+                    PortDrop { port: 2, dropped: 5, policy: 1, queues: vec![0, 4, 1] },
+                    PortDrop { port: 3, dropped: 1, policy: 0, queues: vec![1] },
+                ]),
+            ),
+            at(900, 12, Record::Inject { low_credit: 4_000, sent: vec![(Proto::Hello, 900), (Proto::Lsa, 40)] }),
+            at(990, 14, Record::Full { everything: false }),
+            at(991, 14, Record::Full { everything: true }),
+        ];
+        assert_eq!(
+            to_csv(&entries),
+            "t_ms,switch,record,port,state,cause,origin,detail\n\
+             0,11,header,,,,,version=2 build=7\n\
+             0,14,escape_probe,,intact,,,\n\
+             0,14,escape_probe,,changed,,,rendered=005c74\n\
+             0,14,fill,,,,,seq=3\n\
+             0,14,cut,,,,,bytes=40\n\
+             100,11,link,4,down,probe_silence,,\n\
+             500,13,link,4,up,status,11,\n\
+             900,12,counts,,,,,status_rejected=2 hello_refused=1\n\
+             900,12,drops,2,,,,dropped=5 policy=1 queues=0/4/1\n\
+             900,12,drops,3,,,,dropped=1 policy=0 queues=1\n\
+             900,12,inject,,,,,low_credit=4000 hello=900 lsa=40\n\
+             950,14,border,,unknown,,,\n\
+             960,11,routes,,,,,added=2 removed=1 default=3\n\
+             961,12,routes,,,,,added=0 removed=4 default=none\n\
+             990,14,full,,periodic,,,\n\
+             991,14,full,,all,,,\n"
+        );
+    }
+}

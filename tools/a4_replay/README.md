@@ -27,10 +27,12 @@ cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --
 
 | Output | Rows | Use |
 |---|---|---|
-| `diary.csv` | every record by time: header, link up/down with cause and status origin, border known/unknown, 5 s counts | What each switch believed and refused |
+| `diary.csv` | every record by time: header, link up/down with cause and status origin, border known/unknown, 5 s counts, queue drops (one row per port), injection usage, route changes, `full`, probe records | What each switch believed, dropped, injected and refused |
 | `failover.csv` | per true outage and our end: failed/restored, first local down and up, cause, detect/recover ms; then local downs no outage explains | Detection lag and false alarms |
 
-- Takes one log per switch or one interleaved file; records carry their switch id.
+- Reads the website's log text: one `<t_ms> <switch> <record>` line per write, one file or several. Undoes `\r`, `\n` and `\\`.
 - Detection counts only a local down inside [failed, restored]; recovery is the first local up at or after the restore. Status records (origin set) are other switches' news and are not joined.
-- Exits 1 naming the file and byte offset on a truncated or unknown record, or a diary version other than 1. Warns if a switch logged `full` (its share ran out).
+- Exits 1 naming the file and byte offset on a byte ≥ 0x80, an unknown record, or a diary version other than 2. Warns if a log ends inside a line, or a switch logged `full` (its share ran out).
+- On a probe build's log, prints whether the escape probe came back intact and the last fill sequence with the file's size ([diary-dry-run.md](../../a4-notes/diary-dry-run.md)).
+- CSV layout: [src/diary_csv.rs](src/diary_csv.rs).
 - Format: [examples/a4_switch/src/diary.rs](../../examples/a4_switch/src/diary.rs).

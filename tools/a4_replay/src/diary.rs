@@ -1,16 +1,33 @@
 //! Decodes our switches' diary (examples/a4_switch/src/diary.rs) from the
-//! log download. Records are self-delimiting, so one interleaved file or
-//! one file per switch both decode.
-pub const VERSION: u8 = 1;
-const PREFIX: usize = 9;
+//! website's log text: one line per write, `<t_ms> <switch> <bytes>\n`,
+//! with CR in our bytes stored as `\r`. Records are self-delimiting, so a
+//! raw LF inside a record is data and lines from any switches interleave.
+pub const VERSION: u8 = 2;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Record {
     Header { version: u8, build: u32 },
     Link { port: u16, up: bool, cause: Cause, origin: u32 },
     Border { known: bool },
-    Counts(Vec<(Counter, u16)>),
-    Full,
+    Counts(Vec<(Counter, u64)>),
+    /// `everything: false` means only the periodic records stopped.
+    Full { everything: bool },
+    Drops(Vec<PortDrop>),
+    Inject { low_credit: u64, sent: Vec<(Proto, u64)> },
+    Routes { added: u32, removed: u32, default: Option<u16> },
+    /// The website's text for our bytes 0x00..=0x7f.
+    EscapeProbe { rendered: Vec<u8> },
+    Fill { seq: u64 },
+    /// The text ended inside this line, after `bytes` of it.
+    Cut { bytes: usize },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PortDrop {
+    pub port: u16,
+    pub dropped: u32,
+    pub policy: u32,
+    pub queues: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +46,15 @@ pub enum Counter {
     StatusRefused,
     ProbeReplyRejected,
     StatusRejected,
+}
+
+/// Our injected control protocols, by their inject-record id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Proto {
+    Hello,
+    Lsa,
+    Probe,
+    Status,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -81,253 +107,395 @@ impl Counter {
     }
 }
 
-fn u16_at(b: &[u8], i: usize) -> u16 {
-    u16::from_le_bytes([b[i], b[i + 1]])
-}
+impl Proto {
+    fn from_id(id: u8) -> Option<Self> {
+        [Self::Hello, Self::Lsa, Self::Probe, Self::Status].get(id as usize).copied()
+    }
 
-fn u32_at(b: &[u8], i: usize) -> u32 {
-    u32::from_le_bytes(b[i..i + 4].try_into().unwrap())
-}
-
-/// Body length for a record whose body starts at `body`, if known.
-fn body_len(kind: u8, body: &[u8]) -> Option<usize> {
-    match kind {
-        0 => Some(5),
-        1 => Some(8),
-        2 => Some(1),
-        // A missing count byte still reads as a truncated record.
-        3 => Some(1 + 3 * body.first().copied().unwrap_or(0) as usize),
-        4 => Some(0),
-        _ => None,
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Hello => "hello",
+            Self::Lsa => "lsa",
+            Self::Probe => "probe",
+            Self::Status => "status",
+        }
     }
 }
 
-fn record(kind: u8, b: &[u8]) -> Result<Record, String> {
-    Ok(match kind {
-        0 if b[0] != VERSION => return Err(format!("diary version {} (decoder knows {VERSION})", b[0])),
-        0 => Record::Header {
-            version: b[0],
-            build: u32_at(b, 1),
-        },
-        1 => Record::Link {
-            port: u16_at(b, 0),
-            up: b[2] != 0,
-            cause: Cause::from_id(b[3]).ok_or(format!("unknown cause {}", b[3]))?,
-            origin: u32_at(b, 4),
-        },
-        2 => Record::Border { known: b[0] != 0 },
-        3 => Record::Counts(
-            b[1..]
-                .chunks_exact(3)
-                .map(|c| {
-                    Counter::from_id(c[0])
-                        .map(|counter| (counter, u16_at(c, 1)))
-                        .ok_or(format!("unknown counter {}", c[0]))
-                })
-                .collect::<Result<_, _>>()?,
-        ),
-        _ => Record::Full,
-    })
+/// Whether the probe's text, with the escapes the decoder knows undone, is
+/// exactly 0x00..=0x7f.
+pub fn probe_intact(rendered: &[u8]) -> bool {
+    let mut reader = Reader { text: rendered, at: 0 };
+    let bytes: Result<Vec<u8>, Stop> = std::iter::from_fn(|| (reader.at < rendered.len()).then(|| reader.byte())).collect();
+    bytes.is_ok_and(|b| b == (0..0x80).collect::<Vec<u8>>())
 }
 
-pub fn decode(bytes: &[u8]) -> Result<Vec<Entry>, String> {
-    let mut entries = Vec::new();
-    let mut at = 0;
-    while at < bytes.len() {
-        let fail = |why: String| format!("offset {at}: {why}");
-        let kind = bytes[at];
-        let rest = &bytes[at..];
-        let len = body_len(kind, rest.get(PREFIX..).unwrap_or_default())
-            .ok_or_else(|| fail(format!("unknown record kind {kind}")))?;
-        if rest.len() < PREFIX + len {
-            return Err(fail(format!("kind {kind} needs {} bytes, {} left", PREFIX + len, rest.len())));
+/// Why a line stopped: the text ended, or it is not our diary.
+enum Stop {
+    End,
+    Bad(String),
+}
+
+struct Reader<'a> {
+    text: &'a [u8],
+    at: usize,
+}
+
+fn fit<T: TryFrom<u64>>(n: u64, what: &str) -> Result<T, Stop> {
+    T::try_from(n).map_err(|_| Stop::Bad(format!("{what} {n} out of range")))
+}
+
+impl Reader<'_> {
+    fn bad<T>(&self, at: usize, why: String) -> Result<T, Stop> {
+        Err(Stop::Bad(format!("offset {at}: {why}")))
+    }
+
+    fn raw(&mut self) -> Result<u8, Stop> {
+        let b = *self.text.get(self.at).ok_or(Stop::End)?;
+        self.at += 1;
+        Ok(b)
+    }
+
+    /// One of our bytes, undoing the website's backslash escapes.
+    fn byte(&mut self) -> Result<u8, Stop> {
+        let at = self.at;
+        let b = self.raw()?;
+        if b >= 0x80 {
+            return self.bad(at, format!("byte 0x{b:02x} is not ours; the website replaces invalid UTF-8"));
         }
-        entries.push(Entry {
-            switch: u32_at(rest, 1),
-            t_ms: u32_at(rest, 5),
-            record: record(kind, &rest[PREFIX..PREFIX + len]).map_err(fail)?,
-        });
-        at += PREFIX + len;
+        let unescaped = match (b, self.text.get(self.at)) {
+            (b'\\', Some(b'r')) => b'\r',
+            (b'\\', Some(b'n')) => b'\n',
+            (b'\\', Some(b'\\')) => b'\\',
+            _ => return Ok(b),
+        };
+        self.at += 1;
+        Ok(unescaped)
+    }
+
+    fn varint(&mut self) -> Result<u64, Stop> {
+        let at = self.at;
+        let mut n = 0;
+        for shift in (0..64).step_by(6) {
+            let b = self.byte()?;
+            n |= ((b & 0x3f) as u64) << shift;
+            if b & 0x40 == 0 {
+                return Ok(n);
+            }
+        }
+        self.bad(at, "varint longer than 64 bits".into())
+    }
+
+    /// A count of items that each take at least one byte of what is left.
+    fn count(&mut self) -> Result<u64, Stop> {
+        let at = self.at;
+        let n = self.varint()?;
+        if n > (self.text.len() - self.at) as u64 {
+            return self.bad(at, format!("count {n} exceeds the bytes left"));
+        }
+        Ok(n)
+    }
+
+    /// Decimal digits ended by `end`, which is consumed.
+    fn decimal(&mut self, end: u8) -> Result<u64, Stop> {
+        let at = self.at;
+        let mut n: u64 = 0;
+        let mut digits = 0;
+        loop {
+            match self.raw()? {
+                b if b == end && digits > 0 => return Ok(n),
+                b @ b'0'..=b'9' => {
+                    n = n
+                        .checked_mul(10)
+                        .and_then(|n| n.checked_add((b - b'0') as u64))
+                        .ok_or_else(|| Stop::Bad(format!("offset {at}: number too large")))?;
+                    digits += 1;
+                }
+                b => return self.bad(self.at - 1, format!("expected a decimal number, found 0x{b:02x}")),
+            }
+        }
+    }
+
+    /// The escape probe's text: up to the LF that ends its line, the
+    /// first one followed by the next line's digits or the end.
+    fn probe(&mut self) -> Result<Record, Stop> {
+        let start = self.at;
+        let end = (start..self.text.len())
+            .find(|&i| self.text[i] == b'\n' && self.text.get(i + 1).is_none_or(u8::is_ascii_digit))
+            .ok_or(Stop::End)?;
+        self.at = end;
+        Ok(Record::EscapeProbe { rendered: self.text[start..end].to_vec() })
+    }
+
+    fn fill(&mut self) -> Result<Record, Stop> {
+        let mut seq: u64 = 0;
+        loop {
+            match self.text.get(self.at) {
+                None => return Err(Stop::End),
+                Some(b'\n') => return Ok(Record::Fill { seq }),
+                Some(&b) => {
+                    if b.is_ascii_digit() {
+                        let Some(next) = seq.checked_mul(10).and_then(|n| n.checked_add((b - b'0') as u64)) else {
+                            return self.bad(self.at, "fill number too large".into());
+                        };
+                        seq = next;
+                    } else if b != b'.' {
+                        return self.bad(self.at, format!("fill byte 0x{b:02x}"));
+                    }
+                    self.at += 1;
+                }
+            }
+        }
+    }
+
+    fn record(&mut self) -> Result<Record, Stop> {
+        let at = self.at;
+        let kind = self.byte()?;
+        Ok(match kind {
+            0 => {
+                let version = self.byte()?;
+                if version != VERSION {
+                    return self.bad(at, format!("diary version {version} (decoder knows {VERSION})"));
+                }
+                Record::Header { version, build: fit(self.varint()?, "build")? }
+            }
+            1 => {
+                let port = fit(self.varint()?, "port")?;
+                let state = self.byte()?;
+                let Some(cause) = Cause::from_id(state >> 1) else {
+                    return self.bad(at, format!("unknown cause {}", state >> 1));
+                };
+                Record::Link { port, up: state & 1 == 1, cause, origin: fit(self.varint()?, "origin")? }
+            }
+            2 => Record::Border { known: self.byte()? != 0 },
+            3 => Record::Counts(
+                (0..self.count()?)
+                    .map(|_| {
+                        let id = self.byte()?;
+                        let counter = Counter::from_id(id).ok_or_else(|| Stop::Bad(format!("offset {at}: unknown counter {id}")))?;
+                        Ok((counter, self.varint()?))
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            ),
+            4 => match self.byte()? {
+                0 => Record::Full { everything: false },
+                1 => Record::Full { everything: true },
+                scope => return self.bad(at, format!("unknown full scope {scope}")),
+            },
+            5 => Record::Drops(
+                (0..self.count()?)
+                    .map(|_| {
+                        let port = fit(self.varint()?, "port")?;
+                        let dropped = fit(self.varint()?, "dropped")?;
+                        let policy = fit(self.varint()?, "policy")?;
+                        let queues = (0..self.count()?)
+                            .map(|_| fit(self.varint()?, "queue drops"))
+                            .collect::<Result<_, Stop>>()?;
+                        Ok(PortDrop { port, dropped, policy, queues })
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            ),
+            6 => {
+                let low_credit = self.varint()?;
+                let sent = (0..self.count()?)
+                    .map(|_| {
+                        let id = self.byte()?;
+                        let proto = Proto::from_id(id).ok_or_else(|| Stop::Bad(format!("offset {at}: unknown protocol {id}")))?;
+                        Ok((proto, self.varint()?))
+                    })
+                    .collect::<Result<_, Stop>>()?;
+                Record::Inject { low_credit, sent }
+            }
+            7 => Record::Routes {
+                added: fit(self.varint()?, "added")?,
+                removed: fit(self.varint()?, "removed")?,
+                default: match self.varint()? {
+                    0 => None,
+                    exit => Some(fit(exit - 1, "default port")?),
+                },
+            },
+            8 => self.probe()?,
+            11 => self.fill()?,
+            _ => return self.bad(at, format!("unknown record kind {kind}")),
+        })
+    }
+
+    /// One line's records; `prefix` holds its time and switch once read.
+    fn line(&mut self, prefix: &mut (u32, u32), out: &mut Vec<Entry>) -> Result<(), Stop> {
+        let t_ms = fit(self.decimal(b' ')?, "t_ms")?;
+        let switch = fit(self.decimal(b' ')?, "switch")?;
+        *prefix = (t_ms, switch);
+        loop {
+            let record = self.record()?;
+            out.push(Entry { switch, t_ms, record });
+            // No record kind is LF, so an LF here ends the write.
+            if self.text.get(self.at) == Some(&b'\n') {
+                self.at += 1;
+                return Ok(());
+            }
+        }
+    }
+}
+
+pub fn decode(text: &[u8]) -> Result<Vec<Entry>, String> {
+    let mut reader = Reader { text, at: 0 };
+    let mut entries = Vec::new();
+    while reader.at < text.len() {
+        let start = reader.at;
+        let mut prefix = (0, 0);
+        match reader.line(&mut prefix, &mut entries) {
+            Ok(()) => {}
+            Err(Stop::End) => entries.push(Entry {
+                t_ms: prefix.0,
+                switch: prefix.1,
+                record: Record::Cut { bytes: text.len() - start },
+            }),
+            Err(Stop::Bad(why)) => return Err(why),
+        }
     }
     Ok(entries)
 }
 
-/// One CSV row per record, by time then switch.
-pub fn to_csv(entries: &[Entry]) -> String {
-    let mut sorted: Vec<&Entry> = entries.iter().collect();
-    sorted.sort_by_key(|e| (e.t_ms, e.switch));
-    let header = "t_ms,switch,record,port,state,cause,origin,detail\n".to_string();
-    sorted.iter().fold(header, |mut csv, e| {
-        let (name, port, state, cause, origin, detail) = match &e.record {
-            Record::Header { version, build } => {
-                ("header", String::new(), "", "", String::new(), format!("version={version} build={build}"))
-            }
-            Record::Link { port, up, cause, origin } => (
-                "link",
-                port.to_string(),
-                if *up { "up" } else { "down" },
-                cause.label(),
-                if *origin == 0 { String::new() } else { origin.to_string() },
-                String::new(),
-            ),
-            Record::Border { known } => (
-                "border",
-                String::new(),
-                if *known { "known" } else { "unknown" },
-                "",
-                String::new(),
-                String::new(),
-            ),
-            Record::Counts(counts) => (
-                "counts",
-                String::new(),
-                "",
-                "",
-                String::new(),
-                counts
-                    .iter()
-                    .map(|(c, n)| format!("{}={n}", c.label()))
-                    .collect::<Vec<_>>()
-                    .join(" "),
-            ),
-            Record::Full => ("full", String::new(), "", "", String::new(), String::new()),
-        };
-        csv.push_str(&format!("{},{},{name},{port},{state},{cause},{origin},{detail}\n", e.t_ms, e.switch));
-        csv
-    })
-}
-
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    /// kind, switch 11, t = 2,500 ms: the encoder tests' prefix.
-    fn prefix(kind: u8) -> Vec<u8> {
-        let mut b = vec![kind, 11, 0, 0, 0];
-        b.extend(2_500u32.to_le_bytes());
-        b
-    }
-
-    fn record(kind: u8, body: &[u8]) -> Vec<u8> {
-        let mut b = prefix(kind);
-        b.extend(body);
-        b
-    }
-
-    fn at(record: Record) -> Entry {
-        Entry {
-            switch: 11,
-            t_ms: 2_500,
-            record,
+    /// One write as the website stores it: only CR was seen escaped.
+    pub(crate) fn line(t_ms: u32, switch: u32, bytes: &[u8]) -> Vec<u8> {
+        let mut text = format!("{t_ms} {switch} ").into_bytes();
+        for &b in bytes {
+            match b {
+                b'\r' => text.extend(br"\r"),
+                b => text.push(b),
+            }
         }
+        text.push(b'\n');
+        text
+    }
+
+    fn at(t_ms: u32, switch: u32, record: Record) -> Entry {
+        Entry { switch, t_ms, record }
+    }
+
+    fn link(port: u16, up: bool, cause: Cause, origin: u32) -> Record {
+        Record::Link { port, up, cause, origin }
     }
 
     #[test]
     fn every_record_kind_decodes_from_the_encoders_bytes() {
-        let log: Vec<u8> = [
-            record(0, &[VERSION, 0xef, 0xbe, 0xad, 0xde]),
-            record(1, &[3, 0, 0, 3, 14, 0, 0, 0]),
-            record(2, &[0]),
-            record(3, &[2, 0, 3, 0, 5, 0xff, 0xff]),
-            record(4, &[]),
+        let period = [
+            vec![3, 2, 0, 3, 5, 0x46, 1],
+            vec![5, 1, 2, 5, 1, 5, 0, 0, 0, 4, 1],
+            vec![6, 0x60, 0x3e, 2, 0, 0x44, 0x0e, 2, 0x28],
+        ]
+        .concat();
+        let text = [
+            line(0, 11, &[0, VERSION, 0x6d, 0x53, 0x56, 0x2a]),
+            line(5, 11, &[1, 0x64, 1, 1, 0]),
+            line(5, 12, &[1, 3, 6, 14]),
+            line(6, 11, &[2, 0]),
+            line(7, 11, &[7, 2, 1, 4]),
+            line(7, 12, &[7, 0, 1, 0]),
+            line(5_000, 11, &period),
+            line(9_000, 11, &[4, 0]),
+            line(9_001, 11, &[4, 1]),
         ]
         .concat();
         assert_eq!(
-            decode(&log).unwrap(),
+            decode(&text).unwrap(),
             vec![
-                at(Record::Header {
-                    version: VERSION,
-                    build: 0xdead_beef
-                }),
-                at(Record::Link {
-                    port: 3,
-                    up: false,
-                    cause: Cause::Status,
-                    origin: 14
-                }),
-                at(Record::Border { known: false }),
-                at(Record::Counts(vec![
-                    (Counter::HelloRefused, 3),
-                    (Counter::StatusRejected, 0xffff)
-                ])),
-                at(Record::Full),
+                at(0, 11, Record::Header { version: VERSION, build: 11_101_421 }),
+                at(5, 11, link(100, true, Cause::Hello, 0)),
+                at(5, 12, link(3, false, Cause::Status, 14)),
+                at(6, 11, Record::Border { known: false }),
+                at(7, 11, Record::Routes { added: 2, removed: 1, default: Some(3) }),
+                at(7, 12, Record::Routes { added: 0, removed: 1, default: None }),
+                at(5_000, 11, Record::Counts(vec![(Counter::HelloRefused, 3), (Counter::StatusRejected, 70)])),
+                at(
+                    5_000,
+                    11,
+                    Record::Drops(vec![PortDrop { port: 2, dropped: 5, policy: 1, queues: vec![0, 0, 0, 4, 1] }])
+                ),
+                at(5_000, 11, Record::Inject { low_credit: 4_000, sent: vec![(Proto::Hello, 900), (Proto::Probe, 40)] }),
+                at(9_000, 11, Record::Full { everything: false }),
+                at(9_001, 11, Record::Full { everything: true }),
             ]
         );
     }
 
     #[test]
-    fn a_truncated_record_is_an_error_naming_its_offset() {
-        let mut log = record(2, &[1]);
-        log.extend(&record(1, &[3, 0, 0])[..]);
-        let err = decode(&log).unwrap_err();
-        assert!(err.contains("offset 10"), "{err}");
+    fn website_escapes_are_undone_and_a_raw_lf_inside_a_record_is_data() {
+        let text = [
+            line(1, 11, &[1, 13, 1, 0]),
+            b"2 11 \x01\\n\x01\x00\n".to_vec(),
+            b"3 11 \x01\\\\\x01\x01\x00\n".to_vec(),
+            line(4, 11, &[1, b'\n', 1, 0]),
+        ]
+        .concat();
+        let ports: Vec<_> = decode(&text)
+            .unwrap()
+            .into_iter()
+            .map(|e| match e.record {
+                Record::Link { port, .. } => port,
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(ports, vec![13, 10, 92, 10]);
     }
 
     #[test]
-    fn unknown_kinds_causes_counters_and_versions_are_errors() {
+    fn a_byte_the_website_replaced_is_an_error_naming_its_offset() {
+        let text = [b"5 11 \x01".to_vec(), vec![0xef, 0xbf, 0xbd], b"\x01\x00\n".to_vec()].concat();
+        let err = decode(&text).unwrap_err();
+        assert!(err.contains("offset 6") && err.contains("0xef"), "{err}");
+    }
+
+    #[test]
+    fn unknown_kinds_causes_counters_protocols_versions_and_prefixes_are_errors() {
         for bad in [
-            record(9, &[]),
-            record(1, &[3, 0, 0, 7, 0, 0, 0, 0]),
-            record(3, &[1, 9, 1, 0]),
-            record(0, &[VERSION + 1, 0, 0, 0, 0]),
+            line(1, 11, &[9]),
+            line(1, 11, &[1, 3, 8, 0]),
+            line(1, 11, &[3, 1, 6, 1]),
+            line(1, 11, &[6, 0, 1, 4, 1]),
+            line(1, 11, &[4, 2]),
+            line(1, 11, &[0, 1, 0]),
+            b"x 11 \x02\x00\n".to_vec(),
+            line(1, 11, &[5, 0x7f, 0x7f, 0x7f, 1]),
         ] {
             assert!(decode(&bad).is_err(), "{bad:?}");
         }
     }
 
     #[test]
-    fn the_csv_sorts_by_time_and_names_states_causes_and_counters() {
-        let entries = vec![
-            Entry {
-                switch: 12,
-                t_ms: 900,
-                record: Record::Counts(vec![(Counter::StatusRejected, 2), (Counter::HelloRefused, 1)]),
-            },
-            Entry {
-                switch: 11,
-                t_ms: 100,
-                record: Record::Link {
-                    port: 4,
-                    up: false,
-                    cause: Cause::ProbeSilence,
-                    origin: 0,
-                },
-            },
-            Entry {
-                switch: 13,
-                t_ms: 500,
-                record: Record::Link {
-                    port: 4,
-                    up: true,
-                    cause: Cause::Status,
-                    origin: 11,
-                },
-            },
-            Entry {
-                switch: 11,
-                t_ms: 0,
-                record: Record::Header { version: 1, build: 7 },
-            },
-            Entry {
-                switch: 14,
-                t_ms: 950,
-                record: Record::Border { known: false },
-            },
-            Entry {
-                switch: 14,
-                t_ms: 990,
-                record: Record::Full,
-            },
-        ];
+    fn the_escape_probe_reports_whether_every_seven_bit_byte_survived() {
+        let probe = [vec![8], (0..0x80).collect()].concat();
+        let intact = [line(0, 14, &probe), line(0, 14, &[2, 1])].concat();
+        let entries = decode(&intact).unwrap();
+        let Record::EscapeProbe { rendered } = &entries[0].record else { panic!("{entries:?}") };
+        assert!(probe_intact(rendered));
+        assert_eq!(entries[1].record, Record::Border { known: true }, "the next line still decodes");
+        let tab = line(0, 14, &probe).iter().flat_map(|&b| if b == b'\t' { b"\\t".to_vec() } else { vec![b] }).collect::<Vec<_>>();
+        let Record::EscapeProbe { rendered } = &decode(&tab).unwrap()[0].record else { panic!() };
+        assert!(!probe_intact(rendered), "a tab rendered as \\t is a change");
+    }
+
+    #[test]
+    fn fills_give_their_sequence_and_a_cut_final_line_is_reported() {
+        let fill = |seq: u32| {
+            let mut b = vec![11];
+            b.extend(seq.to_string().bytes());
+            b.resize(64, b'.');
+            b
+        };
+        let mut text = [line(0, 14, &fill(0)), line(0, 14, &fill(1)), line(0, 14, &fill(2))].concat();
+        text.truncate(text.len() - 30);
         assert_eq!(
-            to_csv(&entries),
-            "t_ms,switch,record,port,state,cause,origin,detail\n\
-             0,11,header,,,,,version=1 build=7\n\
-             100,11,link,4,down,probe_silence,,\n\
-             500,13,link,4,up,status,11,\n\
-             900,12,counts,,,,,status_rejected=2 hello_refused=1\n\
-             950,14,border,,unknown,,,\n\
-             990,14,full,,,,,\n"
+            decode(&text).unwrap(),
+            vec![
+                at(0, 14, Record::Fill { seq: 0 }),
+                at(0, 14, Record::Fill { seq: 1 }),
+                at(0, 14, Record::Cut { bytes: 5 + 64 + 1 - 30 }),
+            ]
         );
     }
 }

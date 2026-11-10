@@ -4,6 +4,7 @@
 pub mod analyze;
 pub mod crossings;
 pub mod diary;
+pub mod diary_csv;
 pub mod failover;
 pub mod ledger;
 pub mod tier1;
