@@ -1,0 +1,108 @@
+Run 2 analysis — 2026-11-04
+
+Sources: team.log and customers.txt in this directory; current print decoder;
+submissions/run1/FINDINGS.md and CLAIMS.md as hypotheses, not ground truth.
+Reproduce: examples/our_logger/target/release/print runs/submit/run2/team.log --names runs/submit/run2/customers.txt --detail
+Full output: readable.txt. No detector, submission, or merge performed.
+
+DATA QUALITY
+50,490 bytes, all decoded; 2,347 records. 579 local-traffic, 579 LINKS,
+579 LATENCY records; 1,699 directed-port latency rows covering end seconds
+1..39. Missing traffic seconds: S5 30..33, S10 0, S11 0. These are missing
+reports, not evidence of zero traffic. Capture excludes second 39 onward.
+82 resolved identities include 30 configured customer ranges and 52 exact
+addresses. Exact addresses printed c31..c82 can be named by containment in
+customers.txt; the printer requires exact range matches. Unknown remains:
+address-table collisions lose identity. Do not assign unknown totals to one
+customer. Capacity records exist for only 12 switches.
+Traffic totals are held estimates: cells repeat until changes exceed the
+10% threshold, with ten-second refreshes. Endpoint receive counters mean
+packets offered to the host egress queue, not confirmed delivery. ACKs retain
+local endpoint identity; do not join them to the same customer's ingress
+as though they described the same direction. Bursts are logarithmic ranges
+and only the top five reported entries; timing matches alone are not causality.
+
+PRIORITY FINDINGS
+
+1. Login's application stops, while its host remains reachable. HIGH.
+10.11.92.98 at S8 (c58) sends about 31 TCP packets/s, 100 B each, through
+second 17, then no data at 18..38. It continues receiving about 31 packets/s
+and sending ACKs throughout. Its counterpart Login 10.22.59 at S7 continues
+sending. This resolves run1's anonymous S8 stop and separates application
+silence from link/host failure. Best candidate: persistent one-direction
+application stop. Cannot infer the hidden egg name or guarantee a claim win.
+A detector should require prior activity, sustained data silence, continuing
+reverse traffic/ACKs, and reject report loss and ordinary periodic gaps.
+
+2. Home users generate the UDP flood. HIGH identity and pattern.
+10.46.84.0/24 at S2 (c28): four 64 B UDP packets in second 14, then
+2,500 packets/s = 1.28 Mbit/s in seconds 15..29, zero thereafter. Normal TCP
+continues at about 86 packets/s of 200 B. Estimated total: 37,504 UDP packets,
+2,400,256 bytes. Matching UDP appears in unknown host receive traffic at S7;
+the exact recipient is unavailable from that bucket. Do not infer one victim
+or DDoS from subnet-level counters. Run1's generic S2 UDP detector already
+won nothing, so identifying the source alone does not establish a new egg.
+
+3. Camera loss reverses relative to the old report. HIGH run2 observation;
+MEDIUM causal interpretation and cross-run comparison.
+Cam-B (c9) sends about 6,335 KB; its exact peer 10.17.224.158 (c31)
+receives about 6,304 KB (~99.5%). Cam-A (c20) sends about 6,786 KB; its
+peer 10.59.113.214 (c45) receives about 2,122 KB (~31.3%). Cam-A's incoming
+ACK bytes are about 84.8 KB, consistent with roughly 2,120 acknowledgements.
+S6 p2->S7 refuses 4,699 customer packets, no report packets. Received link
+load averages 1.73 Mbit/s and peaks 2.14 Mbit/s against 10 advertised.
+Both cameras peak together in the first three burst windows: 0.0, 11.4,
+20.9 seconds. Each peaks at 120,194..131,071 bytes per 100 ms, while their
+shared outgoing port peaks at 240,388..262,143 bytes (~19.2..21.0 Mbit/s).
+Port drops peak at 83..90 packets per 100 ms in those windows. Thus low
+one-second load does not imply no short-timescale overload. Last burst
+window is partial [30,39). Keepalive p99 on S6->S7 reaches 15.05 ms.
+This supports burst contention/limited buffering; it does not prove a
+configured queue depth or random loss. Run1 reported Cam-B losing two thirds
+and only inferred Cam-A was intact. Do not hardcode Cam-B as the victim.
+Next discrimination: isolated bursty sender, two competing bursty senders,
+smooth sender at the same average load, and random-loss near misses.
+
+4. Steam is the periodic bulk sender. HIGH identity, LOW egg confidence.
+10.28.235.0/24 at S7 (c16) normally sends ~624 kbit/s, rises to
+9,944..10,000 kbit/s in seconds 12..15 and 28..31, then falls back.
+Peer 10.40.113.187 at S12 receives ~12,407 KB vs ~12,405 KB estimated sent
+(the slight inversion illustrates estimation/timing error). S7->S12 peaks
+at 10 Mbit/s with no recorded port drops. This resolves run1's Steam-or-Amazon
+ambiguity. Periodic bulk downloads may be background; identity is not proof
+of an egg. Require recurrence and contrast against ordinary on/off senders.
+
+REPEATED NETWORK EVENTS
+- S1-S6 flaps at 5.900, 9.900, 13.900, 17.900 s, both ends; recoveries
+  roughly 1.6..1.7 s later. Same pattern as run1.
+- S0-S1 and S10-S11 both go silent at 21.900 s; recover 30.002 and
+  30.102 s, respectively. Same shared-failure pattern.
+- S5's three neighbors go silent at 30.900 s, recover ~36.0..36.1 s;
+  Zoom routes change around S5 during the interval.
+- S2->S1 p1 is 30.05 ms; S1->S2 is 2.05 ms wherever heard.
+- S13-S14 p1 is 25.05 ms in both directions throughout. This is observed,
+  but the prior FINDINGS row attributing Egg 10 / The shuffle to PR19 is
+  UNCONFIRMED following the user's submission clarification. Do not reuse
+  that attribution as evidence of success.
+- S12->S13 receives mean 6.22, peak 9.65, minimum 3.74 Mbit/s;
+  S12 refuses 2,307 packets across 24 seconds; p99 reaches 80.57 ms.
+  Consistent with the earlier breathing/congested-link finding; this analysis
+  has not independently fitted its exact capacity-change phase.
+- Early one-sided S7 silences remain. Treat them as possible logger/controller
+  artifacts unless the opposite endpoint corroborates them. Log event order
+  is not chronological: sort by timestamp and endpoint before pairing events.
+
+LOWER PRIORITY / BASELINE
+All 174 low-TTL observations name Mapper 10.20.220.125, at S4/S3/S2/S7.
+Run1's Mapper claim failed; better attribution does not make it a new egg.
+The two Syncs still start around 19 s; repeated twin behavior is weaker egg
+evidence than Login's unilateral stop. Netflix live and Amazon/Dropbox
+periodicity likewise require a baseline before claiming an anomaly.
+
+RECOMMENDED INVESTIGATION ORDER
+1. Login application-stop detector with continued reverse activity.
+2. Camera burst contention, independent of customer name or losing camera.
+3. Home users flood: investigate destination/fan-in evidence before another claim.
+4. Steam burst pattern only if baseline/near-miss tests distinguish an egg.
+The known link failures/delays remain useful controls. No new egg result is
+established by this analysis.

@@ -1,0 +1,115 @@
+cargo build --release --bin competitive_net_sim --bin simlog_dump
+    Finished `release` profile [optimized] target(s) in 0.18s
+cargo build --offline --release --manifest-path examples/sync_late_start/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/sync_late_start/target/switch
+   Compiling sync_late_start v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/sync_late_start)
+    Finished `release` profile [optimized] target(s) in 0.63s
+cargo build --offline --release --no-default-features --manifest-path examples/sync_late_start/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/sync_late_start/target/detect
+   Compiling sync_late_start v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/sync_late_start)
+    Finished `release` profile [optimized] target(s) in 0.30s
+cargo test --offline --manifest-path examples/sync_late_start/Cargo.toml --lib
+   Compiling sync_late_start v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/sync_late_start)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running unittests src/lib.rs (examples/sync_late_start/target/debug/deps/sync_late_start-c44932a2d2c52301)
+
+running 9 tests
+test tests::early_terminal_silence_is_allowed_after_three_bursts ... ok
+test tests::minimum_quiet_gap_is_twenty_five_bins ... ok
+test tests::strict_minimum_volume_and_ignored_final_run ... ok
+test tests::volume_bounds ... ok
+test tests::negatives_and_missing_evidence ... ok
+test tests::late_periodic_sources_and_rates ... ok
+test tests::wire_integrity_and_limits ... ok
+test switch::tests::max_profiles_are_drained_in_bounded_callbacks ... ok
+test switch::tests::gaps_resets_collisions_and_missing_final_sample ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+cargo test --offline --release --no-default-features --manifest-path examples/sync_late_start/Cargo.toml --lib
+   Compiling sync_late_start v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/sync_late_start)
+    Finished `release` profile [optimized] target(s) in 5.57s
+     Running unittests src/lib.rs (examples/sync_late_start/target/release/deps/sync_late_start-900a23c29db76d9a)
+
+running 7 tests
+test tests::early_terminal_silence_is_allowed_after_three_bursts ... ok
+test tests::late_periodic_sources_and_rates ... ok
+test tests::minimum_quiet_gap_is_twenty_five_bins ... ok
+test tests::strict_minimum_volume_and_ignored_final_run ... ok
+test tests::volume_bounds ... ok
+test tests::wire_integrity_and_limits ... ok
+test tests::negatives_and_missing_evidence ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo build --offline --release --features audit --bin audit --manifest-path examples/sync_late_start/Cargo.toml
+   Compiling sync_late_start v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/sync_late_start)
+    Finished `release` profile [optimized] target(s) in 4.06s
+python3 scripts/check-sync-late-start.py --audit
+{"case": "late12-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "late12-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "late20-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "late20-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "late24-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "late24-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "phase250-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "phase250-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "phase975-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "phase975-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "rate20-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "rate20-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "rate30-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "rate30-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "rate31-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "rate31-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "rate100-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "rate100-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "shuffled-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "shuffled-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "early-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "short-delay-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "early-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "short-delay-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "never-starts-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "never-starts-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "too-late-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "too-late-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "late-steady-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "late-steady-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "midrun-pause-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "midrun-pause-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "single-burst-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "single-burst-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "two-bursts-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "two-bursts-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "three-bursts-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "three-bursts-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "three-early-bursts-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "four-bursts-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "three-early-bursts-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "period2-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "four-bursts-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "period6-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "period2-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "period6-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "udp-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "udp-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "wrong-switch-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "wrong-switch-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "two-sync-sources-1", "expected": true, "actual": true, "ok": true, "log_bytes": 1578}
+{"case": "same-source-early-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "two-sync-sources-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 1578}
+{"case": "same-source-early-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "sixteen-1", "expected": true, "actual": true, "ok": true, "log_bytes": 12624}
+{"case": "sixteen-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 12624}
+{"case": "seventeen-1", "expected": false, "actual": false, "ok": true, "log_bytes": 789}
+{"case": "five-collisions-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "seventeen-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 789}
+{"case": "five-collisions-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "six-collisions-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "six-collisions-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "ordinary-configured-late-start-1", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "320-steady-1", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+{"case": "ordinary-configured-late-start-1.5", "expected": true, "actual": true, "ok": true, "log_bytes": 789}
+{"case": "320-steady-1.5", "expected": false, "actual": false, "ok": true, "log_bytes": 0}
+66/66 simulations passed
+16/16 WASM log tests passed
+5/5 raw trace audits passed

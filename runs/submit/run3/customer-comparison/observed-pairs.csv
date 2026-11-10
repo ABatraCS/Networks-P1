@@ -1,0 +1,1771 @@
+run,switch,src,src_owner,dst,dst_owner,packet_class,first_logged_second
+1,7,10.22.59.5,Login,10.11.92.98,Login,unknown,0
+1,7,10.29.156.200,Amazon (Prime member),10.11.144.70,Amazon (Prime member)'s peer,unknown,0
+1,7,10.29.156.190,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.28.235.247,Steam,10.40.113.187,Steam's peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.251,Home users,unknown,0
+1,7,10.41.47.63,Akamai,10.44.205.198,Akamai users,unknown,0
+1,7,10.28.45.119,Cloudflare,10.28.6.55,Cloudflare users,unknown,0
+1,7,10.28.45.79,Cloudflare,10.28.6.149,Cloudflare users,unknown,0
+1,7,10.28.45.122,Cloudflare,10.28.6.253,Cloudflare users,unknown,0
+1,7,10.29.156.75,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.28.45.24,Cloudflare,10.28.6.12,Cloudflare users,unknown,0
+1,7,10.28.45.115,Cloudflare,10.28.6.196,Cloudflare users,unknown,0
+1,7,10.29.156.151,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.13,Home users,unknown,0
+1,7,10.28.45.228,Cloudflare,10.28.6.40,Cloudflare users,unknown,0
+1,7,10.28.45.11,Cloudflare,10.28.6.33,Cloudflare users,unknown,0
+1,7,10.28.45.215,Cloudflare,10.28.6.133,Cloudflare users,unknown,0
+1,7,10.29.156.187,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.50,Home users,unknown,0
+1,7,10.29.156.86,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.107,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.22.59.224,Login,10.11.92.98,Login,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.113,Home users,unknown,0
+1,7,10.29.156.25,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.113,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.187,Home users,unknown,0
+1,7,10.29.156.115,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.8,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.52,Home users,unknown,0
+1,7,10.29.156.125,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.22.59.113,Login,10.11.92.98,Login,unknown,0
+1,7,10.29.156.228,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.158,Home users,unknown,0
+1,7,10.29.156.29,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.94,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.202,Home users,unknown,0
+1,7,10.29.156.188,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.134,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.219,Home users,unknown,0
+1,7,10.29.156.230,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.184,Home users,unknown,0
+1,7,10.29.156.217,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.88,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.210,Home users,unknown,0
+1,7,10.29.156.193,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.129,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.38,Home users,unknown,0
+1,7,10.29.156.62,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.118,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.94,Home users,unknown,0
+1,7,10.29.156.153,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.183,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.237,Home users,unknown,0
+1,7,10.29.156.251,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.29.156.211,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.126,Home users,unknown,0
+1,11,10.30.171.86,Dropbox,10.1.81.222,Dropbox's peer,unknown,0
+1,11,10.6.79.218,Dropbox,10.62.20.229,Dropbox's peer,unknown,0
+1,8,10.11.92.98,Login,10.22.59.5,Login,unknown,0
+1,8,10.11.92.98,Login,10.22.59.224,Login,unknown,0
+1,8,10.11.92.98,Login,10.22.59.113,Login,unknown,0
+1,6,10.19.251.119,Cam-B,10.17.224.158,Cam-B's peer,unknown,0
+1,6,10.31.27.44,Cam-A,10.59.113.214,Cam-A's peer,unknown,0
+1,10,10.13.43.107,Zoom,10.22.154.170,Zoom,unknown,0
+1,3,10.17.72.115,Netflix,10.27.61.185,Netflix's peer,unknown,0
+1,3,10.27.60.13,Vault,10.26.92.208,Vault's peer,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.30,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.23,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.194,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.87,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.204,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.128,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.133,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.192,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.79,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.201,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.155,Netflix live's viewers,unknown,0
+1,3,10.17.72.200,Netflix live,10.26.254.104,Netflix live's viewers,unknown,0
+1,0,10.22.154.170,Zoom,10.13.43.107,Zoom,unknown,0
+1,7,10.29.156.71,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.74,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.149,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.157,Home users,unknown,1
+1,7,10.29.156.84,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.120,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.136,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.222,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.164,Home users,unknown,1
+1,7,10.29.156.222,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.162,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.147,Home users,unknown,1
+1,7,10.29.156.41,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.50,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.105,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.119,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.33,Home users,unknown,1
+1,7,10.29.156.19,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.11,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.134,Home users,unknown,1
+1,7,10.29.156.174,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.159,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.157,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.124,Home users,unknown,1
+1,7,10.29.156.109,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.10,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.29.156.81,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.154,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.250,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.118,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.156,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.2,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.63,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.230,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.117,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.98,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.35,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.130,Home users,unknown,1
+1,7,10.50.151.8,Fastly,10.46.84.194,Home users,unknown,1
+1,2,10.53.189.215,Ping's peer,10.11.81.193,Ping,unknown,0
+1,2,10.28.6.55,Cloudflare users,10.28.45.119,Cloudflare,unknown,0
+1,2,10.3.164.132,Jane Street,10.56.26.226,Jane Street's peer,unknown,0
+1,2,10.42.152.27,Fortnite,10.31.43.205,Fortnite,unknown,0
+1,2,10.46.84.251,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.44.205.198,Akamai users,10.41.47.63,Akamai,unknown,0
+1,2,10.28.6.149,Cloudflare users,10.28.45.79,Cloudflare,unknown,0
+1,2,10.28.6.253,Cloudflare users,10.28.45.122,Cloudflare,unknown,0
+1,2,10.28.6.12,Cloudflare users,10.28.45.24,Cloudflare,unknown,0
+1,2,10.28.6.196,Cloudflare users,10.28.45.115,Cloudflare,unknown,0
+1,2,10.28.6.40,Cloudflare users,10.28.45.228,Cloudflare,unknown,0
+1,2,10.3.164.176,Jane Street,10.56.26.226,Jane Street's peer,unknown,0
+1,2,10.46.84.13,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.28.6.33,Cloudflare users,10.28.45.11,Cloudflare,unknown,0
+1,2,10.28.6.133,Cloudflare users,10.28.45.215,Cloudflare,unknown,0
+1,2,10.3.164.156,Jane Street,10.56.26.226,Jane Street's peer,unknown,0
+1,2,10.46.84.50,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.113,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.187,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.52,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.158,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.202,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.219,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.184,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.210,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.38,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.94,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.237,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.126,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.191,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.49,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.44.205.202,Akamai users,10.41.47.224,Akamai,unknown,0
+1,2,10.46.84.87,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.157,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.188,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.36,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.25,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.175,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.53,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.222,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.164,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.228,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.69,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.215,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.253,Home users,10.50.151.8,Fastly,unknown,0
+1,2,10.46.84.162,Home users,10.50.151.8,Fastly,unknown,0
+1,1,10.11.81.193,Ping,10.53.189.215,Ping's peer,unknown,0
+1,1,10.62.116.190,Offsite,10.36.62.220,Offsite's peer,unknown,0
+1,9,10.37.18.52,Ledger,10.62.186.126,Ledger's peer,unknown,0
+1,4,10.20.220.125,Mapper,10.23.169.140,Mapper's target,unknown,0
+1,4,10.31.43.205,Fortnite,10.42.152.27,Fortnite,unknown,0
+1,12,10.8.134.195,Backup,10.31.218.12,Backup's peer,unknown,0
+1,7,10.50.151.8,Fastly,10.46.84.172,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.212,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.60,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.169,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.28,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.235,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.143,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.179,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.6,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.10,Home users,unknown,2
+1,7,10.41.47.246,Akamai,10.44.205.253,Akamai users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.101,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.84,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.170,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.218,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.64,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.79,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.11,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.23,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.116,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.83,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.193,Home users,unknown,2
+1,7,10.41.47.224,Akamai,10.44.205.66,Akamai users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.166,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.213,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.96,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.107,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.67,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.40,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.220,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.224,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.245,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.163,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.115,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.31,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.75,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.137,Home users,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.183,Home users,unknown,2
+1,2,10.46.84.147,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.57,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.44.205.251,Akamai users,10.41.47.224,Akamai,unknown,1
+1,2,10.46.84.138,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.189,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.66,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.119,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.33,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.74,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.171,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.254,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.127,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.16,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.241,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.134,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.15,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.176,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.173,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.32,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.106,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.44.205.99,Akamai users,10.41.47.83,Akamai,unknown,1
+1,2,10.46.84.124,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.105,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.135,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.205,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.154,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.4,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.250,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.95,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.118,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.112,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.192,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.156,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.2,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.63,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.230,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.44.205.236,Akamai users,10.41.47.224,Akamai,unknown,1
+1,2,10.46.84.117,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.98,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.35,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.214,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.234,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.208,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.246,Home users,10.50.151.8,Fastly,unknown,1
+1,2,10.46.84.44,Home users,10.50.151.8,Fastly,unknown,1
+1,12,10.5.178.51,Dropbox-2,10.47.124.40,Dropbox-2's peer,unknown,2
+1,7,10.50.151.8,Fastly,10.46.84.229,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.14,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.146,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.141,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.30,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.82,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.120,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.240,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.80,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.223,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.249,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.20,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.8,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.19,Home users,unknown,3
+1,7,10.41.47.224,Akamai,10.44.205.99,Akamai users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.178,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.207,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.61,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.43,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.85,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.167,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.239,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.238,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.150,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.21,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.242,Home users,unknown,3
+1,7,10.50.151.8,Fastly,10.46.84.41,Home users,unknown,3
+1,2,10.46.84.109,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.172,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.225,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.212,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.28,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.168,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.235,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.143,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.10,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.44.205.253,Akamai users,10.41.47.246,Akamai,unknown,2
+1,2,10.46.84.121,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.45,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.170,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.218,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.64,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.111,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.79,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.11,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.23,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.142,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.116,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.83,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.193,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.166,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.18,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.213,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.96,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.107,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.67,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.40,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.220,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.71,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.97,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.224,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.177,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.217,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.44.205.198,Akamai users,10.41.47.224,Akamai,unknown,2
+1,2,10.46.84.245,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.163,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.115,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.114,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.31,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.75,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.160,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.9,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.174,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.108,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.211,Home users,10.50.151.8,Fastly,unknown,2
+1,2,10.46.84.29,Home users,10.50.151.8,Fastly,unknown,2
+1,7,10.41.47.224,Akamai,10.44.205.253,Akamai users,unknown,4
+1,7,10.41.47.167,Akamai,10.44.205.198,Akamai users,unknown,4
+1,7,10.34.207.222,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+1,7,10.34.207.251,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+1,7,10.34.207.47,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+1,7,10.34.207.59,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+1,7,10.34.207.162,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+1,7,10.34.207.218,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+1,2,10.46.84.14,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.146,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.99,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.141,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.190,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.17,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.30,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.44.205.251,Akamai users,10.41.47.147,Akamai,unknown,3
+1,2,10.46.84.1,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.153,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.82,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.133,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.240,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.80,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.223,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.249,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.186,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.20,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.8,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.19,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.44.205.99,Akamai users,10.41.47.224,Akamai,unknown,3
+1,2,10.46.84.178,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.200,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.207,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.61,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.92,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.43,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.85,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.167,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.239,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.238,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.150,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.21,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.242,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.41,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.182,Home users,10.50.151.8,Fastly,unknown,3
+1,2,10.46.84.27,Home users,10.50.151.8,Fastly,unknown,3
+1,7,10.34.207.132,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.129,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.244,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.172,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.250,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.89,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.253,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.203,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.182,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.240,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.54,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.202,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.208,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.231,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.173,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.29,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.226,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.106,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.72,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.183,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.41.47.84,Akamai,10.44.205.236,Akamai users,unknown,5
+1,7,10.34.207.211,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.246,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.30,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.118,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.174,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.155,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.53,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.206,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.200,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.237,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,7,10.34.207.220,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+1,2,10.44.205.253,Akamai users,10.41.47.224,Akamai,unknown,4
+1,2,10.44.205.198,Akamai users,10.41.47.167,Akamai,unknown,4
+1,2,10.44.205.236,Akamai users,10.41.47.84,Akamai,unknown,4
+1,2,10.44.205.66,Akamai users,10.41.47.227,Akamai,unknown,5
+1,7,10.41.47.227,Akamai,10.44.205.66,Akamai users,unknown,6
+1,2,10.44.205.251,Akamai users,10.41.47.108,Akamai,unknown,6
+1,2,10.44.205.253,Akamai users,10.41.47.188,Akamai,unknown,7
+1,7,10.41.47.194,Akamai,10.44.205.202,Akamai users,unknown,8
+1,2,10.44.205.236,Akamai users,10.41.47.8,Akamai,unknown,8
+1,7,10.41.47.8,Akamai,10.44.205.236,Akamai users,unknown,9
+1,2,10.44.205.198,Akamai users,10.41.47.244,Akamai,unknown,9
+1,7,10.41.47.244,Akamai,10.44.205.198,Akamai users,unknown,10
+1,2,10.44.205.99,Akamai users,10.41.47.199,Akamai,unknown,10
+1,7,10.41.47.199,Akamai,10.44.205.99,Akamai users,unknown,11
+1,7,10.41.47.250,Akamai,10.44.205.253,Akamai users,unknown,11
+1,2,10.44.205.253,Akamai users,10.41.47.250,Akamai,unknown,11
+1,7,10.41.47.241,Akamai,10.44.205.251,Akamai users,unknown,12
+1,2,10.44.205.117,Akamai users,10.41.47.161,Akamai,unknown,12
+1,7,10.41.47.161,Akamai,10.44.205.117,Akamai users,unknown,13
+1,7,10.41.47.181,Akamai,10.44.205.198,Akamai users,unknown,14
+1,2,10.44.205.236,Akamai users,10.41.47.10,Akamai,unknown,14
+1,7,10.41.47.10,Akamai,10.44.205.236,Akamai users,unknown,15
+1,7,10.41.47.107,Akamai,10.44.205.66,Akamai users,unknown,15
+1,2,10.44.205.66,Akamai users,10.41.47.107,Akamai,unknown,15
+1,2,10.44.205.251,Akamai users,10.41.47.210,Akamai,unknown,15
+1,7,10.41.47.210,Akamai,10.44.205.251,Akamai users,unknown,16
+1,2,10.44.205.253,Akamai users,10.41.47.19,Akamai,unknown,16
+1,7,10.41.47.19,Akamai,10.44.205.253,Akamai users,unknown,17
+1,2,10.44.205.202,Akamai users,10.41.47.66,Akamai,unknown,17
+1,7,10.41.47.66,Akamai,10.44.205.202,Akamai users,unknown,18
+1,2,10.44.205.236,Akamai users,10.41.47.209,Akamai,unknown,18
+1,7,10.41.47.117,Akamai,10.44.205.198,Akamai users,unknown,19
+1,2,10.44.205.198,Akamai users,10.41.47.117,Akamai,unknown,19
+1,2,10.44.205.99,Akamai users,10.41.47.59,Akamai,unknown,19
+1,7,10.41.47.59,Akamai,10.44.205.99,Akamai users,unknown,20
+1,2,10.44.205.253,Akamai users,10.41.47.67,Akamai,unknown,20
+1,1,10.45.163.30,Sync,10.53.116.114,Sync's peer,unknown,20
+1,1,10.23.92.42,Sync,10.42.31.77,Sync's peer,unknown,20
+1,7,10.41.47.67,Akamai,10.44.205.253,Akamai users,unknown,21
+1,2,10.44.205.251,Akamai users,10.41.47.231,Akamai,unknown,21
+1,7,10.41.47.231,Akamai,10.44.205.251,Akamai users,unknown,22
+1,2,10.44.205.117,Akamai users,10.41.47.6,Akamai,unknown,22
+1,2,10.44.205.198,Akamai users,10.41.47.217,Akamai,unknown,22
+1,7,10.41.47.217,Akamai,10.44.205.198,Akamai users,unknown,23
+1,2,10.44.205.236,Akamai users,10.41.47.39,Akamai,unknown,23
+1,7,10.41.47.39,Akamai,10.44.205.236,Akamai users,unknown,24
+1,2,10.44.205.66,Akamai users,10.41.47.14,Akamai,unknown,24
+1,7,10.41.47.14,Akamai,10.44.205.66,Akamai users,unknown,25
+1,2,10.44.205.251,Akamai users,10.41.47.154,Akamai,unknown,25
+1,7,10.41.47.154,Akamai,10.44.205.251,Akamai users,unknown,26
+1,2,10.44.205.253,Akamai users,10.41.47.1,Akamai,unknown,26
+1,7,10.41.47.1,Akamai,10.44.205.253,Akamai users,unknown,27
+1,7,10.41.47.35,Akamai,10.44.205.202,Akamai users,unknown,27
+1,2,10.44.205.202,Akamai users,10.41.47.35,Akamai,unknown,27
+1,2,10.44.205.236,Akamai users,10.41.47.63,Akamai,unknown,27
+1,7,10.41.47.63,Akamai,10.44.205.236,Akamai users,unknown,28
+1,2,10.44.205.198,Akamai users,10.41.47.83,Akamai,unknown,28
+1,7,10.41.47.83,Akamai,10.44.205.198,Akamai users,unknown,29
+1,2,10.44.205.99,Akamai users,10.41.47.246,Akamai,unknown,29
+1,7,10.41.47.246,Akamai,10.44.205.99,Akamai users,unknown,30
+1,2,10.44.205.253,Akamai users,10.41.47.147,Akamai,unknown,30
+1,2,10.44.205.117,Akamai users,10.41.47.167,Akamai,unknown,31
+1,7,10.41.47.167,Akamai,10.44.205.117,Akamai users,unknown,32
+1,2,10.44.205.198,Akamai users,10.41.47.84,Akamai,unknown,32
+1,7,10.41.47.84,Akamai,10.44.205.198,Akamai users,unknown,33
+1,2,10.44.205.236,Akamai users,10.41.47.227,Akamai,unknown,33
+1,7,10.41.47.227,Akamai,10.44.205.236,Akamai users,unknown,34
+1,2,10.44.205.66,Akamai users,10.41.47.108,Akamai,unknown,34
+1,2,10.44.205.251,Akamai users,10.41.47.188,Akamai,unknown,34
+1,7,10.41.47.188,Akamai,10.44.205.251,Akamai users,unknown,35
+1,2,10.44.205.253,Akamai users,10.41.47.194,Akamai,unknown,35
+1,7,10.41.47.194,Akamai,10.44.205.253,Akamai users,unknown,36
+1,2,10.44.205.202,Akamai users,10.41.47.8,Akamai,unknown,36
+1,7,10.41.47.8,Akamai,10.44.205.202,Akamai users,unknown,37
+1,2,10.44.205.236,Akamai users,10.41.47.244,Akamai,unknown,37
+1,7,10.41.47.244,Akamai,10.44.205.236,Akamai users,unknown,38
+1,2,10.44.205.198,Akamai users,10.41.47.199,Akamai,unknown,38
+1,2,10.44.205.99,Akamai users,10.41.47.250,Akamai,unknown,38
+2,7,10.22.59.5,Login,10.11.92.98,Login,unknown,0
+2,7,10.29.156.200,Amazon (Prime member),10.11.144.70,Amazon (Prime member)'s peer,unknown,0
+2,7,10.29.156.190,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.28.235.247,Steam,10.40.113.187,Steam's peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.251,Home users,unknown,0
+2,7,10.41.47.63,Akamai,10.44.205.198,Akamai users,unknown,0
+2,7,10.28.45.119,Cloudflare,10.28.6.55,Cloudflare users,unknown,0
+2,7,10.28.45.79,Cloudflare,10.28.6.149,Cloudflare users,unknown,0
+2,7,10.29.156.75,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.28.45.122,Cloudflare,10.28.6.253,Cloudflare users,unknown,0
+2,7,10.28.45.24,Cloudflare,10.28.6.12,Cloudflare users,unknown,0
+2,7,10.28.45.115,Cloudflare,10.28.6.196,Cloudflare users,unknown,0
+2,7,10.29.156.151,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.13,Home users,unknown,0
+2,7,10.28.45.228,Cloudflare,10.28.6.40,Cloudflare users,unknown,0
+2,7,10.28.45.11,Cloudflare,10.28.6.33,Cloudflare users,unknown,0
+2,7,10.28.45.215,Cloudflare,10.28.6.133,Cloudflare users,unknown,0
+2,7,10.29.156.187,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.50,Home users,unknown,0
+2,7,10.29.156.86,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.22.59.224,Login,10.11.92.98,Login,unknown,0
+2,7,10.29.156.107,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.113,Home users,unknown,0
+2,7,10.29.156.25,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.113,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.187,Home users,unknown,0
+2,7,10.29.156.115,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.8,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.52,Home users,unknown,0
+2,7,10.29.156.125,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.22.59.113,Login,10.11.92.98,Login,unknown,0
+2,7,10.29.156.228,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.158,Home users,unknown,0
+2,7,10.29.156.29,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.94,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.202,Home users,unknown,0
+2,7,10.29.156.188,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.134,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.219,Home users,unknown,0
+2,7,10.29.156.230,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.184,Home users,unknown,0
+2,7,10.29.156.217,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.88,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.210,Home users,unknown,0
+2,7,10.29.156.193,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.129,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.38,Home users,unknown,0
+2,7,10.29.156.62,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.118,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.94,Home users,unknown,0
+2,7,10.29.156.153,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.183,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.237,Home users,unknown,0
+2,7,10.29.156.251,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.211,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.126,Home users,unknown,0
+2,7,10.29.156.71,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.95,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.191,Home users,unknown,0
+2,7,10.29.156.74,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.49,Home users,unknown,0
+2,7,10.29.156.39,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,0
+2,7,10.29.156.205,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.172,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.24,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.120,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.189,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.201,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.181,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.43,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.58,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.253,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.162,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.147,Home users,unknown,1
+2,7,10.29.156.224,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.76,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.138,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.131,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.111,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.77,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.166,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.11,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.134,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.15,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.176,Home users,unknown,1
+2,7,10.29.156.242,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.41.47.83,Akamai,10.44.205.99,Akamai users,unknown,1
+2,7,10.29.156.109,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.29.156.27,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.154,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.4,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.250,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.95,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.118,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.112,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.159,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.2,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.63,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.230,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.117,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.98,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.35,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.247,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.129,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.130,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.214,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.149,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.103,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.194,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.208,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.246,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.244,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.172,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.212,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.60,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.169,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.28,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.235,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.143,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.6,Home users,unknown,1
+2,7,10.41.47.246,Akamai,10.44.205.253,Akamai users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.101,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.70,Home users,unknown,1
+2,7,10.50.151.8,Fastly,10.46.84.84,Home users,unknown,1
+2,12,10.8.134.195,Backup,10.31.218.12,Backup's peer,unknown,0
+2,0,10.22.154.170,Zoom,10.13.43.107,Zoom,unknown,0
+2,1,10.11.81.193,Ping,10.53.189.215,Ping's peer,unknown,0
+2,1,10.62.116.190,Offsite,10.36.62.220,Offsite's peer,unknown,0
+2,7,10.50.151.8,Fastly,10.46.84.218,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.64,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.111,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.11,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.201,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.23,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.116,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.166,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.148,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.18,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.96,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.67,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.40,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.71,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.97,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.224,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.217,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.144,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.139,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.163,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.115,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.114,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.31,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.75,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.137,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.160,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.199,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.62,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.26,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.174,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.211,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.88,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.229,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.14,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.146,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.197,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.231,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.110,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.141,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.190,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.236,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.17,Home users,unknown,2
+2,7,10.41.47.147,Akamai,10.44.205.251,Akamai users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.1,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.153,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.82,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.133,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.120,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.240,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.80,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.223,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.249,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.186,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.243,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.178,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.207,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.59,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.92,Home users,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.43,Home users,unknown,2
+2,2,10.53.189.215,Ping's peer,10.11.81.193,Ping,unknown,0
+2,2,10.28.6.55,Cloudflare users,10.28.45.119,Cloudflare,unknown,0
+2,2,10.3.164.132,Jane Street,10.56.26.226,Jane Street's peer,unknown,0
+2,2,10.42.152.27,Fortnite,10.31.43.205,Fortnite,unknown,0
+2,2,10.46.84.251,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.44.205.198,Akamai users,10.41.47.63,Akamai,unknown,0
+2,2,10.28.6.149,Cloudflare users,10.28.45.79,Cloudflare,unknown,0
+2,2,10.28.6.253,Cloudflare users,10.28.45.122,Cloudflare,unknown,0
+2,2,10.28.6.12,Cloudflare users,10.28.45.24,Cloudflare,unknown,0
+2,2,10.28.6.196,Cloudflare users,10.28.45.115,Cloudflare,unknown,0
+2,2,10.28.6.40,Cloudflare users,10.28.45.228,Cloudflare,unknown,0
+2,2,10.3.164.176,Jane Street,10.56.26.226,Jane Street's peer,unknown,0
+2,2,10.46.84.13,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.28.6.33,Cloudflare users,10.28.45.11,Cloudflare,unknown,0
+2,2,10.28.6.133,Cloudflare users,10.28.45.215,Cloudflare,unknown,0
+2,2,10.3.164.156,Jane Street,10.56.26.226,Jane Street's peer,unknown,0
+2,2,10.46.84.50,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.113,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.187,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.52,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.158,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.202,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.219,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.184,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.210,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.38,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.94,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.237,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.126,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.191,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.49,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.44.205.202,Akamai users,10.41.47.224,Akamai,unknown,0
+2,2,10.46.84.87,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.157,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.188,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.36,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.25,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.175,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.53,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.222,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.164,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.228,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.69,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.215,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.253,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.162,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.147,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.57,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.44.205.251,Akamai users,10.41.47.224,Akamai,unknown,0
+2,2,10.46.84.138,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.189,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.66,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.119,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.33,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.74,Home users,10.50.151.8,Fastly,unknown,0
+2,2,10.46.84.171,Home users,10.50.151.8,Fastly,unknown,0
+2,3,10.17.72.115,Netflix,10.27.61.185,Netflix's peer,unknown,0
+2,3,10.27.60.13,Vault,10.26.92.208,Vault's peer,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.30,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.23,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.194,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.87,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.204,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.128,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.133,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.192,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.79,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.201,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.155,Netflix live's viewers,unknown,0
+2,3,10.17.72.200,Netflix live,10.26.254.104,Netflix live's viewers,unknown,0
+2,2,10.46.84.254,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.127,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.16,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.241,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.134,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.15,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.176,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.173,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.32,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.106,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.44.205.99,Akamai users,10.41.47.83,Akamai,unknown,1
+2,2,10.46.84.124,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.105,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.135,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.205,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.154,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.4,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.250,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.95,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.118,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.112,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.192,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.156,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.159,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.2,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.63,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.230,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.44.205.236,Akamai users,10.41.47.224,Akamai,unknown,1
+2,2,10.46.84.195,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.117,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.98,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.35,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.247,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.129,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.12,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.149,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.103,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.194,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.208,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.44,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.244,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.109,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.172,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.212,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.206,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.168,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.235,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.143,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.179,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.6,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.10,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.121,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.101,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.70,Home users,10.50.151.8,Fastly,unknown,1
+2,2,10.46.84.45,Home users,10.50.151.8,Fastly,unknown,1
+2,4,10.20.220.125,Mapper,10.23.169.140,Mapper's target,unknown,0
+2,4,10.31.43.205,Fortnite,10.42.152.27,Fortnite,unknown,0
+2,6,10.19.251.119,Cam-B,10.17.224.158,Cam-B's peer,unknown,0
+2,6,10.31.27.44,Cam-A,10.59.113.214,Cam-A's peer,unknown,0
+2,8,10.11.92.98,Login,10.22.59.5,Login,unknown,0
+2,8,10.11.92.98,Login,10.22.59.224,Login,unknown,0
+2,8,10.11.92.98,Login,10.22.59.113,Login,unknown,0
+2,9,10.37.18.52,Ledger,10.62.186.126,Ledger's peer,unknown,0
+2,12,10.5.178.51,Dropbox-2,10.47.124.40,Dropbox-2's peer,unknown,2
+2,7,10.50.151.8,Fastly,10.46.84.167,Home users,unknown,3
+2,7,10.50.151.8,Fastly,10.46.84.238,Home users,unknown,3
+2,7,10.50.151.8,Fastly,10.46.84.233,Home users,unknown,3
+2,7,10.50.151.8,Fastly,10.46.84.21,Home users,unknown,3
+2,7,10.50.151.8,Fastly,10.46.84.27,Home users,unknown,3
+2,7,10.41.47.211,Akamai,10.44.205.117,Akamai users,unknown,3
+2,7,10.41.47.224,Akamai,10.44.205.253,Akamai users,unknown,3
+2,7,10.41.47.167,Akamai,10.44.205.198,Akamai users,unknown,3
+2,7,10.41.47.84,Akamai,10.44.205.236,Akamai users,unknown,4
+2,7,10.34.207.110,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.71,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.222,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.251,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.241,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.165,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.61,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.47,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.59,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.82,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.23,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.162,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.166,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.218,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.159,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,7,10.34.207.132,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,4
+2,2,10.46.84.218,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.64,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.111,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.11,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.201,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.23,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.116,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.83,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.193,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.213,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.40,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.24,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.220,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.97,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.224,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.217,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.44.205.198,Akamai users,10.41.47.224,Akamai,unknown,2
+2,2,10.46.84.245,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.163,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.115,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.114,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.31,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.75,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.137,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.160,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.9,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.199,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.62,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.183,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.108,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.211,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.29,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.88,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.229,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.14,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.146,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.197,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.231,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.110,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.141,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.236,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.125,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.17,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.44.205.251,Akamai users,10.41.47.147,Akamai,unknown,2
+2,2,10.46.84.1,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.153,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.82,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.133,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.120,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.240,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.80,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.186,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.20,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.8,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.243,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.19,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.178,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.200,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.207,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.61,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.59,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.92,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.43,Home users,10.50.151.8,Fastly,unknown,2
+2,2,10.46.84.239,Home users,10.50.151.8,Fastly,unknown,3
+2,2,10.46.84.238,Home users,10.50.151.8,Fastly,unknown,3
+2,2,10.46.84.233,Home users,10.50.151.8,Fastly,unknown,3
+2,2,10.46.84.150,Home users,10.50.151.8,Fastly,unknown,3
+2,2,10.46.84.21,Home users,10.50.151.8,Fastly,unknown,3
+2,2,10.46.84.242,Home users,10.50.151.8,Fastly,unknown,3
+2,2,10.46.84.41,Home users,10.50.151.8,Fastly,unknown,3
+2,2,10.46.84.27,Home users,10.50.151.8,Fastly,unknown,3
+2,2,10.44.205.117,Akamai users,10.41.47.211,Akamai,unknown,3
+2,2,10.44.205.253,Akamai users,10.41.47.224,Akamai,unknown,3
+2,2,10.44.205.198,Akamai users,10.41.47.167,Akamai,unknown,3
+2,2,10.44.205.236,Akamai users,10.41.47.84,Akamai,unknown,3
+2,7,10.34.207.244,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.189,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.197,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.89,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.203,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.182,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.34,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.239,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.27,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.8,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.54,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.163,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.216,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.208,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.231,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.226,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.106,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.72,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.183,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.169,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.246,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.118,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.174,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.155,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.53,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.206,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.200,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.237,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.34.207.220,Amazon (shoppers),10.27.6.3,Amazon (shoppers)'s peer,unknown,5
+2,7,10.41.47.108,Akamai,10.44.205.251,Akamai users,unknown,5
+2,2,10.44.205.66,Akamai users,10.41.47.227,Akamai,unknown,4
+2,2,10.44.205.251,Akamai users,10.41.47.108,Akamai,unknown,4
+2,2,10.44.205.253,Akamai users,10.41.47.188,Akamai,unknown,5
+2,7,10.41.47.188,Akamai,10.44.205.253,Akamai users,unknown,6
+2,7,10.41.47.194,Akamai,10.44.205.202,Akamai users,unknown,6
+2,7,10.41.47.8,Akamai,10.44.205.236,Akamai users,unknown,7
+2,2,10.44.205.236,Akamai users,10.41.47.8,Akamai,unknown,6
+2,2,10.44.205.198,Akamai users,10.41.47.244,Akamai,unknown,7
+2,7,10.41.47.244,Akamai,10.44.205.198,Akamai users,unknown,8
+2,7,10.41.47.199,Akamai,10.44.205.99,Akamai users,unknown,8
+2,7,10.41.47.250,Akamai,10.44.205.253,Akamai users,unknown,9
+2,7,10.41.47.241,Akamai,10.44.205.251,Akamai users,unknown,9
+2,2,10.44.205.99,Akamai users,10.41.47.199,Akamai,unknown,8
+2,2,10.44.205.253,Akamai users,10.41.47.250,Akamai,unknown,8
+2,7,10.41.47.161,Akamai,10.44.205.117,Akamai users,unknown,10
+2,7,10.41.47.181,Akamai,10.44.205.198,Akamai users,unknown,10
+2,7,10.41.47.10,Akamai,10.44.205.236,Akamai users,unknown,11
+2,2,10.44.205.117,Akamai users,10.41.47.161,Akamai,unknown,10
+2,2,10.44.205.236,Akamai users,10.41.47.10,Akamai,unknown,11
+2,7,10.41.47.107,Akamai,10.44.205.66,Akamai users,unknown,12
+2,7,10.41.47.210,Akamai,10.44.205.251,Akamai users,unknown,12
+2,7,10.41.47.19,Akamai,10.44.205.253,Akamai users,unknown,13
+2,7,10.41.47.66,Akamai,10.44.205.202,Akamai users,unknown,13
+2,2,10.44.205.66,Akamai users,10.41.47.107,Akamai,unknown,12
+2,2,10.44.205.251,Akamai users,10.41.47.210,Akamai,unknown,12
+2,2,10.44.205.253,Akamai users,10.41.47.19,Akamai,unknown,13
+2,2,10.44.205.202,Akamai users,10.41.47.66,Akamai,unknown,13
+2,7,10.41.47.117,Akamai,10.44.205.198,Akamai users,unknown,15
+2,7,10.41.47.59,Akamai,10.44.205.99,Akamai users,unknown,15
+2,2,10.44.205.236,Akamai users,10.41.47.209,Akamai,unknown,14
+2,2,10.44.205.198,Akamai users,10.41.47.117,Akamai,unknown,15
+2,2,10.44.205.99,Akamai users,10.41.47.59,Akamai,unknown,15
+2,7,10.41.47.67,Akamai,10.44.205.253,Akamai users,unknown,16
+2,7,10.41.47.231,Akamai,10.44.205.251,Akamai users,unknown,17
+2,7,10.41.47.6,Akamai,10.44.205.117,Akamai users,unknown,17
+2,2,10.44.205.253,Akamai users,10.41.47.67,Akamai,unknown,16
+2,2,10.44.205.251,Akamai users,10.41.47.231,Akamai,unknown,17
+2,2,10.44.205.117,Akamai users,10.41.47.6,Akamai,unknown,17
+2,7,10.41.47.217,Akamai,10.44.205.198,Akamai users,unknown,18
+2,7,10.41.47.39,Akamai,10.44.205.236,Akamai users,unknown,19
+2,7,10.41.47.14,Akamai,10.44.205.66,Akamai users,unknown,19
+2,2,10.44.205.198,Akamai users,10.41.47.217,Akamai,unknown,18
+2,2,10.44.205.236,Akamai users,10.41.47.39,Akamai,unknown,19
+2,2,10.44.205.66,Akamai users,10.41.47.14,Akamai,unknown,19
+2,7,10.41.47.154,Akamai,10.44.205.251,Akamai users,unknown,20
+2,7,10.41.47.1,Akamai,10.44.205.253,Akamai users,unknown,21
+2,7,10.41.47.35,Akamai,10.44.205.202,Akamai users,unknown,21
+2,1,10.45.163.30,Sync,10.53.116.114,Sync's peer,unknown,20
+2,1,10.23.92.42,Sync,10.42.31.77,Sync's peer,unknown,20
+2,2,10.44.205.251,Akamai users,10.41.47.154,Akamai,unknown,20
+2,2,10.44.205.253,Akamai users,10.41.47.1,Akamai,unknown,21
+2,2,10.44.205.202,Akamai users,10.41.47.35,Akamai,unknown,21
+2,7,10.41.47.63,Akamai,10.44.205.236,Akamai users,unknown,22
+2,7,10.41.47.83,Akamai,10.44.205.198,Akamai users,unknown,23
+2,7,10.41.47.246,Akamai,10.44.205.99,Akamai users,unknown,23
+2,2,10.44.205.236,Akamai users,10.41.47.63,Akamai,unknown,22
+2,2,10.44.205.198,Akamai users,10.41.47.83,Akamai,unknown,22
+2,2,10.44.205.99,Akamai users,10.41.47.246,Akamai,unknown,23
+2,7,10.41.47.147,Akamai,10.44.205.253,Akamai users,unknown,24
+2,7,10.41.47.211,Akamai,10.44.205.251,Akamai users,unknown,24
+2,7,10.41.47.167,Akamai,10.44.205.117,Akamai users,unknown,25
+2,2,10.44.205.253,Akamai users,10.41.47.147,Akamai,unknown,24
+2,2,10.44.205.117,Akamai users,10.41.47.167,Akamai,unknown,25
+2,7,10.41.47.84,Akamai,10.44.205.198,Akamai users,unknown,26
+2,7,10.41.47.227,Akamai,10.44.205.236,Akamai users,unknown,26
+2,7,10.41.47.108,Akamai,10.44.205.66,Akamai users,unknown,27
+2,7,10.41.47.188,Akamai,10.44.205.251,Akamai users,unknown,27
+2,2,10.44.205.198,Akamai users,10.41.47.84,Akamai,unknown,26
+2,2,10.44.205.236,Akamai users,10.41.47.227,Akamai,unknown,26
+2,2,10.44.205.66,Akamai users,10.41.47.108,Akamai,unknown,27
+2,2,10.44.205.251,Akamai users,10.41.47.188,Akamai,unknown,27
+2,7,10.41.47.194,Akamai,10.44.205.253,Akamai users,unknown,28
+2,7,10.41.47.8,Akamai,10.44.205.202,Akamai users,unknown,29
+2,7,10.41.47.244,Akamai,10.44.205.236,Akamai users,unknown,29
+2,2,10.44.205.253,Akamai users,10.41.47.194,Akamai,unknown,28
+2,2,10.44.205.202,Akamai users,10.41.47.8,Akamai,unknown,29
+2,2,10.44.205.236,Akamai users,10.41.47.244,Akamai,unknown,29
+2,7,10.41.47.250,Akamai,10.44.205.99,Akamai users,unknown,31
+2,7,10.41.47.241,Akamai,10.44.205.253,Akamai users,unknown,31
+2,2,10.44.205.198,Akamai users,10.41.47.199,Akamai,unknown,30
+2,2,10.44.205.99,Akamai users,10.41.47.250,Akamai,unknown,31
+2,2,10.44.205.253,Akamai users,10.41.47.241,Akamai,unknown,31
+2,7,10.41.47.161,Akamai,10.44.205.251,Akamai users,unknown,32
+2,7,10.41.47.10,Akamai,10.44.205.198,Akamai users,unknown,33
+2,2,10.44.205.251,Akamai users,10.41.47.161,Akamai,unknown,32
+2,7,10.41.47.107,Akamai,10.44.205.236,Akamai users,unknown,34
+2,7,10.41.47.19,Akamai,10.44.205.251,Akamai users,unknown,35
+2,2,10.44.205.66,Akamai users,10.41.47.210,Akamai,unknown,35
+2,2,10.44.205.251,Akamai users,10.41.47.19,Akamai,unknown,35
+2,7,10.41.47.66,Akamai,10.44.205.253,Akamai users,unknown,36
+2,7,10.41.47.209,Akamai,10.44.205.202,Akamai users,unknown,36
+2,7,10.41.47.117,Akamai,10.44.205.236,Akamai users,unknown,37
+2,2,10.44.205.253,Akamai users,10.41.47.66,Akamai,unknown,36
+2,2,10.44.205.202,Akamai users,10.41.47.209,Akamai,unknown,36
+2,2,10.44.205.236,Akamai users,10.41.47.117,Akamai,unknown,37
+2,7,10.41.47.59,Akamai,10.44.205.198,Akamai users,unknown,38
+2,7,10.41.47.67,Akamai,10.44.205.99,Akamai users,unknown,38
+2,2,10.44.205.198,Akamai users,10.41.47.59,Akamai,unknown,38
+2,2,10.44.205.99,Akamai users,10.41.47.67,Akamai,unknown,38
+3,7,10.17.224.158,Cam-B's peer,10.19.251.119,Cam-B,3,not recorded
+3,7,10.26.92.208,Vault's peer,10.27.60.13,Vault,3,not recorded
+3,7,10.28.45.11,Cloudflare,10.28.6.33,Cloudflare users,1,not recorded
+3,7,10.28.45.24,Cloudflare,10.28.6.12,Cloudflare users,1,not recorded
+3,7,10.28.45.79,Cloudflare,10.28.6.149,Cloudflare users,1,not recorded
+3,7,10.28.45.115,Cloudflare,10.28.6.196,Cloudflare users,1,not recorded
+3,7,10.28.45.119,Cloudflare,10.28.6.12,Cloudflare users,3,not recorded
+3,7,10.28.45.119,Cloudflare,10.28.6.40,Cloudflare users,3,not recorded
+3,7,10.28.45.119,Cloudflare,10.28.6.55,Cloudflare users,1,not recorded
+3,7,10.28.45.119,Cloudflare,10.28.6.55,Cloudflare users,3,not recorded
+3,7,10.28.45.119,Cloudflare,10.28.6.149,Cloudflare users,3,not recorded
+3,7,10.28.45.119,Cloudflare,10.28.6.196,Cloudflare users,3,not recorded
+3,7,10.28.45.119,Cloudflare,10.28.6.253,Cloudflare users,3,not recorded
+3,7,10.28.45.122,Cloudflare,10.28.6.253,Cloudflare users,1,not recorded
+3,7,10.28.45.228,Cloudflare,10.28.6.40,Cloudflare users,1,not recorded
+3,7,10.28.235.247,Steam,10.40.113.187,Steam's peer,1,not recorded
+3,7,10.29.156.8,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.75,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.86,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.88,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.107,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.151,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.187,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.200,Amazon (Prime member),10.11.144.70,Amazon (Prime member)'s peer,1,not recorded
+3,7,10.41.47.63,Akamai,10.44.205.198,Akamai users,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.198,Akamai users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.13,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.13,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.113,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.251,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.251,Home users,3,not recorded
+3,7,10.59.113.214,Cam-A's peer,10.31.27.44,Cam-A,3,not recorded
+3,1,10.11.81.193,Ping,10.53.189.215,Ping's peer,2,not recorded
+3,1,10.62.116.190,Offsite,10.36.62.220,Offsite's peer,1,not recorded
+3,7,10.22.59.5,Login,10.11.92.98,Login,1,not recorded
+3,7,10.22.59.113,Login,10.11.92.98,Login,1,not recorded
+3,7,10.22.59.224,Login,10.11.92.98,Login,1,not recorded
+3,7,10.28.45.119,Cloudflare,10.28.6.33,Cloudflare users,3,not recorded
+3,7,10.28.45.119,Cloudflare,10.28.6.133,Cloudflare users,3,not recorded
+3,7,10.28.45.215,Cloudflare,10.28.6.133,Cloudflare users,1,not recorded
+3,7,10.29.156.62,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.71,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.74,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.84,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.92,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.118,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.129,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.149,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.172,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.183,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.205,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.211,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.216,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.251,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.202,Akamai users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.38,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.38,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.49,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.49,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.87,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.94,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.94,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.191,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.191,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.237,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.237,Home users,3,not recorded
+3,7,10.29.156.58,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.61,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.87,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.91,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.102,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.120,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.136,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.158,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.173,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.181,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.189,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.201,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.222,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.227,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.25,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.25,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.53,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.53,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.69,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.162,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.164,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.164,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.175,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.175,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.222,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.222,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.228,Home users,1,not recorded
+3,2,10.3.164.132,Jane Street,10.56.26.226,Jane Street's peer,2,not recorded
+3,2,10.3.164.156,Jane Street,10.56.26.226,Jane Street's peer,2,not recorded
+3,2,10.3.164.176,Jane Street,10.56.26.226,Jane Street's peer,2,not recorded
+3,2,10.28.6.12,Cloudflare users,10.28.45.24,Cloudflare,1,not recorded
+3,2,10.28.6.33,Cloudflare users,10.28.45.11,Cloudflare,1,not recorded
+3,2,10.28.6.40,Cloudflare users,10.28.45.228,Cloudflare,1,not recorded
+3,2,10.28.6.55,Cloudflare users,10.28.45.119,Cloudflare,1,not recorded
+3,2,10.28.6.133,Cloudflare users,10.28.45.215,Cloudflare,1,not recorded
+3,2,10.28.6.149,Cloudflare users,10.28.45.79,Cloudflare,1,not recorded
+3,2,10.28.6.196,Cloudflare users,10.28.45.115,Cloudflare,1,not recorded
+3,2,10.28.6.253,Cloudflare users,10.28.45.122,Cloudflare,1,not recorded
+3,2,10.42.152.27,Fortnite,10.31.43.205,Fortnite,2,not recorded
+3,2,10.46.84.13,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.50,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.52,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.113,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.158,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.184,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.187,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.219,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.44.205.202,Akamai users,10.41.47.224,Akamai,1,not recorded
+3,2,10.46.84.36,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.38,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.49,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.87,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.94,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.126,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.157,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.188,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.191,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.46.84.237,Home users,10.50.151.8,Fastly,1,not recorded
+3,2,10.53.189.215,Ping's peer,10.11.81.193,Ping,2,not recorded
+3,7,10.29.156.13,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.19,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.41,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.50,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.59,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.76,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.105,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.106,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.111,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.131,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.138,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.148,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.160,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.224,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.238,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.251,Akamai users,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.251,Akamai users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.33,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.57,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.57,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.66,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.66,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.74,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.74,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.119,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.138,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.138,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.189,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.189,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.254,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.254,Home users,3,not recorded
+3,3,10.17.72.115,Netflix,10.27.61.185,Netflix's peer,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.23,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.30,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.79,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.87,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.104,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.128,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.133,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.155,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.192,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.194,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.201,Netflix live's viewers,1,not recorded
+3,3,10.17.72.200,Netflix live,10.26.254.204,Netflix live's viewers,1,not recorded
+3,3,10.27.60.13,Vault,10.26.92.208,Vault's peer,1,not recorded
+3,7,10.29.156.11,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.20,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.21,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.78,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.80,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.89,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.93,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.144,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.159,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.165,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.174,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.177,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.218,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.242,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.99,Akamai users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.15,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.15,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.16,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.16,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.32,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.105,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.105,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.124,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.124,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.134,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.134,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.173,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.173,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.176,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.241,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.241,Home users,3,not recorded
+3,7,10.29.156.25,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.27,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.81,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.94,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.115,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.125,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.137,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.188,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.190,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.228,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.4,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.4,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.95,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.95,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.112,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.112,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.118,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.135,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.135,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.154,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.154,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.192,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.205,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.205,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.250,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.250,Home users,3,not recorded
+3,4,10.20.220.125,Mapper,10.23.169.140,Mapper's target,2,not recorded
+3,4,10.31.43.205,Fortnite,10.42.152.27,Fortnite,2,not recorded
+3,7,10.29.156.39,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.95,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.193,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.217,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.230,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.236,Akamai users,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.236,Akamai users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.2,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.2,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.35,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.35,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.63,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.63,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.98,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.98,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.117,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.117,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.129,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.129,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.181,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.181,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.195,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.195,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.230,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.230,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.247,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.247,Home users,3,not recorded
+3,7,10.29.156.24,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.43,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.117,Akamai users,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.117,Akamai users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.12,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.12,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.44,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.103,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.103,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.130,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.130,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.149,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.149,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.194,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.194,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.208,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.208,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.214,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.214,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.234,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.234,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.246,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.246,Home users,3,not recorded
+3,6,10.19.251.119,Cam-B,10.17.224.158,Cam-B's peer,1,not recorded
+3,6,10.31.27.44,Cam-A,10.59.113.214,Cam-A's peer,1,not recorded
+3,7,10.29.156.65,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.66,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.77,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.198,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.221,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.253,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.60,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.109,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.109,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.168,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.168,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.169,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.169,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.172,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.172,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.212,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.212,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.225,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.225,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.244,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.244,Home users,3,not recorded
+3,7,10.29.156.37,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.157,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.166,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.209,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.214,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.253,Akamai users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.6,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.6,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.10,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.10,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.45,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.45,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.70,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.70,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.84,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.101,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.101,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.121,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.143,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.143,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.179,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.179,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.196,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.196,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.235,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.235,Home users,3,not recorded
+3,8,10.11.92.98,Login,10.22.59.5,Login,1,not recorded
+3,8,10.11.92.98,Login,10.22.59.5,Login,3,not recorded
+3,8,10.11.92.98,Login,10.22.59.113,Login,1,not recorded
+3,8,10.11.92.98,Login,10.22.59.113,Login,3,not recorded
+3,8,10.11.92.98,Login,10.22.59.224,Login,1,not recorded
+3,8,10.11.92.98,Login,10.22.59.224,Login,3,not recorded
+3,8,10.11.144.70,Amazon (Prime member)'s peer,10.29.156.200,Amazon (Prime member),3,not recorded
+3,8,10.26.254.30,Netflix live's viewers,10.17.72.200,Netflix live,3,not recorded
+3,8,10.27.61.185,Netflix's peer,10.17.72.115,Netflix,3,not recorded
+3,7,10.29.156.10,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.63,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.109,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.113,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.11,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.11,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.23,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.23,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.64,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.64,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.79,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.79,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.111,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.111,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.116,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.116,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.142,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.142,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.170,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.170,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.201,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.201,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.218,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.218,Home users,3,not recorded
+3,9,10.37.18.52,Ledger,10.62.186.126,Ledger's peer,1,not recorded
+3,7,10.29.156.29,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.134,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.29.156.153,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.66,Akamai users,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.66,Akamai users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.18,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.18,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.40,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.67,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.83,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.83,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.96,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.96,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.107,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.107,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.148,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.148,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.166,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.166,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.193,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.193,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.213,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.213,Home users,3,not recorded
+3,10,10.13.43.107,Zoom,10.22.154.170,Zoom,2,not recorded
+3,7,10.29.156.169,Amazon (shoppers),10.36.149.85,Amazon (shoppers)'s peer,1,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.198,Akamai users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.24,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.24,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.71,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.71,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.97,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.97,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.139,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.139,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.144,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.144,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.177,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.177,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.217,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.217,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.220,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.220,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.224,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.224,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.245,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.245,Home users,3,not recorded
+3,11,10.36.62.220,Offsite's peer,10.62.116.190,Offsite,3,not recorded
+3,11,10.6.79.218,Dropbox,10.62.20.229,Dropbox's peer,1,not recorded
+3,11,10.30.171.86,Dropbox,10.1.81.222,Dropbox's peer,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.9,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.9,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.31,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.31,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.48,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.48,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.62,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.62,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.75,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.75,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.114,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.114,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.115,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.115,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.137,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.137,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.160,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.160,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.199,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.199,Home users,3,not recorded
+3,12,10.8.134.195,Backup,10.31.218.12,Backup's peer,1,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.8,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.25,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.29,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.75,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.86,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.88,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.94,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.107,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.113,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.115,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.125,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.134,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.151,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.187,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.188,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.190,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.217,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.228,Amazon (shoppers),3,not recorded
+3,12,10.40.113.187,Steam's peer,10.28.235.247,Steam,3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.39,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.62,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.71,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.74,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.84,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.92,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.95,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.118,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.129,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.149,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.153,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.169,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.172,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.183,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.205,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.211,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.216,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.251,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.43,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.58,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.61,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.65,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.87,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.91,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.102,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.120,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.136,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.158,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.173,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.181,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.189,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.201,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.222,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.227,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.13,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.19,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.41,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.50,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.59,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.76,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.77,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.105,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.106,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.111,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.131,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.138,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.148,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.160,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.166,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.198,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.214,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.224,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.238,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.11,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.20,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.21,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.37,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.63,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.78,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.80,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.89,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.93,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.144,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.159,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.165,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.174,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.177,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.209,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.218,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.242,Amazon (shoppers),3,not recorded
+3,12,10.1.81.222,Dropbox's peer,10.30.171.86,Dropbox,3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.10,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.27,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.81,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.137,Amazon (shoppers),3,not recorded
+3,12,10.62.20.229,Dropbox's peer,10.6.79.218,Dropbox,3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.193,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.230,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.24,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.66,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.221,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.253,Amazon (shoppers),3,not recorded
+3,12,10.36.149.85,Amazon (shoppers)'s peer,10.29.156.109,Amazon (shoppers),3,not recorded
+3,7,10.41.47.224,Akamai,10.44.205.202,Akamai users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.14,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.14,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.26,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.26,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.29,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.29,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.88,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.88,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.108,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.108,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.146,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.146,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.174,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.174,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.183,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.183,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.211,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.211,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.229,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.229,Home users,3,not recorded
+3,13,10.31.218.12,Backup's peer,10.8.134.195,Backup,3,not recorded
+3,13,10.62.186.126,Ledger's peer,10.37.18.52,Ledger,3,not recorded
+3,7,10.41.47.147,Akamai,10.44.205.251,Akamai users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.17,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.17,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.30,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.30,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.99,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.99,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.110,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.110,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.125,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.125,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.141,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.141,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.190,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.190,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.197,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.197,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.231,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.231,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.236,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.236,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.1,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.1,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.82,Home users,1,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.82,Home users,3,not recorded
+3,7,10.50.151.8,Fastly,10.46.84.120,Home users,1,not recorded
+3,2,10.46.84.13,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.27,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.50,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.113,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.251,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.16,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.25,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.32,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.33,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.35,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.36,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.38,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.49,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.53,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.57,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.66,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.69,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.87,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.94,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.112,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.126,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.138,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.147,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.157,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.162,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.164,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.171,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.175,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.176,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.188,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.191,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.195,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.210,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.215,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.222,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.228,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.237,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.18,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.23,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.24,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.26,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.29,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.31,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.40,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.62,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.67,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.71,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.83,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.96,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.97,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.107,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.108,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.114,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.116,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.139,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.142,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.146,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.148,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.166,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.174,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.177,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.193,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.199,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.201,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.213,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.220,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.224,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.229,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.245,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.4,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.11,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.12,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.15,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.64,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.74,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.105,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.106,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.118,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.119,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.124,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.127,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.129,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.134,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.135,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.154,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.156,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.163,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.168,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.173,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.179,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.189,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.192,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.205,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.208,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.225,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.230,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.235,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.241,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.250,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.253,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.254,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.9,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.14,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.17,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.20,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.30,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.48,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.75,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.82,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.88,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.92,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.99,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.110,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.115,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.125,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.133,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.137,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.141,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.144,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.160,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.178,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.183,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.186,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.190,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.197,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.207,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.211,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.217,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.223,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.231,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.236,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.242,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.1,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.2,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.6,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.19,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.43,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.44,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.59,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.63,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.95,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.98,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.109,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.117,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.120,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.121,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.130,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.136,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.149,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.153,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.159,Home users,10.50.151.8,Fastly,2,not recorded
+3,2,10.46.84.169,Home users,10.50.151.8,Fastly,2,not recorded

@@ -1,0 +1,244 @@
+[
+  {
+    "case": "late20",
+    "expected": true,
+    "options": {}
+  },
+  {
+    "case": "late12",
+    "expected": true,
+    "options": {
+      "start": 12000
+    }
+  },
+  {
+    "case": "late24",
+    "expected": true,
+    "options": {
+      "start": 24000
+    }
+  },
+  {
+    "case": "phase250",
+    "expected": true,
+    "options": {
+      "start": 20250
+    }
+  },
+  {
+    "case": "phase975",
+    "expected": true,
+    "options": {
+      "start": 19975
+    }
+  },
+  {
+    "case": "rate20",
+    "expected": false,
+    "options": {
+      "rate": 20,
+      "expected_by_load": {
+        "1.5": true
+      }
+    }
+  },
+  {
+    "case": "rate30",
+    "expected": false,
+    "options": {
+      "rate": 30,
+      "width": 990,
+      "expected_by_load": {
+        "1.5": true
+      }
+    }
+  },
+  {
+    "case": "rate31",
+    "expected": true,
+    "options": {
+      "rate": 31
+    }
+  },
+  {
+    "case": "rate100",
+    "expected": true,
+    "options": {
+      "rate": 100
+    }
+  },
+  {
+    "case": "shuffled",
+    "expected": true,
+    "options": {
+      "prefix": "10.211.77.0/24",
+      "host": 99
+    }
+  },
+  {
+    "case": "early",
+    "expected": false,
+    "options": {
+      "start": 0
+    }
+  },
+  {
+    "case": "short-delay",
+    "expected": false,
+    "options": {
+      "start": 5000
+    }
+  },
+  {
+    "case": "never-starts",
+    "expected": false,
+    "options": {
+      "start": 40000
+    }
+  },
+  {
+    "case": "too-late",
+    "expected": false,
+    "options": {
+      "start": 30000
+    }
+  },
+  {
+    "case": "late-steady",
+    "expected": false,
+    "options": {
+      "steady": true
+    }
+  },
+  {
+    "case": "midrun-pause",
+    "expected": false,
+    "options": {
+      "early": true
+    }
+  },
+  {
+    "case": "single-burst",
+    "expected": false,
+    "options": {
+      "stop": 22000
+    }
+  },
+  {
+    "case": "two-bursts",
+    "expected": false,
+    "options": {
+      "stop": 26000
+    }
+  },
+  {
+    "case": "three-bursts",
+    "expected": true,
+    "options": {
+      "stop": 32000
+    }
+  },
+  {
+    "case": "three-early-bursts",
+    "expected": true,
+    "options": {
+      "start": 10050,
+      "stop": 19050
+    }
+  },
+  {
+    "case": "four-bursts",
+    "expected": true,
+    "options": {
+      "stop": 36000
+    }
+  },
+  {
+    "case": "period2",
+    "expected": false,
+    "options": {
+      "period": 2000
+    }
+  },
+  {
+    "case": "period6",
+    "expected": false,
+    "options": {
+      "period": 6000
+    }
+  },
+  {
+    "case": "udp",
+    "expected": false,
+    "options": {
+      "proto": "udp"
+    }
+  },
+  {
+    "case": "wrong-switch",
+    "expected": false,
+    "options": {
+      "switch": 2
+    }
+  },
+  {
+    "case": "two-sync-sources",
+    "expected": true,
+    "options": {
+      "sources": 2
+    }
+  },
+  {
+    "case": "same-source-early",
+    "expected": false,
+    "options": {
+      "early": true,
+      "early_rate": 1
+    }
+  },
+  {
+    "case": "sixteen",
+    "expected": true,
+    "options": {
+      "sources": 16,
+      "rate": 50
+    }
+  },
+  {
+    "case": "seventeen",
+    "expected": false,
+    "options": {
+      "sources": 17,
+      "rate": 50,
+      "invalid": true
+    }
+  },
+  {
+    "case": "five-collisions",
+    "expected": true,
+    "options": {
+      "collisions": 5
+    }
+  },
+  {
+    "case": "six-collisions",
+    "expected": false,
+    "options": {
+      "collisions": 6
+    }
+  },
+  {
+    "case": "320-steady",
+    "expected": false,
+    "options": {
+      "fill": true
+    }
+  },
+  {
+    "case": "ordinary-configured-late-start",
+    "expected": true,
+    "options": {
+      "preset": true
+    }
+  }
+]

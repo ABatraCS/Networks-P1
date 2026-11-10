@@ -1,0 +1,7 @@
+make: Entering directory '/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/camera_drops'
+cargo run --offline --release --features audit --bin camera-audit --target-dir ../../target -- ../../runs/camera-drops-validation/run16.simlog ../../runs/camera-drops-validation/run16.team
+   Compiling camera_drops v0.1.0 (/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/camera_drops)
+    Finished `release` profile [optimized] target(s) in 4.15s
+     Running `../../target/release/camera-audit ../../runs/camera-drops-validation/run16.simlog ../../runs/camera-drops-validation/run16.team`
+PASS: 31 byte counters and 31 drop counters agree with full trace within 100 us event-order bounds; no refused log writes.
+make: Leaving directory '/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/camera_drops'

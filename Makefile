@@ -369,6 +369,26 @@ preflight-udp-catchup: sim logger-udp-catchup detector-udp-catchup
 	python3 scripts/preflight-udp-catchup.py
 	python3 scripts/test-udp-catchup-log.py
 
+# Fortnite catch-up with exact 100 ms samples and split-burst recovery.
+.PHONY: logger-udp-catchup-100ms detector-udp-catchup-100ms check-udp-catchup-100ms
+logger-udp-catchup-100ms:
+	cargo build --offline --release --lib --manifest-path examples/udp_catchup_100ms/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/udp_catchup_100ms/target/switch
+detector-udp-catchup-100ms:
+	cargo build --offline --release --lib --manifest-path examples/udp_catchup_100ms/Cargo.toml --target wasm32-unknown-unknown --no-default-features --target-dir examples/udp_catchup_100ms/target/detect
+check-udp-catchup-100ms: sim logger-udp-catchup-100ms detector-udp-catchup-100ms
+	cargo test --offline --manifest-path examples/udp_catchup_100ms/Cargo.toml
+	cargo test --offline --release --no-default-features --manifest-path examples/udp_catchup_100ms/Cargo.toml
+	cargo build --offline --release --features audit --bin audit --manifest-path examples/udp_catchup_100ms/Cargo.toml
+	python3 scripts/check-udp-catchup-100ms.py --audit
+
+# Truth-run-3 fixture regressions and explicitly modeled packet schedules.
+.PHONY: check-fortnite-run3
+check-fortnite-run3: sim logger-udp-catchup-100ms detector-udp-catchup-100ms
+	cargo test --offline --manifest-path examples/udp_catchup_100ms/Cargo.toml --test run3_truth
+	cargo test --offline --release --no-default-features --manifest-path examples/udp_catchup_100ms/Cargo.toml --test run3_truth
+	cargo build --offline --release --features audit --bin audit --manifest-path examples/udp_catchup_100ms/Cargo.toml
+	python3 scripts/check-fortnite-run3.py
+
 # Amazon constant-host claim: fixed S7, source identity plus intermittent /24 peers.
 .PHONY: logger-amazon-bot detector-amazon-bot check-amazon-bot
 logger-amazon-bot:
@@ -418,3 +438,20 @@ run3-validation: sim logger-run3
 	python3 scripts/run3-validation.py --output "$(RUN3_OUT)" --run $(RUN3_CASES) \
 	    --program "$(RUN3_WASM)" --sim "$(SIM)" --dump-tool "$(DUMP)" \
 	    --load $(RUN3_LOAD) --timeout $(RUN3_TIMEOUT)
+
+# Sync initial-silence hypothesis; local validation only, no submission.
+.PHONY: logger-sync-late-start detector-sync-late-start check-sync-late-start
+logger-sync-late-start:
+	cargo build --offline --release --manifest-path examples/sync_late_start/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/sync_late_start/target/switch
+detector-sync-late-start:
+	cargo build --offline --release --no-default-features --manifest-path examples/sync_late_start/Cargo.toml --target wasm32-unknown-unknown --target-dir examples/sync_late_start/target/detect
+check-sync-late-start: sim logger-sync-late-start detector-sync-late-start
+	cargo test --offline --manifest-path examples/sync_late_start/Cargo.toml --lib
+	cargo test --offline --release --no-default-features --manifest-path examples/sync_late_start/Cargo.toml --lib
+	cargo build --offline --release --features audit --bin audit --manifest-path examples/sync_late_start/Cargo.toml
+	python3 scripts/check-sync-late-start.py --audit
+
+.PHONY: check-sync-late-start-extended
+check-sync-late-start-extended: sim logger-sync-late-start detector-sync-late-start
+	cargo build --offline --release --features audit --bin audit --manifest-path examples/sync_late_start/Cargo.toml
+	python3 scripts/check-sync-late-start-extended.py --audit

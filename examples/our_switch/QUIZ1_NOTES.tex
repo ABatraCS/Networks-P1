@@ -1,0 +1,220 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.42in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{multicol}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{amsmath}
+\setlist{nosep,leftmargin=10pt,itemsep=0.5pt}
+\setlength{\columnsep}{0.22in}
+\titleformat{\section}{\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3pt}{1pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1pt}
+\linespread{0.93}
+\pagestyle{empty}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+\small
+
+%% ================================================================ PAGE 2
+{\Large\bfseries our\_switch --- predicting what it does}\hfill notes p.\,2 of 3
+
+\vspace{1pt}
+Quiz shows a moment of \emph{our} run (topology, a table, a log excerpt) and asks: what happened,
+why, what if. Work every answer from the rules below. ``I don't know'' earns partial credit; a
+confident wrong answer earns less.
+
+\begin{multicols}{2}
+
+\section*{1. Which path? --- the forwarding rule}
+Metric is \textbf{hop count} (BFS); every link counts the same. Each switch, independently, for a
+prefix owned by switch $D$:
+\begin{itemize}
+\item next hop = the \textbf{lowest-id live neighbour that is one hop closer to $D$}, meaning it lies on
+  \emph{some} shortest path. Two cables to the same neighbour $\Rightarrow$ lower port.
+\item The tie breaks on the \emph{first-hop neighbour's} id, not on ids further along.
+\item Every switch has the same graph, so the hop-by-hop choices form one consistent sink tree: no loops once converged.
+\item Same /24 claimed twice: our own customer always wins; otherwise min (hops, origin id).
+\item Edge A--B counts only if \textbf{both} A's LSA lists B and B's lists A.
+\item No ECMP: one flow, one path, even if an equal-length path sits idle.
+\end{itemize}
+
+\textbf{Worked example.} Edges 1--2, 1--3, 2--4, 3--4, 3--6, 4--5, 6--5; customer on 5.\\
+\begin{tikzpicture}[scale=0.62, every node/.style={circle,draw,inner sep=1.3pt,font=\scriptsize}]
+\node (1) at (0,0) {1}; \node (2) at (1.5,0.8) {2}; \node (3) at (1.5,-0.8) {3};
+\node (4) at (3,0.8) {4}; \node (6) at (3,-0.8) {6}; \node (5) at (4.5,0) {5};
+\draw (1)--(2) (1)--(3) (2)--(4) (3)--(4) (3)--(6) (4)--(5) (6)--(5);
+\end{tikzpicture}
+\hfill\begin{minipage}[b]{0.56\columnwidth}\footnotesize
+Healthy: 1$\to$2 (2,3 both 2 hops from 5; pick 2), 2$\to$4, 3$\to$\textbf{4} (4 and 6 tie; pick 4), 4$\to$5, 6$\to$5.
+So 1$\to$2$\to$4$\to$5.\\
+\textbf{4--5 dies:} 4$\to$3$\to$6$\to$5; 1$\to$3; 2$\to$\textbf{1} (via 1 or via 4 both 4 hops; 1 $<$ 4).
+\end{minipage}
+
+\section*{2. A link dies --- timeline}
+\begin{enumerate}[leftmargin=12pt]
+\item Hello every \textbf{10\,ms}, TTL 1, out \emph{every} port (dead and customer ones too). No link-down alert exists; silence is the only signal.
+\item \textbf{0 to 20--40\,ms:} nobody knows yet. Traffic on that cable is \textbf{lost and charged}. That is most of our recovery time.
+\item Port called dead once its last hello is $>$30\,ms old (3 missed). Both ends detect on their own, each within 20--40\,ms.
+\item The same timer call reaps the port, floods a new LSA without that neighbour, and reinstalls routes.
+\item Every other switch reroutes \emph{as the LSA arrives} (it reconciles inside \code{on\_punt}), not on its next tick. The flood takes about 0.1\,ms per hop.
+\item Bidirectional rule: \emph{one} end's LSA is enough for everyone to stop using the edge.
+\end{enumerate}
+Measured worst recovery 37\,ms (budget 1000). Rare \textbf{micro-loop} while LSDBs briefly disagree (seen once, 3 packets in 43 runs). TTL 64 kills anything that keeps looping.
+
+\section*{3. A link comes back}
+First hello on a down port $\Rightarrow$ \textbf{originate immediately} (not on the tick). The other
+end does the same when \emph{our} hello reaches it, within 10\,ms. Until both LSAs name each other
+it is a half-edge and unused. \textbf{Not a partition:} old paths still work, so nothing is lost; routes shift to the
+shorter path afterwards. \textbf{Healing a partition:} routes were \emph{withdrawn}, so traffic punts and
+\textbf{drops} for 0--10\,ms and is charged (\code{thin\_waist}: 12--25 packets per UP event,
+0 per DOWN). DV would have kept the stale route and lost nothing here.
+
+\section*{4. Partition}
+The far side becomes unreachable in BFS, so its prefixes are \textbf{deleted} from our tables.
+Packets punt at the \emph{first} switch with no entry (usually the ingress switch) and drop.
+The scorer excuses this because no path exists. Stale far-side LSAs are \textbf{kept forever}
+(no ageing); the bidirectional check makes them inert.
+\textbf{Gap:} on heal, only the 2 endpoints re-originate. If a far-side link died \emph{during}
+the partition, this side still sees it as a live edge (a \emph{phantom edge}) until that side's
+1\,s refresh, which is a black hole of up to 1\,s.
+
+\section*{5. Reading a table / a punt}
+\begin{itemize}
+\item Table: \code{prefix/24 $\to$ port}. Missing entry: unreachable, not converged yet, or the customer hasn't sent anything yet.
+\item Miss $\Rightarrow$ \textbf{punt, packet dropped} (never re-sent). The controller writes down the source IP.
+\item A customer is only discovered from its own packet that missed. Port with data but never a
+  hello $\Rightarrow$ customer; its source /24 goes in our LSA. The first packet is lost. A customer that only \emph{receives} is never learned.
+\item Hello arrives later on a ``customer'' port $\Rightarrow$ reclassified as a switch, prefix taken back.
+\item At t=0 every port is \emph{unknown}, so hellos and LSAs go out all of them.
+\item \textbf{Log drops:} \code{LinkDrop} = sent onto a dead cable (the 20--40\,ms detection
+  window) or a full queue. \code{NoRoute} = our table had no entry: withdrawn (partition, heal
+  window) or not converged. \code{Ttl} = a loop. \code{PacketPunted} proto 89/90 = our own
+  hello/LSA, which is normal.
+\end{itemize}
+
+\section*{6. Constants}
+Tick/hello 10\,ms $\cdot$ dead after 3 ticks (20--40\,ms) $\cdot$ LSA refresh 100 ticks = 1\,s,
+phase offset by \code{switch\_id} $\cdot$ proto \textbf{89} hello, \textbf{90} LSA $\cdot$ hello dst
+224.0.0.5, LSA dst 0.0.0.0, src 169.254.$x$.$x$ $\cdot$ LSA TTL 255, version 3,
+$11{+}4n{+}5p$ bytes $\cdot$ LSA accepted only if seq strictly newer; re-flood out all non-customer, non-dead ports except the one it came in on; own LSA ignored $\cdot$ route table
+1024 $\cdot$ 4096\,B per call; overflow deferred at a delete+install pair $\cdot$ pipeline: exact on
+\code{ip\_proto}, then LPM on \code{ip\_dst}; the sim does TTL.
+
+\section*{7. Adversary / ``how would you break it''}
+\begin{itemize}
+\item \textbf{No authentication.} Forge an LSA for origin $X$ with a higher seq $\Rightarrow$ it replaces $X$'s real one everywhere (fake links, stolen prefixes). Real $X$ recovers only when its seq overtakes (refresh $+$1 per second).
+\item Data plane can't see the ingress port, so a \textbf{customer app} sending proto 90 injects LSAs.
+  Sending proto 89 on its own port makes us reclassify it as a switch and withdraw its own prefix.
+\item Spoofed source IP from another /24 $\Rightarrow$ we add that /24 as ours. It wins at our switch
+  and at every switch closer to us than to the real owner (hijack).
+\item Cut a link and restore it at $\sim$10\,ms intervals: every UP heal on a bridge drops traffic. A flapping bridge is our worst case.
+\item Delay or drop hellos for $>$30\,ms $\Rightarrow$ false link death.
+\end{itemize}
+
+\section*{8. Patches we'd make}
+Hold a withdrawn route briefly after a link returns (trades a heal-time drop for a black-hole risk).
+On heal, resend the whole LSDB to the new neighbour (fixes the phantom edge). Drop proto 89/90
+from customer ports in the controller. Authenticate LSAs. ECMP by splitting the /24 (as in TE).
+Originate on change at t=0 (cold start settles 10\,ms late today).
+
+\end{multicols}
+
+\newpage
+%% ================================================================ PAGE 3
+{\Large\bfseries Lectures 1--10 --- what matters for Quiz 1}\hfill notes p.\,3 of 3
+
+\begin{multicols}{2}
+
+\section*{Architecture}
+Packet switching (per-packet forwarding by destination) vs circuit switching (reserve a path;
+phones, optics). Store-and-forward (easier, needed anyway when queueing, allows complex
+processing) vs cut-through (lower latency). \textbf{Layering} + encapsulation (each layer adds a
+header); IP is the \textbf{narrow waist}. \textbf{End-to-end principle:} network is best-effort;
+reliability, security and meaning live in hosts, which are easier to change. IP assumes only
+best-effort delivery (loss, delay, reordering allowed). Sockets: a connection is identified by
+(src IP, src port, dst IP, dst port, proto); a reply swaps src and dst; the client picks a random
+source port, so it can open many connections to the same server port.
+
+\section*{Naming}
+Ethernet/MAC: flat 48-bit, unique (24-bit vendor prefix), useless for global routing. IP: 32-bit,
+\textbf{hierarchical}, CIDR \code{a.b.c.d/n}; IPv6 128-bit. DNS: human names $\to$ IP (answer can
+depend on who asks). DHCP: broadcast ``give me an IP'' (UDP 67/68). ARP: ``who has IP X?'' $\to$
+MAC. \textbf{LPM:} the longest matching prefix wins. Compress a table by merging siblings with the same next hop
+(\code{.2.0/24} + \code{.3.0/24} $\to$ \code{.2.0/23}).
+
+\section*{Spanning tree (L2)}
+Learning bridge: learn src$\to$port, flood unknown destinations. A cycle makes packets \textbf{circulate forever}
+(broadcast storm, no TTL in Ethernet) and learned tables flap. STP: root = lowest ID; each switch
+keeps its shortest path to root, ties broken by lower ID; links on nobody's path are disabled; the root sends periodic keep-alives and
+a timeout re-elects. \textbf{Not optimal}: in a 4-ring, two adjacent nodes whose link is cut go 3
+hops instead of 1, and the disabled links carry nothing. The tree changes on failure, so stale learned entries
+must be flushed.
+
+\section*{Distance vector (RIP)}
+$D_x(y)=\min_v\{c_{x,v}+D_v(y)\}$, distributed Bellman-Ford, vectors only to neighbours. Simple,
+small messages, low memory. \textbf{Bad news travels slowly:} count-to-infinity. Fixes: small
+$\infty$ (16, which caps network size); split horizon (don't advertise a route back to the neighbour it came from);
+poison reverse (advertise $\infty$ back instead), which only fixes 2-node loops.
+
+\section*{Link state (OSPF)}
+LSP = (origin, link costs, SEQNO, TTL). \textbf{Reliable flooding:} forward to all but the sender, ack +
+retransmit, periodic regeneration with seq+1, newest seq wins, discard old ones after a timeout; rebooting to seq 0 causes
+trouble. Dijkstra on the full graph. Faster convergence, more computation and memory. \textbf{Loops:} possible
+\emph{transiently} while LSDBs disagree; settles loop-free once links stop changing. Converges
+for any \textbf{fixed, positive} metric (e.g. $(X{+}Y)\%5{+}1$, propagation delay). A
+\textbf{load-dependent} metric (queue bytes, 1/traffic) can oscillate. \textbf{Routers using
+different metrics} (e.g. \$ vs bottleneck BW) can loop or dead-end, since they no longer compute a
+consistent tree. After convergence, LS and DV give shortest paths; BGP and STP don't.
+\emph{LS better:} fast convergence, no count-to-infinity, full view. \emph{DV better:} less
+state and CPU, smaller messages, only needs neighbours.
+
+\section*{BGP (inter-domain)}
+AS = one administrative domain (UT = AS18, about 115k ASes). \textbf{Path vector}: ``reach $P$ via AS
+path $\ldots$'' over TCP. The full path gives easy loop detection; routes can be withdrawn explicitly; policy is private.
+``Everybody lies'': choose what to export, whom to believe. Dropping traffic you
+didn't advertise for is fair; advertising a route and then dropping on it is a black hole (all traffic) or a
+hard-to-detect degradation (some traffic). \textbf{Gao--Rexford:} customer pays provider. Export:
+customer routes to everyone; provider/peer routes \emph{only to customers}. Peers exchange
+their customers' traffic only. Prefer customer $>$ peer, provider. With an \textbf{acyclic}
+customer-provider graph, BGP is \textbf{guaranteed to converge}, even under failures. Without these rules,
+convergence isn't guaranteed (the ``bad gadget'': each AS prefers a path through its neighbour). Why
+not export provider routes to a peer? You'd pay your provider to carry your peer's traffic,
+so \emph{you won't want to}. Tricks: AS-path \textbf{padding} to discourage an entry; \textbf{split
+prefixes} to load-balance entry points. Campus router: IGP (OSPF/RIP) inside + BGP for outside
+routes. LPM needed at line rate: 100\,Gb/s with 40\,B packets is 3.2\,ns per packet.
+
+\section*{Traffic engineering / SDN}
+Shortest paths can overload one link while another path sits idle. Multicommodity-flow LP: flow $f[k,e]\ge 0$,
+conservation (source $+d$, sink $-d$, 0 elsewhere), $\sum_k f[k,e]\le U\,c[e]$, minimize $U$ (max
+utilization). $K\times|E|$ variables, hence expensive. Implement the split in IP with \textbf{finer
+prefixes} (e.g. 8 /11s: 5 via B, 3 via C gives 5:3). SDN: central controller computes, the switch agent
+installs, the datapath forwards. Google: centralized TE overlay (higher priority) on top of distributed
+IS-IS/BGP shortest paths as a \textbf{safety net}. Reserve a slice for control and repair traffic.
+
+\section*{Error detection / correction}
+Bit flip prob.\ $p$; fewer flips are more likely. \textbf{Parity:} detects any 1 flip.
+\textbf{Checksum:} sum of $k$-bit words $\equiv 0$; catches all single-bit errors but not all 2-bit ones. CRC: all 1-
+and 2-bit errors, odd-count errors, bursts $<k$. Code with min Hamming distance $d$: detects $d{-}1$ flips, corrects
+$\lfloor (d{-}1)/2\rfloor$. Triple repetition: $d=3$, fixes 1 flip, rate 1/3. Hamming $(2^m{-}1,\,2^m{-}m{-}1)$:
+(7,4), (15,11), $\ldots$; fixes 1, detects 2, rate $\to 1$. \textbf{Shannon:} rate $\to 1-H(p)$,
+$H(p)=-p\log_2 p-(1-p)\log_2(1-p)$. Positive whenever $p\ne 0.5$, so even a channel that scrambles 99\% of
+bits (effective flip 0.495) still carries data, just slowly. Random codes are near-optimal but decode in
+exponential time; Turbo and LDPC codes get close to capacity and decode efficiently.\\
+\textbf{Retransmit sizing:} $N$-bit packet with a 64-bit checksum. $P(\text{ok})=(1-p)^N$;
+efficiency $\frac{N-64}{N}(1-p)^N$; maximized at $N^2-64N=64/a$, with $a=-\ln(1-p)$. For $p=10^{-3}$, $N\approx 287$.\\
+\textbf{Bits per symbol:} levels $L\approx$ usable range $/$ (2$\times$max noise); bits $=\lfloor\log_2 L\rfloor$.
+
+\section*{Past quiz 1s --- recurring shapes}
+LPM lookup + compress to fewer entries $\cdot$ which LS metrics converge $\cdot$ LS vs DV
+tradeoff $\cdot$ STP optimal? (counterexample) $\cdot$ STP cycle consequence $\cdot$ BGP
+export/oscillation on customer/peer graphs $\cdot$ AS drops advertised traffic $\cdot$ checksum
+packet-size optimum $\cdot$ bits/symbol $\cdot$ ``pigeon'' IP-over-weird-link essay: IP needs only best effort, so
+loss and huge delay are fine, but TCP and apps assume RTT-scale timeouts and need changes.
+
+\end{multicols}
+\end{document}

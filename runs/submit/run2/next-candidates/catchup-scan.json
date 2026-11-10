@@ -1,0 +1,218 @@
+[
+  {
+    "switch": 2,
+    "cidr": "10.42.152.200/32",
+    "name": "Fortnite player",
+    "protocol": "UDP",
+    "positive_median": 47,
+    "quiet_then_surge": [
+      0,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35
+    ],
+    "cycle_examples": [
+      {
+        "start": 0,
+        "counts": [
+          0,
+          94,
+          47,
+          47,
+          47
+        ],
+        "total_over_5_baselines": 1.0
+      },
+      {
+        "start": 5,
+        "counts": [
+          0,
+          94,
+          47,
+          46,
+          46
+        ],
+        "total_over_5_baselines": 0.9914893617021276
+      },
+      {
+        "start": 10,
+        "counts": [
+          0,
+          94,
+          47,
+          47,
+          47
+        ],
+        "total_over_5_baselines": 1.0
+      },
+      {
+        "start": 15,
+        "counts": [
+          0,
+          93,
+          47,
+          47,
+          47
+        ],
+        "total_over_5_baselines": 0.9957446808510638
+      },
+      {
+        "start": 20,
+        "counts": [
+          0,
+          94,
+          47,
+          47,
+          47
+        ],
+        "total_over_5_baselines": 1.0
+      },
+      {
+        "start": 25,
+        "counts": [
+          0,
+          94,
+          47,
+          47,
+          47
+        ],
+        "total_over_5_baselines": 1.0
+      },
+      {
+        "start": 30,
+        "counts": [
+          0,
+          94,
+          46,
+          47,
+          47
+        ],
+        "total_over_5_baselines": 0.9957446808510638
+      }
+    ]
+  },
+  {
+    "switch": 1,
+    "cidr": "10.23.92.0/24",
+    "name": "Sync",
+    "protocol": "TCP",
+    "positive_median": 29.0,
+    "quiet_then_surge": [
+      19,
+      23,
+      27,
+      31,
+      35
+    ],
+    "cycle_examples": [
+      {
+        "start": 19,
+        "counts": [
+          1,
+          57,
+          0,
+          0,
+          1
+        ],
+        "total_over_5_baselines": 0.4068965517241379
+      },
+      {
+        "start": 23,
+        "counts": [
+          1,
+          57,
+          0,
+          0,
+          1
+        ],
+        "total_over_5_baselines": 0.4068965517241379
+      },
+      {
+        "start": 27,
+        "counts": [
+          1,
+          57,
+          0,
+          0,
+          1
+        ],
+        "total_over_5_baselines": 0.4068965517241379
+      },
+      {
+        "start": 31,
+        "counts": [
+          1,
+          57,
+          0,
+          0,
+          1
+        ],
+        "total_over_5_baselines": 0.4068965517241379
+      }
+    ]
+  },
+  {
+    "switch": 1,
+    "cidr": "10.45.163.0/24",
+    "name": "Sync",
+    "protocol": "TCP",
+    "positive_median": 27.0,
+    "quiet_then_surge": [
+      19,
+      23,
+      27,
+      31,
+      35
+    ],
+    "cycle_examples": [
+      {
+        "start": 19,
+        "counts": [
+          1,
+          53,
+          0,
+          0,
+          1
+        ],
+        "total_over_5_baselines": 0.4074074074074074
+      },
+      {
+        "start": 23,
+        "counts": [
+          1,
+          53,
+          0,
+          0,
+          1
+        ],
+        "total_over_5_baselines": 0.4074074074074074
+      },
+      {
+        "start": 27,
+        "counts": [
+          1,
+          53,
+          0,
+          0,
+          1
+        ],
+        "total_over_5_baselines": 0.4074074074074074
+      },
+      {
+        "start": 31,
+        "counts": [
+          1,
+          53,
+          0,
+          0,
+          1
+        ],
+        "total_over_5_baselines": 0.4074074074074074
+      }
+    ]
+  }
+]

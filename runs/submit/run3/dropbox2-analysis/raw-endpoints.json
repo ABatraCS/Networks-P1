@@ -1,0 +1,1924 @@
+[
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 0,
+    "cutoff_ns": 0,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 0,
+    "bytes": 0
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 0,
+    "cutoff_ns": 0,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 0,
+    "bytes": 0
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 0,
+    "cutoff_ns": 0,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 0,
+    "bytes": 0
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 0,
+    "cutoff_ns": 0,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 0,
+    "bytes": 0
+  },
+  {
+    "kind": "source_port",
+    "switch": 12,
+    "cutoff_tick": 1,
+    "cutoff_ns": 102001984,
+    "src": 168330947,
+    "port": 103
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 10,
+    "cutoff_ns": 1002011840,
+    "port": 103,
+    "equal": 0,
+    "below": 28
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 0,
+    "cutoff_ns": 0,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 0,
+    "bytes": 0
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 0,
+    "cutoff_ns": 0,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 0,
+    "bytes": 0
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 0,
+    "cutoff_ns": 0,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 0,
+    "bytes": 0
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 0,
+    "cutoff_ns": 0,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 0,
+    "bytes": 0
+  },
+  {
+    "kind": "source_port",
+    "switch": 13,
+    "cutoff_tick": 1,
+    "cutoff_ns": 102001984,
+    "src": 169859596,
+    "port": 101
+  },
+  {
+    "kind": "source_port",
+    "switch": 13,
+    "cutoff_tick": 1,
+    "cutoff_ns": 102001984,
+    "src": 170884136,
+    "port": 102
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 20,
+    "cutoff_ns": 2002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 53
+  },
+  {
+    "kind": "source_port",
+    "switch": 12,
+    "cutoff_tick": 25,
+    "cutoff_ns": 2502001984,
+    "src": 168145459,
+    "port": 106
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 30,
+    "cutoff_ns": 3002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 122
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 30,
+    "cutoff_ns": 3002001984,
+    "port": 106,
+    "equal": 0,
+    "below": 4
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 3837,
+    "bytes": 3836000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 3735,
+    "bytes": 149360
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 211,
+    "bytes": 210000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 181,
+    "bytes": 7200
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 177
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 106,
+    "equal": 0,
+    "below": 14
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 50,
+    "cutoff_ns": 5002006208,
+    "port": 103,
+    "equal": 0,
+    "below": 257
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 50,
+    "cutoff_ns": 5002006208,
+    "port": 106,
+    "equal": 0,
+    "below": 14
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 3735,
+    "bytes": 149360
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 3736,
+    "bytes": 3735000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 181,
+    "bytes": 7200
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 40,
+    "cutoff_ns": 4002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 181,
+    "bytes": 180000
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 60,
+    "cutoff_ns": 6002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 339
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 60,
+    "cutoff_ns": 6002001984,
+    "port": 106,
+    "equal": 0,
+    "below": 14
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 70,
+    "cutoff_ns": 7002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 416
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 70,
+    "cutoff_ns": 7002001984,
+    "port": 106,
+    "equal": 0,
+    "below": 14
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 5969,
+    "bytes": 238720
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 5971,
+    "bytes": 5970000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 181,
+    "bytes": 7200
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 181,
+    "bytes": 180000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 6304,
+    "bytes": 6303000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 5968,
+    "bytes": 238680
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 211,
+    "bytes": 210000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 181,
+    "bytes": 7200
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 418
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 80,
+    "cutoff_ns": 8002001984,
+    "port": 106,
+    "equal": 0,
+    "below": 14
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 90,
+    "cutoff_ns": 9002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 446
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 90,
+    "cutoff_ns": 9002001984,
+    "port": 106,
+    "equal": 0,
+    "below": 38
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 100,
+    "cutoff_ns": 10002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 489
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 100,
+    "cutoff_ns": 10002001984,
+    "port": 106,
+    "equal": 1,
+    "below": 59
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 110,
+    "cutoff_ns": 11002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 514
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 110,
+    "cutoff_ns": 11002001984,
+    "port": 106,
+    "equal": 1,
+    "below": 59
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 10313,
+    "bytes": 10312000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 9779,
+    "bytes": 391120
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 421,
+    "bytes": 420000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 361,
+    "bytes": 14400
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 707
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 106,
+    "equal": 1,
+    "below": 59
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 130,
+    "cutoff_ns": 13002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 789
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 130,
+    "cutoff_ns": 13002001984,
+    "port": 106,
+    "equal": 1,
+    "below": 59
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 9779,
+    "bytes": 391120
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 9780,
+    "bytes": 9779000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 361,
+    "bytes": 14400
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 120,
+    "cutoff_ns": 12002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 361,
+    "bytes": 360000
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 140,
+    "cutoff_ns": 14002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 870
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 140,
+    "cutoff_ns": 14002001984,
+    "port": 106,
+    "equal": 1,
+    "below": 59
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 150,
+    "cutoff_ns": 15002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 969
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 150,
+    "cutoff_ns": 15002001984,
+    "port": 106,
+    "equal": 8,
+    "below": 122
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 11874,
+    "bytes": 474920
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 11876,
+    "bytes": 11875000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 540,
+    "bytes": 21560
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 540,
+    "bytes": 539000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 12682,
+    "bytes": 12681000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 11873,
+    "bytes": 474880
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 631,
+    "bytes": 630000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 540,
+    "bytes": 21560
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 981
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 160,
+    "cutoff_ns": 16002001984,
+    "port": 106,
+    "equal": 9,
+    "below": 126
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 170,
+    "cutoff_ns": 17002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1006
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 170,
+    "cutoff_ns": 17002001984,
+    "port": 106,
+    "equal": 9,
+    "below": 126
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 180,
+    "cutoff_ns": 18002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1039
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 180,
+    "cutoff_ns": 18002001984,
+    "port": 106,
+    "equal": 9,
+    "below": 126
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 190,
+    "cutoff_ns": 19002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1083
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 190,
+    "cutoff_ns": 19002001984,
+    "port": 106,
+    "equal": 9,
+    "below": 126
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 16732,
+    "bytes": 16731000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 15759,
+    "bytes": 630320
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 631,
+    "bytes": 630000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 540,
+    "bytes": 21560
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1246
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 106,
+    "equal": 9,
+    "below": 126
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 210,
+    "cutoff_ns": 21002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1347
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 210,
+    "cutoff_ns": 21002001984,
+    "port": 106,
+    "equal": 34,
+    "below": 190
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 15759,
+    "bytes": 630320
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 15760,
+    "bytes": 15759000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 540,
+    "bytes": 21560
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 200,
+    "cutoff_ns": 20002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 540,
+    "bytes": 539000
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 220,
+    "cutoff_ns": 22002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1380
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 220,
+    "cutoff_ns": 22002001984,
+    "port": 106,
+    "equal": 74,
+    "below": 242
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 230,
+    "cutoff_ns": 23002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1459
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 230,
+    "cutoff_ns": 23002001984,
+    "port": 106,
+    "equal": 74,
+    "below": 242
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 17847,
+    "bytes": 713840
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 17849,
+    "bytes": 17848000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 703,
+    "bytes": 28080
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 703,
+    "bytes": 702000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 19031,
+    "bytes": 19030000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 17846,
+    "bytes": 713800
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 841,
+    "bytes": 840000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 703,
+    "bytes": 28080
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1459
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 240,
+    "cutoff_ns": 24002001984,
+    "port": 106,
+    "equal": 74,
+    "below": 242
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 250,
+    "cutoff_ns": 25002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1487
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 250,
+    "cutoff_ns": 25002001984,
+    "port": 106,
+    "equal": 74,
+    "below": 242
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 260,
+    "cutoff_ns": 26002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1539
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 260,
+    "cutoff_ns": 26002001984,
+    "port": 106,
+    "equal": 74,
+    "below": 242
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 270,
+    "cutoff_ns": 27002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1598
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 270,
+    "cutoff_ns": 27002001984,
+    "port": 106,
+    "equal": 74,
+    "below": 247
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 22775,
+    "bytes": 22774000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 21505,
+    "bytes": 860160
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 1051,
+    "bytes": 1050000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 871,
+    "bytes": 34800
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1673
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 106,
+    "equal": 101,
+    "below": 300
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 290,
+    "cutoff_ns": 29002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1759
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 290,
+    "cutoff_ns": 29002001984,
+    "port": 106,
+    "equal": 101,
+    "below": 300
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 21505,
+    "bytes": 860160
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 21506,
+    "bytes": 21505000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 871,
+    "bytes": 34800
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 280,
+    "cutoff_ns": 28002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 871,
+    "bytes": 870000
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 300,
+    "cutoff_ns": 30002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1852
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 300,
+    "cutoff_ns": 30002001984,
+    "port": 106,
+    "equal": 101,
+    "below": 300
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 310,
+    "cutoff_ns": 31002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1885
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 310,
+    "cutoff_ns": 31002001984,
+    "port": 106,
+    "equal": 101,
+    "below": 300
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 23931,
+    "bytes": 957200
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 23933,
+    "bytes": 23932000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 871,
+    "bytes": 34800
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 871,
+    "bytes": 870000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 25487,
+    "bytes": 25486000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 23930,
+    "bytes": 957160
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 1051,
+    "bytes": 1050000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 871,
+    "bytes": 34800
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 1957
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 320,
+    "cutoff_ns": 32002001984,
+    "port": 106,
+    "equal": 101,
+    "below": 300
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 330,
+    "cutoff_ns": 33002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 2003
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 330,
+    "cutoff_ns": 33002001984,
+    "port": 106,
+    "equal": 102,
+    "below": 314
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 340,
+    "cutoff_ns": 34002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 2046
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 340,
+    "cutoff_ns": 34002001984,
+    "port": 106,
+    "equal": 102,
+    "below": 314
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 350,
+    "cutoff_ns": 35002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 2071
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 350,
+    "cutoff_ns": 35002001984,
+    "port": 106,
+    "equal": 102,
+    "below": 314
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 29460,
+    "bytes": 29459000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 27683,
+    "bytes": 1107280
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 1261,
+    "bytes": 1260000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 1067,
+    "bytes": 42640
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 2271
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "equal": 102,
+    "below": 314
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 370,
+    "cutoff_ns": 37002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 2344
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 370,
+    "cutoff_ns": 37002001984,
+    "port": 106,
+    "equal": 102,
+    "below": 314
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 27684,
+    "bytes": 1107320
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 27685,
+    "bytes": 27684000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 1067,
+    "bytes": 42640
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 1067,
+    "bytes": 1066000
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 380,
+    "cutoff_ns": 38002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 2436
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 380,
+    "cutoff_ns": 38002001984,
+    "port": 106,
+    "equal": 102,
+    "below": 314
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 390,
+    "cutoff_ns": 39002001984,
+    "port": 103,
+    "equal": 0,
+    "below": 2524
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 12,
+    "cutoff_tick": 390,
+    "cutoff_ns": 39002001984,
+    "port": 106,
+    "equal": 108,
+    "below": 377
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 29460,
+    "bytes": 29459000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 27683,
+    "bytes": 1107280
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 1261,
+    "bytes": 1260000
+  },
+  {
+    "kind": "basic",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 1067,
+    "bytes": 42640
+  },
+  {
+    "kind": "ports",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "direction": "ingress",
+    "nonzero": 0
+  },
+  {
+    "kind": "ports",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "direction": "egress",
+    "nonzero": 0
+  },
+  {
+    "kind": "ttl",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "gt64": 0,
+    "gt66": 0,
+    "ttl_semantics": "arrival"
+  },
+  {
+    "kind": "ports",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "direction": "ingress",
+    "nonzero": 0
+  },
+  {
+    "kind": "ports",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "direction": "egress",
+    "nonzero": 0
+  },
+  {
+    "kind": "ttl",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "gt64": 0,
+    "gt66": 0,
+    "ttl_semantics": "arrival"
+  },
+  {
+    "kind": "acks",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 0
+  },
+  {
+    "kind": "acks",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 27682
+  },
+  {
+    "kind": "acks",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 0
+  },
+  {
+    "kind": "acks",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 1066
+  },
+  {
+    "kind": "manifest",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 103
+  },
+  {
+    "kind": "manifest",
+    "switch": 12,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 106
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 27684,
+    "bytes": 1107320
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 27685,
+    "bytes": 27684000
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 1067,
+    "bytes": 42640
+  },
+  {
+    "kind": "basic",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 1067,
+    "bytes": 1066000
+  },
+  {
+    "kind": "ports",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101,
+    "direction": "ingress",
+    "nonzero": 0
+  },
+  {
+    "kind": "ports",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101,
+    "direction": "egress",
+    "nonzero": 0
+  },
+  {
+    "kind": "ttl",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101,
+    "gt64": 0,
+    "gt66": 0,
+    "ttl_semantics": "arrival"
+  },
+  {
+    "kind": "ports",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102,
+    "direction": "ingress",
+    "nonzero": 0
+  },
+  {
+    "kind": "ports",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102,
+    "direction": "egress",
+    "nonzero": 0
+  },
+  {
+    "kind": "ttl",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102,
+    "gt64": 0,
+    "gt66": 0,
+    "ttl_semantics": "arrival"
+  },
+  {
+    "kind": "acks",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 27683
+  },
+  {
+    "kind": "acks",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 0
+  },
+  {
+    "kind": "acks",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102,
+    "direction": "ingress",
+    "start_tick": 0,
+    "packets": 1066
+  },
+  {
+    "kind": "acks",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102,
+    "direction": "egress",
+    "start_tick": 0,
+    "packets": 0
+  },
+  {
+    "kind": "manifest",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 101
+  },
+  {
+    "kind": "manifest",
+    "switch": 13,
+    "cutoff_tick": 360,
+    "cutoff_ns": 36002001984,
+    "port": 102
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 13,
+    "cutoff_tick": 390,
+    "cutoff_ns": 39002001984,
+    "port": 101,
+    "equal": 0,
+    "below": 0
+  },
+  {
+    "kind": "repeat_cumulative",
+    "switch": 13,
+    "cutoff_tick": 390,
+    "cutoff_ns": 39002001984,
+    "port": 102,
+    "equal": 0,
+    "below": 0
+  }
+]

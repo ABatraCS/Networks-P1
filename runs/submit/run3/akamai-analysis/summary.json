@@ -1,0 +1,326 @@
+{
+  "inputs": [
+    {
+      "run": 1,
+      "path": "submissions/run1/team.log",
+      "sha256": "034037e30545102f77bbfa4be78b9a3dbe6a5f355cb1ffe89d1169569c301c89",
+      "bytes": 64509,
+      "records": 2473
+    },
+    {
+      "run": 2,
+      "path": "runs/submit/run2/team.log",
+      "sha256": "f272f10a34727443e2843aad65f25138f994a5445057a3afffd8b07d68056a75",
+      "bytes": 50490,
+      "records": 2331
+    },
+    {
+      "run": 3,
+      "path": "runs/submit/run3/team.log",
+      "sha256": "caec5e7558b5fe7f7f90d7feb14ee4aa3233a556f1a1140effcfc368b0d922f9",
+      "bytes": 47295,
+      "records": 2189
+    }
+  ],
+  "older": [
+    {
+      "run": 1,
+      "sources": 8,
+      "destinations": 33,
+      "pairs": 51,
+      "hot_sources": [
+        "10.44.205.198",
+        "10.44.205.202",
+        "10.44.205.236",
+        "10.44.205.251",
+        "10.44.205.253",
+        "10.44.205.99"
+      ],
+      "cold_pairs_by_second": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 2,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "14": 1,
+        "15": 2,
+        "16": 1,
+        "17": 1,
+        "18": 1,
+        "19": 2,
+        "20": 1,
+        "21": 1,
+        "22": 2,
+        "23": 1,
+        "24": 1,
+        "25": 1,
+        "26": 1,
+        "27": 2,
+        "28": 1,
+        "29": 1,
+        "30": 1,
+        "31": 1,
+        "32": 1,
+        "33": 1,
+        "34": 2,
+        "35": 1,
+        "36": 1,
+        "37": 1,
+        "38": 2
+      }
+    },
+    {
+      "run": 2,
+      "sources": 8,
+      "destinations": 35,
+      "pairs": 59,
+      "hot_sources": [
+        "10.44.205.198",
+        "10.44.205.202",
+        "10.44.205.236",
+        "10.44.205.251",
+        "10.44.205.253"
+      ],
+      "cold_pairs_by_second": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 3,
+        "4": 2,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "10": 1,
+        "11": 1,
+        "12": 2,
+        "13": 2,
+        "14": 1,
+        "15": 2,
+        "16": 1,
+        "17": 2,
+        "18": 1,
+        "19": 2,
+        "20": 1,
+        "21": 2,
+        "22": 2,
+        "23": 1,
+        "24": 1,
+        "25": 1,
+        "26": 2,
+        "27": 2,
+        "28": 1,
+        "29": 2,
+        "30": 1,
+        "31": 2,
+        "32": 1,
+        "35": 2,
+        "36": 2,
+        "37": 1,
+        "38": 2
+      }
+    }
+  ],
+  "controls": {
+    "balanced": {
+      "cutoff_ns": 32002001984,
+      "decoded_bytes": 3272,
+      "actual_requests": 201,
+      "actual_destinations": 36,
+      "actual_destination_histogram": {
+        "6": 21,
+        "5": 15
+      },
+      "logged_destination_histogram": {
+        "5": 21,
+        "4": 15
+      },
+      "destination_counter_checks": 36,
+      "untracked_requests": 36,
+      "full_run_diagnostics": {},
+      "ack_sources": {
+        "10.41.47.224": 200
+      },
+      "team_sha256": "544e24ae206460c67f1132635c86f99e403b65c63e4f8c8030d448a509ec4f0a",
+      "trace_sha256": "d6782c934b5c9d04a1d94881e071596ffce5c8280bce951a49d53a8697ee823b",
+      "world_sha256": "3ad1134724f6646ffb81ec2faa39e3d92a43691d264ae8071f3aa64d61d66f83"
+    },
+    "fixed": {
+      "cutoff_ns": 32002001984,
+      "decoded_bytes": 2077,
+      "actual_requests": 201,
+      "actual_destinations": 1,
+      "actual_destination_histogram": {
+        "201": 1
+      },
+      "logged_destination_histogram": {
+        "200": 1
+      },
+      "destination_counter_checks": 1,
+      "untracked_requests": 1,
+      "full_run_diagnostics": {},
+      "ack_sources": {
+        "10.41.47.224": 200
+      },
+      "team_sha256": "7d47ed146aa926a6cc5f0795b9e0f25672abb872c6f02e9cc1c69a84433b2684",
+      "trace_sha256": "6dc66c2efef7fd9f18f983c166fc441522ac6e43dede0d3930dce6d029f8d7ee",
+      "world_sha256": "99e00b7bddf69b0e19fce8175b06a3348e88c8849f1e696e1193a4e6bbeab456"
+    }
+  },
+  "run3": {
+    "cutoff_ns": 32002006208,
+    "total_requests_assuming_299_bytes": 201,
+    "hot_tracked_packets": 139,
+    "hot_fraction_if_all_from_user_port": 0.6915422885572139,
+    "learned_destinations": 36,
+    "tracked_requests": 164,
+    "destination_histogram": {
+      "0": 10,
+      "1": 25,
+      "139": 1
+    },
+    "candidate_unattributed_requests": 37,
+    "endpoint_equalities_checked": 18,
+    "ack_counters": [
+      {
+        "kind": "acks",
+        "switch": 2,
+        "cutoff_tick": 360,
+        "cutoff_ns": 36002001984,
+        "port": 102,
+        "direction": "ingress",
+        "start_tick": 0,
+        "packets": 0
+      },
+      {
+        "kind": "acks",
+        "switch": 2,
+        "cutoff_tick": 360,
+        "cutoff_ns": 36002001984,
+        "port": 102,
+        "direction": "egress",
+        "start_tick": 0,
+        "packets": 226
+      },
+      {
+        "kind": "acks",
+        "switch": 7,
+        "cutoff_tick": 360,
+        "cutoff_ns": 36002006208,
+        "port": 103,
+        "direction": "ingress",
+        "start_tick": 0,
+        "packets": 226
+      },
+      {
+        "kind": "acks",
+        "switch": 7,
+        "cutoff_tick": 360,
+        "cutoff_ns": 36002006208,
+        "port": 103,
+        "direction": "egress",
+        "start_tick": 0,
+        "packets": 0
+      }
+    ],
+    "sequence_counters": [
+      {
+        "kind": "repeat_cumulative",
+        "switch": 7,
+        "cutoff_tick": 390,
+        "cutoff_ns": 39002003392,
+        "port": 103,
+        "equal": 0,
+        "below": 0
+      },
+      {
+        "kind": "repeat_cumulative",
+        "switch": 2,
+        "cutoff_tick": 390,
+        "cutoff_ns": 39002001984,
+        "port": 102,
+        "equal": 0,
+        "below": 0
+      }
+    ],
+    "coverage": [
+      {
+        "kind": "status",
+        "switch": 2,
+        "cutoff_tick": 360,
+        "cutoff_ns": 36002001984,
+        "generation": 362,
+        "ips": 270,
+        "pairs": 490,
+        "full_attempts": 727,
+        "untracked_packets": 86398,
+        "untracked_bytes": 9146858,
+        "unknown_packets": 161,
+        "unknown_bytes": 28147,
+        "flags": 0,
+        "collector_skipped": 0
+      },
+      {
+        "kind": "status",
+        "switch": 7,
+        "cutoff_tick": 360,
+        "cutoff_ns": 36002006208,
+        "generation": 362,
+        "ips": 350,
+        "pairs": 512,
+        "full_attempts": 220,
+        "untracked_packets": 81254,
+        "untracked_bytes": 40443540,
+        "unknown_packets": 788,
+        "unknown_bytes": 158240,
+        "flags": 4,
+        "collector_skipped": 0
+      },
+      {
+        "kind": "summary_end",
+        "switch": 7,
+        "cutoff_tick": 393,
+        "cutoff_ns": 39300000000,
+        "freeze_tick": 385,
+        "queued": 1146,
+        "written": 1146,
+        "pending": 0
+      },
+      {
+        "kind": "pair_coverage",
+        "switch": 7,
+        "cutoff_tick": 398,
+        "cutoff_ns": 39802000576,
+        "logged_bytes": 4092,
+        "logged_rows": 750,
+        "omitted_rows": 521
+      },
+      {
+        "kind": "pair_coverage",
+        "switch": 7,
+        "cutoff_tick": 399,
+        "cutoff_ns": 39902000576,
+        "logged_bytes": 4092,
+        "logged_rows": 750,
+        "omitted_rows": 521
+      }
+    ]
+  },
+  "provenance": {
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/runs/submit/run3/akamai-analysis/audit.py": "f657ff1106c816fe4c4357ebb7ba14501b8e26fb378e4806562a1f15e54c5f1b",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/scripts/stress-check.py": "b92ab2352f15545b339072c650fa8a8d1b699b9b9cb5c8fd885f5487ec55a330",
+    "/tmp/networks-fortnite-review-5670e37/scripts/run3-validation.py": "50c9b6eef11ff55f5430a22eb9f4915a73a6d52e1cb831a07b9a271276d07b60",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/runs/submit/run3/customers.txt": "2472414a46cc4e1607ee33c7615d0a6207e46cf93b1a75569ba87d0c8e7a7585",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/runs/submit/run3/switch.wasm": "e648c775ba7326def4275064a82e2086e182c21ff3d7185b08bc2f9e80f6541c",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/release/competitive_net_sim": "76a40a8ae1edb231c3e0ca34c4de83810c426a8aa0d7cca1aa522a3670d57331",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/release/simlog_dump": "ed14d068d3b89673bca149fc256b295fc671680e05f3a96320ee10e0e797b0c4"
+  }
+}

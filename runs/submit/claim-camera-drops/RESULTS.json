@@ -1,0 +1,1154 @@
+[
+  {
+    "world": "worlds/lossy/run16.toml",
+    "world_sha256": "23681a183663bb58f33716bf8b1cd1770abbb7df1ca4977e384f408eb2409a51",
+    "reason": "overlapping cameras, shallow queue",
+    "expected": true,
+    "got": true,
+    "passed": true,
+    "qualifying": 30,
+    "bytes": 1364,
+    "intervals": [
+      {
+        "second": 2,
+        "load_pct": 29.0912,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 3,
+        "load_pct": 29.0912,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 4,
+        "load_pct": 29.171200000000002,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 5,
+        "load_pct": 29.177599999999998,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 6,
+        "load_pct": 29.094399999999997,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 7,
+        "load_pct": 29.094399999999997,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 8,
+        "load_pct": 29.177599999999998,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 9,
+        "load_pct": 29.171200000000002,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 10,
+        "load_pct": 29.094399999999997,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 11,
+        "load_pct": 29.094399999999997,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 12,
+        "load_pct": 29.177599999999998,
+        "drops": 108,
+        "qualifies": true
+      },
+      {
+        "second": 13,
+        "load_pct": 29.1808,
+        "drops": 110,
+        "qualifies": true
+      },
+      {
+        "second": 14,
+        "load_pct": 29.0976,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 15,
+        "load_pct": 29.0912,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 16,
+        "load_pct": 29.171200000000002,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 17,
+        "load_pct": 29.1744,
+        "drops": 110,
+        "qualifies": true
+      },
+      {
+        "second": 18,
+        "load_pct": 29.0912,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 19,
+        "load_pct": 29.094399999999997,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 20,
+        "load_pct": 29.177599999999998,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 21,
+        "load_pct": 30.7008,
+        "drops": 115,
+        "qualifies": true
+      },
+      {
+        "second": 22,
+        "load_pct": 37.980799999999995,
+        "drops": 122,
+        "qualifies": true
+      },
+      {
+        "second": 23,
+        "load_pct": 30.377599999999997,
+        "drops": 113,
+        "qualifies": true
+      },
+      {
+        "second": 24,
+        "load_pct": 29.5744,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 25,
+        "load_pct": 29.4912,
+        "drops": 111,
+        "qualifies": true
+      },
+      {
+        "second": 26,
+        "load_pct": 29.0912,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 27,
+        "load_pct": 29.0912,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 28,
+        "load_pct": 29.1744,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 29,
+        "load_pct": 29.177599999999998,
+        "drops": 110,
+        "qualifies": true
+      },
+      {
+        "second": 30,
+        "load_pct": 29.0912,
+        "drops": 109,
+        "qualifies": true
+      },
+      {
+        "second": 31,
+        "load_pct": 29.094399999999997,
+        "drops": 109,
+        "qualifies": true
+      }
+    ]
+  },
+  {
+    "world": "worlds/lossy/run20.toml",
+    "world_sha256": "62a5bbef0e5f4d1e3556f36769c89f1cd1017b6e10001a4949ae8f1211cfb3c4",
+    "reason": "overlapping cameras, ordinary queue",
+    "expected": true,
+    "got": true,
+    "passed": true,
+    "qualifying": 30,
+    "bytes": 1364,
+    "intervals": [
+      {
+        "second": 2,
+        "load_pct": 29.0816,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 3,
+        "load_pct": 29.0848,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 4,
+        "load_pct": 29.2512,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 5,
+        "load_pct": 29.088,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 6,
+        "load_pct": 29.088,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 7,
+        "load_pct": 29.088,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 8,
+        "load_pct": 29.254400000000004,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 9,
+        "load_pct": 29.0816,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 10,
+        "load_pct": 29.0848,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 11,
+        "load_pct": 29.088,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 12,
+        "load_pct": 29.248,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 13,
+        "load_pct": 29.0912,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 14,
+        "load_pct": 29.088,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 15,
+        "load_pct": 29.088,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 16,
+        "load_pct": 29.248,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 17,
+        "load_pct": 29.0848,
+        "drops": 48,
+        "qualifies": true
+      },
+      {
+        "second": 18,
+        "load_pct": 29.0848,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 19,
+        "load_pct": 29.0848,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 20,
+        "load_pct": 29.244799999999998,
+        "drops": 49,
+        "qualifies": true
+      },
+      {
+        "second": 21,
+        "load_pct": 30.6112,
+        "drops": 51,
+        "qualifies": true
+      },
+      {
+        "second": 22,
+        "load_pct": 37.1712,
+        "drops": 71,
+        "qualifies": true
+      },
+      {
+        "second": 23,
+        "load_pct": 29.808,
+        "drops": 54,
+        "qualifies": true
+      },
+      {
+        "second": 24,
+        "load_pct": 29.408,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 25,
+        "load_pct": 29.4912,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 26,
+        "load_pct": 29.0848,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 27,
+        "load_pct": 29.0848,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 28,
+        "load_pct": 29.244799999999998,
+        "drops": 50,
+        "qualifies": true
+      },
+      {
+        "second": 29,
+        "load_pct": 29.0848,
+        "drops": 51,
+        "qualifies": true
+      },
+      {
+        "second": 30,
+        "load_pct": 29.0848,
+        "drops": 51,
+        "qualifies": true
+      },
+      {
+        "second": 31,
+        "load_pct": 29.0848,
+        "drops": 51,
+        "qualifies": true
+      }
+    ]
+  },
+  {
+    "world": "worlds/lossy/run01.toml",
+    "world_sha256": "f50de767bc4bfd5609135d5ed1f3f5de5f96b60c353392c86daee5f43d4acfaa",
+    "reason": "smooth cameras",
+    "expected": false,
+    "got": false,
+    "passed": true,
+    "qualifying": 0,
+    "bytes": 1364,
+    "intervals": [
+      {
+        "second": 2,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 3,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 4,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 5,
+        "load_pct": 26.300800000000002,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 6,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 7,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 8,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 9,
+        "load_pct": 26.300800000000002,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 10,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 11,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 12,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 13,
+        "load_pct": 26.304,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 14,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 15,
+        "load_pct": 26.384,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 16,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 17,
+        "load_pct": 26.304,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 18,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 19,
+        "load_pct": 26.384,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 20,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 21,
+        "load_pct": 27.823999999999998,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 22,
+        "load_pct": 35.1008,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 23,
+        "load_pct": 27.664,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 24,
+        "load_pct": 26.6208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 25,
+        "load_pct": 26.6208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 26,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 27,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 28,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 29,
+        "load_pct": 26.300800000000002,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 30,
+        "load_pct": 26.214399999999998,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 31,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      }
+    ]
+  },
+  {
+    "world": "worlds/lossy/run02.toml",
+    "world_sha256": "824abed2939c3edef5abe44b26d45bb3fe8c165fbc6d6708b1da7d694ab5ebe5",
+    "reason": "breathing link elsewhere",
+    "expected": false,
+    "got": false,
+    "passed": true,
+    "qualifying": 0,
+    "bytes": 1364,
+    "intervals": [
+      {
+        "second": 2,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 3,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 4,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 5,
+        "load_pct": 26.300800000000002,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 6,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 7,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 8,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 9,
+        "load_pct": 26.300800000000002,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 10,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 11,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 12,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 13,
+        "load_pct": 26.304,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 14,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 15,
+        "load_pct": 26.384,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 16,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 17,
+        "load_pct": 26.304,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 18,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 19,
+        "load_pct": 26.384,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 20,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 21,
+        "load_pct": 27.823999999999998,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 22,
+        "load_pct": 35.1008,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 23,
+        "load_pct": 27.664,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 24,
+        "load_pct": 26.6208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 25,
+        "load_pct": 26.6208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 26,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 27,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 28,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 29,
+        "load_pct": 26.300800000000002,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 30,
+        "load_pct": 26.214399999999998,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 31,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      }
+    ]
+  },
+  {
+    "world": "worlds/lossy/run11.toml",
+    "world_sha256": "aa7dc1ed4b7ad01f59634d58415663e7a2cbf1705b2ed659bc2f3fd3cc0154ce",
+    "reason": "sustained overload on camera link",
+    "expected": false,
+    "got": false,
+    "passed": true,
+    "qualifying": 0,
+    "bytes": 1364,
+    "intervals": [
+      {
+        "second": 2,
+        "load_pct": 122.30399999999999,
+        "drops": 280,
+        "qualifies": false
+      },
+      {
+        "second": 3,
+        "load_pct": 122.224,
+        "drops": 278,
+        "qualifies": false
+      },
+      {
+        "second": 4,
+        "load_pct": 122.3872,
+        "drops": 281,
+        "qualifies": false
+      },
+      {
+        "second": 5,
+        "load_pct": 122.224,
+        "drops": 278,
+        "qualifies": false
+      },
+      {
+        "second": 6,
+        "load_pct": 122.30399999999999,
+        "drops": 280,
+        "qualifies": false
+      },
+      {
+        "second": 7,
+        "load_pct": 122.2272,
+        "drops": 278,
+        "qualifies": false
+      },
+      {
+        "second": 8,
+        "load_pct": 122.384,
+        "drops": 281,
+        "qualifies": false
+      },
+      {
+        "second": 9,
+        "load_pct": 122.224,
+        "drops": 278,
+        "qualifies": false
+      },
+      {
+        "second": 10,
+        "load_pct": 122.3072,
+        "drops": 279,
+        "qualifies": false
+      },
+      {
+        "second": 11,
+        "load_pct": 122.224,
+        "drops": 279,
+        "qualifies": false
+      },
+      {
+        "second": 12,
+        "load_pct": 122.384,
+        "drops": 280,
+        "qualifies": false
+      },
+      {
+        "second": 13,
+        "load_pct": 122.2272,
+        "drops": 279,
+        "qualifies": false
+      },
+      {
+        "second": 14,
+        "load_pct": 122.30399999999999,
+        "drops": 279,
+        "qualifies": false
+      },
+      {
+        "second": 15,
+        "load_pct": 122.2272,
+        "drops": 279,
+        "qualifies": false
+      },
+      {
+        "second": 16,
+        "load_pct": 122.384,
+        "drops": 280,
+        "qualifies": false
+      },
+      {
+        "second": 17,
+        "load_pct": 122.224,
+        "drops": 279,
+        "qualifies": false
+      },
+      {
+        "second": 18,
+        "load_pct": 122.30399999999999,
+        "drops": 279,
+        "qualifies": false
+      },
+      {
+        "second": 19,
+        "load_pct": 122.2272,
+        "drops": 279,
+        "qualifies": false
+      },
+      {
+        "second": 20,
+        "load_pct": 122.384,
+        "drops": 280,
+        "qualifies": false
+      },
+      {
+        "second": 21,
+        "load_pct": 123.74400000000001,
+        "drops": 297,
+        "qualifies": false
+      },
+      {
+        "second": 22,
+        "load_pct": 131.1872,
+        "drops": 391,
+        "qualifies": false
+      },
+      {
+        "second": 23,
+        "load_pct": 123.50399999999999,
+        "drops": 294,
+        "qualifies": false
+      },
+      {
+        "second": 24,
+        "load_pct": 122.78720000000001,
+        "drops": 286,
+        "qualifies": false
+      },
+      {
+        "second": 25,
+        "load_pct": 122.54400000000001,
+        "drops": 282,
+        "qualifies": false
+      },
+      {
+        "second": 26,
+        "load_pct": 122.3072,
+        "drops": 280,
+        "qualifies": false
+      },
+      {
+        "second": 27,
+        "load_pct": 122.224,
+        "drops": 278,
+        "qualifies": false
+      },
+      {
+        "second": 28,
+        "load_pct": 122.384,
+        "drops": 281,
+        "qualifies": false
+      },
+      {
+        "second": 29,
+        "load_pct": 122.2272,
+        "drops": 278,
+        "qualifies": false
+      },
+      {
+        "second": 30,
+        "load_pct": 122.2976,
+        "drops": 280,
+        "qualifies": false
+      },
+      {
+        "second": 31,
+        "load_pct": 122.224,
+        "drops": 278,
+        "qualifies": false
+      }
+    ]
+  },
+  {
+    "world": "worlds/lossy/run22.toml",
+    "world_sha256": "8d5721df0e03b52b0eed5a01781c99cc6318e82237f0e4f0d16f5cb9159b2413",
+    "reason": "camera-like loss on another link",
+    "expected": false,
+    "got": false,
+    "passed": true,
+    "qualifying": 0,
+    "bytes": 1364,
+    "intervals": [
+      {
+        "second": 2,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 3,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 4,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 5,
+        "load_pct": 26.300800000000002,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 6,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 7,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 8,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 9,
+        "load_pct": 26.300800000000002,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 10,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 11,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 12,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 13,
+        "load_pct": 26.304,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 14,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 15,
+        "load_pct": 26.384,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 16,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 17,
+        "load_pct": 26.304,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 18,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 19,
+        "load_pct": 26.384,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 20,
+        "load_pct": 26.2208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 21,
+        "load_pct": 27.823999999999998,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 22,
+        "load_pct": 35.1008,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 23,
+        "load_pct": 27.664,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 24,
+        "load_pct": 26.6208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 25,
+        "load_pct": 26.6208,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 26,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 27,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 28,
+        "load_pct": 26.223999999999997,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 29,
+        "load_pct": 26.300800000000002,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 30,
+        "load_pct": 26.214399999999998,
+        "drops": 0,
+        "qualifies": false
+      },
+      {
+        "second": 31,
+        "load_pct": 26.380799999999997,
+        "drops": 0,
+        "qualifies": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,191 @@
+{
+  "run3_sha256": "caec5e7558b5fe7f7f90d7feb14ee4aa3233a556f1a1140effcfc368b0d922f9",
+  "covered_bins": 200,
+  "missing_bins": 0,
+  "duplicate_bins": 0,
+  "history_seconds": [
+    0,
+    20
+  ],
+  "cycles": [
+    {
+      "start_seconds": 0.0,
+      "zero_bin_interval": [
+        0.0,
+        1.1
+      ],
+      "first_active_bin": [
+        9,
+        9
+      ],
+      "peak_bin": [
+        64,
+        69
+      ],
+      "cycle_packets": [
+        281,
+        286
+      ]
+    },
+    {
+      "start_seconds": 5.0,
+      "zero_bin_interval": [
+        5.0,
+        6.1
+      ],
+      "first_active_bin": [
+        9,
+        9
+      ],
+      "peak_bin": [
+        64,
+        69
+      ],
+      "cycle_packets": [
+        281,
+        286
+      ]
+    },
+    {
+      "start_seconds": 10.0,
+      "zero_bin_interval": [
+        10.0,
+        11.1
+      ],
+      "first_active_bin": [
+        9,
+        9
+      ],
+      "peak_bin": [
+        64,
+        69
+      ],
+      "cycle_packets": [
+        281,
+        286
+      ]
+    },
+    {
+      "start_seconds": 15.0,
+      "zero_bin_interval": [
+        15.0,
+        16.1
+      ],
+      "first_active_bin": [
+        9,
+        9
+      ],
+      "peak_bin": [
+        64,
+        69
+      ],
+      "cycle_packets": [
+        281,
+        286
+      ]
+    }
+  ],
+  "normal_bin_histogram": {
+    "5": 56,
+    "6": 92
+  },
+  "normal_mean_packets_per_second": 56.21621621621622,
+  "legacy": {
+    "1": {
+      "bytes": 64509,
+      "decoded": 64509,
+      "sha256": "034037e30545102f77bbfa4be78b9a3dbe6a5f355cb1ffe89d1169569c301c89",
+      "customer": null,
+      "scope": "S2 aggregate UDP ingress",
+      "packets_per_second": [
+        309,
+        383,
+        344,
+        346,
+        343,
+        307,
+        382,
+        346,
+        343,
+        344,
+        307,
+        384,
+        343,
+        345,
+        347,
+        2308,
+        2382,
+        2344,
+        2345,
+        2344,
+        2307,
+        2382,
+        2345,
+        2345,
+        2344,
+        2306,
+        2383,
+        2345,
+        2344,
+        2340,
+        308,
+        384,
+        343,
+        345,
+        344,
+        308,
+        381,
+        345,
+        344
+      ]
+    },
+    "2": {
+      "bytes": 50490,
+      "decoded": 50490,
+      "sha256": "f272f10a34727443e2843aad65f25138f994a5445057a3afffd8b07d68056a75",
+      "customer": 25,
+      "scope": "Fortnite player /32 UDP ingress",
+      "packets_per_second": [
+        0,
+        94,
+        47,
+        47,
+        47,
+        0,
+        94,
+        47,
+        46,
+        46,
+        0,
+        94,
+        47,
+        47,
+        47,
+        0,
+        93,
+        47,
+        47,
+        47,
+        0,
+        94,
+        47,
+        47,
+        47,
+        0,
+        94,
+        47,
+        47,
+        47,
+        0,
+        94,
+        46,
+        47,
+        47,
+        0,
+        94,
+        47,
+        47
+      ]
+    }
+  }
+}

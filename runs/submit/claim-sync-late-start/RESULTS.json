@@ -1,0 +1,595 @@
+{
+  "hashes": {
+    "examples/sync_late_start/target/switch/wasm32-unknown-unknown/release/sync_late_start.wasm": "9a4622d51626750b997c2125c35347906315a2ba51da7ed0b08fe9fb6c83e95d",
+    "examples/sync_late_start/target/detect/wasm32-unknown-unknown/release/sync_late_start.wasm": "7613307dd81d6f9199a7160a7b7dce7e9a7137fdfc9b4922a718262a4826a8e7"
+  },
+  "simulations": [
+    {
+      "case": "late20-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "late20-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "late12-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "late12-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "late24-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "late24-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase250-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase250-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase975-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "phase975-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate20-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "rate20-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate30-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "rate30-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate31-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate31-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate100-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "rate100-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "shuffled-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "shuffled-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "early-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "early-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "short-delay-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "short-delay-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "never-starts-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "never-starts-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "too-late-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "too-late-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "late-steady-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "late-steady-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "midrun-pause-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "midrun-pause-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "single-burst-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "single-burst-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "two-bursts-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "two-bursts-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "three-bursts-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "three-bursts-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "three-early-bursts-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "three-early-bursts-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "four-bursts-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "four-bursts-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "period2-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "period2-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "period6-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "period6-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "udp-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "udp-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "wrong-switch-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "wrong-switch-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "two-sync-sources-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 1578
+    },
+    {
+      "case": "two-sync-sources-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 1578
+    },
+    {
+      "case": "same-source-early-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "same-source-early-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "sixteen-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 12624
+    },
+    {
+      "case": "sixteen-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 12624
+    },
+    {
+      "case": "seventeen-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "seventeen-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "five-collisions-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "five-collisions-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "six-collisions-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "six-collisions-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "320-steady-1",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "320-steady-1.5",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "log_bytes": 0
+    },
+    {
+      "case": "ordinary-configured-late-start-1",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    },
+    {
+      "case": "ordinary-configured-late-start-1.5",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "log_bytes": 789
+    }
+  ],
+  "log_tests": [
+    {
+      "case": "good",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "empty",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "truncated",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "duplicate",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "conflict",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "invalid",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "early",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "sixteen",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "case": "seventeen",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "unknown-0",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "unknown-50",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "unknown-199",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "unknown-200",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "unknown-250",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "unknown-389",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "case": "wrong-magic",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    }
+  ],
+  "audits": [
+    {
+      "case": "late20",
+      "ok": true,
+      "output": "PASS: 390 emitted source 100ms bins match raw ingress; 630 packets across 2 TCP sources. Empty negative logs have no profile equality check.\n"
+    },
+    {
+      "case": "phase975",
+      "ok": true,
+      "output": "PASS: 390 emitted source 100ms bins match raw ingress; 630 packets across 2 TCP sources. Empty negative logs have no profile equality check.\n"
+    },
+    {
+      "case": "sixteen",
+      "ok": true,
+      "output": "PASS: 6240 emitted source 100ms bins match raw ingress; 4380 packets across 17 TCP sources. Empty negative logs have no profile equality check.\n"
+    },
+    {
+      "case": "ordinary-configured-late-start",
+      "ok": true,
+      "output": "PASS: 390 emitted source 100ms bins match raw ingress; 630 packets across 2 TCP sources. Empty negative logs have no profile equality check.\n"
+    },
+    {
+      "case": "three-early-bursts",
+      "ok": true,
+      "output": "drop source=10.170.10.42 reason=QueueFull count=129\ndrop source=10.170.10.42 reason=Ttl count=21\nPASS: 390 emitted source 100ms bins match raw ingress; 530 packets across 2 TCP sources. Empty negative logs have no profile equality check.\n"
+    }
+  ]
+}

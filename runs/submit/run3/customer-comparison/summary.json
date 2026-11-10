@@ -1,0 +1,63 @@
+{
+  "inputs": [
+    {
+      "run": 1,
+      "path": "submissions/run1/team.log",
+      "bytes": 64509,
+      "sha256": "034037e30545102f77bbfa4be78b9a3dbe6a5f355cb1ffe89d1169569c301c89"
+    },
+    {
+      "run": 2,
+      "path": "runs/submit/run2/team.log",
+      "bytes": 50490,
+      "sha256": "f272f10a34727443e2843aad65f25138f994a5445057a3afffd8b07d68056a75"
+    },
+    {
+      "run": 3,
+      "path": "runs/submit/run3/team.log",
+      "bytes": 47295,
+      "sha256": "caec5e7558b5fe7f7f90d7feb14ee4aa3233a556f1a1140effcfc368b0d922f9"
+    }
+  ],
+  "host_ports": 53,
+  "run3_windows": 954,
+  "repeated_source_labels": {
+    "Dropbox": [
+      "10.30.171.0/24",
+      "10.6.79.0/24"
+    ],
+    "Amazon (shoppers)": [
+      "10.29.156.0/24",
+      "10.34.207.0/24"
+    ],
+    "Zoom": [
+      "10.13.43.0/24",
+      "10.22.154.0/24"
+    ],
+    "Fortnite": [
+      "10.31.43.0/24",
+      "10.42.152.0/24"
+    ],
+    "Login": [
+      "10.11.92.0/24",
+      "10.22.59.0/24"
+    ],
+    "Sync": [
+      "10.45.163.0/24",
+      "10.23.92.0/24"
+    ]
+  },
+  "source_hashes": {
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/runs/submit/run3/customer-comparison/audit.py": "df216633b6e7692fa54495997b5876d6e7bc77ffe8c7ab53adeee98cc70aff84",
+    "/tmp/networks-fortnite-review-5670e37/scripts/run3-validation.py": "50c9b6eef11ff55f5430a22eb9f4915a73a6d52e1cb831a07b9a271276d07b60",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/scripts/stress-check.py": "b92ab2352f15545b339072c650fa8a8d1b699b9b9cb5c8fd885f5487ec55a330",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/runs/submit/run3/customers.txt": "2472414a46cc4e1607ee33c7615d0a6207e46cf93b1a75569ba87d0c8e7a7585"
+  },
+  "limitations": [
+    "All labels use the supplied run3 names file and longest-prefix matching.",
+    "Port totals include ACKs and startup announcements. ACK totals are separately retained; do not treat raw port traffic as data.",
+    "Pair inventories and learned source identities can be incomplete. Old pair timestamps are first logged observations, not flow starts.",
+    "Old counters can be held estimates; explicit-update flags retained. Unknown ranges in old logs cannot be identified retroactively.",
+    "No per-packet trace or complete fine history exists for all hosts; equal four-second totals do not establish equal subsecond behavior."
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "cases": [
+    {
+      "source": "p100",
+      "loss_per_direction": 0.0,
+      "windows": [
+        525,
+        525,
+        0,
+        525,
+        525,
+        0,
+        525,
+        525,
+        0
+      ],
+      "repeat_fraction": 0.0
+    },
+    {
+      "source": "p100",
+      "loss_per_direction": 0.05,
+      "windows": [
+        525,
+        525,
+        0,
+        525,
+        525,
+        0,
+        525,
+        525,
+        0
+      ],
+      "repeat_fraction": 0.09523809523809523
+    },
+    {
+      "source": "p100",
+      "loss_per_direction": 0.2,
+      "windows": [
+        525,
+        525,
+        0,
+        525,
+        525,
+        0,
+        525,
+        525,
+        0
+      ],
+      "repeat_fraction": 0.3593650793650794
+    },
+    {
+      "source": "p102",
+      "loss_per_direction": 0.0,
+      "windows": [
+        657,
+        657,
+        0,
+        657,
+        657,
+        0,
+        657,
+        657,
+        0
+      ],
+      "repeat_fraction": 0.0
+    },
+    {
+      "source": "p102",
+      "loss_per_direction": 0.05,
+      "windows": [
+        657,
+        657,
+        0,
+        657,
+        657,
+        0,
+        657,
+        657,
+        0
+      ],
+      "repeat_fraction": 0.0958904109589041
+    },
+    {
+      "source": "p102",
+      "loss_per_direction": 0.2,
+      "windows": [
+        657,
+        657,
+        0,
+        657,
+        657,
+        0,
+        657,
+        657,
+        0
+      ],
+      "repeat_fraction": 0.35971588026382545
+    },
+    {
+      "source": "dropbox2",
+      "loss_per_direction": 0.0,
+      "windows": [
+        210,
+        0,
+        210,
+        210,
+        0,
+        210,
+        210,
+        0,
+        210
+      ],
+      "repeat_fraction": 0.0
+    },
+    {
+      "source": "dropbox2",
+      "loss_per_direction": 0.05,
+      "windows": [
+        210,
+        0,
+        210,
+        210,
+        0,
+        210,
+        210,
+        0,
+        210
+      ],
+      "repeat_fraction": 0.1007936507936508
+    },
+    {
+      "source": "dropbox2",
+      "loss_per_direction": 0.2,
+      "windows": [
+        210,
+        0,
+        210,
+        210,
+        0,
+        210,
+        210,
+        0,
+        210
+      ],
+      "repeat_fraction": 0.3761904761904762
+    }
+  ],
+  "checks": "All 81 model window counts match the corresponding truth3 totals; this is a mechanism reconstruction, not a hidden-world test.",
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "sha256": {
+    "runs/submit/run3/dropbox-analysis/mechanism.rs": "78a1eae40fff29b7e343b57b65195bcdb0be54912df92e550ac1be2b1d42263e",
+    "runs/submit/run3/dropbox-analysis/mechanism.csv": "7ffdab4f1878880451aa409b50475f0de6b073802e72c623334e4b6a22b8c3cc",
+    "src/flow.rs": "44bfaa0d7f24541766d09a2e00a36f4291a812bfb4296eca040c5f303acec1f2",
+    "/tmp/dropbox-mechanism": "9062eac1de26546c7903d9e881ec739def290d273acc58bf5a7e42b591354964"
+  }
+}

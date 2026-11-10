@@ -1,5 +1,10 @@
 # Truth run 2: Customer, Traffic and Link odds
 
+Historical rankings from around claims 9–11; the percentages below have not
+been recalibrated. The remaining-egg snapshot in "What this means for run 3"
+was refreshed on Nov 6 after claim 16. For newer evidence and corrections to
+the sequence-number assumptions, see [the next-candidates audit](next-candidates/FINDINGS.md).
+
 Candidates for the three non-Failure categories, read from run 2's
 `team.log` and checked against run 1. Failure candidates are in
 `FINDINGS.md`. Each percentage is the chance that a well-aimed claim
@@ -225,14 +230,34 @@ set, and to C11, sent after:
 
 ## What this means for run 3
 
-**Where the unwon eggs probably are:**
-- 13 eggs are unwon: 1-9, 11-13 and 16.
-- If the numbers are grouped by category, as 10 = Traffic, 14-15 = Link
-  and 17-20 = Failure suggest:
-  - At most 4 Link eggs remain (11-13 and 16). #1 is a natural fit for
-    one of them.
-  - Most of 1-9 are Customer and Traffic eggs that run 2's records don't
-    show at all.
+**Current confirmed position, after claim 16:**
+- 11 eggs won, **108 points**, 16 of 30 claims used.
+- **9 eggs remain: 2, 3, 4, 5, 6, 8, 9, 11, 13.**
+- Remaining difficulty counts: **1 easy, 5 medium, 3 hard**; the remaining
+  IDs have not been assigned difficulties.
+- The screenshot matches the already archived claim-16 reply; it is not
+  an additional attempt. See [SUBMITTED](../../../submissions/SUBMITTED.md)
+  and [EGGS_LEFT](../../../submissions/EGGS_LEFT.md).
+
+**What category ordering would imply (not a published rule):**
+
+The confirmed categories are Customer: 1; Traffic: 7, 10, 12;
+Link: 14, 15, 16; Failure: 17, 18, 19, 20. If the IDs form contiguous
+blocks in that order:
+
+| Remaining IDs | Possible category under that assumption |
+|---|---|
+| 2–6 | Customer or Traffic; the boundary before 7 is unknown |
+| 8, 9, 11 | Traffic |
+| 13 | Traffic or Link; the boundary between 12 and 14 is unknown |
+
+That leaves **at most one Link egg**, and no Failure eggs, under the
+ordering assumption. A 1–6 Customer / 7–12 Traffic / 13–16 Link grouping
+is plausible but not established. The old suggestion that 11–13 and 16
+could all be remaining Link eggs is obsolete: 12 is confirmed Traffic
+and 16 is already won. Prioritize discriminating customer/traffic
+measurements without treating guessed categories as a reason to exclude
+a candidate.
 
 **Logger additions, most likely to pay off first:**
 - **Repeated sequence numbers per flow:** reveals `echo` (every packet

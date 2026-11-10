@@ -1,0 +1,44 @@
+Sync investigation — truth run 2
+
+Raw team.log fully decoded: 50490 / 50490 bytes.
+PAIRS at S1, sec 20:
+  10.23.92.42 -> 10.42.31.77 (Sync peer at S6)
+  10.45.163.30 -> 10.53.116.114 (Sync peer at S6)
+S1 data burst totals: 58 and 54 packets, respectively; five bursts.
+S6 corresponding local data egress totals: 58 and 54 per burst.
+S1 ACK egress totals: 58 and 54 per burst.
+Time-zero pairs are self-addressed zero-byte announcements.
+
+Normal explanation supported by code:
+  src/world.rs flow_for: Amazon maps start_ms/on_ms/off_ms to Demand::OnOff.
+  src/flow.rs Demand::at: no demand before start; ticks wake at start.
+  src/app.rs tick: independent zero-byte self-announcement before flow traffic.
+No request from a peer is required to start this demand.
+
+All 34 Amazon app rows in supplied worlds/practice use start_ms=0,
+on_ms=8000, off_ms=8000. They demonstrate normal periodic silence,
+but not a normal delayed first burst at 20 seconds.
+
+Controlled no-egg example: copy practice.toml; change Amazon to
+start_ms=20000, on_ms=1000, off_ms=3000, rate_mbps=0.464.
+Run with target/release/competitive_net_sim and run2 switch.wasm.
+Full simulator trace: source 10.0.36.1 announcement arrives at 500000 ns;
+first 1000-byte data arrives at 20001300000 ns, then recurring bursts.
+Ingress counts: 58 in seconds 20,24,28,32,36 and 1 in 21,25,29,33,37.
+This is a mechanism demonstration, NOT an exact replay of hidden Sync.
+The team log is empty because this truth logger does not select a logger
+present in the six-switch practice topology; full simulator trace supplies
+these observations, not a decoded team log.
+
+Logger count_traffic labels counter differences with the previous second;
+therefore its bins are timer snapshots, not exact individual packet times.
+A first packet in bin 19 does not independently establish onset at 19.000s.
+The controlled experiment did not reproduce the bin-19 logger observation.
+
+A3 handout section 2: hidden eggs differ from practice eggs; practice long
+pause is Spotify stopping partway through for >=10 seconds then resuming.
+A late first application burst alone does not establish that condition.
+The hidden configuration is unavailable: scheduled start is plausible,
+not proven. Two matching Syncs do not rule out a planted shared event.
+The custom worlds/traffic generator encodes the prior late-start hypothesis;
+its start_ms=20000 and peer mapping are not independent hidden-world evidence.

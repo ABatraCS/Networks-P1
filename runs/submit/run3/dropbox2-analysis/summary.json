@@ -1,0 +1,182 @@
+{
+  "logger_build_commit": "bc1c79a",
+  "historical_source_sha256": {
+    "src/flow.rs": "44bfaa0d7f24541766d09a2e00a36f4291a812bfb4296eca040c5f303acec1f2",
+    "src/app.rs": "3185fb6bb0a4f91d16af74242a502a5c40018f87686ee95876fd1f012d0bb180",
+    "examples/our_logger/src/run3_discovery.rs": "80d92f998632526a163658603496e1b4408aa8794ec696695675ab86080e1b08",
+    "examples/our_logger/src/run3.rs": "8e5c7e71335762d0487e1aff8a053408b687125c5cdea22a8667572b4d8f7f8d"
+  },
+  "inputs": [
+    {
+      "run": 1,
+      "path": "submissions/run1/team.log",
+      "sha256": "034037e30545102f77bbfa4be78b9a3dbe6a5f355cb1ffe89d1169569c301c89",
+      "bytes": 64509,
+      "records": 2473
+    },
+    {
+      "run": 2,
+      "path": "runs/submit/run2/team.log",
+      "sha256": "f272f10a34727443e2843aad65f25138f994a5445057a3afffd8b07d68056a75",
+      "bytes": 50490,
+      "records": 2331
+    },
+    {
+      "run": 3,
+      "path": "runs/submit/run3/team.log",
+      "sha256": "caec5e7558b5fe7f7f90d7feb14ee4aa3233a556f1a1140effcfc368b0d922f9",
+      "bytes": 47295,
+      "records": 2189
+    }
+  ],
+  "provenance": {
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/runs/submit/run3/dropbox2-analysis/audit.py": "6833859bf1f42068decd3b58ac21b47f30b76b8bd873dbe27021c0d66f956ff4",
+    "/tmp/networks-fortnite-review-5670e37/scripts/run3-validation.py": "50c9b6eef11ff55f5430a22eb9f4915a73a6d52e1cb831a07b9a271276d07b60",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/scripts/stress-check.py": "b92ab2352f15545b339072c650fa8a8d1b699b9b9cb5c8fd885f5487ec55a330",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/runs/submit/run3/customers.txt": "2472414a46cc4e1607ee33c7615d0a6207e46cf93b1a75569ba87d0c8e7a7585",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/src/flow.rs": "44bfaa0d7f24541766d09a2e00a36f4291a812bfb4296eca040c5f303acec1f2",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/src/app.rs": "3185fb6bb0a4f91d16af74242a502a5c40018f87686ee95876fd1f012d0bb180",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/our_logger/src/run3_discovery.rs": "1271509bfda41e6040a862f22534190476dc3103688fab8043f5d4e5d565182f"
+  },
+  "run3_pairs": [
+    {
+      "kind": "pair",
+      "switch": 13,
+      "src": "10.47.124.40",
+      "dst": "10.47.124.40",
+      "class": 0
+    }
+  ],
+  "status": [
+    {
+      "kind": "status",
+      "switch": 12,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "generation": 362,
+      "ips": 212,
+      "pairs": 205,
+      "full_attempts": 11,
+      "untracked_packets": 56227,
+      "untracked_bytes": 31739040,
+      "unknown_packets": 469,
+      "unknown_bytes": 143280,
+      "flags": 0,
+      "collector_skipped": 0
+    },
+    {
+      "kind": "status",
+      "switch": 13,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "generation": 362,
+      "ips": 6,
+      "pairs": 6,
+      "full_attempts": 0,
+      "untracked_packets": 33767,
+      "untracked_bytes": 1350560,
+      "unknown_packets": 160,
+      "unknown_bytes": 6280,
+      "flags": 0,
+      "collector_skipped": 0
+    }
+  ],
+  "final_ack_counters": [
+    {
+      "kind": "acks",
+      "switch": 12,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "port": 103,
+      "direction": "ingress",
+      "start_tick": 0,
+      "packets": 0
+    },
+    {
+      "kind": "acks",
+      "switch": 12,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "port": 103,
+      "direction": "egress",
+      "start_tick": 0,
+      "packets": 27682
+    },
+    {
+      "kind": "acks",
+      "switch": 12,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "port": 106,
+      "direction": "ingress",
+      "start_tick": 0,
+      "packets": 0
+    },
+    {
+      "kind": "acks",
+      "switch": 12,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "port": 106,
+      "direction": "egress",
+      "start_tick": 0,
+      "packets": 1066
+    },
+    {
+      "kind": "acks",
+      "switch": 13,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "port": 101,
+      "direction": "ingress",
+      "start_tick": 0,
+      "packets": 27683
+    },
+    {
+      "kind": "acks",
+      "switch": 13,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "port": 101,
+      "direction": "egress",
+      "start_tick": 0,
+      "packets": 0
+    },
+    {
+      "kind": "acks",
+      "switch": 13,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "port": 102,
+      "direction": "ingress",
+      "start_tick": 0,
+      "packets": 1066
+    },
+    {
+      "kind": "acks",
+      "switch": 13,
+      "cutoff_tick": 360,
+      "cutoff_ns": 36002001984,
+      "port": 102,
+      "direction": "egress",
+      "start_tick": 0,
+      "packets": 0
+    }
+  ],
+  "run3_totals": {
+    "sent": 1260,
+    "peer_offered": 1066,
+    "acks_back": 1066,
+    "acks_sent": 1066,
+    "equal": 102,
+    "below": 314,
+    "endpoint_shortfall": 194,
+    "port_drops": 2019
+  },
+  "caveats": [
+    "Older traffic is held reconstruction; explicit field preserves update versus carried values.",
+    "Run3 windows are shifted by approximately 2 ms; port drops use nominal whole seconds.",
+    "Run3 per-port repeats mix streams and skip sequence zero; not a retransmission or unique-delivery ledger.",
+    "Old routes and names are supporting cross-run evidence, not a route measurement in run3."
+  ]
+}

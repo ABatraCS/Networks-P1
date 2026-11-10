@@ -1,0 +1,14 @@
+team log: 0 bytes -> /tmp/sync-normal-delay.team
+world 'a3-practice': 6 switches, 8 links, 10 apps, ran 40000 ms
+  app 100  sent  10001  received      0
+  app 101  sent      0  received   9999
+  app 102  sent   7501  received   7500
+  app 103  sent   7501  received   7500
+  app 104  sent  50001  received      0
+  app 105  sent      0  received  49970
+  app 106  sent    296  received      0
+  app 107  sent      0  received    295
+  app 108  sent   2501  received      0
+  app 109  sent      0  received   2500
+  total: sent 77801, received 77764 (99.95%)
+event log: /tmp/sync-normal-delay.simlog

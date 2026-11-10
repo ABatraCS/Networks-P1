@@ -1,0 +1,454 @@
+run,switch,customer,cidr,name,protocol,direction,zero_or_missing,packets,bytes
+1,0,6,10.13.43.0/24,Zoom,UDP,receive,False,4388,877600
+1,0,12,10.22.154.0/24,Zoom,UDP,send,False,4387,877400
+1,0,12,10.22.154.0/24,Zoom,UDP,send,True,1,200
+1,0,12,10.22.154.0/24,Zoom,new_pair,send,False,2,0
+1,0,12,10.22.154.0/24,Zoom,other,send,True,1,0
+1,1,0,unresolved,unresolved,ACK,receive,False,9672,386880
+1,1,0,unresolved,unresolved,TCP,send,False,9671,9671000
+1,1,0,unresolved,unresolved,TCP,send,True,2,2000
+1,1,0,unresolved,unresolved,UDP,receive,False,762,48768
+1,1,0,unresolved,unresolved,new_pair,send,False,4,0
+1,1,0,unresolved,unresolved,other,send,True,2,0
+1,1,5,10.11.81.0/24,Ping,UDP,send,False,761,48704
+1,1,5,10.11.81.0/24,Ping,UDP,send,True,1,64
+1,1,5,10.11.81.0/24,Ping,new_pair,send,False,2,0
+1,1,5,10.11.81.0/24,Ping,other,send,True,1,0
+1,1,13,10.23.92.0/24,Sync,ACK,receive,False,235,9400
+1,1,13,10.23.92.0/24,Sync,TCP,send,False,234,234000
+1,1,13,10.23.92.0/24,Sync,TCP,send,True,1,1000
+1,1,13,10.23.92.0/24,Sync,new_pair,send,False,2,0
+1,1,13,10.23.92.0/24,Sync,other,send,True,1,0
+1,2,0,unresolved,unresolved,ACK,receive,False,2846,113840
+1,2,0,unresolved,unresolved,TCP,receive,False,16496,14219200
+1,2,0,unresolved,unresolved,TCP,send,False,2844,584937
+1,2,0,unresolved,unresolved,TCP,send,True,2,499
+1,2,0,unresolved,unresolved,UDP,receive,False,9019,1803800
+1,2,0,unresolved,unresolved,UDP,send,False,40753,3967240
+1,2,0,unresolved,unresolved,UDP,send,True,4,528
+1,2,0,unresolved,unresolved,new_pair,send,False,262,0
+1,2,0,unresolved,unresolved,other,send,True,5,0
+1,2,1,10.3.164.0/24,Jane Street,UDP,send,False,2681,536200
+1,2,1,10.3.164.0/24,Jane Street,UDP,send,True,1,200
+1,2,1,10.3.164.0/24,Jane Street,new_pair,send,False,4,0
+1,2,1,10.3.164.0/24,Jane Street,other,send,True,1,0
+1,2,5,10.11.81.0/24,Ping,UDP,receive,False,762,48768
+1,2,15,10.28.6.0/24,Cloudflare users,ACK,receive,False,13650,546000
+1,2,15,10.28.6.0/24,Cloudflare users,TCP,send,False,13650,1365000
+1,2,15,10.28.6.0/24,Cloudflare users,TCP,send,True,1,100
+1,2,15,10.28.6.0/24,Cloudflare users,new_pair,send,False,9,0
+1,2,15,10.28.6.0/24,Cloudflare users,other,send,True,1,0
+1,3,7,10.17.72.0/24,Netflix,ACK,receive,False,12723,508920
+1,3,7,10.17.72.0/24,Netflix,TCP,send,False,12918,12762000
+1,3,7,10.17.72.0/24,Netflix,TCP,send,True,2,1200
+1,3,7,10.17.72.0/24,Netflix,new_pair,send,False,2,0
+1,3,7,10.17.72.0/24,Netflix,other,send,True,1,0
+1,3,8,10.17.72.200/32,Netflix live,ACK,receive,False,4680,187200
+1,3,8,10.17.72.200/32,Netflix live,TCP,send,False,4679,4679000
+1,3,8,10.17.72.200/32,Netflix live,TCP,send,True,1,1000
+1,3,8,10.17.72.200/32,Netflix live,new_pair,send,False,13,0
+1,3,8,10.17.72.200/32,Netflix live,other,send,True,1,0
+1,3,14,10.27.60.0/24,Vault,ACK,receive,False,4096,163840
+1,3,14,10.27.60.0/24,Vault,TCP,send,False,4094,2047000
+1,3,14,10.27.60.0/24,Vault,TCP,send,True,2,1000
+1,3,14,10.27.60.0/24,Vault,new_pair,send,False,2,0
+1,3,14,10.27.60.0/24,Vault,other,send,True,1,0
+1,4,0,unresolved,unresolved,UDP,receive,False,9995,1999000
+1,4,0,unresolved,unresolved,UDP,send,False,9019,1803800
+1,4,0,unresolved,unresolved,UDP,send,True,1,200
+1,4,0,unresolved,unresolved,new_pair,send,False,3,0
+1,4,0,unresolved,unresolved,other,send,True,2,0
+1,4,1,10.3.164.0/24,Jane Street,UDP,receive,False,2682,536400
+1,4,10,10.20.220.0/24,Mapper,UDP,send,False,761,48704
+1,4,10,10.20.220.0/24,Mapper,UDP,send,True,1,64
+1,4,10,10.20.220.0/24,Mapper,new_pair,send,False,2,0
+1,4,10,10.20.220.0/24,Mapper,other,send,True,1,0
+1,6,0,unresolved,unresolved,ACK,receive,False,6426,257040
+1,6,0,unresolved,unresolved,ACK,send,False,214,8560
+1,6,0,unresolved,unresolved,ACK,send,True,1,40
+1,6,0,unresolved,unresolved,TCP,receive,False,215,215000
+1,6,0,unresolved,unresolved,TCP,send,False,6459,6459000
+1,6,0,unresolved,unresolved,TCP,send,True,1,1000
+1,6,0,unresolved,unresolved,new_pair,send,False,4,0
+1,6,0,unresolved,unresolved,other,send,True,3,0
+1,6,9,10.19.251.0/24,Cam-B,ACK,receive,False,1669,66760
+1,6,9,10.19.251.0/24,Cam-B,TCP,send,False,5104,5104000
+1,6,9,10.19.251.0/24,Cam-B,TCP,send,True,1,1000
+1,6,9,10.19.251.0/24,Cam-B,new_pair,send,False,2,0
+1,6,9,10.19.251.0/24,Cam-B,other,send,True,1,0
+1,6,13,10.23.92.0/24,Sync,ACK,send,False,234,9360
+1,6,13,10.23.92.0/24,Sync,ACK,send,True,1,40
+1,6,13,10.23.92.0/24,Sync,TCP,receive,False,235,235000
+1,7,0,unresolved,unresolved,ACK,receive,False,18167,726680
+1,7,0,unresolved,unresolved,ACK,send,False,9269,370760
+1,7,0,unresolved,unresolved,ACK,send,True,3,120
+1,7,0,unresolved,unresolved,TCP,receive,False,9723,7057436
+1,7,0,unresolved,unresolved,TCP,send,False,18163,16993400
+1,7,0,unresolved,unresolved,TCP,send,True,16500,14222400
+1,7,0,unresolved,unresolved,UDP,receive,False,30000,1920000
+1,7,0,unresolved,unresolved,new_pair,send,False,440,0
+1,7,0,unresolved,unresolved,other,send,True,11,0
+1,7,9,10.19.251.0/24,Cam-B,ACK,send,False,1669,66760
+1,7,9,10.19.251.0/24,Cam-B,ACK,send,True,1,40
+1,7,9,10.19.251.0/24,Cam-B,TCP,receive,False,1671,1671000
+1,7,10,10.20.220.0/24,Mapper,UDP,receive,False,475,30400
+1,7,11,10.22.59.0/24,Login,ACK,receive,False,975,39000
+1,7,11,10.22.59.0/24,Login,TCP,send,False,975,97500
+1,7,11,10.22.59.0/24,Login,TCP,send,True,1,100
+1,7,11,10.22.59.0/24,Login,new_pair,send,False,4,0
+1,7,11,10.22.59.0/24,Login,other,send,True,1,0
+1,7,14,10.27.60.0/24,Vault,ACK,send,False,4094,163760
+1,7,14,10.27.60.0/24,Vault,ACK,send,True,2,80
+1,7,14,10.27.60.0/24,Vault,TCP,receive,False,4096,2048000
+1,7,15,10.28.6.0/24,Cloudflare users,ACK,send,False,13649,545960
+1,7,15,10.28.6.0/24,Cloudflare users,ACK,send,True,1,40
+1,7,15,10.28.6.0/24,Cloudflare users,TCP,receive,False,13651,1365100
+1,8,0,unresolved,unresolved,ACK,send,False,1462,58480
+1,8,0,unresolved,unresolved,ACK,send,True,1,40
+1,8,0,unresolved,unresolved,TCP,receive,False,1463,292600
+1,8,0,unresolved,unresolved,TCP,send,True,450,45000
+1,8,0,unresolved,unresolved,new_pair,send,False,7,0
+1,8,0,unresolved,unresolved,other,send,True,4,0
+1,8,7,10.17.72.0/24,Netflix,ACK,send,False,12722,508880
+1,8,7,10.17.72.0/24,Netflix,ACK,send,True,1,40
+1,8,7,10.17.72.0/24,Netflix,TCP,receive,False,12920,12763200
+1,8,8,10.17.72.200/32,Netflix live,ACK,send,False,4679,187160
+1,8,8,10.17.72.200/32,Netflix live,ACK,send,True,1,40
+1,8,8,10.17.72.200/32,Netflix live,TCP,receive,False,4680,4680000
+1,8,11,10.22.59.0/24,Login,ACK,send,False,974,38960
+1,8,11,10.22.59.0/24,Login,ACK,send,True,1,40
+1,8,11,10.22.59.0/24,Login,TCP,receive,False,976,97600
+1,9,0,unresolved,unresolved,ACK,receive,False,4093,163720
+1,9,0,unresolved,unresolved,TCP,send,False,4094,4094000
+1,9,0,unresolved,unresolved,TCP,send,True,2,2000
+1,9,0,unresolved,unresolved,new_pair,send,False,2,0
+1,9,0,unresolved,unresolved,other,send,True,1,0
+1,10,6,10.13.43.0/24,Zoom,UDP,send,False,4275,855000
+1,10,6,10.13.43.0/24,Zoom,UDP,send,True,1,200
+1,10,6,10.13.43.0/24,Zoom,new_pair,send,False,2,0
+1,10,6,10.13.43.0/24,Zoom,other,send,True,1,0
+1,10,12,10.22.154.0/24,Zoom,UDP,receive,False,4276,855200
+1,11,0,unresolved,unresolved,ACK,receive,False,2218,88720
+1,11,0,unresolved,unresolved,ACK,send,False,9456,378240
+1,11,0,unresolved,unresolved,ACK,send,True,1,40
+1,11,0,unresolved,unresolved,TCP,receive,False,9458,9458000
+1,11,0,unresolved,unresolved,TCP,send,False,2448,2448000
+1,11,0,unresolved,unresolved,TCP,send,True,2,2000
+1,11,0,unresolved,unresolved,new_pair,send,False,3,0
+1,11,0,unresolved,unresolved,other,send,True,2,0
+1,11,3,10.6.79.0/24,Dropbox,ACK,receive,False,2765,110600
+1,11,3,10.6.79.0/24,Dropbox,TCP,send,False,3065,3065000
+1,11,3,10.6.79.0/24,Dropbox,TCP,send,True,1,1000
+1,11,3,10.6.79.0/24,Dropbox,new_pair,send,False,2,0
+1,11,3,10.6.79.0/24,Dropbox,other,send,True,1,0
+1,12,0,unresolved,unresolved,ACK,send,False,18857,754280
+1,12,0,unresolved,unresolved,ACK,send,True,5,200
+1,12,0,unresolved,unresolved,TCP,receive,False,18862,18862000
+1,12,0,unresolved,unresolved,new_pair,send,False,5,0
+1,12,0,unresolved,unresolved,other,send,True,5,0
+1,12,2,10.5.178.0/24,Dropbox-2,ACK,receive,False,679,27160
+1,12,2,10.5.178.0/24,Dropbox-2,TCP,send,False,846,846000
+1,12,2,10.5.178.0/24,Dropbox-2,TCP,send,True,1,1000
+1,12,2,10.5.178.0/24,Dropbox-2,new_pair,send,False,2,0
+1,12,2,10.5.178.0/24,Dropbox-2,other,send,True,1,0
+1,12,3,10.6.79.0/24,Dropbox,ACK,send,False,2907,116280
+1,12,3,10.6.79.0/24,Dropbox,ACK,send,True,1,40
+1,12,3,10.6.79.0/24,Dropbox,TCP,receive,False,2908,2908000
+1,12,4,10.8.134.0/24,Backup,ACK,receive,False,29464,1178560
+1,12,4,10.8.134.0/24,Backup,TCP,send,False,31675,31675000
+1,12,4,10.8.134.0/24,Backup,TCP,send,True,1,1000
+1,12,4,10.8.134.0/24,Backup,new_pair,send,False,2,0
+1,12,4,10.8.134.0/24,Backup,other,send,True,1,0
+1,13,0,unresolved,unresolved,ACK,send,False,4092,163680
+1,13,0,unresolved,unresolved,ACK,send,True,2,80
+1,13,0,unresolved,unresolved,TCP,receive,False,4094,4094000
+1,13,0,unresolved,unresolved,new_pair,send,False,3,0
+1,13,0,unresolved,unresolved,other,send,True,3,0
+1,13,2,10.5.178.0/24,Dropbox-2,ACK,send,False,719,28760
+1,13,2,10.5.178.0/24,Dropbox-2,ACK,send,True,1,40
+1,13,2,10.5.178.0/24,Dropbox-2,TCP,receive,False,721,721000
+1,13,4,10.8.134.0/24,Backup,ACK,send,False,29869,1194760
+1,13,4,10.8.134.0/24,Backup,ACK,send,True,1,40
+1,13,4,10.8.134.0/24,Backup,TCP,receive,False,29870,29870000
+2,0,12,10.22.154.0/24,Zoom,UDP,receive,False,5489,1097800
+2,0,12,10.22.154.0/24,Zoom,UDP,send,False,5498,1099600
+2,0,12,10.22.154.0/24,Zoom,UDP,send,True,1,200
+2,0,12,10.22.154.0/24,Zoom,new_pair,send,False,2,0
+2,0,12,10.22.154.0/24,Zoom,other,send,True,1,0
+2,1,5,10.11.81.0/24,Ping,UDP,receive,False,954,61056
+2,1,5,10.11.81.0/24,Ping,UDP,send,False,936,59904
+2,1,5,10.11.81.0/24,Ping,UDP,send,True,1,64
+2,1,5,10.11.81.0/24,Ping,new_pair,send,False,2,0
+2,1,5,10.11.81.0/24,Ping,other,send,True,1,0
+2,1,13,10.23.92.0/24,Sync,ACK,receive,False,290,11600
+2,1,13,10.23.92.0/24,Sync,TCP,send,False,289,289000
+2,1,13,10.23.92.0/24,Sync,TCP,send,True,1,1000
+2,1,13,10.23.92.0/24,Sync,new_pair,send,False,2,0
+2,1,13,10.23.92.0/24,Sync,other,send,True,1,0
+2,1,27,10.45.163.0/24,Sync,ACK,receive,False,270,10800
+2,1,27,10.45.163.0/24,Sync,TCP,send,False,269,269000
+2,1,27,10.45.163.0/24,Sync,TCP,send,True,1,1000
+2,1,27,10.45.163.0/24,Sync,new_pair,send,False,2,0
+2,1,27,10.45.163.0/24,Sync,other,send,True,1,0
+2,1,30,10.62.116.0/24,Offsite,ACK,receive,False,11806,472240
+2,1,30,10.62.116.0/24,Offsite,TCP,send,False,11826,11826000
+2,1,30,10.62.116.0/24,Offsite,TCP,send,True,1,1000
+2,1,30,10.62.116.0/24,Offsite,new_pair,send,False,2,0
+2,1,30,10.62.116.0/24,Offsite,other,send,True,1,0
+2,2,1,10.3.164.0/24,Jane Street,UDP,send,False,3345,669000
+2,2,1,10.3.164.0/24,Jane Street,UDP,send,True,1,200
+2,2,1,10.3.164.0/24,Jane Street,new_pair,send,False,4,0
+2,2,1,10.3.164.0/24,Jane Street,other,send,True,1,0
+2,2,15,10.28.6.0/24,Cloudflare users,ACK,receive,False,17073,682920
+2,2,15,10.28.6.0/24,Cloudflare users,TCP,receive,False,17072,17072000
+2,2,15,10.28.6.0/24,Cloudflare users,TCP,send,False,17073,1707300
+2,2,15,10.28.6.0/24,Cloudflare users,TCP,send,True,1,100
+2,2,15,10.28.6.0/24,Cloudflare users,new_pair,send,False,9,0
+2,2,15,10.28.6.0/24,Cloudflare users,other,send,True,1,0
+2,2,24,10.42.152.0/24,Fortnite,UDP,receive,False,11272,2254400
+2,2,24,10.42.152.0/24,Fortnite,UDP,send,False,10666,2133200
+2,2,24,10.42.152.0/24,Fortnite,UDP,send,True,1,200
+2,2,24,10.42.152.0/24,Fortnite,new_pair,send,False,2,0
+2,2,24,10.42.152.0/24,Fortnite,other,send,True,1,0
+2,2,25,10.42.152.200/32,Fortnite player,UDP,send,False,1828,365600
+2,2,25,10.42.152.200/32,Fortnite player,UDP,send,True,1,200
+2,2,25,10.42.152.200/32,Fortnite player,new_pair,send,False,2,0
+2,2,25,10.42.152.200/32,Fortnite player,other,send,True,1,0
+2,2,26,10.44.205.0/24,Akamai users,ACK,receive,False,196,7840
+2,2,26,10.44.205.0/24,Akamai users,TCP,receive,False,196,39200
+2,2,26,10.44.205.0/24,Akamai users,TCP,send,False,204,60996
+2,2,26,10.44.205.0/24,Akamai users,TCP,send,True,1,299
+2,2,26,10.44.205.0/24,Akamai users,new_pair,send,False,64,0
+2,2,26,10.44.205.0/24,Akamai users,other,send,True,1,0
+2,2,28,10.46.84.0/24,Home users,ACK,receive,False,3354,134160
+2,2,28,10.46.84.0/24,Home users,TCP,receive,False,3354,670800
+2,2,28,10.46.84.0/24,Home users,TCP,send,False,3345,669000
+2,2,28,10.46.84.0/24,Home users,TCP,send,True,1,200
+2,2,28,10.46.84.0/24,Home users,UDP,send,False,37503,2400192
+2,2,28,10.46.84.0/24,Home users,UDP,send,True,1,64
+2,2,28,10.46.84.0/24,Home users,new_pair,send,False,201,0
+2,2,28,10.46.84.0/24,Home users,other,send,True,1,0
+2,2,29,10.53.189.0/24,Ping's peer,UDP,receive,False,937,59968
+2,2,29,10.53.189.0/24,Ping's peer,UDP,send,False,936,59904
+2,2,29,10.53.189.0/24,Ping's peer,UDP,send,True,1,64
+2,2,29,10.53.189.0/24,Ping's peer,new_pair,send,False,2,0
+2,2,29,10.53.189.0/24,Ping's peer,other,send,True,1,0
+2,3,7,10.17.72.0/24,Netflix,ACK,receive,False,15892,635680
+2,3,7,10.17.72.0/24,Netflix,TCP,send,False,16137,15949800
+2,3,7,10.17.72.0/24,Netflix,TCP,send,True,2,1200
+2,3,7,10.17.72.0/24,Netflix,new_pair,send,False,2,0
+2,3,7,10.17.72.0/24,Netflix,other,send,True,1,0
+2,3,8,10.17.72.200/32,Netflix live,ACK,receive,False,5850,234000
+2,3,8,10.17.72.200/32,Netflix live,TCP,send,False,5849,5849000
+2,3,8,10.17.72.200/32,Netflix live,TCP,send,True,1,1000
+2,3,8,10.17.72.200/32,Netflix live,new_pair,send,False,13,0
+2,3,8,10.17.72.200/32,Netflix live,other,send,True,1,0
+2,3,14,10.27.60.0/24,Vault,ACK,receive,False,5099,203960
+2,3,14,10.27.60.0/24,Vault,TCP,send,False,5126,2563000
+2,3,14,10.27.60.0/24,Vault,TCP,send,True,2,1000
+2,3,14,10.27.60.0/24,Vault,new_pair,send,False,2,0
+2,3,14,10.27.60.0/24,Vault,other,send,True,1,0
+2,4,0,unresolved,unresolved,new_pair,send,False,1,0
+2,4,10,10.20.220.0/24,Mapper,UDP,send,False,936,59904
+2,4,10,10.20.220.0/24,Mapper,UDP,send,True,1,64
+2,4,10,10.20.220.0/24,Mapper,new_pair,send,False,2,0
+2,4,10,10.20.220.0/24,Mapper,other,send,True,1,0
+2,4,21,10.31.43.0/24,Fortnite,UDP,receive,False,12492,2498400
+2,4,21,10.31.43.0/24,Fortnite,UDP,send,False,11271,2254200
+2,4,21,10.31.43.0/24,Fortnite,UDP,send,True,1,200
+2,4,21,10.31.43.0/24,Fortnite,new_pair,send,False,2,0
+2,4,21,10.31.43.0/24,Fortnite,other,send,True,1,0
+2,4,55,10.56.26.226/32,Jane Street's peer,UDP,receive,False,3354,670800
+2,4,55,10.56.26.226/32,Jane Street's peer,other,send,True,1,0
+2,6,0,unresolved,unresolved,new_pair,send,False,2,0
+2,6,9,10.19.251.0/24,Cam-B,ACK,receive,False,6303,252120
+2,6,9,10.19.251.0/24,Cam-B,TCP,send,False,6334,6334000
+2,6,9,10.19.251.0/24,Cam-B,TCP,send,True,1,1000
+2,6,9,10.19.251.0/24,Cam-B,new_pair,send,False,2,0
+2,6,9,10.19.251.0/24,Cam-B,other,send,True,1,0
+2,6,20,10.31.27.0/24,Cam-A,ACK,receive,False,2120,84800
+2,6,20,10.31.27.0/24,Cam-A,TCP,send,False,6785,6785000
+2,6,20,10.31.27.0/24,Cam-A,TCP,send,True,1,1000
+2,6,20,10.31.27.0/24,Cam-A,new_pair,send,False,2,0
+2,6,20,10.31.27.0/24,Cam-A,other,send,True,1,0
+2,6,56,10.42.31.77/32,Sync's peer,ACK,send,False,289,11560
+2,6,56,10.42.31.77/32,Sync's peer,ACK,send,True,1,40
+2,6,56,10.42.31.77/32,Sync's peer,TCP,receive,False,290,290000
+2,6,56,10.42.31.77/32,Sync's peer,other,send,True,1,0
+2,6,57,10.53.116.114/32,Sync's peer,ACK,send,False,269,10760
+2,6,57,10.53.116.114/32,Sync's peer,ACK,send,True,1,40
+2,6,57,10.53.116.114/32,Sync's peer,TCP,receive,False,270,270000
+2,6,57,10.53.116.114/32,Sync's peer,other,send,True,1,0
+2,7,0,unresolved,unresolved,ACK,send,False,7499,299960
+2,7,0,unresolved,unresolved,TCP,receive,False,2311,265925
+2,7,0,unresolved,unresolved,TCP,send,True,6590,6450800
+2,7,0,unresolved,unresolved,UDP,receive,False,37499,2399936
+2,7,0,unresolved,unresolved,new_pair,send,False,278,0
+2,7,11,10.22.59.0/24,Login,ACK,receive,False,1220,48800
+2,7,11,10.22.59.0/24,Login,TCP,receive,False,559,55900
+2,7,11,10.22.59.0/24,Login,TCP,send,False,1209,120900
+2,7,11,10.22.59.0/24,Login,TCP,send,True,1,100
+2,7,11,10.22.59.0/24,Login,new_pair,send,False,4,0
+2,7,11,10.22.59.0/24,Login,other,send,True,1,0
+2,7,16,10.28.235.0/24,Steam,ACK,receive,False,12422,496880
+2,7,16,10.28.235.0/24,Steam,TCP,send,False,12404,12404000
+2,7,16,10.28.235.0/24,Steam,TCP,send,True,1,1000
+2,7,16,10.28.235.0/24,Steam,new_pair,send,False,2,0
+2,7,16,10.28.235.0/24,Steam,other,send,True,1,0
+2,7,17,10.29.156.0/24,Amazon (shoppers),ACK,receive,False,3673,146920
+2,7,17,10.29.156.0/24,Amazon (shoppers),TCP,send,False,3659,3659000
+2,7,17,10.29.156.0/24,Amazon (shoppers),TCP,send,True,1,1000
+2,7,17,10.29.156.0/24,Amazon (shoppers),new_pair,send,False,101,0
+2,7,17,10.29.156.0/24,Amazon (shoppers),other,send,True,1,0
+2,7,18,10.29.156.200/32,Amazon (Prime member),ACK,receive,False,1833,73320
+2,7,18,10.29.156.200/32,Amazon (Prime member),TCP,send,False,1832,366400
+2,7,18,10.29.156.200/32,Amazon (Prime member),TCP,send,True,1,200
+2,7,18,10.29.156.200/32,Amazon (Prime member),new_pair,send,False,2,0
+2,7,18,10.29.156.200/32,Amazon (Prime member),other,send,True,1,0
+2,7,22,10.34.207.0/24,Amazon (shoppers),ACK,receive,False,2294,91760
+2,7,22,10.34.207.0/24,Amazon (shoppers),TCP,send,False,2284,2284000
+2,7,22,10.34.207.0/24,Amazon (shoppers),TCP,send,True,1,1000
+2,7,22,10.34.207.0/24,Amazon (shoppers),new_pair,send,False,67,0
+2,7,22,10.34.207.0/24,Amazon (shoppers),other,send,True,1,0
+2,7,31,10.17.224.158/32,Cam-B's peer,ACK,send,False,6302,252080
+2,7,31,10.17.224.158/32,Cam-B's peer,ACK,send,True,1,40
+2,7,31,10.17.224.158/32,Cam-B's peer,TCP,receive,False,6304,6304000
+2,7,31,10.17.224.158/32,Cam-B's peer,other,send,True,1,0
+2,7,32,10.23.169.140/32,Mapper's target,UDP,receive,False,585,37440
+2,7,32,10.23.169.140/32,Mapper's target,other,send,True,1,0
+2,7,33,10.26.92.208/32,Vault's peer,ACK,send,True,2,80
+2,7,33,10.26.92.208/32,Vault's peer,TCP,receive,False,5128,2564000
+2,7,33,10.26.92.208/32,Vault's peer,other,send,True,1,0
+2,7,34,10.28.45.11/32,Cloudflare,TCP,receive,False,2124,212400
+2,7,34,10.28.45.11/32,Cloudflare,TCP,send,True,2134,2134000
+2,7,35,10.28.45.24/32,Cloudflare,TCP,receive,False,2136,213600
+2,7,36,10.28.45.79/32,Cloudflare,TCP,receive,False,2145,214500
+2,7,37,10.28.45.115/32,Cloudflare,TCP,receive,False,2117,211700
+2,7,37,10.28.45.115/32,Cloudflare,TCP,send,True,2117,2117000
+2,7,38,10.28.45.119/32,Cloudflare,ACK,send,False,17072,682880
+2,7,38,10.28.45.119/32,Cloudflare,ACK,send,True,1,40
+2,7,38,10.28.45.119/32,Cloudflare,TCP,receive,False,2145,214500
+2,7,38,10.28.45.119/32,Cloudflare,TCP,send,True,2145,2145000
+2,7,38,10.28.45.119/32,Cloudflare,other,send,True,1,0
+2,7,39,10.28.45.122/32,Cloudflare,TCP,receive,False,2145,214500
+2,7,39,10.28.45.122/32,Cloudflare,TCP,send,True,2145,2145000
+2,7,40,10.28.45.228/32,Cloudflare,TCP,receive,False,2107,210700
+2,7,40,10.28.45.228/32,Cloudflare,TCP,send,True,2116,2116000
+2,7,41,10.41.47.63/32,Akamai,TCP,receive,False,2,598
+2,7,41,10.41.47.63/32,Akamai,TCP,send,True,2,400
+2,7,42,10.41.47.83/32,Akamai,TCP,receive,False,2,598
+2,7,42,10.41.47.83/32,Akamai,TCP,send,True,2,400
+2,7,43,10.41.47.224/32,Akamai,ACK,send,True,1,40
+2,7,43,10.41.47.224/32,Akamai,other,send,True,1,0
+2,7,44,10.50.151.8/32,Fastly,ACK,send,False,3353,134120
+2,7,44,10.50.151.8/32,Fastly,ACK,send,True,1,40
+2,7,44,10.50.151.8/32,Fastly,TCP,receive,False,3354,670800
+2,7,44,10.50.151.8/32,Fastly,TCP,send,True,3354,670800
+2,7,44,10.50.151.8/32,Fastly,other,send,True,1,0
+2,7,45,10.59.113.214/32,Cam-A's peer,ACK,send,True,1,40
+2,7,45,10.59.113.214/32,Cam-A's peer,TCP,receive,False,2122,2122000
+2,7,45,10.59.113.214/32,Cam-A's peer,other,send,True,1,0
+2,7,46,10.41.47.246/32,Akamai,TCP,receive,False,2,598
+2,7,74,10.41.47.84/32,Akamai,TCP,receive,False,2,598
+2,7,74,10.41.47.84/32,Akamai,TCP,send,True,2,400
+2,7,75,10.41.47.108/32,Akamai,TCP,receive,False,2,598
+2,7,75,10.41.47.108/32,Akamai,TCP,send,True,2,400
+2,7,76,10.41.47.194/32,Akamai,TCP,receive,False,2,598
+2,7,76,10.41.47.194/32,Akamai,TCP,send,True,2,400
+2,7,77,10.41.47.250/32,Akamai,TCP,receive,False,2,598
+2,7,77,10.41.47.250/32,Akamai,TCP,send,True,2,400
+2,7,78,10.41.47.241/32,Akamai,TCP,receive,False,2,598
+2,7,78,10.41.47.241/32,Akamai,TCP,send,True,2,400
+2,7,79,10.41.47.161/32,Akamai,TCP,receive,False,2,598
+2,7,79,10.41.47.161/32,Akamai,TCP,send,True,2,400
+2,7,80,10.41.47.181/32,Akamai,TCP,receive,False,2,598
+2,7,80,10.41.47.181/32,Akamai,TCP,send,True,2,400
+2,7,81,10.41.47.209/32,Akamai,TCP,receive,False,2,598
+2,7,81,10.41.47.209/32,Akamai,TCP,send,True,2,400
+2,7,82,10.41.47.117/32,Akamai,TCP,receive,False,2,598
+2,7,82,10.41.47.117/32,Akamai,TCP,send,True,2,400
+2,8,0,unresolved,unresolved,ACK,send,True,1,40
+2,8,0,unresolved,unresolved,new_pair,send,False,7,0
+2,8,58,10.11.92.98/32,Login,ACK,send,False,1219,48760
+2,8,58,10.11.92.98/32,Login,ACK,send,True,1,40
+2,8,58,10.11.92.98/32,Login,TCP,receive,False,1210,121000
+2,8,58,10.11.92.98/32,Login,TCP,send,True,559,55900
+2,8,58,10.11.92.98/32,Login,other,send,True,1,0
+2,8,59,10.11.144.70/32,Amazon (Prime member)'s peer,ACK,send,False,1832,73280
+2,8,59,10.11.144.70/32,Amazon (Prime member)'s peer,ACK,send,True,1,40
+2,8,59,10.11.144.70/32,Amazon (Prime member)'s peer,TCP,receive,False,1833,366600
+2,8,59,10.11.144.70/32,Amazon (Prime member)'s peer,other,send,True,1,0
+2,8,60,10.26.254.23/32,Netflix live's viewers,TCP,receive,False,488,488000
+2,8,61,10.26.254.30/32,Netflix live's viewers,ACK,send,False,5849,233960
+2,8,61,10.26.254.30/32,Netflix live's viewers,TCP,receive,False,488,488000
+2,8,61,10.26.254.30/32,Netflix live's viewers,other,send,True,1,0
+2,8,62,10.26.254.79/32,Netflix live's viewers,TCP,receive,False,487,487000
+2,8,63,10.26.254.87/32,Netflix live's viewers,TCP,receive,False,488,488000
+2,8,64,10.26.254.104/32,Netflix live's viewers,TCP,receive,False,487,487000
+2,8,65,10.26.254.128/32,Netflix live's viewers,TCP,receive,False,488,488000
+2,8,66,10.26.254.133/32,Netflix live's viewers,TCP,receive,False,487,487000
+2,8,67,10.26.254.155/32,Netflix live's viewers,TCP,receive,False,487,487000
+2,8,68,10.26.254.192/32,Netflix live's viewers,TCP,receive,False,487,487000
+2,8,69,10.26.254.194/32,Netflix live's viewers,TCP,receive,False,488,488000
+2,8,70,10.26.254.201/32,Netflix live's viewers,TCP,receive,False,487,487000
+2,8,71,10.26.254.204/32,Netflix live's viewers,TCP,receive,False,488,488000
+2,8,72,10.27.61.185/32,Netflix's peer,ACK,send,False,15900,636000
+2,8,72,10.27.61.185/32,Netflix's peer,ACK,send,True,1,40
+2,8,72,10.27.61.185/32,Netflix's peer,TCP,receive,False,16147,15951000
+2,8,72,10.27.61.185/32,Netflix's peer,other,send,True,1,0
+2,9,23,10.37.18.0/24,Ledger,ACK,receive,False,5135,205400
+2,9,23,10.37.18.0/24,Ledger,TCP,send,False,5107,5107000
+2,9,23,10.37.18.0/24,Ledger,TCP,send,True,3,3000
+2,9,23,10.37.18.0/24,Ledger,new_pair,send,False,2,0
+2,9,23,10.37.18.0/24,Ledger,other,send,True,1,0
+2,10,6,10.13.43.0/24,Zoom,UDP,receive,False,5348,1069600
+2,10,6,10.13.43.0/24,Zoom,UDP,send,False,5358,1071600
+2,11,3,10.6.79.0/24,Dropbox,ACK,receive,False,3208,128320
+2,11,3,10.6.79.0/24,Dropbox,TCP,send,False,3555,3555000
+2,11,19,10.30.171.0/24,Dropbox,ACK,receive,False,2568,102720
+2,11,19,10.30.171.0/24,Dropbox,TCP,send,False,2846,2846000
+2,11,73,10.36.62.220/32,Offsite's peer,ACK,send,False,11513,460520
+2,11,73,10.36.62.220/32,Offsite's peer,TCP,receive,False,11514,11514000
+2,12,0,unresolved,unresolved,ACK,send,False,5925,237000
+2,12,0,unresolved,unresolved,new_pair,send,False,5,0
+2,12,2,10.5.178.0/24,Dropbox-2,ACK,receive,False,899,35960
+2,12,2,10.5.178.0/24,Dropbox-2,TCP,send,False,1137,1137000
+2,12,2,10.5.178.0/24,Dropbox-2,TCP,send,True,1,1000
+2,12,2,10.5.178.0/24,Dropbox-2,new_pair,send,False,2,0
+2,12,2,10.5.178.0/24,Dropbox-2,other,send,True,1,0
+2,12,4,10.8.134.0/24,Backup,ACK,receive,False,29613,1184520
+2,12,4,10.8.134.0/24,Backup,TCP,send,False,31550,31550000
+2,12,4,10.8.134.0/24,Backup,TCP,send,True,1,1000
+2,12,4,10.8.134.0/24,Backup,new_pair,send,False,2,0
+2,12,4,10.8.134.0/24,Backup,other,send,True,1,0
+2,12,47,10.1.81.222/32,Dropbox's peer,ACK,send,False,2906,116240
+2,12,47,10.1.81.222/32,Dropbox's peer,ACK,send,True,1,40
+2,12,47,10.1.81.222/32,Dropbox's peer,TCP,receive,False,2907,2907000
+2,12,47,10.1.81.222/32,Dropbox's peer,other,send,True,1,0
+2,12,48,10.27.6.3/32,Amazon (shoppers)'s peer,ACK,send,True,1,40
+2,12,48,10.27.6.3/32,Amazon (shoppers)'s peer,TCP,receive,False,2285,2285000
+2,12,48,10.27.6.3/32,Amazon (shoppers)'s peer,other,send,True,1,0
+2,12,49,10.36.149.85/32,Amazon (shoppers)'s peer,ACK,send,False,3672,146880
+2,12,49,10.36.149.85/32,Amazon (shoppers)'s peer,ACK,send,True,1,40
+2,12,49,10.36.149.85/32,Amazon (shoppers)'s peer,TCP,receive,False,3660,3660000
+2,12,49,10.36.149.85/32,Amazon (shoppers)'s peer,other,send,True,1,0
+2,12,50,10.40.113.187/32,Steam's peer,ACK,send,False,12419,496760
+2,12,50,10.40.113.187/32,Steam's peer,ACK,send,True,1,40
+2,12,50,10.40.113.187/32,Steam's peer,TCP,receive,False,12407,12407000
+2,12,50,10.40.113.187/32,Steam's peer,other,send,True,1,0
+2,12,51,10.62.20.229/32,Dropbox's peer,ACK,send,True,1,40
+2,12,51,10.62.20.229/32,Dropbox's peer,TCP,receive,False,3641,3641000
+2,12,51,10.62.20.229/32,Dropbox's peer,other,send,True,1,0
+2,13,0,unresolved,unresolved,new_pair,send,False,3,0
+2,13,52,10.31.218.12/32,Backup's peer,ACK,send,False,29620,1184800
+2,13,52,10.31.218.12/32,Backup's peer,ACK,send,True,1,40
+2,13,52,10.31.218.12/32,Backup's peer,TCP,receive,False,29612,29612000
+2,13,52,10.31.218.12/32,Backup's peer,other,send,True,1,0
+2,13,53,10.47.124.40/32,Dropbox-2's peer,ACK,send,False,898,35920
+2,13,53,10.47.124.40/32,Dropbox-2's peer,ACK,send,True,1,40
+2,13,53,10.47.124.40/32,Dropbox-2's peer,TCP,receive,False,899,899000
+2,13,53,10.47.124.40/32,Dropbox-2's peer,other,send,True,1,0
+2,13,54,10.62.186.126/32,Ledger's peer,ACK,send,False,5133,205320
+2,13,54,10.62.186.126/32,Ledger's peer,ACK,send,True,3,120
+2,13,54,10.62.186.126/32,Ledger's peer,TCP,receive,False,5119,5119000
+2,13,54,10.62.186.126/32,Ledger's peer,other,send,True,1,0

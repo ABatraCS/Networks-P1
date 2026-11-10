@@ -1,17 +1,23 @@
 # Eggs left, by difficulty
 
 Handout: 20 hidden eggs. easy 4 (4 pts), medium 9 (8 pts), hard 7 (16 pts).
-Updated Nov 8, 2026 against full feedback through claim 24 (10:47pm).
-Claims used: **24 of 30; 6 remaining**. Score: **156 of 200**.
+Updated Nov 8, 2026 against full feedback through claim 25 (11:24pm).
+Claims used: **25 of 30; 5 remaining**. Score: **164 of 200**.
 
 | Level | Total | Won | Left | Won eggs |
 |---|---|---|---|---|
 | easy | 4 | 3 | **1** | 1, 7, 17 |
-| medium | 9 | 6 | **3** | 8, 10, 11, 14, 18, 19 |
+| medium | 9 | 7 | **2** | 8, 9, 10, 11, 14, 18, 19 |
 | hard | 7 | 6 | **1** | 6, 12, 13, 15, 16, 20 |
-| all | 20 | 15 | **5** | 156 of 200 points |
+| all | 20 | 16 | **4** | 164 of 200 points |
 
-Remaining egg IDs: **2, 3, 4, 5, 9**. Their individual levels are unknown.
+Remaining egg IDs: **2, 3, 4, 5**. Their individual levels are unknown.
+
+## Active work
+
+| Egg lead | Category | Owner | Status |
+|---|---|---|---|
+| Netflix live | Customer traffic | Arnav | User confirmed on Nov 8, 2026 that this is an egg; Arnav is working on it. Egg ID and difficulty unassigned; not yet won. |
 
 ## How the levels were found
 
@@ -35,6 +41,7 @@ added, from `RESULT.txt` in each `runs/submit/claim-*/`:
 | 8 | C18 | 116 -> 124 | medium |
 | 13 | C22 | 124 -> 140 | hard |
 | 6 | C24 | 140 -> 156 | hard |
+| 9 | C25 | 156 -> 164 | medium |
 
 Claims 15, 19–21 and 23 won no egg; all still consume a claim.
 Claims 17–22 are preserved in the corresponding feedback-only RESULT.txt
@@ -52,4 +59,9 @@ is transcribed in `runs/submit/claim-steam-headroom/RESULT.txt`; +16 points
 establishes hard difficulty. Artifact attribution follows the Steam Downloads
 handoff, whose bytes match the preserved preparation.
 
-Check: **3 x 4 + 6 x 8 + 6 x 16 = 156**; 15 won + 5 left = 20.
+Claim 25 won **Egg 9 · Traffic · The microburst** with the camera-drops pair.
+The Nov 8, 11:24pm screenshot is transcribed in
+`runs/submit/claim-camera-drops/RESULT.txt`; +8 points establishes medium.
+The verified Downloads pair is preserved without rebuilding.
+
+Check: **3 x 4 + 7 x 8 + 6 x 16 = 164**; 16 won + 4 left = 20.

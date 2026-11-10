@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "mechanism_cases": 10,
+  "windows": 90,
+  "scope": "Public sender engine with prescribed delivery delay/loss; not hidden worlds or a network simulation.",
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "sha256": {
+    "runs/submit/run3/dropbox2-analysis/flow-control.rs": "3b9087a6049002391f976ef1d7062f28465f3e1dda6240d9b26b8c779613066c",
+    "runs/submit/run3/dropbox2-analysis/check-controls.py": "6d4b8117a48edafdd785e9b0eac75d4339de24bf0f3bd3431d094b80047dd936",
+    "src/flow.rs": "44bfaa0d7f24541766d09a2e00a36f4291a812bfb4296eca040c5f303acec1f2",
+    "runs/submit/run3/dropbox2-analysis/flow-controls.csv": "e6e474faa4af5641dbc1d4e616068577b0d728b0d8cd7d1330decf4132cc63de"
+  }
+}

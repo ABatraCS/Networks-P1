@@ -1,0 +1,35 @@
+{
+  "source_commit": "3dfcac196c244489a34e1d310b2da31973795f98",
+  "decoder_source_commit": "3dfcac196c244489a34e1d310b2da31973795f98",
+  "decoder_build": "cargo build --offline --release --bin print --manifest-path /tmp/networks-run3-read-3dfcac1/examples/our_logger/Cargo.toml",
+  "decode_command": "/tmp/networks-run3-read-3dfcac1/examples/our_logger/target/release/print runs/submit/run3/team.log --names runs/submit/run3/customers.txt --detail > runs/submit/run3/readable.txt",
+  "decoded_bytes": 47295,
+  "records": 2189,
+  "files": {
+    "BUILD.md": {
+      "bytes": 1535,
+      "sha256": "bc092906bc24feb66eeabff11303302ecde8514920edce835f8009a79e7d406b"
+    },
+    "customers.txt": {
+      "bytes": 1460,
+      "sha256": "2472414a46cc4e1607ee33c7615d0a6207e46cf93b1a75569ba87d0c8e7a7585"
+    },
+    "readable.txt": {
+      "bytes": 783349,
+      "sha256": "fe110a678721a47f0119d39a11e6a22cf8c4901ffcd68c3c1a5aef30cb63ab6c"
+    },
+    "switch.wasm": {
+      "bytes": 449977,
+      "sha256": "e648c775ba7326def4275064a82e2086e182c21ff3d7185b08bc2f9e80f6541c"
+    },
+    "switch.wasm.sha256": {
+      "bytes": 78,
+      "sha256": "b8372cebeff4dcb8100e8c897c3adfe7bc8d4e4e69ed8820b5b86546db7af893"
+    },
+    "team.log": {
+      "bytes": 47295,
+      "sha256": "caec5e7558b5fe7f7f90d7feb14ee4aa3233a556f1a1140effcfc368b0d922f9"
+    }
+  },
+  "note": "Fetched and extracted without merging: local changes prevented fast-forward. Complete decoding does not establish complete observation coverage."
+}

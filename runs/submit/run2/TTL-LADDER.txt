@@ -1,0 +1,52 @@
+TTL ladder investigation
+
+Conclusion: Mapper 10.20.220.125 exhibits an eight-value repeating TTL
+ladder along S4 -> S3 -> S2 -> S7. All 174 logged low-TTL observations
+match a 40.96 ms packet spacing and 327.68 ms cycle, with zero TTL
+mismatches and timing residuals below 0.7 ms after approximate 0.55 ms/hop
+transit. This is an inferred model of the observations, not access to the
+server world configuration. The log contains samples, not every packet.
+
+Model: n = nearest integer((arrival_ms - 0.55*h)/40.96), with h=0,1,2,3
+at S4,S3,S2,S7. Predicted observed TTL = ((n+1) mod 8) - h, if nonnegative.
+The starting phase is inferred; n is a fitted packet index, not a logged ID.
+Detailed fit: ttl-ladder.csv.
+
+Strong same-packet-compatible example (timestamps alone cannot prove identity):
+3031 ms S4 TTL 3 -> 3032 ms S3 TTL 2 -> 3032 ms S2 TTL 1 ->
+3033 ms S7 TTL 0. Another: 12042 ms S4 TTL 7 -> 12043 ms S3 TTL 6 ->
+12043 ms S2 TTL 5 -> 12044 ms S7 TTL 4.
+
+Important TTL convention: src/sim.rs harness_ingress checks zero and then
+DECREMENTS TTL BEFORE the logger sees the packet. Thus S4 observations 0..7
+correspond to transmitted TTLs 1..8. A logged zero at one switch does not
+mean the packet was dropped before being logged there; the next switch
+rejects it on arrival. For a four-switch path, starting TTLs 4..8 can reach
+the target: expected delivery fraction 5/8 = 62.5%. Estimated Mapper sent
+~60.0 KB and target 10.23.169.140 received ~37.4 KB, or ~62.3%, consistent
+with that model. These are held traffic estimates, not exact packet loss.
+No loop is needed to explain this evidence.
+
+Why the printed ladder seems to climb slowly:
+low_ttl.rs tracks one minimum PER SWITCH, not per source or port. Each
+one-second epoch resets the minimum to 59. Only a new lower TTL consumes a
+report token; the bucket starts/caps at 5 and refills one token per elapsed
+epoch. Early epochs can report both the first TTL and the later wrap to zero;
+after the initial tokens are spent, generally only the first eligible packet
+is sampled. The 1 s sampling clock drifts relative to the 327.68 ms ladder.
+This explains the apparent multi-second climb and subsequent reset. It is
+not evidence of a slowly changing source TTL or a 15/19-second scan period.
+The 174 samples split S4=44, S3=44, S2=43, S7=43; all name Mapper. Absence
+of other sources in this minimum-only, budgeted sample does not prove no
+other source sends low-TTL traffic. Log order also differs from arrival order.
+
+Claim implication:
+This is much stronger evidence of deliberate TTL probing than just seeing
+zeros. It remains compatible with Mapper's ordinary background workload;
+run1's traceroute claim already failed. Do not infer a new egg or resubmit
+that same rule from this confirmation alone. A general ladder detector would
+require multiple source-TTL levels and wraparound, monotone decrement along
+a stable path, and controls for fixed low TTL, loops, and sampling aliasing.
+Exact 40.96 ms timing and the name/address are evidence here, not suitable
+hardcoded conditions for a general detector. Destination is unavailable in
+the low-TTL records; the named target comes from separate pair/endpoint data.

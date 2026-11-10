@@ -1,0 +1,433 @@
+run,switch,second,owner,prefix,packet_class,direction,packets,bytes,explicit
+1,13,0,Backup,10.8.134.0/24,3,ingress,1130,45200,True
+1,13,0,Backup,10.8.134.0/24,3,ingress,1,40,True
+1,13,0,Backup,10.8.134.0/24,1,egress,1133,1133000,True
+1,12,0,Backup,10.8.134.0/24,1,ingress,1134,1134000,True
+1,12,0,Dropbox-2,10.5.178.0/24,0,ingress,1,0,True
+1,12,0,Backup,10.8.134.0/24,0,ingress,1,0,True
+1,12,0,Backup,10.8.134.0/24,1,ingress,1,1000,True
+1,12,0,Backup,10.8.134.0/24,3,egress,1130,45200,True
+1,12,0,Dropbox-2,10.5.178.0/24,4,ingress,1,0,True
+1,12,0,Backup,10.8.134.0/24,4,ingress,2,0,True
+1,13,1,Backup,10.8.134.0/24,3,ingress,1167,46680,True
+1,13,1,Backup,10.8.134.0/24,1,egress,1167,1167000,True
+1,12,1,Backup,10.8.134.0/24,1,ingress,1167,1167000,True
+1,12,1,Backup,10.8.134.0/24,3,egress,1167,46680,True
+1,12,2,Dropbox-2,10.5.178.0/24,1,ingress,70,70000,True
+1,12,2,Backup,10.8.134.0/24,1,ingress,1131,1131000,True
+1,12,2,Dropbox-2,10.5.178.0/24,1,ingress,1,1000,True
+1,12,2,Dropbox-2,10.5.178.0/24,3,egress,61,2440,True
+1,12,2,Backup,10.8.134.0/24,3,egress,1073,42920,True
+1,12,2,Dropbox-2,10.5.178.0/24,4,ingress,1,0,True
+1,13,2,Dropbox-2,10.5.178.0/24,3,ingress,60,2400,True
+1,13,2,Backup,10.8.134.0/24,3,ingress,1073,42920,True
+1,13,2,Dropbox-2,10.5.178.0/24,3,ingress,1,40,True
+1,13,2,Dropbox-2,10.5.178.0/24,1,egress,61,61000,True
+1,13,2,Backup,10.8.134.0/24,1,egress,1073,1073000,True
+1,13,3,Dropbox-2,10.5.178.0/24,3,ingress,41,1640,True
+1,13,3,Backup,10.8.134.0/24,3,ingress,405,16200,True
+1,13,3,Dropbox-2,10.5.178.0/24,1,egress,41,41000,True
+1,13,3,Backup,10.8.134.0/24,1,egress,404,404000,True
+1,13,4,Backup,10.8.134.0/24,3,ingress,486,19440,True
+1,13,4,Backup,10.8.134.0/24,1,egress,485,485000,True
+1,12,4,Backup,10.8.134.0/24,1,ingress,573,573000,True
+1,12,4,Backup,10.8.134.0/24,3,egress,486,19440,True
+1,12,5,Backup,10.8.134.0/24,1,ingress,596,596000,True
+1,12,5,Backup,10.8.134.0/24,3,egress,479,19160,True
+1,13,5,Backup,10.8.134.0/24,3,ingress,479,19160,True
+1,13,5,Backup,10.8.134.0/24,1,egress,480,480000,True
+1,12,6,Backup,10.8.134.0/24,1,ingress,554,554000,True
+1,12,6,Backup,10.8.134.0/24,3,egress,480,19200,True
+1,13,6,Backup,10.8.134.0/24,3,ingress,480,19200,True
+1,13,6,Backup,10.8.134.0/24,1,egress,480,480000,True
+1,12,7,Backup,10.8.134.0/24,1,ingress,962,962000,True
+1,12,7,Backup,10.8.134.0/24,3,egress,1000,40000,True
+1,13,7,Backup,10.8.134.0/24,3,ingress,1000,40000,True
+1,13,7,Backup,10.8.134.0/24,1,egress,1002,1002000,True
+1,12,8,Dropbox-2,10.5.178.0/24,1,ingress,71,71000,True
+1,12,8,Backup,10.8.134.0/24,1,ingress,1137,1137000,True
+1,12,8,Dropbox-2,10.5.178.0/24,3,egress,65,2600,True
+1,12,8,Backup,10.8.134.0/24,3,egress,1105,44200,True
+1,13,8,Dropbox-2,10.5.178.0/24,3,ingress,65,2600,True
+1,13,8,Backup,10.8.134.0/24,3,ingress,1106,44240,True
+1,13,8,Dropbox-2,10.5.178.0/24,1,egress,65,65000,True
+1,13,8,Backup,10.8.134.0/24,1,egress,1105,1105000,True
+1,12,9,Dropbox-2,10.5.178.0/24,1,ingress,70,70000,True
+1,12,9,Backup,10.8.134.0/24,1,ingress,874,874000,True
+1,12,9,Dropbox-2,10.5.178.0/24,3,egress,74,2960,True
+1,12,9,Backup,10.8.134.0/24,3,egress,885,35400,True
+1,13,9,Dropbox-2,10.5.178.0/24,3,ingress,74,2960,True
+1,13,9,Backup,10.8.134.0/24,3,ingress,884,35360,True
+1,13,9,Dropbox-2,10.5.178.0/24,1,egress,74,74000,True
+1,13,9,Backup,10.8.134.0/24,1,egress,884,884000,True
+1,12,10,Backup,10.8.134.0/24,1,ingress,1153,1153000,True
+1,12,10,Backup,10.8.134.0/24,3,egress,1154,46160,True
+1,13,10,Backup,10.8.134.0/24,3,ingress,1154,46160,True
+1,13,10,Backup,10.8.134.0/24,1,egress,1153,1153000,True
+1,12,11,Backup,10.8.134.0/24,1,ingress,595,595000,True
+1,12,11,Backup,10.8.134.0/24,3,egress,479,19160,True
+1,13,11,Backup,10.8.134.0/24,3,ingress,480,19200,True
+1,13,11,Backup,10.8.134.0/24,1,egress,479,479000,True
+1,12,12,Backup,10.8.134.0/24,1,ingress,563,563000,True
+1,12,12,Backup,10.8.134.0/24,3,egress,487,19480,True
+1,13,12,Backup,10.8.134.0/24,3,ingress,486,19440,True
+1,13,12,Backup,10.8.134.0/24,1,egress,487,487000,True
+1,12,13,Backup,10.8.134.0/24,1,ingress,600,600000,True
+1,12,13,Backup,10.8.134.0/24,3,egress,484,19360,True
+1,13,13,Backup,10.8.134.0/24,3,ingress,484,19360,True
+1,13,13,Backup,10.8.134.0/24,1,egress,484,484000,True
+1,12,14,Dropbox-2,10.5.178.0/24,1,ingress,71,71000,True
+1,12,14,Backup,10.8.134.0/24,1,ingress,523,523000,True
+1,12,14,Dropbox-2,10.5.178.0/24,3,egress,35,1400,True
+1,12,14,Backup,10.8.134.0/24,3,egress,446,17840,True
+1,13,14,Dropbox-2,10.5.178.0/24,3,ingress,35,1400,True
+1,13,14,Backup,10.8.134.0/24,3,ingress,447,17880,True
+1,13,14,Dropbox-2,10.5.178.0/24,1,egress,35,35000,True
+1,13,14,Backup,10.8.134.0/24,1,egress,446,446000,True
+1,12,15,Dropbox-2,10.5.178.0/24,1,ingress,70,70000,True
+1,12,15,Backup,10.8.134.0/24,1,ingress,642,642000,True
+1,12,15,Dropbox-2,10.5.178.0/24,3,egress,78,3120,True
+1,12,15,Backup,10.8.134.0/24,3,egress,673,26920,True
+1,13,15,Dropbox-2,10.5.178.0/24,3,ingress,78,3120,True
+1,13,15,Backup,10.8.134.0/24,3,ingress,672,26880,True
+1,13,15,Dropbox-2,10.5.178.0/24,1,egress,78,78000,True
+1,13,15,Backup,10.8.134.0/24,1,egress,675,675000,True
+1,12,16,Backup,10.8.134.0/24,1,ingress,1133,1133000,True
+1,12,16,Backup,10.8.134.0/24,3,egress,1132,45280,True
+1,13,16,Backup,10.8.134.0/24,3,ingress,1133,45320,True
+1,13,16,Backup,10.8.134.0/24,1,egress,1132,1132000,True
+1,12,17,Backup,10.8.134.0/24,1,ingress,1167,1167000,True
+1,12,17,Backup,10.8.134.0/24,3,egress,1167,46680,True
+1,13,17,Backup,10.8.134.0/24,3,ingress,1167,46680,True
+1,13,17,Backup,10.8.134.0/24,1,egress,1167,1167000,True
+1,12,18,Backup,10.8.134.0/24,1,ingress,1094,1094000,True
+1,12,18,Backup,10.8.134.0/24,3,egress,1095,43800,True
+1,13,18,Backup,10.8.134.0/24,3,ingress,1095,43800,True
+1,13,18,Backup,10.8.134.0/24,1,egress,1094,1094000,True
+1,12,19,Backup,10.8.134.0/24,1,ingress,626,626000,True
+1,12,19,Backup,10.8.134.0/24,3,egress,477,19080,True
+1,13,19,Backup,10.8.134.0/24,3,ingress,477,19080,True
+1,13,19,Backup,10.8.134.0/24,1,egress,477,477000,True
+1,12,20,Dropbox-2,10.5.178.0/24,1,ingress,71,71000,True
+1,12,20,Backup,10.8.134.0/24,1,ingress,558,558000,True
+1,12,20,Dropbox-2,10.5.178.0/24,3,egress,44,1760,True
+1,12,20,Backup,10.8.134.0/24,3,egress,456,18240,True
+1,13,20,Dropbox-2,10.5.178.0/24,3,ingress,44,1760,True
+1,13,20,Backup,10.8.134.0/24,3,ingress,455,18200,True
+1,13,20,Dropbox-2,10.5.178.0/24,1,egress,45,45000,True
+1,13,20,Backup,10.8.134.0/24,1,egress,454,454000,True
+1,12,21,Dropbox-2,10.5.178.0/24,1,ingress,70,70000,True
+1,12,21,Backup,10.8.134.0/24,1,ingress,527,527000,True
+1,12,21,Dropbox-2,10.5.178.0/24,3,egress,66,2640,True
+1,12,21,Backup,10.8.134.0/24,3,egress,433,17320,True
+1,13,21,Dropbox-2,10.5.178.0/24,3,ingress,66,2640,True
+1,13,21,Backup,10.8.134.0/24,3,ingress,434,17360,True
+1,13,21,Dropbox-2,10.5.178.0/24,1,egress,65,65000,True
+1,13,21,Backup,10.8.134.0/24,1,egress,435,435000,True
+1,12,22,Backup,10.8.134.0/24,1,ingress,564,564000,True
+1,12,22,Backup,10.8.134.0/24,3,egress,500,20000,True
+1,13,22,Backup,10.8.134.0/24,3,ingress,499,19960,True
+1,13,22,Backup,10.8.134.0/24,1,egress,500,500000,True
+1,12,23,Backup,10.8.134.0/24,1,ingress,1049,1049000,True
+1,12,23,Backup,10.8.134.0/24,3,egress,1071,42840,True
+1,13,23,Backup,10.8.134.0/24,3,ingress,1071,42840,True
+1,13,23,Backup,10.8.134.0/24,1,egress,1071,1071000,True
+1,12,24,Backup,10.8.134.0/24,1,ingress,1089,1089000,True
+1,12,24,Backup,10.8.134.0/24,3,egress,1088,43520,True
+1,13,24,Backup,10.8.134.0/24,3,ingress,1088,43520,True
+1,13,24,Backup,10.8.134.0/24,1,egress,1088,1088000,True
+1,12,25,Backup,10.8.134.0/24,1,ingress,1155,1155000,True
+1,12,25,Backup,10.8.134.0/24,3,egress,1154,46160,True
+1,13,25,Backup,10.8.134.0/24,3,ingress,1155,46200,True
+1,13,25,Backup,10.8.134.0/24,1,egress,1155,1155000,True
+1,12,26,Dropbox-2,10.5.178.0/24,1,ingress,71,71000,True
+1,12,26,Backup,10.8.134.0/24,1,ingress,1166,1166000,True
+1,12,26,Dropbox-2,10.5.178.0/24,3,egress,61,2440,True
+1,12,26,Backup,10.8.134.0/24,3,egress,1127,45080,True
+1,13,26,Dropbox-2,10.5.178.0/24,3,ingress,61,2440,True
+1,13,26,Backup,10.8.134.0/24,3,ingress,1126,45040,True
+1,13,26,Dropbox-2,10.5.178.0/24,1,egress,61,61000,True
+1,13,26,Backup,10.8.134.0/24,1,egress,1126,1126000,True
+1,12,27,Dropbox-2,10.5.178.0/24,1,ingress,70,70000,True
+1,12,27,Backup,10.8.134.0/24,1,ingress,828,828000,True
+1,12,27,Dropbox-2,10.5.178.0/24,3,egress,18,720,True
+1,12,27,Backup,10.8.134.0/24,3,egress,483,19320,True
+1,13,27,Dropbox-2,10.5.178.0/24,3,ingress,18,720,True
+1,13,27,Backup,10.8.134.0/24,3,ingress,483,19320,True
+1,13,27,Dropbox-2,10.5.178.0/24,1,egress,18,18000,True
+1,13,27,Backup,10.8.134.0/24,1,egress,482,482000,True
+1,12,28,Backup,10.8.134.0/24,1,ingress,592,592000,True
+1,12,28,Backup,10.8.134.0/24,3,egress,499,19960,True
+1,13,28,Backup,10.8.134.0/24,3,ingress,499,19960,True
+1,13,28,Backup,10.8.134.0/24,1,egress,499,499000,True
+1,12,29,Backup,10.8.134.0/24,1,ingress,567,567000,True
+1,12,29,Backup,10.8.134.0/24,3,egress,499,19960,True
+1,13,29,Backup,10.8.134.0/24,3,ingress,500,20000,True
+1,13,29,Backup,10.8.134.0/24,1,egress,500,500000,True
+1,12,30,Backup,10.8.134.0/24,1,ingress,579,579000,True
+1,12,30,Backup,10.8.134.0/24,3,egress,500,20000,True
+1,13,30,Backup,10.8.134.0/24,3,ingress,499,19960,True
+1,13,30,Backup,10.8.134.0/24,1,egress,500,500000,True
+1,12,31,Backup,10.8.134.0/24,1,ingress,959,959000,True
+1,12,31,Backup,10.8.134.0/24,3,egress,975,39000,True
+1,13,31,Backup,10.8.134.0/24,3,ingress,976,39040,True
+1,13,31,Backup,10.8.134.0/24,1,egress,976,976000,True
+1,12,32,Dropbox-2,10.5.178.0/24,1,ingress,71,71000,True
+1,12,32,Backup,10.8.134.0/24,1,ingress,1142,1142000,True
+1,12,32,Dropbox-2,10.5.178.0/24,3,egress,62,2480,True
+1,12,32,Backup,10.8.134.0/24,3,egress,1107,44280,True
+1,13,32,Dropbox-2,10.5.178.0/24,3,ingress,62,2480,True
+1,13,32,Backup,10.8.134.0/24,3,ingress,1106,44240,True
+1,13,32,Dropbox-2,10.5.178.0/24,1,egress,62,62000,True
+1,13,32,Backup,10.8.134.0/24,1,egress,1107,1107000,True
+1,12,33,Dropbox-2,10.5.178.0/24,1,ingress,70,70000,True
+1,12,33,Backup,10.8.134.0/24,1,ingress,1098,1098000,True
+1,12,33,Dropbox-2,10.5.178.0/24,3,egress,74,2960,True
+1,12,33,Backup,10.8.134.0/24,3,egress,1117,44680,True
+1,13,33,Dropbox-2,10.5.178.0/24,3,ingress,74,2960,True
+1,13,33,Backup,10.8.134.0/24,3,ingress,1117,44680,True
+1,13,33,Dropbox-2,10.5.178.0/24,1,egress,74,74000,True
+1,13,33,Backup,10.8.134.0/24,1,egress,1116,1116000,True
+1,12,34,Backup,10.8.134.0/24,1,ingress,1106,1106000,True
+1,12,34,Backup,10.8.134.0/24,3,egress,1104,44160,True
+1,13,34,Backup,10.8.134.0/24,3,ingress,1105,44200,True
+1,13,34,Backup,10.8.134.0/24,1,egress,1104,1104000,True
+1,12,35,Backup,10.8.134.0/24,1,ingress,719,719000,True
+1,12,35,Backup,10.8.134.0/24,3,egress,496,19840,True
+1,13,35,Backup,10.8.134.0/24,3,ingress,495,19800,True
+1,13,35,Backup,10.8.134.0/24,1,egress,495,495000,True
+1,12,36,Backup,10.8.134.0/24,1,ingress,624,624000,True
+1,12,36,Backup,10.8.134.0/24,3,egress,500,20000,True
+1,13,36,Backup,10.8.134.0/24,3,ingress,500,20000,True
+1,13,36,Backup,10.8.134.0/24,1,egress,500,500000,True
+1,12,37,Backup,10.8.134.0/24,1,ingress,585,585000,True
+1,12,37,Backup,10.8.134.0/24,3,egress,497,19880,True
+1,13,37,Backup,10.8.134.0/24,3,ingress,497,19880,True
+1,13,37,Backup,10.8.134.0/24,1,egress,497,497000,True
+1,12,38,Dropbox-2,10.5.178.0/24,1,ingress,71,71000,True
+1,12,38,Backup,10.8.134.0/24,1,ingress,544,544000,True
+1,12,38,Dropbox-2,10.5.178.0/24,3,egress,41,1640,True
+1,12,38,Backup,10.8.134.0/24,3,egress,459,18360,True
+1,13,38,Dropbox-2,10.5.178.0/24,3,ingress,41,1640,True
+1,13,38,Backup,10.8.134.0/24,3,ingress,459,18360,True
+1,13,38,Dropbox-2,10.5.178.0/24,1,egress,42,42000,True
+1,13,38,Backup,10.8.134.0/24,1,egress,458,458000,True
+2,12,0,Dropbox-2,10.5.178.0/24,0,ingress,1,0,True
+2,12,0,Backup,10.8.134.0/24,1,ingress,1134,1134000,True
+2,12,0,Backup,10.8.134.0/24,3,egress,1130,45200,True
+2,12,0,Backup,10.8.134.0/24,0,ingress,1,0,True
+2,12,0,Backup,10.8.134.0/24,1,ingress,1,1000,True
+2,12,0,Dropbox-2,10.5.178.0/24,4,ingress,1,0,True
+2,12,0,Backup,10.8.134.0/24,4,ingress,2,0,True
+2,13,0,Backup's peer,10.31.218.12/32,3,ingress,1130,45200,True
+2,13,0,Backup's peer,10.31.218.12/32,1,egress,1133,1133000,True
+2,13,0,Backup's peer,10.31.218.12/32,0,ingress,1,0,True
+2,13,0,Backup's peer,10.31.218.12/32,3,ingress,1,40,True
+2,13,0,Dropbox-2's peer,10.47.124.40/32,0,ingress,1,0,True
+2,12,1,Backup,10.8.134.0/24,1,ingress,1167,1167000,True
+2,12,1,Backup,10.8.134.0/24,3,egress,1167,46680,True
+2,12,2,Dropbox-2,10.5.178.0/24,1,ingress,87,87000,True
+2,12,2,Dropbox-2,10.5.178.0/24,3,egress,78,3120,True
+2,12,2,Dropbox-2,10.5.178.0/24,1,ingress,1,1000,True
+2,12,2,Dropbox-2,10.5.178.0/24,4,ingress,1,0,True
+2,12,2,Backup,10.8.134.0/24,1,ingress,1167,1167000,False
+2,12,2,Backup,10.8.134.0/24,3,egress,1167,46680,False
+2,13,1,Backup's peer,10.31.218.12/32,3,ingress,1167,46680,True
+2,13,1,Backup's peer,10.31.218.12/32,1,egress,1167,1167000,True
+2,13,2,Dropbox-2's peer,10.47.124.40/32,3,ingress,78,3120,True
+2,13,2,Dropbox-2's peer,10.47.124.40/32,1,egress,79,79000,True
+2,13,2,Dropbox-2's peer,10.47.124.40/32,3,ingress,1,40,True
+2,13,2,Backup's peer,10.31.218.12/32,3,ingress,1167,46680,False
+2,13,2,Backup's peer,10.31.218.12/32,1,egress,1167,1167000,False
+2,12,3,Dropbox-2,10.5.178.0/24,1,ingress,87,87000,True
+2,12,3,Dropbox-2,10.5.178.0/24,3,egress,70,2800,True
+2,12,3,Backup,10.8.134.0/24,1,ingress,488,488000,True
+2,12,3,Backup,10.8.134.0/24,3,egress,431,17240,True
+2,12,4,Backup,10.8.134.0/24,1,ingress,533,533000,True
+2,12,4,Backup,10.8.134.0/24,3,egress,479,19160,True
+2,13,3,Backup's peer,10.31.218.12/32,3,ingress,431,17240,True
+2,13,3,Backup's peer,10.31.218.12/32,1,egress,430,430000,True
+2,13,3,Dropbox-2's peer,10.47.124.40/32,3,ingress,69,2760,True
+2,13,3,Dropbox-2's peer,10.47.124.40/32,1,egress,69,69000,True
+2,13,4,Backup's peer,10.31.218.12/32,3,ingress,479,19160,True
+2,13,4,Backup's peer,10.31.218.12/32,1,egress,479,479000,True
+2,12,5,Backup,10.8.134.0/24,1,ingress,628,628000,True
+2,12,5,Backup,10.8.134.0/24,3,egress,499,19960,True
+2,12,6,Backup,10.8.134.0/24,1,ingress,575,575000,True
+2,12,6,Backup,10.8.134.0/24,3,egress,499,19960,False
+2,13,5,Backup's peer,10.31.218.12/32,3,ingress,500,20000,True
+2,13,5,Backup's peer,10.31.218.12/32,1,egress,499,499000,True
+2,13,6,Backup's peer,10.31.218.12/32,3,ingress,500,20000,False
+2,13,6,Backup's peer,10.31.218.12/32,1,egress,499,499000,False
+2,12,7,Backup,10.8.134.0/24,1,ingress,1015,1015000,True
+2,12,7,Backup,10.8.134.0/24,3,egress,1052,42080,True
+2,12,8,Dropbox-2,10.5.178.0/24,1,ingress,88,88000,True
+2,12,8,Dropbox-2,10.5.178.0/24,3,egress,77,3080,True
+2,12,8,Backup,10.8.134.0/24,1,ingress,1091,1091000,True
+2,12,8,Backup,10.8.134.0/24,3,egress,1057,42280,True
+2,13,7,Backup's peer,10.31.218.12/32,3,ingress,1052,42080,True
+2,13,7,Backup's peer,10.31.218.12/32,1,egress,1053,1053000,True
+2,13,8,Backup's peer,10.31.218.12/32,3,ingress,1057,42280,True
+2,13,8,Backup's peer,10.31.218.12/32,1,egress,1056,1056000,True
+2,13,8,Dropbox-2's peer,10.47.124.40/32,3,ingress,77,3080,True
+2,13,8,Dropbox-2's peer,10.47.124.40/32,1,egress,78,78000,True
+2,12,9,Dropbox-2,10.5.178.0/24,1,ingress,87,87000,True
+2,12,9,Dropbox-2,10.5.178.0/24,3,egress,91,3640,True
+2,12,9,Backup,10.8.134.0/24,1,ingress,869,869000,True
+2,12,9,Backup,10.8.134.0/24,3,egress,873,34920,True
+2,12,10,Backup,10.8.134.0/24,1,ingress,1162,1162000,True
+2,12,10,Backup,10.8.134.0/24,3,egress,1164,46560,True
+2,13,9,Backup's peer,10.31.218.12/32,3,ingress,874,34960,True
+2,13,9,Backup's peer,10.31.218.12/32,1,egress,874,874000,True
+2,13,9,Dropbox-2's peer,10.47.124.40/32,3,ingress,91,3640,True
+2,13,9,Dropbox-2's peer,10.47.124.40/32,1,egress,90,90000,True
+2,13,10,Backup's peer,10.31.218.12/32,3,ingress,1163,46520,True
+2,13,10,Backup's peer,10.31.218.12/32,1,egress,1162,1162000,True
+2,12,11,Backup,10.8.134.0/24,1,ingress,579,579000,True
+2,12,11,Backup,10.8.134.0/24,3,egress,468,18720,True
+2,12,12,Backup,10.8.134.0/24,1,ingress,566,566000,True
+2,12,12,Backup,10.8.134.0/24,3,egress,490,19600,True
+2,13,11,Backup's peer,10.31.218.12/32,3,ingress,468,18720,True
+2,13,11,Backup's peer,10.31.218.12/32,1,egress,468,468000,True
+2,13,12,Backup's peer,10.31.218.12/32,3,ingress,490,19600,True
+2,13,12,Backup's peer,10.31.218.12/32,1,egress,489,489000,True
+2,12,13,Backup,10.8.134.0/24,1,ingress,566,566000,False
+2,12,13,Backup,10.8.134.0/24,3,egress,490,19600,False
+2,12,14,Dropbox-2,10.5.178.0/24,1,ingress,88,88000,True
+2,12,14,Dropbox-2,10.5.178.0/24,3,egress,43,1720,True
+2,12,14,Backup,10.8.134.0/24,1,ingress,501,501000,True
+2,12,14,Backup,10.8.134.0/24,3,egress,428,17120,True
+2,13,13,Backup's peer,10.31.218.12/32,3,ingress,490,19600,False
+2,13,13,Backup's peer,10.31.218.12/32,1,egress,489,489000,False
+2,13,14,Backup's peer,10.31.218.12/32,3,ingress,428,17120,True
+2,13,14,Backup's peer,10.31.218.12/32,1,egress,428,428000,True
+2,13,14,Dropbox-2's peer,10.47.124.40/32,3,ingress,43,1720,True
+2,13,14,Dropbox-2's peer,10.47.124.40/32,1,egress,43,43000,True
+2,12,15,Dropbox-2,10.5.178.0/24,1,ingress,87,87000,True
+2,12,15,Dropbox-2,10.5.178.0/24,3,egress,97,3880,True
+2,12,15,Backup,10.8.134.0/24,1,ingress,650,650000,True
+2,12,15,Backup,10.8.134.0/24,3,egress,676,27040,True
+2,12,16,Backup,10.8.134.0/24,1,ingress,1133,1133000,True
+2,12,16,Backup,10.8.134.0/24,3,egress,1134,45360,True
+2,13,15,Backup's peer,10.31.218.12/32,3,ingress,677,27080,True
+2,13,15,Backup's peer,10.31.218.12/32,1,egress,678,678000,True
+2,13,15,Dropbox-2's peer,10.47.124.40/32,3,ingress,97,3880,True
+2,13,15,Dropbox-2's peer,10.47.124.40/32,1,egress,97,97000,True
+2,13,16,Backup's peer,10.31.218.12/32,3,ingress,1133,45320,True
+2,13,16,Backup's peer,10.31.218.12/32,1,egress,1134,1134000,True
+2,12,17,Backup,10.8.134.0/24,1,ingress,1168,1168000,True
+2,12,17,Backup,10.8.134.0/24,3,egress,1168,46720,True
+2,12,18,Backup,10.8.134.0/24,1,ingress,1168,1168000,False
+2,12,18,Backup,10.8.134.0/24,3,egress,1168,46720,False
+2,13,17,Backup's peer,10.31.218.12/32,3,ingress,1168,46720,True
+2,13,17,Backup's peer,10.31.218.12/32,1,egress,1168,1168000,True
+2,13,18,Backup's peer,10.31.218.12/32,3,ingress,1168,46720,False
+2,13,18,Backup's peer,10.31.218.12/32,1,egress,1168,1168000,False
+2,12,19,Backup,10.8.134.0/24,1,ingress,633,633000,True
+2,12,19,Backup,10.8.134.0/24,3,egress,480,19200,True
+2,12,20,Dropbox-2,10.5.178.0/24,1,ingress,88,88000,True
+2,12,20,Dropbox-2,10.5.178.0/24,3,egress,43,1720,True
+2,12,20,Backup,10.8.134.0/24,1,ingress,553,553000,True
+2,12,20,Backup,10.8.134.0/24,3,egress,457,18280,True
+2,13,19,Backup's peer,10.31.218.12/32,3,ingress,481,19240,True
+2,13,19,Backup's peer,10.31.218.12/32,1,egress,481,481000,True
+2,13,20,Backup's peer,10.31.218.12/32,3,ingress,456,18240,True
+2,13,20,Backup's peer,10.31.218.12/32,1,egress,456,456000,True
+2,13,20,Dropbox-2's peer,10.47.124.40/32,3,ingress,43,1720,True
+2,13,20,Dropbox-2's peer,10.47.124.40/32,1,egress,43,43000,True
+2,12,21,Dropbox-2,10.5.178.0/24,1,ingress,87,87000,True
+2,12,21,Dropbox-2,10.5.178.0/24,3,egress,80,3200,True
+2,12,21,Backup,10.8.134.0/24,1,ingress,477,477000,True
+2,12,21,Backup,10.8.134.0/24,3,egress,457,18280,False
+2,12,22,Backup,10.8.134.0/24,1,ingress,587,587000,True
+2,12,22,Backup,10.8.134.0/24,3,egress,457,18280,False
+2,13,21,Dropbox-2's peer,10.47.124.40/32,3,ingress,80,3200,True
+2,13,21,Dropbox-2's peer,10.47.124.40/32,1,egress,80,80000,True
+2,13,21,Backup's peer,10.31.218.12/32,3,ingress,456,18240,False
+2,13,21,Backup's peer,10.31.218.12/32,1,egress,456,456000,False
+2,13,22,Backup's peer,10.31.218.12/32,3,ingress,456,18240,False
+2,13,22,Backup's peer,10.31.218.12/32,1,egress,456,456000,False
+2,12,23,Backup,10.8.134.0/24,1,ingress,900,900000,True
+2,12,23,Backup,10.8.134.0/24,3,egress,915,36600,True
+2,12,24,Backup,10.8.134.0/24,1,ingress,1134,1134000,True
+2,12,24,Backup,10.8.134.0/24,3,egress,1134,45360,True
+2,13,23,Backup's peer,10.31.218.12/32,3,ingress,916,36640,True
+2,13,23,Backup's peer,10.31.218.12/32,1,egress,916,916000,True
+2,13,24,Backup's peer,10.31.218.12/32,3,ingress,1133,45320,True
+2,13,24,Backup's peer,10.31.218.12/32,1,egress,1134,1134000,True
+2,12,25,Backup,10.8.134.0/24,1,ingress,1084,1084000,True
+2,12,25,Backup,10.8.134.0/24,3,egress,1085,43400,True
+2,12,26,Dropbox-2,10.5.178.0/24,1,ingress,88,88000,True
+2,12,26,Dropbox-2,10.5.178.0/24,3,egress,87,3480,True
+2,12,26,Backup,10.8.134.0/24,1,ingress,1084,1084000,False
+2,12,26,Backup,10.8.134.0/24,3,egress,1085,43400,False
+2,13,25,Backup's peer,10.31.218.12/32,3,ingress,1086,43440,True
+2,13,25,Backup's peer,10.31.218.12/32,1,egress,1084,1084000,True
+2,13,26,Dropbox-2's peer,10.47.124.40/32,3,ingress,87,3480,True
+2,13,26,Dropbox-2's peer,10.47.124.40/32,1,egress,88,88000,True
+2,13,26,Backup's peer,10.31.218.12/32,3,ingress,1086,43440,False
+2,13,26,Backup's peer,10.31.218.12/32,1,egress,1084,1084000,False
+2,12,27,Dropbox-2,10.5.178.0/24,1,ingress,87,87000,True
+2,12,27,Dropbox-2,10.5.178.0/24,3,egress,33,1320,True
+2,12,27,Backup,10.8.134.0/24,1,ingress,682,682000,True
+2,12,27,Backup,10.8.134.0/24,3,egress,460,18400,True
+2,12,28,Backup,10.8.134.0/24,1,ingress,553,553000,True
+2,12,28,Backup,10.8.134.0/24,3,egress,472,18880,True
+2,13,27,Backup's peer,10.31.218.12/32,3,ingress,459,18360,True
+2,13,27,Backup's peer,10.31.218.12/32,1,egress,460,460000,True
+2,13,27,Dropbox-2's peer,10.47.124.40/32,3,ingress,33,1320,True
+2,13,27,Dropbox-2's peer,10.47.124.40/32,1,egress,32,32000,True
+2,13,28,Backup's peer,10.31.218.12/32,3,ingress,473,18920,True
+2,13,28,Backup's peer,10.31.218.12/32,1,egress,472,472000,True
+2,12,29,Backup,10.8.134.0/24,1,ingress,579,579000,True
+2,12,29,Backup,10.8.134.0/24,3,egress,472,18880,False
+2,12,30,Backup,10.8.134.0/24,1,ingress,591,591000,True
+2,12,30,Backup,10.8.134.0/24,3,egress,481,19240,True
+2,13,29,Backup's peer,10.31.218.12/32,3,ingress,473,18920,False
+2,13,29,Backup's peer,10.31.218.12/32,1,egress,472,472000,False
+2,13,30,Backup's peer,10.31.218.12/32,3,ingress,481,19240,True
+2,13,30,Backup's peer,10.31.218.12/32,1,egress,481,481000,True
+2,12,31,Backup,10.8.134.0/24,1,ingress,786,786000,True
+2,12,31,Backup,10.8.134.0/24,3,egress,822,32880,True
+2,12,32,Dropbox-2,10.5.178.0/24,1,ingress,88,88000,True
+2,12,32,Dropbox-2,10.5.178.0/24,3,egress,60,2400,True
+2,12,32,Backup,10.8.134.0/24,1,ingress,1167,1167000,True
+2,12,32,Backup,10.8.134.0/24,3,egress,1123,44920,True
+2,13,31,Backup's peer,10.31.218.12/32,3,ingress,823,32920,True
+2,13,31,Backup's peer,10.31.218.12/32,1,egress,824,824000,True
+2,13,32,Backup's peer,10.31.218.12/32,3,ingress,1122,44880,True
+2,13,32,Backup's peer,10.31.218.12/32,1,egress,1123,1123000,True
+2,13,32,Dropbox-2's peer,10.47.124.40/32,3,ingress,60,2400,True
+2,13,32,Dropbox-2's peer,10.47.124.40/32,1,egress,60,60000,True
+2,12,33,Dropbox-2,10.5.178.0/24,1,ingress,87,87000,True
+2,12,33,Dropbox-2,10.5.178.0/24,3,egress,86,3440,True
+2,12,33,Backup,10.8.134.0/24,1,ingress,1081,1081000,True
+2,12,33,Backup,10.8.134.0/24,3,egress,1121,44840,True
+2,12,34,Backup,10.8.134.0/24,1,ingress,1081,1081000,False
+2,12,34,Backup,10.8.134.0/24,3,egress,1121,44840,False
+2,13,33,Backup's peer,10.31.218.12/32,3,ingress,1122,44880,True
+2,13,33,Backup's peer,10.31.218.12/32,1,egress,1120,1120000,True
+2,13,33,Dropbox-2's peer,10.47.124.40/32,3,ingress,86,3440,True
+2,13,33,Dropbox-2's peer,10.47.124.40/32,1,egress,86,86000,True
+2,13,34,Backup's peer,10.31.218.12/32,3,ingress,1122,44880,False
+2,13,34,Backup's peer,10.31.218.12/32,1,egress,1120,1120000,False
+2,12,35,Backup,10.8.134.0/24,1,ingress,677,677000,True
+2,12,35,Backup,10.8.134.0/24,3,egress,487,19480,True
+2,12,36,Backup,10.8.134.0/24,1,ingress,636,636000,True
+2,12,36,Backup,10.8.134.0/24,3,egress,499,19960,True
+2,13,35,Backup's peer,10.31.218.12/32,3,ingress,487,19480,True
+2,13,35,Backup's peer,10.31.218.12/32,1,egress,486,486000,True
+2,13,36,Backup's peer,10.31.218.12/32,3,ingress,500,20000,True
+2,13,36,Backup's peer,10.31.218.12/32,1,egress,500,500000,True
+2,12,37,Backup,10.8.134.0/24,1,ingress,559,559000,True
+2,12,37,Backup,10.8.134.0/24,3,egress,499,19960,False
+2,12,38,Dropbox-2,10.5.178.0/24,1,ingress,88,88000,True
+2,12,38,Dropbox-2,10.5.178.0/24,3,egress,54,2160,True
+2,12,38,Backup,10.8.134.0/24,1,ingress,546,546000,True
+2,12,38,Backup,10.8.134.0/24,3,egress,446,17840,True
+2,13,37,Backup's peer,10.31.218.12/32,3,ingress,500,20000,False
+2,13,37,Backup's peer,10.31.218.12/32,1,egress,500,500000,False
+2,13,38,Backup's peer,10.31.218.12/32,3,ingress,446,17840,True
+2,13,38,Backup's peer,10.31.218.12/32,1,egress,446,446000,True
+2,13,38,Dropbox-2's peer,10.47.124.40/32,3,ingress,54,2160,True
+2,13,38,Dropbox-2's peer,10.47.124.40/32,1,egress,54,54000,True

@@ -1,0 +1,14 @@
+[package]
+name = "s5_down"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+log_views = { path = "../log_views" }
+switch_program_sdk = { path = "../../../switch_program_sdk" }
+
+[dev-dependencies]
+our_logger = { path = "../../our_logger", default-features = false }
