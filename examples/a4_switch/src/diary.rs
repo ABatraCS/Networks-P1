@@ -9,7 +9,7 @@
 //! 0x80, every backslash is doubled, and numbers are varints of 6 data bits
 //! (0x40 = more follows). The cap counts raw bytes, shared by the AS. A write holds
 //! one or more records, by kind:
-//!   0 header   version byte, build v
+//!   0 header   version byte, build v, sample window ms v, 4 x packets per sample v
 //!   1 link     port v, state byte (cause << 1 | up), origin switch v (0: local)
 //!   2 border   known byte (0: no live internal helper, borders unmeasured)
 //!   3 counts   n v, then n x (counter byte, value v), nonzero only
@@ -22,6 +22,7 @@
 //!  11 fill     seq in decimal digits, '.' padding to 64 bytes (A4_PROBE only)
 //!  12 selfcheck counters seen byte, first trace reply ms v (0: none),
 //!              rejected replies v, inject refusals v; all cumulative
+//!  16 delivery, 17 drop_causes: see sample_log.rs
 //!  20 coverage n v, then n x (kind byte, records omitted v); cumulative
 //! Kinds 9, 10, 13 and 92 are unused: tab, LF, CR and backslash.
 //! Records 3, 5 and 6 are periodic and share one write per 5 s, after the
@@ -190,6 +191,7 @@ pub struct Diary {
     omitted: BTreeMap<u8, u64>,
     coverage_written: Option<BTreeMap<u8, u64>>,
     selfcheck_written: Option<SelfCheck>,
+    sampled_written: [Option<Vec<u8>>; 2],
 }
 
 impl Diary {
@@ -204,6 +206,7 @@ impl Diary {
             omitted: BTreeMap::new(),
             coverage_written: None,
             selfcheck_written: None,
+            sampled_written: [None, None],
         }
     }
 
@@ -212,9 +215,11 @@ impl Diary {
         self.share
     }
 
-    pub fn header(&mut self, build: u32) -> Vec<Action> {
+    pub fn header(&mut self, build: u32, window_ms: u64, every: &[u64]) -> Vec<Action> {
         let mut b = vec![KIND_HEADER, VERSION];
         varint(&mut b, build as u64);
+        varint(&mut b, window_ms);
+        every.iter().for_each(|&n| varint(&mut b, n));
         self.write(vec![b], false)
     }
 
@@ -310,6 +315,23 @@ impl Diary {
         let out = self.write(vec![b], true);
         if !out.is_empty() {
             self.selfcheck_written = Some(*check);
+        }
+        out
+    }
+
+    /// Delivery then drop causes, each in its own write and only if it
+    /// differs from what was last written.
+    pub fn sampled(&mut self, samples: &crate::sample::Samples) -> Vec<Action> {
+        let records = [crate::sample_log::delivery(samples), crate::sample_log::drop_causes(samples)];
+        let mut out = Vec::new();
+        for (written, record) in self.sampled_written.clone().iter().zip(records) {
+            let Some(record) = record.filter(|r| written.as_ref() != Some(r)) else { continue };
+            let slot = (record[0] - crate::sample_log::KIND_DELIVERY) as usize;
+            let actions = self.write(vec![record.clone()], true);
+            if !actions.is_empty() {
+                self.sampled_written[slot] = Some(record);
+            }
+            out.extend(actions);
         }
         out
     }
@@ -418,8 +440,8 @@ mod tests {
     fn a_header_carries_version_and_build_without_time_or_switch() {
         let mut diary = Diary::new(&info(4), 11);
         assert_eq!(
-            written(diary.header(11_101_421)),
-            vec![vec![0, VERSION, 0x6d, 0x53, 0x56, 0x2a]]
+            written(diary.header(11_101_421, 1000, &[8, 8, 8, 8])),
+            vec![vec![0, VERSION, 0x6d, 0x53, 0x56, 0x2a, 0x68, 15, 8, 8, 8, 8]]
         );
     }
 
@@ -595,7 +617,7 @@ mod tests {
         assert!(diary.used <= diary.share, "stored {} of {}", diary.used, diary.share);
         assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 1]);
         assert_eq!(writes.iter().filter(|w| w[0] == KIND_FULL).count(), 1);
-        assert!(diary.header(0).is_empty(), "nothing after the marker");
+        assert!(diary.header(0, 1000, &[8, 8, 8, 8]).is_empty(), "nothing after the marker");
     }
 
     #[test]

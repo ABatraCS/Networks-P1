@@ -235,6 +235,34 @@ fn a_sampled_trace_reply_is_aggregated_and_not_counted_as_rejected() {
     assert_eq!(of_kind(&s.on_timer(timer(COUNTS_NS)), 12), vec![(12, vec![0, 7, 0, 0])]);
 }
 
+fn sampled_reply(delivered: bool, now: u64) -> PuntEvent {
+    let reply = TraceReplyW {
+        mark_switch: 11,
+        mark_port: 3,
+        delivered,
+        drop_reason: if delivered { 0 } else { 7 },
+        hops: vec![
+            TraceHopW { switch_id: 11, arrived_at_ns: 1_000_000 },
+            TraceHopW { switch_id: 13, arrived_at_ns: 5_000_000 },
+        ],
+    };
+    reply_punt(postcard::to_allocvec(&reply).unwrap(), now)
+}
+
+#[test]
+fn samples_are_written_ahead_of_the_period_and_only_when_they_changed() {
+    let mut s = peering_switch(11);
+    s.on_timer(timer(0));
+    s.on_punt(sampled_reply(true, 7_000_000));
+    s.on_punt(sampled_reply(false, 8_000_000));
+    // Silent neighbours also produce link and route records; ignore them.
+    let kinds = |acts: &[Action]| records(acts).iter().map(|r| r.0).filter(|k| ![1, 2, 7].contains(k)).collect::<Vec<_>>();
+    assert_eq!(kinds(&s.on_timer(timer(COUNTS_NS))), vec![12, 16, 17, 6, 20]);
+    assert_eq!(kinds(&s.on_timer(timer(2 * COUNTS_NS))), vec![6], "unchanged samples are not rewritten");
+    s.on_punt(sampled_reply(true, 11_000_000_000));
+    assert_eq!(kinds(&s.on_timer(timer(3 * COUNTS_NS))), vec![16, 6]);
+}
+
 #[test]
 fn only_the_lowest_numbered_switch_writes_the_offered_routes_and_ports_once() {
     let mut lowest = switch(11);

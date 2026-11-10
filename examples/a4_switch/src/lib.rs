@@ -17,6 +17,7 @@ mod policy;
 mod queues;
 mod router;
 mod sample;
+mod sample_log;
 mod sampler;
 mod selfcheck;
 #[cfg(test)]
@@ -114,6 +115,7 @@ impl A4Switch {
         let drops = std::mem::take(&mut self.drops);
         let (low_credit, sent) = self.budget.take_usage();
         let mut out = self.diary.selfcheck(&self.observed.snapshot());
+        out.extend(self.diary.sampled(&self.samples));
         out.extend(self.diary.period(&counts, &drops, low_credit, &sent));
         out.extend(self.diary.coverage());
         out
@@ -190,7 +192,7 @@ impl SwitchProgram for A4Switch {
             }
             // Every switch claims; harmless if the website keeps all switches' logs.
             out.push(actions::name_logging_switch());
-            out.extend(self.diary.header(diary::BUILD));
+            out.extend(self.diary.header(diary::BUILD, sampler::WINDOW_NS / 1_000_000, &sampler::EVERY));
             out.extend(self.diary.offered(&self.info));
             if diary::PROBE && self.info.switches.iter().max() == Some(&self.me) {
                 out.extend(diary::probes());
