@@ -5,4 +5,5 @@ Working notes for the A4 game (rules: the handouts in the repo root, numbers: `r
 | Note | What it is |
 |---|---|
 | [findings.md](findings.md) | Karmanyaah's findings on routing, packet tags, injection limits, traffic economics, and Tier-1 costs. |
+| [logging.md](logging.md) | What A4 replays record by default, and how to write our own records into them. |
 | [microwave-map/](microwave-map/README.md) | Interactive map: for any origin and destination, is a fixed microwave link faster than going around the ring? Live page: https://claude.ai/artifact/7aeasxNvKAFwkRHqbzhphK (private; share from the page's Share menu) |
