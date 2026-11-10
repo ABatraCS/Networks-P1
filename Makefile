@@ -1,4 +1,4 @@
-.PHONY: program test practice practice-programs
+.PHONY: program test practice practice-programs test-realistic queue-bench program-fairness test-fairness
 
 program:
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml
@@ -15,6 +15,24 @@ practice-programs: program
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_tier1/Cargo.toml
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/settlements/peering/Cargo.toml
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/settlements/backup/Cargo.toml
+	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/settlements/transit/Cargo.toml
 
 practice: practice-programs
 	python3 examples/a4_switch/practice.py
+
+test-realistic: practice-programs
+	A4_TEST_PROGRAM=$(CURDIR)/submission/switch.wasm cargo test --locked --release --test a4_transit_realistic --test a4_failures_realistic --test a4_probe_guard --test a4_border_stress --test a4_hardware --test a4_settle
+
+queue-bench: practice-programs
+	python3 examples/a4_switch/queue_bench.py $(QUEUE_BENCH_ARGS)
+
+# Experimental source-prefix fairness; never overwrites the default submission.
+program-fairness:
+	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml --features source-fairness --target-dir examples/a4_switch/target/fairness
+	mkdir -p submission
+	cp examples/a4_switch/target/fairness/wasm32-unknown-unknown/release/a4_switch.wasm submission/switch-fairness-experimental.wasm
+
+test-fairness: program-fairness
+	cargo test --locked --manifest-path examples/a4_switch/Cargo.toml --features source-fairness
+	cargo test --locked --release --test a4_fairness
+	A4_SWITCH_WASM=$(CURDIR)/submission/switch-fairness-experimental.wasm cargo test --locked --release --test a4_probe_guard

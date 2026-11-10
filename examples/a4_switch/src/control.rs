@@ -13,6 +13,7 @@ struct Link {
     neighbour: u32,
     last_seen: u64,
     down: bool,
+    dead_ns: u64,
 }
 
 pub struct Control {
@@ -20,6 +21,34 @@ pub struct Control {
     lsdb: BTreeMap<u32, lsa::Lsa>,
     seq: u32,
     last_advertised: Option<u64>,
+    last_hello: Option<u64>,
+    hello_ns: u64,
+    refresh_ns: u64,
+}
+
+fn degree(info: &wire::A4InfoW, switch: u32) -> u64 {
+    info.internal
+        .iter()
+        .filter(|l| l.a == switch || l.b == switch)
+        .count() as u64
+}
+
+fn hello_period(info: &wire::A4InfoW, switch: u32) -> u64 {
+    // About 2 KB/s even after many purchased links: 24 bytes per hello.
+    TICK_NS.max(degree(info, switch) * 12_000_000)
+}
+
+pub fn refresh_period(info: &wire::A4InfoW) -> u64 {
+    REFRESH_NS.max(
+        info.switches
+            .iter()
+            .map(|&s| degree(info, s))
+            .max()
+            .unwrap_or(0)
+            .pow(2)
+            .saturating_mul(40_000_000_000)
+            / 3000,
+    )
 }
 
 impl Control {
@@ -41,6 +70,7 @@ impl Control {
                         neighbour,
                         last_seen: 0,
                         down: false,
+                        dead_ns: DEAD_NS.max(4 * hello_period(info, neighbour)),
                     },
                 ))
             })
@@ -50,6 +80,12 @@ impl Control {
             lsdb: BTreeMap::new(),
             seq: 0,
             last_advertised: None,
+            last_hello: None,
+            hello_ns: hello_period(info, me),
+            // Flooding across a high-degree hub is quadratic in degree.
+            // Slow steady refreshes consistently throughout the AS while
+            // still sending topology changes immediately.
+            refresh_ns: refresh_period(info),
         }
     }
 
@@ -113,27 +149,35 @@ impl Control {
     pub fn tick(&mut self, _info: &wire::A4InfoW, me: u32, now: u64) -> (Vec<Action>, bool) {
         let mut out = Vec::new();
         let mut changed = false;
+        let hello_due = self
+            .last_hello
+            .is_none_or(|last| now.saturating_sub(last) >= self.hello_ns);
+        if hello_due {
+            self.last_hello = Some(now);
+        }
         for (&port, link) in &mut self.links {
-            if !link.down && now.saturating_sub(link.last_seen) > DEAD_NS {
+            if !link.down && now.saturating_sub(link.last_seen) > link.dead_ns {
                 link.down = true;
                 changed = true;
                 out.push(actions::link_down(port));
             }
             // Keep probing failed links, so recovery doesn't need a timer
             // guessed from the failure schedule.
-            out.push(actions::inject_packet(
-                port,
-                me,
-                router::CTRL_IP,
-                router::PROTO_HELLO,
-                1,
-                me.to_le_bytes().to_vec(),
-            ));
+            if hello_due {
+                out.push(actions::inject_packet(
+                    port,
+                    me,
+                    router::CTRL_IP,
+                    router::PROTO_HELLO,
+                    1,
+                    me.to_le_bytes().to_vec(),
+                ));
+            }
         }
         if changed
             || self
                 .last_advertised
-                .is_none_or(|last| now.saturating_sub(last) >= REFRESH_NS)
+                .is_none_or(|last| now.saturating_sub(last) >= self.refresh_ns)
         {
             out.extend(self.advertise(me, now));
         }

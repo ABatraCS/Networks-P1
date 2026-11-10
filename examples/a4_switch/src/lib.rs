@@ -1,6 +1,12 @@
 //! A4 starting point: agreement-selected routes plus A2-style class queues
 //! and hello/sequence-numbered link-state failover inside our own AS.
+mod border;
+#[cfg(test)]
+mod border_tests;
+mod budget;
 mod control;
+#[cfg(feature = "source-fairness")]
+mod fairness;
 mod lsa;
 mod policy;
 mod queues;
@@ -16,6 +22,10 @@ pub struct A4Switch {
     info: wire::A4InfoW,
     ports: Vec<u16>,
     control: control::Control,
+    border: border::Border,
+    budget: budget::Budget,
+    #[cfg(feature = "source-fairness")]
+    fairness: fairness::Fairness,
     installed: Vec<(u64, u32, u8, u16)>,
     next_id: u64,
     configured: bool,
@@ -29,9 +39,17 @@ fn exit_rank(r: &wire::A4RouteW, inside: u32) -> Option<u64> {
 
 impl A4Switch {
     fn reconcile(&mut self) -> Vec<Action> {
-        let down = self.control.down(&self.info, self.me);
+        let mut down = self.control.down(&self.info, self.me);
+        down.extend(self.border.down(self.me));
         let routes = router::table(&self.info, self.me, &down, exit_rank);
-        router::reinstall(&mut self.installed, &routes, &mut self.next_id)
+        let out = router::reinstall(&mut self.installed, &routes, &mut self.next_id);
+        #[cfg(feature = "source-fairness")]
+        let out = {
+            let mut out = out;
+            out.extend(self.fairness.sync_installed(&self.installed));
+            out
+        };
+        out
     }
 }
 
@@ -43,20 +61,34 @@ impl SwitchProgram for A4Switch {
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
         let info = input.a4.expect("a4_switch requires an A4 world");
         let routes = router::table(&info, input.switch_id, &BTreeSet::new(), exit_rank);
-        let setup = router::setup(&routes);
-        let installed = routes
+        let mut setup = router::setup(&routes);
+        border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
+        let installed: Vec<_> = routes
             .iter()
             .enumerate()
             .map(|(i, &(a, l, p))| (1000 + i as u64, a, l, p))
             .collect();
         let next_id = 1000 + routes.len() as u64;
         let control = control::Control::new(&info, input.switch_id);
+        let border = border::Border::new(&info, input.switch_id);
+        #[cfg(feature = "source-fairness")]
+        let fairness = fairness::Fairness::configure(
+            &mut setup,
+            &info,
+            &input.local_ports,
+            &input.port_capacity_bps,
+            &installed,
+        );
         (
             Self {
                 me: input.switch_id,
                 info,
                 ports: input.local_ports,
                 control,
+                border,
+                budget: budget::Budget::new(),
+                #[cfg(feature = "source-fairness")]
+                fairness,
                 installed,
                 next_id,
                 configured: false,
@@ -69,29 +101,46 @@ impl SwitchProgram for A4Switch {
         let mut out = Vec::new();
         if !self.configured {
             for &port in &self.ports {
-                out.push(actions::set_queues(
-                    port,
-                    Discipline::Drr,
-                    queues::specs(self.info.queue_bytes),
-                ));
+                #[cfg(not(feature = "source-fairness"))]
+                let specs = queues::specs(self.info.queue_bytes);
+                #[cfg(feature = "source-fairness")]
+                let specs = fairness::queue_specs(self.info.queue_bytes);
+                out.push(actions::set_queues(port, Discipline::Drr, specs));
             }
             self.configured = true;
         }
         let (actions, changed) = self.control.tick(&self.info, self.me, ev.now_ns);
         out.extend(actions);
-        if changed {
+        let previous_border_down = self.border.down(self.me);
+        let (actions, border_changed) = self.border.tick(
+            &self.info,
+            self.me,
+            ev.now_ns,
+            &self.control.down(&self.info, self.me),
+        );
+        for &(switch, port) in self.border.down(self.me).difference(&previous_border_down) {
+            if switch == self.me {
+                out.push(actions::link_down(port));
+            }
+        }
+        out.extend(actions);
+        if changed || border_changed {
             out.extend(self.reconcile());
         }
+        #[cfg(feature = "source-fairness")]
+        out.extend(self.fairness.tick(ev.now_ns));
         out.push(actions::schedule_timer(control::TICK_NS));
-        out
+        self.budget.admit(ev.now_ns, out)
     }
 
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
         let (mut out, changed) = self.control.receive(&self.info, self.me, &ev);
-        if changed {
+        let (actions, border_changed) = self.border.receive(&self.info, self.me, &ev);
+        out.extend(actions);
+        if changed || border_changed {
             out.extend(self.reconcile());
         }
-        out
+        self.budget.admit(ev.now_ns, out)
     }
 }
 

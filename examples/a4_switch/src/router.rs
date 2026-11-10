@@ -130,36 +130,67 @@ pub fn table(
 /// destination, then a queue by class.
 pub fn setup(routes: &[(u32, u8, u16)]) -> ProgramSetup {
     let mut setup = ProgramSetup::new();
-    setup.declare_table(T_PROTO, MatchKind::Exact, 8);
+    setup.declare_table(T_PROTO, MatchKind::Exact, 65536);
     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
     setup.declare_table(T_CLASS, MatchKind::Exact, 64);
+    setup.declare_table(crate::border::T_PROBE, MatchKind::Exact, 4096);
     setup.set_program(
         text::parse_tiny_program(
             "
-            stage alu=4 mem=1
+            stage alu=12 mem=1
+                const   r3, 0
+                storem  m0, r3
+                storem  m1, r3
+                storem  m2, r3
+                storem  m10, r3
+                storem  m11, r3
                 load    r0, ip_proto
+                load    r4, ingress_port
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                or      r0, r0, r4
                 table   t3, r0 -> m0
             stage alu=4 mem=1
+                loadm   r0, m10
+                bif     r0 -> 4
                 load    r1, ip_dst
                 table   t1, r1 -> m1
+                noop
             stage alu=4 mem=1
+                loadm   r0, m10
+                bif     r0 -> 4
                 load    r2, ip_dscp
                 table   t2, r2 -> m2
+                noop
+            stage alu=7 mem=1
+                loadm   r0, m10
+                const   r1, 0
+                eq      r2, r0, r1
+                bif     r2 -> 18
+                load    r3, ingress_port
+                load    r4, ip_src
+                const   r8, 4294901760
+                and     r4, r4, r8
+                or      r5, r3, r4
+                table   t4, r5 -> m11
+                loadm   r6, m11
+                bif     r6 -> 13
+                drop
+                const   r7, 0
+                store   ttl, r7
+                queue   0
+                mark_trace
+                noop
+                noop
             ",
         )
         .unwrap(),
-    );
-    setup.add_entry(
-        T_PROTO,
-        TableEntry {
-            id: wire::EntryIdW(1),
-            key: PROTO_HELLO as u64,
-            prefix_len: 8,
-            priority: 0,
-            action: TableAction::Punt {
-                reason: PuntReason::Custom(PROTO_HELLO as u32),
-            },
-        },
     );
     for (i, &(addr, len, port)) in routes.iter().enumerate() {
         setup.add_entry(T_ROUTE, route_entry(1000 + i as u64, addr, len, port));
@@ -181,18 +212,6 @@ pub fn setup(routes: &[(u32, u8, u16)]) -> ProgramSetup {
             },
         );
     }
-    setup.add_entry(
-        T_PROTO,
-        TableEntry {
-            id: wire::EntryIdW(2),
-            key: crate::control::PROTO_LSA as u64,
-            prefix_len: 8,
-            priority: 0,
-            action: TableAction::Punt {
-                reason: PuntReason::Custom(crate::control::PROTO_LSA as u32),
-            },
-        },
-    );
     setup
 }
 

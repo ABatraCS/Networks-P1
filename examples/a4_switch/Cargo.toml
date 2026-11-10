@@ -8,8 +8,13 @@ edition = "2024"
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+default = []
+source-fairness = []
+
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }
+postcard = { version = "1", default-features = false, features = ["alloc"] }
 
 [profile.release]
 opt-level = "s"
