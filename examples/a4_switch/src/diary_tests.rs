@@ -164,8 +164,8 @@ fn one_period_write_per_five_seconds_carries_nonzero_counts_and_injection_usage(
     let early = s.on_timer(timer(COUNTS_NS - 1));
     assert!(records(&early).iter().all(|(kind, _)| ![3, 5, 6].contains(kind)));
     let due = records(&s.on_timer(timer(COUNTS_NS)));
-    assert_eq!(due.len(), 1, "{due:?}");
-    assert_period(&due[0], &[3, 1, Counter::StatusRejected as u8, 1]);
+    assert_eq!(due.iter().map(|r| r.0).collect::<Vec<_>>(), vec![12, 3, 20], "selfcheck, period, coverage");
+    assert_period(&due[1], &[3, 1, Counter::StatusRejected as u8, 1]);
     let quiet = records(&s.on_timer(timer(2 * COUNTS_NS)));
     assert_eq!(quiet.iter().map(|r| r.0).collect::<Vec<_>>(), vec![6], "usage is always written");
 }
@@ -181,6 +181,37 @@ fn queue_drops_from_every_timer_in_the_period_reach_the_period_write() {
     let mut due = timer(COUNTS_NS);
     due.port_drops = vec![drops(1, vec![0, 0, 0, 0, 1])];
     // Link changes from the same callback come first.
-    let write = records(&s.on_timer(due)).pop().unwrap();
+    let write = of_kind(&s.on_timer(due), 5).pop().unwrap();
     assert_period(&write, &[5, 1, 2, 3, 2, 5, 0, 0, 0, 2, 1]);
+}
+
+fn reply_punt(payload: Vec<u8>, now: u64) -> PuntEvent {
+    let mut e = packet(254, 4, payload, now);
+    e.reason = PuntReason::Custom(0xffff_fffe);
+    e
+}
+
+#[test]
+fn the_selfcheck_reports_counters_seen_and_the_first_trace_reply_in_milliseconds() {
+    let mut s = peering_switch(11);
+    s.on_timer(timer(0));
+    s.on_punt(trace_reply(4, 100_000_000));
+    s.on_punt(trace_reply(4, 200_000_000));
+    let mut due = timer(COUNTS_NS);
+    due.counters = vec![CounterSnapshotW { id: CounterArrayIdW(1), values: vec![3] }];
+    // 102 ms is the varint [0x66, 1].
+    assert_eq!(of_kind(&s.on_timer(due), 12), vec![(12, vec![1, 0x66, 1, 0, 0])]);
+}
+
+#[test]
+fn the_selfcheck_counts_rejected_trace_replies_cumulatively_and_is_written_on_change() {
+    let mut s = peering_switch(11);
+    s.on_timer(timer(0));
+    s.on_punt(reply_punt(vec![0xff], 7_000_000));
+    let first = of_kind(&s.on_timer(timer(COUNTS_NS)), 12);
+    assert_eq!(first, vec![(12, vec![0, 7, 1, 0])]);
+    s.on_punt(reply_punt(vec![0xff], 8_000_000));
+    let second = of_kind(&s.on_timer(timer(2 * COUNTS_NS)), 12);
+    assert_eq!(second, vec![(12, vec![0, 7, 2, 0])]);
+    assert!(of_kind(&s.on_timer(timer(3 * COUNTS_NS)), 12).is_empty(), "unchanged");
 }

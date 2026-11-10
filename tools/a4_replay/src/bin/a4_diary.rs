@@ -3,7 +3,7 @@
 //! Usage: a4_diary --log LOG [--log LOG2] --out DIR [--world W --as N --replay R]
 //! A probe build's log also prints the escape probe verdict and last fill.
 use a4_replay::diary::{self, Entry, Record, probe_intact};
-use a4_replay::diary_csv;
+use a4_replay::{diary_csv, diary_tables};
 use a4_replay::failover::Truth;
 use a4_replay::view::WorldView;
 use clap::Parser;
@@ -70,6 +70,8 @@ fn run(args: &Args) -> Result<(), String> {
     })?;
     std::fs::create_dir_all(&args.out).map_err(|e| format!("{}: {e}", args.out.display()))?;
     write(args.out.join("diary.csv"), diary_csv::to_csv(&entries))?;
+    write(args.out.join("selfcheck.csv"), diary_tables::selfcheck_csv(&entries))?;
+    write(args.out.join("coverage.csv"), diary_tables::coverage_csv(&entries))?;
     let full: Vec<u32> = entries
         .iter()
         .filter(|e| matches!(e.record, Record::Full { .. }))

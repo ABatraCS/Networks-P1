@@ -27,7 +27,9 @@ cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --
 
 | Output | Rows | Use |
 |---|---|---|
-| `diary.csv` | every record by time: header, link up/down with cause and status origin, border known/unknown, 5 s counts, queue drops (one row per port), injection usage, route changes, `full`, probe records | What each switch believed, dropped, injected and refused |
+| `diary.csv` | every record by time: header, link up/down with cause and status origin, border known/unknown, 5 s counts, queue drops (one row per port), injection usage, route changes, selfcheck, coverage, `full`, probe records | What each switch believed, dropped, injected and refused |
+| `selfcheck.csv` | per selfcheck record: counters seen, first trace reply (ms, 0 = none), rejected replies and inject refusals, each with its change since the switch's previous row | Whether traces and counters work on the website |
+| `coverage.csv` | per coverage record and omitted record kind: cumulative count and change | What the log left out |
 | `failover.csv` | per true outage and our end: failed/restored, first local down and up, cause, detect/recover ms; then local downs no outage explains | Detection lag and false alarms |
 
 - Reads the website's log text: one `<t_ms> <switch> <record>` line per write, one file or several. Undoes `\r`, `\n` and `\\`; any other backslash escape is an error. The encoder doubles every backslash, which is why diary format 3 is needed: format 2 logs are refused.

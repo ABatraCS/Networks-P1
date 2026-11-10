@@ -32,6 +32,8 @@ Answers what the website escapes and how its cap counts.
 | Headers in `diary.csv` | one per switch, `build=` our number | |
 | `full` warning | none | Share too small; shrink or resize from run 1 |
 | `log full: N later writes dropped` warning | none | The AS hit the 65,536 raw-byte cap; later records are lost |
+| `selfcheck.csv` | `first_trace_ms` > 0 on switches that probe a border (traces work on the website); `counters_seen` 0 | `first_trace_ms` 0 everywhere: no trace reply came back, so trace sampling cannot work. `counters_seen` 1: counters exist, use them instead |
+| `coverage.csv` | empty or small | Rows name the record kinds the log omitted |
 | `inject`, `drops`, `routes` rows | inject every 5 s per switch; drops and routes around failures | |
 | `failover.csv` | every listed failure at our switches has a down within about 1 s | Missing down: detection gap, or the log lost records |
 

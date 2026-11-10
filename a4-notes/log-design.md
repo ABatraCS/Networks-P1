@@ -65,10 +65,13 @@ Records carry no time or switch (the line has them) and every byte stays below 0
 | 7 | route changes | added v, removed v, default exit port + 1 v (0: none) |
 | 8 | escape probe (probe build only) | our bytes 0x00..=0x7f |
 | 11 | fill (probe build only) | sequence in decimal digits, `.` padding to 64 bytes |
+| 12 | selfcheck | counters-seen byte, first trace reply ms v (0: none), rejected trace replies v, inject refusals v; cumulative. Written with the first period write and again only when a value changes |
+| 20 | coverage | n v, then n × (kind byte, records omitted v); cumulative, nonzero kinds only. Written with the first period write, when it changes, and before each `full` marker |
 
 - Kinds 9, 10, 13 and 92 are unused (tab, LF, CR, backslash). The encoder doubles every backslash; the decoder undoes `\r`, `\n` and `\\` and rejects any other `\x`.
 - Records 3, 5 and 6 are periodic: one write every 5 s (meter epochs), 6 always, 3 and 5 when nonzero.
 - Each switch spends at most 64 KiB / switch count, counted as raw bytes written (after backslash doubling; the line prefix and CR/LF escapes are free). Periodic writes stop at 3/4 of that with `full` scope 0; events use the rest, then `full` scope 1.
+- A write dropped because periodic records stopped, or the share ran out, is counted in coverage by record kind. Events keep `COVERAGE_RESERVE` (48 B) beside the marker's reserve (40 B) so the final coverage fits.
 - Internal-link changes learned only from another switch's LSA are not logged; that switch logs its own.
 - Measured, practice run, 30 s, 5 failures: 126-268 raw B per switch (4-9 B/s), no `full`. At 9 B/s a 16 KiB share lasts about 30 minutes.
 

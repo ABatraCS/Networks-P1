@@ -1,6 +1,6 @@
 //! The decoded diary as one CSV table, by time then switch; drops get one
 //! row per port.
-use crate::diary::{Entry, Record, probe_intact};
+use crate::diary::{Entry, Record, kind_label, probe_intact};
 
 /// record, port, state, cause, origin, detail
 type Row = (&'static str, String, &'static str, &'static str, String, String);
@@ -48,6 +48,18 @@ fn rows(record: &Record) -> Vec<Row> {
             let hex: String = rendered.iter().map(|b| format!("{b:02x}")).collect();
             vec![row("escape_probe", "changed", format!("rendered={hex}"))]
         }
+        Record::SelfCheck { counters_seen, first_trace_ms, rejected_replies, inject_refusals } => vec![row(
+            "selfcheck",
+            "",
+            format!(
+                "counters_seen={} first_trace_ms={first_trace_ms} rejected_replies={rejected_replies} inject_refusals={inject_refusals}",
+                *counters_seen as u8
+            ),
+        )],
+        Record::Coverage(omitted) => {
+            let detail = omitted.iter().map(|(k, n)| format!("{}={n}", kind_label(*k))).collect::<Vec<_>>().join(" ");
+            vec![row("coverage", "", detail)]
+        }
         Record::Fill { seq } => vec![row("fill", "", format!("seq={seq}"))],
         Record::LogFull { dropped } => vec![row("log_full", "", format!("dropped={dropped}"))],
         Record::Cut { bytes } => vec![row("cut", "", format!("bytes={bytes}"))],
@@ -90,6 +102,12 @@ mod tests {
             at(0, 14, Record::EscapeProbe { rendered: b"\x00\\t".to_vec() }),
             at(0, 14, Record::Fill { seq: 3 }),
             at(0, 14, Record::Cut { bytes: 40 }),
+            at(
+                901,
+                12,
+                Record::SelfCheck { counters_seen: false, first_trace_ms: 102, rejected_replies: 2, inject_refusals: 0 },
+            ),
+            at(902, 12, Record::Coverage(vec![(5, 3), (14, 1)])),
             at(990, 0, Record::LogFull { dropped: 7 }),
             at(950, 14, Record::Border { known: false }),
             at(960, 11, Record::Routes { added: 2, removed: 1, default: Some(3) }),
@@ -120,6 +138,8 @@ mod tests {
              900,12,drops,2,,,,dropped=5 policy=1 queues=0/4/1\n\
              900,12,drops,3,,,,dropped=1 policy=0 queues=1\n\
              900,12,inject,,,,,low_credit=4000 hello=900 lsa=40\n\
+             901,12,selfcheck,,,,,counters_seen=0 first_trace_ms=102 rejected_replies=2 inject_refusals=0\n\
+             902,12,coverage,,,,,drops=3 14=1\n\
              950,14,border,,unknown,,,\n\
              960,11,routes,,,,,added=2 removed=1 default=3\n\
              961,12,routes,,,,,added=0 removed=4 default=none\n\

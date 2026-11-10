@@ -15,6 +15,7 @@ mod lsa;
 mod policy;
 mod queues;
 mod router;
+mod selfcheck;
 #[cfg(test)]
 mod tests;
 
@@ -31,6 +32,7 @@ pub struct A4Switch {
     diary: diary::Diary,
     counts_due: u64,
     drops: diary::Drops,
+    observed: selfcheck::Tracker,
     #[cfg(feature = "source-fairness")]
     fairness: fairness::Fairness,
     installed: Vec<(u64, u32, u8, u16)>,
@@ -45,12 +47,12 @@ fn exit_rank(r: &wire::A4RouteW, inside: u32) -> Option<u64> {
 }
 
 impl A4Switch {
-    fn reconcile(&mut self, now: u64) -> Vec<Action> {
+    fn reconcile(&mut self) -> Vec<Action> {
         let mut down = self.control.down(&self.info, self.me);
         down.extend(self.border.down(self.me));
         let routes = router::table(&self.info, self.me, &down, exit_rank);
         let mut out = router::reinstall(&mut self.installed, &routes, &mut self.next_id);
-        out.extend(self.log_routes(now, &out));
+        out.extend(self.log_routes(&out));
         #[cfg(feature = "source-fairness")]
         let out = {
             let mut out = out;
@@ -64,12 +66,12 @@ impl A4Switch {
         beliefs::Beliefs::of(&self.info, self.me, &self.control, &self.border)
     }
 
-    fn log_changes(&mut self, before: beliefs::Beliefs, now: u64) -> Vec<Action> {
+    fn log_changes(&mut self, before: beliefs::Beliefs) -> Vec<Action> {
         let after = self.beliefs();
-        before.record(&after, &mut self.diary, now)
+        before.record(&after, &mut self.diary)
     }
 
-    fn log_routes(&mut self, now: u64, changes: &[Action]) -> Vec<Action> {
+    fn log_routes(&mut self, changes: &[Action]) -> Vec<Action> {
         let route = |table: &wire::TableIdW| table.0 == router::T_ROUTE;
         let (added, removed) = changes.iter().fold((0, 0), |(a, r), action| match action {
             Action::InstallTableEntry { table_id, .. } if route(table_id) => (a + 1, r),
@@ -80,7 +82,7 @@ impl A4Switch {
             return vec![];
         }
         let default = self.installed.iter().find(|r| r.2 == 0).map(|r| r.3);
-        self.diary.routes(now, added, removed, default)
+        self.diary.routes(added, removed, default)
     }
 
     fn log_period(&mut self, now: u64) -> Vec<Action> {
@@ -90,11 +92,15 @@ impl A4Switch {
         self.counts_due = (now / diary::COUNTS_NS + 1) * diary::COUNTS_NS;
         let (replies, statuses) = self.border.take_rejected();
         // Budget only ever sees our four control protocols.
-        let counts = self
+        let refused: Vec<_> = self
             .budget
             .take_refused()
             .into_iter()
             .filter_map(|(proto, n)| diary::Counter::refused(proto).map(|c| (c, n)))
+            .collect();
+        self.observed.add_period(replies, refused.iter().map(|(_, n)| n).sum());
+        let counts = refused
+            .into_iter()
             .chain([
                 (diary::Counter::ProbeReplyRejected, replies),
                 (diary::Counter::StatusRejected, statuses),
@@ -102,7 +108,10 @@ impl A4Switch {
             .collect();
         let drops = std::mem::take(&mut self.drops);
         let (low_credit, sent) = self.budget.take_usage();
-        self.diary.period(now, &counts, &drops, low_credit, &sent)
+        let mut out = self.diary.selfcheck(&self.observed.snapshot());
+        out.extend(self.diary.period(&counts, &drops, low_credit, &sent));
+        out.extend(self.diary.coverage());
+        out
     }
 }
 
@@ -144,6 +153,7 @@ impl SwitchProgram for A4Switch {
                 diary,
                 counts_due: diary::COUNTS_NS,
                 drops: diary::Drops::new(),
+                observed: selfcheck::Tracker::default(),
                 #[cfg(feature = "source-fairness")]
                 fairness,
                 installed,
@@ -158,6 +168,7 @@ impl SwitchProgram for A4Switch {
         let mut out = Vec::new();
         let before = self.beliefs();
         diary::add_drops(&mut self.drops, &ev.port_drops);
+        self.observed.on_timer(&ev);
         if !self.configured {
             for &port in &self.ports {
                 #[cfg(not(feature = "source-fairness"))]
@@ -168,7 +179,7 @@ impl SwitchProgram for A4Switch {
             }
             // Every switch claims; harmless if the website keeps all switches' logs.
             out.push(actions::name_logging_switch());
-            out.extend(self.diary.header(ev.now_ns, diary::BUILD));
+            out.extend(self.diary.header(diary::BUILD));
             if diary::PROBE && self.info.switches.iter().max() == Some(&self.me) {
                 out.extend(diary::probes());
             }
@@ -190,25 +201,26 @@ impl SwitchProgram for A4Switch {
         }
         out.extend(actions);
         if changed || border_changed {
-            out.extend(self.reconcile(ev.now_ns));
+            out.extend(self.reconcile());
         }
         #[cfg(feature = "source-fairness")]
         out.extend(self.fairness.tick(ev.now_ns));
-        out.extend(self.log_changes(before, ev.now_ns));
+        out.extend(self.log_changes(before));
         out.extend(self.log_period(ev.now_ns));
         out.push(actions::schedule_timer(control::TICK_NS));
         self.budget.admit(ev.now_ns, out)
     }
 
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
+        self.observed.on_punt(&ev);
         let before = self.beliefs();
         let (mut out, changed) = self.control.receive(&self.info, self.me, &ev);
         let (actions, border_changed) = self.border.receive(&self.info, self.me, &ev);
         out.extend(actions);
         if changed || border_changed {
-            out.extend(self.reconcile(ev.now_ns));
+            out.extend(self.reconcile());
         }
-        out.extend(self.log_changes(before, ev.now_ns));
+        out.extend(self.log_changes(before));
         self.budget.admit(ev.now_ns, out)
     }
 }

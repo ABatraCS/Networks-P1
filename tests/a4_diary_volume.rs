@@ -225,13 +225,13 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
         std::fs::write(&path, website_text).expect("write A4_DIARY_TEXT");
     }
     let share = website_log::CAP_RAW_BYTES / ours.len();
-    eprintln!("switch writes raw    B/s   header link border period routes full  (share {share} B, {RUN_S} s)");
+    eprintln!("switch writes raw    B/s   header link border period routes selfck cover full  (share {share} B, {RUN_S} s)");
     for &id in &ours {
         let w: Vec<_> = writes.iter().filter(|(_, s, _)| *s == id).collect();
         let kinds = |ks: &[u8]| w.iter().filter(|(_, _, b)| ks.contains(&b[0])).count();
         let bytes: usize = w.iter().map(|(_, _, b)| b.len()).sum();
         eprintln!(
-            "{id:>6} {:>6} {bytes:>6} {:>5.1} {:>6} {:>4} {:>6} {:>6} {:>6} {:>4}",
+            "{id:>6} {:>6} {bytes:>6} {:>5.1} {:>6} {:>4} {:>6} {:>6} {:>6} {:>6} {:>6} {:>4}",
             w.len(),
             bytes as f64 / RUN_S as f64,
             kinds(&[0]),
@@ -239,10 +239,13 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
             kinds(&[2]),
             kinds(&[3, 5, 6]),
             kinds(&[7]),
+            kinds(&[12]),
+            kinds(&[20]),
             kinds(&[4])
         );
         assert_eq!(kinds(&[0]), 1, "switch {id} writes one header");
         assert_eq!(kinds(&[4]), 0, "switch {id} spent its share");
+        assert!(kinds(&[12]) >= 1 && kinds(&[20]) >= 1, "switch {id} writes its selfcheck and coverage");
         assert!(bytes <= share);
         assert!(kinds(&[3, 5, 6]) >= (RUN_S / 5 - 1) as usize, "switch {id} writes a period every 5 s");
         assert!(w.iter().all(|(_, _, b)| b.iter().all(|&x| x < 0x80)), "switch {id} keeps bytes 7-bit");

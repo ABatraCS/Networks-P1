@@ -30,23 +30,23 @@ impl Beliefs {
         }
     }
 
-    pub fn record(&self, after: &Self, diary: &mut Diary, now: u64) -> Vec<Action> {
+    pub fn record(&self, after: &Self, diary: &mut Diary) -> Vec<Action> {
         let mut out = Vec::new();
         for &port in self.hello_down.symmetric_difference(&after.hello_down) {
             let up = self.hello_down.contains(&port);
-            out.extend(diary.link(now, port, up, Cause::Hello, 0));
+            out.extend(diary.link(port, up, Cause::Hello, 0));
         }
         for &port in self.probe_down.symmetric_difference(&after.probe_down) {
             let up = self.probe_down.contains(&port);
             let cause = if up { Cause::ProbeReply } else { Cause::ProbeSilence };
-            out.extend(diary.link(now, port, up, cause, 0));
+            out.extend(diary.link(port, up, cause, 0));
         }
         for &(origin, port) in self.status_down.symmetric_difference(&after.status_down) {
             let up = self.status_down.contains(&(origin, port));
-            out.extend(diary.link(now, port, up, Cause::Status, origin));
+            out.extend(diary.link(port, up, Cause::Status, origin));
         }
         if self.measured != after.measured {
-            out.extend(diary.border(now, after.measured));
+            out.extend(diary.border(after.measured));
         }
         out
     }

@@ -72,6 +72,18 @@ fn a_probe_run_reports_the_escape_probe_the_last_fill_and_the_cut() {
 }
 
 #[test]
+fn selfcheck_and_coverage_records_get_their_own_tables() {
+    let dir = scratch("diary_cli_tables");
+    let mut text = log();
+    text.extend(b"5000 12 \x0c\x01\x66\x01\x00\x00\n5000 12 \x14\x01\x05\x03\n");
+    let out = run(&dir, &text);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let read = |name: &str| std::fs::read_to_string(dir.join("out").join(name)).unwrap();
+    assert!(read("selfcheck.csv").contains("5000,12,1,102,0,0,0,0\n"));
+    assert!(read("coverage.csv").ends_with("5000,12,drops,3,3\n"));
+}
+
+#[test]
 fn a_log_that_hit_the_website_cap_warns_with_the_number_of_dropped_writes() {
     let dir = scratch("diary_cli_full");
     let mut text = log();

@@ -21,6 +21,10 @@ pub enum Record {
     /// The website's text for our bytes 0x00..=0x7f.
     EscapeProbe { rendered: Vec<u8> },
     Fill { seq: u64 },
+    /// Cumulative; `first_trace_ms` 0 means no trace reply came back.
+    SelfCheck { counters_seen: bool, first_trace_ms: u64, rejected_replies: u64, inject_refusals: u64 },
+    /// Cumulative records omitted, as (record kind, count).
+    Coverage(Vec<(u8, u64)>),
     /// The website's end marker: the cap was hit and this many later writes
     /// were dropped.
     LogFull { dropped: u64 },
@@ -126,6 +130,26 @@ impl Proto {
             Self::Status => "status",
         }
     }
+}
+
+/// A record kind's name in the CSV; the number if the decoder has none.
+pub fn kind_label(kind: u8) -> String {
+    match kind {
+        0 => "header",
+        1 => "link",
+        2 => "border",
+        3 => "counts",
+        4 => "full",
+        5 => "drops",
+        6 => "inject",
+        7 => "routes",
+        8 => "escape_probe",
+        11 => "fill",
+        12 => "selfcheck",
+        20 => "coverage",
+        other => return other.to_string(),
+    }
+    .to_string()
 }
 
 /// Whether the probe's text, with the escapes the decoder knows undone, is
@@ -329,6 +353,17 @@ impl Reader<'_> {
             },
             8 => self.probe()?,
             11 => self.fill()?,
+            12 => Record::SelfCheck {
+                counters_seen: self.byte()? != 0,
+                first_trace_ms: self.varint()?,
+                rejected_replies: self.varint()?,
+                inject_refusals: self.varint()?,
+            },
+            20 => Record::Coverage(
+                (0..self.count()?)
+                    .map(|_| Ok((self.byte()?, self.varint()?)))
+                    .collect::<Result<_, Stop>>()?,
+            ),
             _ => return self.bad(at, format!("unknown record kind {kind}")),
         })
     }
@@ -433,6 +468,28 @@ pub(crate) mod tests {
                 at(5_000, 11, Record::Inject { low_credit: 4_000, sent: vec![(Proto::Hello, 900), (Proto::Probe, 40)] }),
                 at(9_000, 11, Record::Full { everything: false }),
                 at(9_001, 11, Record::Full { everything: true }),
+            ]
+        );
+    }
+
+    #[test]
+    fn selfcheck_and_coverage_records_decode_to_their_cumulative_values() {
+        let text = [
+            line(5_000, 11, &[12, 1, 0x66, 1, 2, 0x46, 1]),
+            line(5_000, 11, &[20, 2, 5, 3, 6, 0x40, 1]),
+            line(9_000, 12, &[20, 0]),
+        ]
+        .concat();
+        assert_eq!(
+            decode(&text).unwrap(),
+            vec![
+                at(
+                    5_000,
+                    11,
+                    Record::SelfCheck { counters_seen: true, first_trace_ms: 102, rejected_replies: 2, inject_refusals: 70 }
+                ),
+                at(5_000, 11, Record::Coverage(vec![(5, 3), (6, 64)])),
+                at(9_000, 12, Record::Coverage(vec![])),
             ]
         );
     }
