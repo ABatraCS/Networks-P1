@@ -3,17 +3,28 @@
 //! our switches gets an equal share, so the log works whether the website
 //! keeps every switch's writes or only one logging switch's.
 //!
-//! Every record is one write, little-endian, starting with
-//! `kind u8, switch u32, t_ms u32`, then by kind:
-//!   0 header   version u8, build u32
-//!   1 link     port u16, up u8, cause u8, origin switch u32 (0 if none)
-//!   2 border   known u8 (0: no live internal helper, borders unmeasured)
-//!   3 counts   n u8, then n x (counter u8, value u16), nonzero only
-//!   4 full     nothing: this switch's share is spent, later records lost
+//! The website stores each write as one line, `<t_ms> <switch> <bytes>\n`,
+//! after replacing non-UTF-8 bytes with U+FFFD and escaping CR as `\r`. So
+//! records carry no time or switch, every byte stays below 0x80, and
+//! numbers are varints of 6 data bits (0x40 = more follows). A write holds
+//! one or more records, by kind:
+//!   0 header   version byte, build v
+//!   1 link     port v, state byte (cause << 1 | up), origin switch v (0: local)
+//!   2 border   known byte (0: no live internal helper, borders unmeasured)
+//!   3 counts   n v, then n x (counter byte, value v), nonzero only
+//!   4 full     scope byte (0: periodic records stopped, 1: everything)
+//!   5 drops    n v, then n x (port v, dropped v, policy v, q v, q x count v)
+//!   6 inject   lowest credit bytes v, n v, then n x (proto byte, bytes sent v);
+//!              protos 0 hello, 1 LSA, 2 probe, 3 status
+//!   7 routes   added v, removed v, default exit port + 1 v (0: none)
+//!   8 escape probe: bytes 0x00..=0x7f (A4_PROBE builds only)
+//!  11 fill     seq in decimal digits, '.' padding to 64 bytes (A4_PROBE only)
+//! Kinds 9, 10 and 13 are unused: tab, LF and CR may be rewritten.
+//! Records 3, 5 and 6 are periodic and share one write per 5 s.
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
-pub const VERSION: u8 = 1;
+pub const VERSION: u8 = 2;
 /// Set by `A4_BUILD=<n> make program` to tie a log to a build; 0 if unset.
 pub const BUILD: u32 = match option_env!("A4_BUILD") {
     Some(s) => match u32::from_str_radix(s, 10) {
@@ -22,17 +33,27 @@ pub const BUILD: u32 = match option_env!("A4_BUILD") {
     },
     None => 0,
 };
+/// `A4_PROBE=1 make program`: the highest switch also writes the escape
+/// probe and fills the log, for a website dry run only.
+pub const PROBE: bool = option_env!("A4_PROBE").is_some();
 /// The AS log size the game website states (not in rules.json).
 pub const LOG_CAP_BYTES: usize = 64 * 1024;
-const PREFIX_BYTES: usize = 9;
-/// Counts period, aligned to the 5 s meter epochs.
+/// Periodic records, aligned to the 5 s meter epochs.
 pub const COUNTS_NS: u64 = 5_000_000_000;
+/// Fill writes: enough to pass twice the stated cap.
+pub const FILL_WRITES: u64 = 2048;
+const FILL_BYTES: usize = 64;
 
 const KIND_HEADER: u8 = 0;
 const KIND_LINK: u8 = 1;
 const KIND_BORDER: u8 = 2;
 const KIND_COUNTS: u8 = 3;
 const KIND_FULL: u8 = 4;
+const KIND_DROPS: u8 = 5;
+const KIND_INJECT: u8 = 6;
+const KIND_ROUTES: u8 = 7;
+const KIND_ESCAPE_PROBE: u8 = 8;
+const KIND_FILL: u8 = 11;
 
 /// Why the controller changed its belief about a link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,17 +88,84 @@ impl Counter {
     }
 }
 
+/// Our injected protocols' ids in inject records: hello, LSA, probe, status.
+fn proto_id(proto: u8) -> Option<u8> {
+    Counter::refused(proto).map(|c| c as u8)
+}
+
+/// Refusals at one port over a period; queues indexed like `set_queues`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PortDrop {
+    pub dropped: u32,
+    pub policy: u32,
+    pub queues: Vec<u32>,
+}
+
+pub type Drops = BTreeMap<u16, PortDrop>;
+
+/// Adds one timer's per-port drop deltas; ports with none stay absent.
+pub fn add_drops(acc: &mut Drops, deltas: &[PortDrops]) {
+    for delta in deltas.iter().filter(|d| d.dropped > 0) {
+        let port = acc.entry(delta.port).or_default();
+        port.dropped = port.dropped.saturating_add(delta.dropped);
+        port.policy = port.policy.saturating_add(delta.policy);
+        if port.queues.len() < delta.queues.len() {
+            port.queues.resize(delta.queues.len(), 0);
+        }
+        port.queues.iter_mut().zip(&delta.queues).for_each(|(q, d)| *q = q.saturating_add(*d));
+    }
+}
+
+fn varint(b: &mut Vec<u8>, mut n: u64) {
+    loop {
+        let low = (n & 0x3f) as u8;
+        n >>= 6;
+        if n == 0 {
+            b.push(low);
+            return;
+        }
+        b.push(low | 0x40);
+    }
+}
+
+fn digits(n: u64) -> usize {
+    n.checked_ilog10().map_or(1, |d| d as usize + 1)
+}
+
+/// Bytes the website stores for one write, assuming the cap counts its
+/// text: line prefix, escapes and newline included.
+fn stored(me: u32, now_ns: u64, bytes: &[u8]) -> usize {
+    let escapes = bytes.iter().filter(|b| matches!(b, b'\r' | b'\n' | b'\\')).count();
+    digits(now_ns / 1_000_000) + 1 + digits(me as u64) + 1 + bytes.len() + escapes + 1
+}
+
+/// Room kept for the full marker's line at any time and switch id.
+const MARKER_RESERVE: usize = 40;
+
+/// The escape probe and fill writes; they bypass the share on purpose.
+pub fn probes() -> Vec<Action> {
+    let escape: Vec<u8> = std::iter::once(KIND_ESCAPE_PROBE).chain(0..0x80).collect();
+    let fills = (0..FILL_WRITES).map(|seq| {
+        let mut b = vec![KIND_FILL];
+        b.extend(seq.to_string().bytes());
+        b.resize(FILL_BYTES, b'.');
+        b
+    });
+    std::iter::once(escape).chain(fills).map(|bytes| Action::LogWrite { bytes }).collect()
+}
+
 pub struct Diary {
     me: u32,
     share: usize,
     used: usize,
+    periodic_stopped: bool,
     full: bool,
 }
 
 impl Diary {
     pub fn new(info: &wire::A4InfoW, me: u32) -> Self {
         let share = LOG_CAP_BYTES / info.switches.len().max(1);
-        Self { me, share, used: 0, full: false }
+        Self { me, share, used: 0, periodic_stopped: false, full: false }
     }
 
     #[cfg(test)]
@@ -86,54 +174,93 @@ impl Diary {
     }
 
     pub fn header(&mut self, now_ns: u64, build: u32) -> Vec<Action> {
-        let mut body = vec![VERSION];
-        body.extend(build.to_le_bytes());
-        self.write(KIND_HEADER, now_ns, &body)
+        let mut b = vec![KIND_HEADER, VERSION];
+        varint(&mut b, build as u64);
+        self.write(now_ns, b, false)
     }
 
     pub fn link(&mut self, now_ns: u64, port: u16, up: bool, cause: Cause, origin: u32) -> Vec<Action> {
-        let mut body = port.to_le_bytes().to_vec();
-        body.extend([up as u8, cause as u8]);
-        body.extend(origin.to_le_bytes());
-        self.write(KIND_LINK, now_ns, &body)
+        let mut b = vec![KIND_LINK];
+        varint(&mut b, port as u64);
+        b.push((cause as u8) << 1 | up as u8);
+        varint(&mut b, origin as u64);
+        self.write(now_ns, b, false)
     }
 
     pub fn border(&mut self, now_ns: u64, known: bool) -> Vec<Action> {
-        self.write(KIND_BORDER, now_ns, &[known as u8])
+        self.write(now_ns, vec![KIND_BORDER, known as u8], false)
     }
 
-    pub fn counts(&mut self, now_ns: u64, counts: &BTreeMap<Counter, u32>) -> Vec<Action> {
-        let nonzero: Vec<(u8, u16)> = counts
-            .iter()
-            .filter(|(_, n)| **n > 0)
-            .map(|(c, n)| (*c as u8, (*n).min(u16::MAX as u32) as u16))
-            .collect();
-        if nonzero.is_empty() {
-            return vec![];
-        }
-        let body = nonzero.iter().fold(vec![nonzero.len() as u8], |mut b, (c, n)| {
-            b.push(*c);
-            b.extend(n.to_le_bytes());
-            b
-        });
-        self.write(KIND_COUNTS, now_ns, &body)
+    pub fn routes(&mut self, now_ns: u64, added: u32, removed: u32, default: Option<u16>) -> Vec<Action> {
+        let mut b = vec![KIND_ROUTES];
+        varint(&mut b, added as u64);
+        varint(&mut b, removed as u64);
+        varint(&mut b, default.map_or(0, |port| port as u64 + 1));
+        self.write(now_ns, b, false)
     }
 
-    /// One record, if it fits this switch's share with room left for the
-    /// full marker; otherwise the marker once, then nothing.
-    fn write(&mut self, kind: u8, now_ns: u64, body: &[u8]) -> Vec<Action> {
-        if self.full {
+    /// One write: counts and drops if nonzero, then injection usage.
+    pub fn period(
+        &mut self,
+        now_ns: u64,
+        counts: &BTreeMap<Counter, u32>,
+        drops: &Drops,
+        low_credit: u64,
+        sent: &BTreeMap<u8, u64>,
+    ) -> Vec<Action> {
+        let mut b = Vec::new();
+        let nonzero: Vec<_> = counts.iter().filter(|(_, n)| **n > 0).collect();
+        if !nonzero.is_empty() {
+            b.push(KIND_COUNTS);
+            varint(&mut b, nonzero.len() as u64);
+            for (counter, n) in nonzero {
+                b.push(*counter as u8);
+                varint(&mut b, *n as u64);
+            }
+        }
+        if !drops.is_empty() {
+            b.push(KIND_DROPS);
+            varint(&mut b, drops.len() as u64);
+            for (port, d) in drops {
+                [*port as u64, d.dropped as u64, d.policy as u64, d.queues.len() as u64]
+                    .into_iter()
+                    .chain(d.queues.iter().map(|&q| q as u64))
+                    .for_each(|n| varint(&mut b, n));
+            }
+        }
+        b.push(KIND_INJECT);
+        varint(&mut b, low_credit);
+        let ours: Vec<_> = sent.iter().filter_map(|(p, n)| proto_id(*p).map(|id| (id, *n))).collect();
+        varint(&mut b, ours.len() as u64);
+        for (id, n) in ours {
+            b.push(id);
+            varint(&mut b, n);
+        }
+        self.write(now_ns, b, true)
+    }
+
+    /// Periodic writes stop at 3/4 of the share (marker scope 0) so events
+    /// keep the rest; any write that would leave no room for the final
+    /// marker (scope 1) ends the diary.
+    fn write(&mut self, now_ns: u64, bytes: Vec<u8>, periodic: bool) -> Vec<Action> {
+        if self.full || (periodic && self.periodic_stopped) {
             return vec![];
         }
-        let fits = self.used + PREFIX_BYTES + body.len() + PREFIX_BYTES <= self.share;
-        let (kind, body) = if fits { (kind, body) } else { (KIND_FULL, &[][..]) };
-        self.full = !fits;
-        let mut bytes = vec![kind];
-        bytes.extend(self.me.to_le_bytes());
-        bytes.extend(((now_ns / 1_000_000) as u32).to_le_bytes());
-        bytes.extend(body);
-        self.used += bytes.len();
-        vec![actions::log_write(bytes)]
+        let cost = stored(self.me, now_ns, &bytes);
+        if periodic && self.used + cost > self.share * 3 / 4 {
+            self.periodic_stopped = true;
+            return self.write(now_ns, vec![KIND_FULL, 0], false);
+        }
+        let (bytes, cost) = if self.used + cost + MARKER_RESERVE > self.share {
+            self.full = true;
+            let marker = vec![KIND_FULL, 1];
+            let cost = stored(self.me, now_ns, &marker);
+            (marker, cost)
+        } else {
+            (bytes, cost)
+        };
+        self.used += cost;
+        vec![Action::LogWrite { bytes }]
     }
 }
 
@@ -158,55 +285,85 @@ mod tests {
             .collect()
     }
 
-    /// kind, switch 11, t = 2,500 ms.
-    fn prefix(kind: u8) -> Vec<u8> {
-        let mut b = vec![kind, 11, 0, 0, 0];
-        b.extend(2_500u32.to_le_bytes());
-        b
+    const T: u64 = 2_500_000_000;
+
+    #[test]
+    fn varints_carry_six_bits_per_byte_and_never_set_the_high_bit() {
+        let enc = |n| {
+            let mut b = vec![];
+            varint(&mut b, n);
+            b
+        };
+        assert_eq!(enc(0), vec![0]);
+        assert_eq!(enc(63), vec![63]);
+        assert_eq!(enc(64), vec![0x40, 1]);
+        assert_eq!(enc(11_101_421), vec![0x6d, 0x53, 0x56, 0x2a]);
+        assert!(enc(u64::MAX).iter().all(|b| *b < 0x80));
     }
 
     #[test]
-    fn a_header_carries_version_and_build() {
+    fn a_header_carries_version_and_build_without_time_or_switch() {
         let mut diary = Diary::new(&info(4), 11);
-        let mut want = prefix(0);
-        want.extend([VERSION, 0xef, 0xbe, 0xad, 0xde]);
-        assert_eq!(written(diary.header(2_500_000_000, 0xdead_beef)), vec![want]);
+        assert_eq!(
+            written(diary.header(T, 11_101_421)),
+            vec![vec![0, VERSION, 0x6d, 0x53, 0x56, 0x2a]]
+        );
     }
 
     #[test]
-    fn a_link_record_carries_port_state_cause_and_origin() {
+    fn a_link_record_packs_cause_and_state_into_one_byte() {
         let mut diary = Diary::new(&info(4), 11);
-        let mut want = prefix(1);
-        want.extend([3, 0, 0, Cause::Status as u8, 14, 0, 0, 0]);
-        assert_eq!(written(diary.link(2_500_000_000, 3, false, Cause::Status, 14)), vec![want]);
+        let down = (Cause::Status as u8) << 1;
+        assert_eq!(written(diary.link(T, 3, false, Cause::Status, 14)), vec![vec![1, 3, down, 14]]);
+        let up = (Cause::Hello as u8) << 1 | 1;
+        assert_eq!(written(diary.link(T, 100, true, Cause::Hello, 0)), vec![vec![1, 0x64, 1, up, 0]]);
     }
 
     #[test]
     fn a_border_record_says_whether_borders_are_measured() {
         let mut diary = Diary::new(&info(4), 11);
-        let mut want = prefix(2);
-        want.push(0);
-        assert_eq!(written(diary.border(2_500_000_000, false)), vec![want]);
+        assert_eq!(written(diary.border(T, false)), vec![vec![2, 0]]);
     }
 
     #[test]
-    fn a_counts_record_lists_nonzero_counters_saturated_to_u16() {
+    fn a_routes_record_counts_changes_and_names_the_default_exit() {
         let mut diary = Diary::new(&info(4), 11);
-        let counts = BTreeMap::from([
-            (Counter::HelloRefused, 3),
-            (Counter::LsaRefused, 0),
-            (Counter::StatusRejected, 70_000),
-        ]);
-        let mut want = prefix(3);
-        want.extend([2, 0, 3, 0, 5, 0xff, 0xff]);
-        assert_eq!(written(diary.counts(2_500_000_000, &counts)), vec![want]);
+        assert_eq!(written(diary.routes(T, 2, 1, Some(3))), vec![vec![7, 2, 1, 4]]);
+        assert_eq!(written(diary.routes(T, 0, 1, None)), vec![vec![7, 0, 1, 0]]);
     }
 
     #[test]
-    fn all_zero_counts_write_nothing() {
+    fn one_period_write_batches_nonzero_counts_drops_and_injection_usage() {
         let mut diary = Diary::new(&info(4), 11);
-        let counts = BTreeMap::from([(Counter::HelloRefused, 0)]);
-        assert!(diary.counts(0, &counts).is_empty());
+        let counts = BTreeMap::from([(Counter::HelloRefused, 3), (Counter::LsaRefused, 0), (Counter::StatusRejected, 70)]);
+        let drops = Drops::from([(2, PortDrop { dropped: 5, policy: 1, queues: vec![0, 0, 0, 4, 1] })]);
+        let sent = BTreeMap::from([(crate::router::PROTO_HELLO, 900), (crate::border::PROTO_PROBE, 40), (17, 5)]);
+        let mut want = vec![3, 2, 0, 3, 5, 0x46, 1];
+        want.extend([5, 1, 2, 5, 1, 5, 0, 0, 0, 4, 1]);
+        want.extend([6, 0x60, 0x3e, 2, 0, 0x44, 0x0e, 2, 0x28]);
+        assert_eq!(written(diary.period(T, &counts, &drops, 4_000, &sent)), vec![want]);
+    }
+
+    #[test]
+    fn a_quiet_period_still_writes_injection_usage() {
+        let mut diary = Diary::new(&info(4), 11);
+        let w = written(diary.period(T, &BTreeMap::new(), &Drops::new(), 8_000, &BTreeMap::new()));
+        assert_eq!(w, vec![vec![6, 0x40, 0x7d, 1, 0]]);
+    }
+
+    #[test]
+    fn drops_accumulate_across_timers_and_skip_ports_without_any() {
+        let mut acc = Drops::new();
+        let delta = |port, dropped, policy, queues: Vec<u32>| PortDrops { port, dropped, policy, queues };
+        add_drops(&mut acc, &[delta(1, 0, 0, vec![0; 5]), delta(2, 2, 1, vec![0, 0, 0, 2, 0])]);
+        add_drops(&mut acc, &[delta(2, 3, 0, vec![0, 0, 0, 1, 2])]);
+        assert_eq!(acc, Drops::from([(2, PortDrop { dropped: 5, policy: 1, queues: vec![0, 0, 0, 3, 2] })]));
+    }
+
+    #[test]
+    fn the_website_stores_prefix_payload_escapes_and_newline() {
+        // "2500 11 " + 3 bytes, one of them CR (stored as two), + "\n".
+        assert_eq!(stored(11, T, &[1, 13, 2]), 8 + 4 + 1);
     }
 
     #[test]
@@ -225,17 +382,40 @@ mod tests {
     }
 
     #[test]
+    fn periodic_writes_stop_at_three_quarters_leaving_room_for_events() {
+        let mut diary = Diary::new(&info(4), 11);
+        let sent = BTreeMap::from([(crate::router::PROTO_HELLO, 900)]);
+        let mut writes = Vec::new();
+        for i in 0..2_000u64 {
+            writes.extend(written(diary.period(i * COUNTS_NS, &BTreeMap::new(), &Drops::new(), 4_000, &sent)));
+        }
+        assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 0], "periodic stop marker");
+        assert_eq!(writes.iter().filter(|w| w[0] == KIND_FULL).count(), 1);
+        assert!(diary.used <= diary.share * 3 / 4 + 16);
+        assert!(!written(diary.link(T, 1, false, Cause::Hello, 0)).is_empty(), "events still fit");
+    }
+
+    #[test]
     fn a_spent_share_ends_with_one_full_marker_then_silence() {
         let mut diary = Diary::new(&info(4), 11);
         let mut writes = Vec::new();
-        for i in 0..2_000u64 {
+        for i in 0..4_000u64 {
             writes.extend(written(diary.link(i * 1_000_000, 1, i % 2 == 0, Cause::Hello, 0)));
         }
-        let total: usize = writes.iter().map(Vec::len).sum();
-        assert!(total <= diary.share(), "wrote {total} of {}", diary.share());
-        let last = writes.last().unwrap();
-        assert_eq!((last[0], last.len()), (4, 9), "last write is the full marker");
-        assert_eq!(writes.iter().filter(|w| w[0] == 4).count(), 1);
+        assert!(diary.used <= diary.share, "stored {} of {}", diary.used, diary.share);
+        assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 1]);
+        assert_eq!(writes.iter().filter(|w| w[0] == KIND_FULL).count(), 1);
         assert!(diary.header(0, 0).is_empty(), "nothing after the marker");
+    }
+
+    #[test]
+    fn the_probes_are_every_seven_bit_byte_then_numbered_64_byte_fills() {
+        let w = written(probes());
+        assert_eq!(w.len() as u64, 1 + FILL_WRITES);
+        assert_eq!(w[0], [vec![KIND_ESCAPE_PROBE], (0..0x80).collect()].concat());
+        // Kind 11 (0x0b) and decimal digits passed the website unchanged.
+        assert_eq!(w[1][..3], *b"\x0b0.");
+        assert_eq!(w[2048][..6], *b"\x0b2047.");
+        assert!(w[1..].iter().all(|f| f.len() == FILL_BYTES && f.ends_with(b"...")));
     }
 }

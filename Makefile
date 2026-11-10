@@ -1,4 +1,4 @@
-.PHONY: program test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay
+.PHONY: program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay
 
 program:
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml
@@ -25,6 +25,13 @@ test-realistic: practice-programs
 
 queue-bench: practice-programs
 	python3 examples/a4_switch/queue_bench.py $(QUEUE_BENCH_ARGS)
+
+# Website dry run only: escape probe and log fill (see a4-notes/diary-dry-run.md).
+# Never overwrites the default submission.
+program-probe:
+	A4_PROBE=1 cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml --target-dir examples/a4_switch/target/probe
+	mkdir -p submission
+	cp examples/a4_switch/target/probe/wasm32-unknown-unknown/release/a4_switch.wasm submission/switch-probe-dry-run.wasm
 
 # Experimental source-prefix fairness; never overwrites the default submission.
 program-fairness:

@@ -1,11 +1,17 @@
 //! How many diary bytes our switches write in a practice run with failures.
 //! The simulator drops `log_write` outside harness worlds, so each of our
 //! controllers is wrapped to keep its writes before they are dispatched.
-//! Run with --nocapture for the per-switch table.
+//! Run with --nocapture for the per-switch table; set A4_DIARY_TEXT=<path>
+//! to also save the writes as the website's log text for a4_diary.
 #![cfg(feature = "wasm")]
 
 use std::{
-    cell::RefCell, collections::BTreeMap, path::PathBuf, process::Command, rc::Rc, time::Duration,
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+    path::PathBuf,
+    process::Command,
+    rc::Rc,
+    time::Duration,
 };
 
 use competitive_net_sim::{
@@ -47,20 +53,27 @@ fn build(crate_dir: &str, name: &str) -> Vec<u8> {
     std::fs::read(dir.join(format!("target/wasm32-unknown-unknown/release/{name}.wasm"))).unwrap()
 }
 
-type Writes = Rc<RefCell<BTreeMap<u32, Vec<Vec<u8>>>>>;
+/// Every write in call order: (t_ms, switch, bytes).
+type Writes = Rc<RefCell<Vec<(u64, u32, Vec<u8>)>>>;
 
 /// Passes every call through, keeping a copy of each `log_write`.
 struct Tally {
     switch: u32,
     inner: Box<dyn SwitchController>,
     writes: Writes,
+    /// Link events carry no time; they reuse the last callback's.
+    now: Cell<SimTime>,
 }
 
 impl Tally {
-    fn keep(&self, actions: Vec<ControllerAction>) -> Vec<ControllerAction> {
+    fn keep(&self, now: Option<SimTime>, actions: Vec<ControllerAction>) -> Vec<ControllerAction> {
+        if let Some(now) = now {
+            self.now.set(now);
+        }
+        let t_ms = self.now.get().as_millis() as u64;
         for a in &actions {
             if let ControllerAction::LogWrite { bytes } = a {
-                self.writes.borrow_mut().entry(self.switch).or_default().push(bytes.clone());
+                self.writes.borrow_mut().push((t_ms, self.switch, bytes.clone()));
             }
         }
         actions
@@ -69,20 +82,21 @@ impl Tally {
 
 impl SwitchController for Tally {
     fn on_punt(&mut self, event: PuntEvent) -> Vec<ControllerAction> {
+        let now = event.now;
         let out = self.inner.on_punt(event);
-        self.keep(out)
+        self.keep(Some(now), out)
     }
     fn on_timer(&mut self, now: SimTime) -> Vec<ControllerAction> {
         let out = self.inner.on_timer(now);
-        self.keep(out)
+        self.keep(Some(now), out)
     }
     fn on_link_event(&mut self, event: LinkEvent) -> Vec<ControllerAction> {
         let out = self.inner.on_link_event(event);
-        self.keep(out)
+        self.keep(None, out)
     }
     fn on_timer_with_drops(&mut self, now: SimTime, drops: Vec<PortDrops>) -> Vec<ControllerAction> {
         let out = self.inner.on_timer_with_drops(now, drops);
-        self.keep(out)
+        self.keep(Some(now), out)
     }
     fn on_timer_observed(
         &mut self,
@@ -91,7 +105,7 @@ impl SwitchController for Tally {
         counters: Vec<switch_program_types::CounterSnapshotW>,
     ) -> Vec<ControllerAction> {
         let out = self.inner.on_timer_observed(now, drops, counters);
-        self.keep(out)
+        self.keep(Some(now), out)
     }
     fn failure(&self) -> Option<String> {
         self.inner.failure()
@@ -152,7 +166,12 @@ fn run_practice(candidate: &[u8]) -> (World, Writes) {
     for s in world.switches.iter().filter(|s| s.as_id != spec.tier1_as) {
         let switch = sim.switches.get_mut(&SwitchId::new(s.id)).unwrap();
         let inner = std::mem::replace(&mut switch.controller, Box::new(NoopController));
-        switch.controller = Box::new(Tally { switch: s.id, inner, writes: writes.clone() });
+        switch.controller = Box::new(Tally {
+            switch: s.id,
+            inner,
+            writes: writes.clone(),
+            now: Cell::new(Duration::ZERO),
+        });
     }
     let mut ids: Vec<_> = world.switches.iter().map(|s| s.id).collect();
     ids.sort_unstable();
@@ -185,34 +204,66 @@ fn run_practice(candidate: &[u8]) -> (World, Writes) {
     (world, writes)
 }
 
+/// One write as the website stores it: only CR was seen escaped.
+fn website_line(t_ms: u64, switch: u32, bytes: &[u8]) -> Vec<u8> {
+    let mut line = format!("{t_ms} {switch} ").into_bytes();
+    for &b in bytes {
+        match b {
+            b'\r' => line.extend(b"\\r"),
+            b => line.push(b),
+        }
+    }
+    line.push(b'\n');
+    line
+}
+
+/// Stored bytes if the website also escapes LF and backslash, as the
+/// switch assumes when it spends its share.
+fn stored(t_ms: u64, switch: u32, bytes: &[u8]) -> usize {
+    let unseen = bytes.iter().filter(|b| matches!(b, b'\n' | b'\\')).count();
+    website_line(t_ms, switch, bytes).len() + unseen
+}
+
 #[test]
-fn diaries_stay_small_and_unspent_through_repeated_failures() {
+fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
     let candidate = std::env::var_os("A4_TEST_PROGRAM")
         .map(|path| std::fs::read(path).expect("read A4_TEST_PROGRAM"))
         .unwrap_or_else(|| build("examples/a4_switch", "a4_switch"));
     let (world, writes) = run_practice(&candidate);
     let writes = writes.borrow();
     let ours: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
-    let share = 64 * 1024 / ours.len();
-    eprintln!("switch  bytes  B/s   header link border counts full  (share {share} B, {RUN_S} s)");
-    for &id in &ours {
-        let w = writes.get(&id).map(Vec::as_slice).unwrap_or_default();
-        let kinds = |k: u8| w.iter().filter(|r| r[0] == k).count();
-        let bytes: usize = w.iter().map(Vec::len).sum();
-        eprintln!(
-            "{id:>6} {bytes:>6} {:>5.1} {:>6} {:>4} {:>6} {:>6} {:>4}",
-            bytes as f64 / RUN_S as f64,
-            kinds(0),
-            kinds(1),
-            kinds(2),
-            kinds(3),
-            kinds(4)
-        );
-        assert_eq!(kinds(0), 1, "switch {id} writes one header");
-        assert_eq!(kinds(4), 0, "switch {id} spent its share");
-        assert!(bytes <= share);
-        assert!(w.iter().all(|r| r[1..5] == id.to_le_bytes()), "switch {id} tags its records");
+    if let Some(path) = std::env::var_os("A4_DIARY_TEXT") {
+        let text: Vec<u8> = writes
+            .iter()
+            .filter(|(_, s, _)| ours.contains(s))
+            .flat_map(|(t, s, b)| website_line(*t, *s, b))
+            .collect();
+        std::fs::write(&path, text).expect("write A4_DIARY_TEXT");
     }
-    let links: usize = ours.iter().flat_map(|id| writes.get(id)).flatten().filter(|r| r[0] == 1).count();
-    assert!(links > 0, "failures must leave link records");
+    let share = 64 * 1024 / ours.len();
+    eprintln!("switch writes stored  B/s   header link border period routes full  (share {share} B, {RUN_S} s)");
+    for &id in &ours {
+        let w: Vec<_> = writes.iter().filter(|(_, s, _)| *s == id).collect();
+        let kinds = |ks: &[u8]| w.iter().filter(|(_, _, b)| ks.contains(&b[0])).count();
+        let bytes: usize = w.iter().map(|(t, s, b)| stored(*t, *s, b)).sum();
+        eprintln!(
+            "{id:>6} {:>6} {bytes:>6} {:>5.1} {:>6} {:>4} {:>6} {:>6} {:>6} {:>4}",
+            w.len(),
+            bytes as f64 / RUN_S as f64,
+            kinds(&[0]),
+            kinds(&[1]),
+            kinds(&[2]),
+            kinds(&[3, 5, 6]),
+            kinds(&[7]),
+            kinds(&[4])
+        );
+        assert_eq!(kinds(&[0]), 1, "switch {id} writes one header");
+        assert_eq!(kinds(&[4]), 0, "switch {id} spent its share");
+        assert!(bytes <= share);
+        assert!(kinds(&[3, 5, 6]) >= (RUN_S / 5 - 1) as usize, "switch {id} writes a period every 5 s");
+        assert!(w.iter().all(|(_, _, b)| b.iter().all(|&x| x < 0x80)), "switch {id} keeps bytes 7-bit");
+    }
+    let of_kind = |k: u8| writes.iter().filter(|(_, s, b)| ours.contains(s) && b[0] == k).count();
+    assert!(of_kind(1) > 0, "failures must leave link records");
+    assert!(of_kind(7) > 0, "failures must leave route changes");
 }

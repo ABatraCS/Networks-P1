@@ -1,27 +1,30 @@
 //! What the running switch writes to its diary: header, link beliefs with
-//! their cause, border measurability and 5 s counts.
-use crate::diary::{Cause, Counter, COUNTS_NS};
+//! their cause, border measurability, route changes and the 5 s period.
+use crate::diary::{Cause, Counter, COUNTS_NS, VERSION};
 use crate::tests::{hello, info, packet, switch, switch_in, timer};
 use crate::{border, control, A4Switch};
 use switch_program_sdk::*;
 use wire::*;
 
-/// Diary records as (kind, body after the 9-byte prefix).
+/// Diary writes as (first record's kind, the rest of the write).
 fn records(actions: &[Action]) -> Vec<(u8, Vec<u8>)> {
     actions
         .iter()
         .filter_map(|a| match a {
-            Action::LogWrite { bytes } => Some((bytes[0], bytes[9..].to_vec())),
+            Action::LogWrite { bytes } => Some((bytes[0], bytes[1..].to_vec())),
             _ => None,
         })
         .collect()
 }
 
+fn of_kind(actions: &[Action], kind: u8) -> Vec<(u8, Vec<u8>)> {
+    records(actions).into_iter().filter(|r| r.0 == kind).collect()
+}
+
+/// Ports and origins here are below 64, so each varint is one byte.
 fn link(port: u16, up: bool, cause: Cause, origin: u32) -> (u8, Vec<u8>) {
-    let mut body = port.to_le_bytes().to_vec();
-    body.extend([up as u8, cause as u8]);
-    body.extend(origin.to_le_bytes());
-    (1, body)
+    assert!(port < 64 && origin < 64);
+    (1, vec![port as u8, (cause as u8) << 1 | up as u8, origin as u8])
 }
 
 /// Switch 11 also peers with AS 2 on port 4, so it probes that border.
@@ -80,12 +83,13 @@ fn the_first_timer_claims_logging_and_writes_one_diary_header() {
     let names = |acts: &[Action]| acts.iter().filter(|a| matches!(a, Action::NameLoggingSwitch)).count();
     let headers = |acts: &[Action]| {
         acts.iter()
-            .filter(|a| matches!(a, Action::LogWrite { bytes } if bytes[0] == 0 && bytes[1..5] == 13u32.to_le_bytes()))
+            .filter(|a| matches!(a, Action::LogWrite { bytes } if bytes[..2] == [0, VERSION]))
             .count()
     };
     let mut s = switch(13);
     let first = s.on_timer(timer(0));
     assert_eq!((names(&first), headers(&first)), (1, 1));
+    assert!(records(&first).iter().all(|(kind, _)| *kind < 8), "probes only in A4_PROBE builds");
     let later = s.on_timer(timer(control::TICK_NS));
     assert_eq!((names(&later), headers(&later)), (0, 0));
 }
@@ -96,9 +100,21 @@ fn a_hello_timeout_and_recovery_write_link_records_with_hello_cause() {
     s.on_timer(timer(0));
     s.on_punt(hello(2, 13, control::DEAD_NS));
     let down = s.on_timer(timer(control::DEAD_NS + 1));
-    assert_eq!(records(&down), vec![link(1, false, Cause::Hello, 0)]);
+    assert_eq!(of_kind(&down, 1), vec![link(1, false, Cause::Hello, 0)]);
     let up = s.on_punt(hello(1, 12, control::DEAD_NS + 2));
-    assert_eq!(records(&up), vec![link(1, true, Cause::Hello, 0)]);
+    assert_eq!(of_kind(&up, 1), vec![link(1, true, Cause::Hello, 0)]);
+}
+
+#[test]
+fn losing_and_regaining_a_link_writes_route_changes_with_the_default_exit() {
+    let mut s = switch(11);
+    s.on_timer(timer(0));
+    s.on_punt(hello(2, 13, control::DEAD_NS));
+    let down = s.on_timer(timer(control::DEAD_NS + 1));
+    // Switch 14's prefix was reached through 12; the default stays on port 3.
+    assert_eq!(of_kind(&down, 7), vec![(7, vec![0, 1, 4])]);
+    let up = s.on_punt(hello(1, 12, control::DEAD_NS + 2));
+    assert_eq!(of_kind(&up, 7), vec![(7, vec![1, 0, 4])]);
 }
 
 #[test]
@@ -109,18 +125,18 @@ fn probe_silence_and_a_fresh_reply_write_border_link_records() {
     s.on_punt(hello(1, 12, t));
     s.on_punt(hello(2, 13, t));
     let down = s.on_timer(timer(t + 1));
-    assert_eq!(records(&down), vec![link(4, false, Cause::ProbeSilence, 0)]);
+    assert_eq!(of_kind(&down, 1), vec![link(4, false, Cause::ProbeSilence, 0)]);
     let up = s.on_punt(trace_reply(4, t + 10_000_000));
-    assert_eq!(records(&up), vec![link(4, true, Cause::ProbeReply, 0)]);
+    assert_eq!(of_kind(&up, 1), vec![link(4, true, Cause::ProbeReply, 0)]);
 }
 
 #[test]
 fn a_status_from_another_switch_writes_its_ports_with_that_origin() {
     let mut s = peering_switch(12);
     let down = s.on_punt(status(11, 1, &[4], 1, 1_000));
-    assert_eq!(records(&down), vec![link(4, false, Cause::Status, 11)]);
+    assert_eq!(of_kind(&down, 1), vec![link(4, false, Cause::Status, 11)]);
     let up = s.on_punt(status(11, 2, &[], 1, 2_000));
-    assert_eq!(records(&up), vec![link(4, true, Cause::Status, 11)]);
+    assert_eq!(of_kind(&up, 1), vec![link(4, true, Cause::Status, 11)]);
 }
 
 #[test]
@@ -134,16 +150,37 @@ fn losing_every_helper_writes_borders_unknown_and_regaining_one_writes_known() {
     assert!(records(&regained).contains(&(2, vec![1])), "{:?}", records(&regained));
 }
 
+/// The period write is `head` followed by the inject record (kind 6).
+fn assert_period(write: &(u8, Vec<u8>), head: &[u8]) {
+    let write = [vec![write.0], write.1.clone()].concat();
+    assert!(write.starts_with(head) && write.get(head.len()) == Some(&6), "{write:?}");
+}
+
 #[test]
-fn counts_are_written_once_per_five_seconds_and_only_when_nonzero() {
+fn one_period_write_per_five_seconds_carries_nonzero_counts_and_injection_usage() {
     let mut s = switch(11);
     s.on_timer(timer(0));
     s.on_punt(status(999, 1, &[], 1, 1_000));
     let early = s.on_timer(timer(COUNTS_NS - 1));
-    assert!(records(&early).iter().all(|(kind, _)| *kind != 3));
-    let due = s.on_timer(timer(COUNTS_NS));
-    let counts: Vec<_> = records(&due).into_iter().filter(|(kind, _)| *kind == 3).collect();
-    assert_eq!(counts, vec![(3, vec![1, Counter::StatusRejected as u8, 1, 0])]);
-    let quiet = s.on_timer(timer(2 * COUNTS_NS));
-    assert!(records(&quiet).iter().all(|(kind, _)| *kind != 3));
+    assert!(records(&early).iter().all(|(kind, _)| ![3, 5, 6].contains(kind)));
+    let due = records(&s.on_timer(timer(COUNTS_NS)));
+    assert_eq!(due.len(), 1, "{due:?}");
+    assert_period(&due[0], &[3, 1, Counter::StatusRejected as u8, 1]);
+    let quiet = records(&s.on_timer(timer(2 * COUNTS_NS)));
+    assert_eq!(quiet.iter().map(|r| r.0).collect::<Vec<_>>(), vec![6], "usage is always written");
+}
+
+#[test]
+fn queue_drops_from_every_timer_in_the_period_reach_the_period_write() {
+    let mut s = switch(11);
+    s.on_timer(timer(0));
+    let drops = |dropped, queues: Vec<u32>| PortDrops { port: 2, dropped, policy: 1, queues };
+    let mut early = timer(1_000);
+    early.port_drops = vec![drops(2, vec![0, 0, 0, 2, 0])];
+    s.on_timer(early);
+    let mut due = timer(COUNTS_NS);
+    due.port_drops = vec![drops(1, vec![0, 0, 0, 0, 1])];
+    // Link changes from the same callback come first.
+    let write = records(&s.on_timer(due)).pop().unwrap();
+    assert_period(&write, &[5, 1, 2, 3, 2, 5, 0, 0, 0, 2, 1]);
 }

@@ -30,6 +30,7 @@ pub struct A4Switch {
     budget: budget::Budget,
     diary: diary::Diary,
     counts_due: u64,
+    drops: diary::Drops,
     #[cfg(feature = "source-fairness")]
     fairness: fairness::Fairness,
     installed: Vec<(u64, u32, u8, u16)>,
@@ -44,11 +45,12 @@ fn exit_rank(r: &wire::A4RouteW, inside: u32) -> Option<u64> {
 }
 
 impl A4Switch {
-    fn reconcile(&mut self) -> Vec<Action> {
+    fn reconcile(&mut self, now: u64) -> Vec<Action> {
         let mut down = self.control.down(&self.info, self.me);
         down.extend(self.border.down(self.me));
         let routes = router::table(&self.info, self.me, &down, exit_rank);
-        let out = router::reinstall(&mut self.installed, &routes, &mut self.next_id);
+        let mut out = router::reinstall(&mut self.installed, &routes, &mut self.next_id);
+        out.extend(self.log_routes(now, &out));
         #[cfg(feature = "source-fairness")]
         let out = {
             let mut out = out;
@@ -67,7 +69,21 @@ impl A4Switch {
         before.record(&after, &mut self.diary, now)
     }
 
-    fn log_counts(&mut self, now: u64) -> Vec<Action> {
+    fn log_routes(&mut self, now: u64, changes: &[Action]) -> Vec<Action> {
+        let route = |table: &wire::TableIdW| table.0 == router::T_ROUTE;
+        let (added, removed) = changes.iter().fold((0, 0), |(a, r), action| match action {
+            Action::InstallTableEntry { table_id, .. } if route(table_id) => (a + 1, r),
+            Action::DeleteTableEntry { table_id, .. } if route(table_id) => (a, r + 1),
+            _ => (a, r),
+        });
+        if added + removed == 0 {
+            return vec![];
+        }
+        let default = self.installed.iter().find(|r| r.2 == 0).map(|r| r.3);
+        self.diary.routes(now, added, removed, default)
+    }
+
+    fn log_period(&mut self, now: u64) -> Vec<Action> {
         if now < self.counts_due {
             return vec![];
         }
@@ -84,7 +100,9 @@ impl A4Switch {
                 (diary::Counter::StatusRejected, statuses),
             ])
             .collect();
-        self.diary.counts(now, &counts)
+        let drops = std::mem::take(&mut self.drops);
+        let (low_credit, sent) = self.budget.take_usage();
+        self.diary.period(now, &counts, &drops, low_credit, &sent)
     }
 }
 
@@ -125,6 +143,7 @@ impl SwitchProgram for A4Switch {
                 budget: budget::Budget::new(),
                 diary,
                 counts_due: diary::COUNTS_NS,
+                drops: diary::Drops::new(),
                 #[cfg(feature = "source-fairness")]
                 fairness,
                 installed,
@@ -138,6 +157,7 @@ impl SwitchProgram for A4Switch {
     fn on_timer(&mut self, ev: TimerEvent) -> Vec<Action> {
         let mut out = Vec::new();
         let before = self.beliefs();
+        diary::add_drops(&mut self.drops, &ev.port_drops);
         if !self.configured {
             for &port in &self.ports {
                 #[cfg(not(feature = "source-fairness"))]
@@ -149,6 +169,9 @@ impl SwitchProgram for A4Switch {
             // Every switch claims; harmless if the website keeps all switches' logs.
             out.push(actions::name_logging_switch());
             out.extend(self.diary.header(ev.now_ns, diary::BUILD));
+            if diary::PROBE && self.info.switches.iter().max() == Some(&self.me) {
+                out.extend(diary::probes());
+            }
             self.configured = true;
         }
         let (actions, changed) = self.control.tick(&self.info, self.me, ev.now_ns);
@@ -167,12 +190,12 @@ impl SwitchProgram for A4Switch {
         }
         out.extend(actions);
         if changed || border_changed {
-            out.extend(self.reconcile());
+            out.extend(self.reconcile(ev.now_ns));
         }
         #[cfg(feature = "source-fairness")]
         out.extend(self.fairness.tick(ev.now_ns));
         out.extend(self.log_changes(before, ev.now_ns));
-        out.extend(self.log_counts(ev.now_ns));
+        out.extend(self.log_period(ev.now_ns));
         out.push(actions::schedule_timer(control::TICK_NS));
         self.budget.admit(ev.now_ns, out)
     }
@@ -183,7 +206,7 @@ impl SwitchProgram for A4Switch {
         let (actions, border_changed) = self.border.receive(&self.info, self.me, &ev);
         out.extend(actions);
         if changed || border_changed {
-            out.extend(self.reconcile());
+            out.extend(self.reconcile(ev.now_ns));
         }
         out.extend(self.log_changes(before, ev.now_ns));
         self.budget.admit(ev.now_ns, out)
