@@ -1,11 +1,13 @@
 //! A4 starting point: agreement-selected routes plus A2-style class queues
 //! and hello/sequence-numbered link-state failover inside our own AS.
+mod beliefs;
 mod border;
 #[cfg(test)]
 mod border_tests;
 mod budget;
-#[allow(dead_code)] // link, border and counts get callers with the step-2 hooks
 mod diary;
+#[cfg(test)]
+mod diary_tests;
 mod control;
 #[cfg(feature = "source-fairness")]
 mod fairness;
@@ -27,6 +29,7 @@ pub struct A4Switch {
     border: border::Border,
     budget: budget::Budget,
     diary: diary::Diary,
+    counts_due: u64,
     #[cfg(feature = "source-fairness")]
     fairness: fairness::Fairness,
     installed: Vec<(u64, u32, u8, u16)>,
@@ -53,6 +56,35 @@ impl A4Switch {
             out
         };
         out
+    }
+
+    fn beliefs(&self) -> beliefs::Beliefs {
+        beliefs::Beliefs::of(&self.info, self.me, &self.control, &self.border)
+    }
+
+    fn log_changes(&mut self, before: beliefs::Beliefs, now: u64) -> Vec<Action> {
+        let after = self.beliefs();
+        before.record(&after, &mut self.diary, now)
+    }
+
+    fn log_counts(&mut self, now: u64) -> Vec<Action> {
+        if now < self.counts_due {
+            return vec![];
+        }
+        self.counts_due = (now / diary::COUNTS_NS + 1) * diary::COUNTS_NS;
+        let (replies, statuses) = self.border.take_rejected();
+        // Budget only ever sees our four control protocols.
+        let counts = self
+            .budget
+            .take_refused()
+            .into_iter()
+            .filter_map(|(proto, n)| diary::Counter::refused(proto).map(|c| (c, n)))
+            .chain([
+                (diary::Counter::ProbeReplyRejected, replies),
+                (diary::Counter::StatusRejected, statuses),
+            ])
+            .collect();
+        self.diary.counts(now, &counts)
     }
 }
 
@@ -92,6 +124,7 @@ impl SwitchProgram for A4Switch {
                 border,
                 budget: budget::Budget::new(),
                 diary,
+                counts_due: diary::COUNTS_NS,
                 #[cfg(feature = "source-fairness")]
                 fairness,
                 installed,
@@ -104,6 +137,7 @@ impl SwitchProgram for A4Switch {
 
     fn on_timer(&mut self, ev: TimerEvent) -> Vec<Action> {
         let mut out = Vec::new();
+        let before = self.beliefs();
         if !self.configured {
             for &port in &self.ports {
                 #[cfg(not(feature = "source-fairness"))]
@@ -137,17 +171,21 @@ impl SwitchProgram for A4Switch {
         }
         #[cfg(feature = "source-fairness")]
         out.extend(self.fairness.tick(ev.now_ns));
+        out.extend(self.log_changes(before, ev.now_ns));
+        out.extend(self.log_counts(ev.now_ns));
         out.push(actions::schedule_timer(control::TICK_NS));
         self.budget.admit(ev.now_ns, out)
     }
 
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
+        let before = self.beliefs();
         let (mut out, changed) = self.control.receive(&self.info, self.me, &ev);
         let (actions, border_changed) = self.border.receive(&self.info, self.me, &ev);
         out.extend(actions);
         if changed || border_changed {
             out.extend(self.reconcile());
         }
+        out.extend(self.log_changes(before, ev.now_ns));
         self.budget.admit(ev.now_ns, out)
     }
 }

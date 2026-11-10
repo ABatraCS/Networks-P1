@@ -1,0 +1,149 @@
+//! What the running switch writes to its diary: header, link beliefs with
+//! their cause, border measurability and 5 s counts.
+use crate::diary::{Cause, Counter, COUNTS_NS};
+use crate::tests::{hello, info, packet, switch, switch_in, timer};
+use crate::{border, control, A4Switch};
+use switch_program_sdk::*;
+use wire::*;
+
+/// Diary records as (kind, body after the 9-byte prefix).
+fn records(actions: &[Action]) -> Vec<(u8, Vec<u8>)> {
+    actions
+        .iter()
+        .filter_map(|a| match a {
+            Action::LogWrite { bytes } => Some((bytes[0], bytes[9..].to_vec())),
+            _ => None,
+        })
+        .collect()
+}
+
+fn link(port: u16, up: bool, cause: Cause, origin: u32) -> (u8, Vec<u8>) {
+    let mut body = port.to_le_bytes().to_vec();
+    body.extend([up as u8, cause as u8]);
+    body.extend(origin.to_le_bytes());
+    (1, body)
+}
+
+/// Switch 11 also peers with AS 2 on port 4, so it probes that border.
+fn peering_switch(me: u32) -> A4Switch {
+    let mut i = info();
+    i.borders.push(A4BorderW {
+        switch: 11,
+        port: 4,
+        peer_as: 2,
+        rel: A4_PEER,
+    });
+    i.routes.push(A4RouteW {
+        addr: 0x0a02_0000,
+        len: 24,
+        switch: 11,
+        port: 4,
+        rel: A4_PEER,
+        as_path: vec![2],
+        med: 0,
+    });
+    switch_in(i, me)
+}
+
+fn trace_reply(port: u16, marked: u64) -> PuntEvent {
+    let reply = TraceReplyW {
+        mark_switch: 11,
+        mark_port: port,
+        delivered: false,
+        drop_reason: 1,
+        hops: vec![
+            TraceHopW {
+                switch_id: 11,
+                arrived_at_ns: marked,
+            },
+            TraceHopW {
+                switch_id: 21,
+                arrived_at_ns: marked + 1_000_000,
+            },
+        ],
+    };
+    let mut e = packet(254, port, postcard::to_allocvec(&reply).unwrap(), marked + 2_000_000);
+    e.reason = PuntReason::Custom(0xffff_fffe);
+    e
+}
+
+fn status(origin: u32, seq: u64, ports: &[u16], ingress: u16, now: u64) -> PuntEvent {
+    let mut bytes = vec![1];
+    bytes.extend(origin.to_le_bytes());
+    bytes.extend(seq.to_le_bytes());
+    ports.iter().for_each(|p| bytes.extend(p.to_le_bytes()));
+    packet(border::PROTO_STATUS, ingress, bytes, now)
+}
+
+#[test]
+fn the_first_timer_claims_logging_and_writes_one_diary_header() {
+    let names = |acts: &[Action]| acts.iter().filter(|a| matches!(a, Action::NameLoggingSwitch)).count();
+    let headers = |acts: &[Action]| {
+        acts.iter()
+            .filter(|a| matches!(a, Action::LogWrite { bytes } if bytes[0] == 0 && bytes[1..5] == 13u32.to_le_bytes()))
+            .count()
+    };
+    let mut s = switch(13);
+    let first = s.on_timer(timer(0));
+    assert_eq!((names(&first), headers(&first)), (1, 1));
+    let later = s.on_timer(timer(control::TICK_NS));
+    assert_eq!((names(&later), headers(&later)), (0, 0));
+}
+
+#[test]
+fn a_hello_timeout_and_recovery_write_link_records_with_hello_cause() {
+    let mut s = switch(11);
+    s.on_timer(timer(0));
+    s.on_punt(hello(2, 13, control::DEAD_NS));
+    let down = s.on_timer(timer(control::DEAD_NS + 1));
+    assert_eq!(records(&down), vec![link(1, false, Cause::Hello, 0)]);
+    let up = s.on_punt(hello(1, 12, control::DEAD_NS + 2));
+    assert_eq!(records(&up), vec![link(1, true, Cause::Hello, 0)]);
+}
+
+#[test]
+fn probe_silence_and_a_fresh_reply_write_border_link_records() {
+    let mut s = peering_switch(11);
+    s.on_timer(timer(0));
+    let t = border::DEAD_NS;
+    s.on_punt(hello(1, 12, t));
+    s.on_punt(hello(2, 13, t));
+    let down = s.on_timer(timer(t + 1));
+    assert_eq!(records(&down), vec![link(4, false, Cause::ProbeSilence, 0)]);
+    let up = s.on_punt(trace_reply(4, t + 10_000_000));
+    assert_eq!(records(&up), vec![link(4, true, Cause::ProbeReply, 0)]);
+}
+
+#[test]
+fn a_status_from_another_switch_writes_its_ports_with_that_origin() {
+    let mut s = peering_switch(12);
+    let down = s.on_punt(status(11, 1, &[4], 1, 1_000));
+    assert_eq!(records(&down), vec![link(4, false, Cause::Status, 11)]);
+    let up = s.on_punt(status(11, 2, &[], 1, 2_000));
+    assert_eq!(records(&up), vec![link(4, true, Cause::Status, 11)]);
+}
+
+#[test]
+fn losing_every_helper_writes_borders_unknown_and_regaining_one_writes_known() {
+    let mut s = peering_switch(11);
+    s.on_timer(timer(0));
+    let lost = s.on_timer(timer(control::DEAD_NS + 1));
+    assert!(records(&lost).contains(&(2, vec![0])), "{:?}", records(&lost));
+    s.on_punt(hello(1, 12, control::DEAD_NS + 2));
+    let regained = s.on_timer(timer(control::DEAD_NS + 3));
+    assert!(records(&regained).contains(&(2, vec![1])), "{:?}", records(&regained));
+}
+
+#[test]
+fn counts_are_written_once_per_five_seconds_and_only_when_nonzero() {
+    let mut s = switch(11);
+    s.on_timer(timer(0));
+    s.on_punt(status(999, 1, &[], 1, 1_000));
+    let early = s.on_timer(timer(COUNTS_NS - 1));
+    assert!(records(&early).iter().all(|(kind, _)| *kind != 3));
+    let due = s.on_timer(timer(COUNTS_NS));
+    let counts: Vec<_> = records(&due).into_iter().filter(|(kind, _)| *kind == 3).collect();
+    assert_eq!(counts, vec![(3, vec![1, Counter::StatusRejected as u8, 1, 0])]);
+    let quiet = s.on_timer(timer(2 * COUNTS_NS));
+    assert!(records(&quiet).iter().all(|(kind, _)| *kind != 3));
+}

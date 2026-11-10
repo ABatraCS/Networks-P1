@@ -100,6 +100,8 @@ pub struct Border {
     helper_dead: BTreeMap<u16, u64>,
     helper_since: Option<u64>,
     refresh_ns: u64,
+    rejected_replies: u32,
+    rejected_statuses: u32,
 }
 
 impl Border {
@@ -154,6 +156,8 @@ impl Border {
             helper_dead,
             helper_since: Some(0),
             refresh_ns: crate::control::refresh_period(info).max(REFRESH_NS),
+            rejected_replies: 0,
+            rejected_statuses: 0,
         }
     }
 
@@ -167,6 +171,18 @@ impl Border {
                     .flat_map(|(&s, (_, ports))| ports.iter().map(move |&p| (s, p))),
             )
             .collect()
+    }
+
+    /// False while this switch has borders to probe but no live helper.
+    pub fn measured(&self) -> bool {
+        self.last_seen.is_empty() || self.helper_since.is_some()
+    }
+
+    /// Invalid trace replies and statuses since the last call.
+    pub fn take_rejected(&mut self) -> (u32, u32) {
+        let taken = (self.rejected_replies, self.rejected_statuses);
+        (self.rejected_replies, self.rejected_statuses) = (0, 0);
+        taken
     }
 
     fn flood(info: &wire::A4InfoW, me: u32, payload: Vec<u8>, except: Option<u16>) -> Vec<Action> {
@@ -279,6 +295,7 @@ impl Border {
     ) -> (Vec<Action>, bool) {
         if ev.reason == PuntReason::Custom(0xffff_fffe) && ev.ip_proto == 254 {
             let Ok(reply) = postcard::from_bytes::<wire::TraceReplyW>(&ev.payload) else {
+                self.rejected_replies += 1;
                 return (vec![], false);
             };
             // Only our one-hop probe shape confirms adjacency. Never inspect
@@ -294,9 +311,11 @@ impl Border {
                 || reply.hops[1].arrived_at_ns > ev.now_ns
                 || ev.now_ns.saturating_sub(reply.hops[0].arrived_at_ns) > DEAD_NS
             {
+                self.rejected_replies += 1;
                 return (vec![], false);
             }
             let Some(seen) = self.last_seen.get_mut(&ev.ingress_port) else {
+                self.rejected_replies += 1;
                 return (vec![], false);
             };
             *seen = (*seen).max(reply.hops[0].arrived_at_ns);
@@ -311,21 +330,26 @@ impl Border {
             }
             return (out, changed);
         }
-        if ev.ip_proto != PROTO_STATUS
-            || !crate::router::internal_ports(info, me).contains(&ev.ingress_port)
-        {
+        if ev.ip_proto != PROTO_STATUS {
             return (vec![], false);
         }
         let b = &ev.payload;
-        if b.len() < 13 || b[0] != 1 || (b.len() - 13) % 2 != 0 {
+        if !crate::router::internal_ports(info, me).contains(&ev.ingress_port)
+            || b.len() < 13
+            || b[0] != 1
+            || (b.len() - 13) % 2 != 0
+        {
+            self.rejected_statuses += 1;
             return (vec![], false);
         }
         let origin = u32::from_le_bytes(b[1..5].try_into().unwrap());
         let seq = u64::from_le_bytes(b[5..13].try_into().unwrap());
-        if origin == me
-            || !info.switches.contains(&origin)
-            || self.remote.get(&origin).is_some_and(|(old, _)| *old >= seq)
-        {
+        if !info.switches.contains(&origin) {
+            self.rejected_statuses += 1;
+            return (vec![], false);
+        }
+        // Our own echo and flooded duplicates are expected, not rejections.
+        if origin == me || self.remote.get(&origin).is_some_and(|(old, _)| *old >= seq) {
             return (vec![], false);
         }
         let ports: BTreeSet<_> = b[13..]
@@ -334,6 +358,7 @@ impl Border {
             .collect();
         let eligible = targets(info, origin);
         if ports.iter().any(|p| !eligible.contains_key(p)) {
+            self.rejected_statuses += 1;
             return (vec![], false);
         }
         let changed = self

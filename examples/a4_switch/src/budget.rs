@@ -36,6 +36,7 @@ pub struct Budget {
     last_ns: u64,
     probe_age: BTreeMap<ProbeKey, u64>,
     admitted_probes: u64,
+    refused: BTreeMap<u8, u32>,
 }
 impl Budget {
     pub fn new() -> Self {
@@ -44,6 +45,7 @@ impl Budget {
             last_ns: 0,
             probe_age: BTreeMap::new(),
             admitted_probes: 0,
+            refused: BTreeMap::new(),
         }
     }
 
@@ -81,6 +83,7 @@ impl Budget {
             };
             let cost = bytes as u128 * SECOND;
             if self.credit < cost + reserve * SECOND {
+                *self.refused.entry(proto).or_default() += 1;
                 return false;
             }
             self.credit -= cost;
@@ -104,11 +107,35 @@ impl Budget {
         });
         actions
     }
+
+    /// Refused injections by IP protocol since the last call.
+    pub fn take_refused(&mut self) -> BTreeMap<u8, u32> {
+        std::mem::take(&mut self.refused)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn refused_injections_are_counted_by_protocol_until_taken() {
+        let mut b = Budget::new();
+        let batch = |proto, n| {
+            (0..n)
+                .map(|_| actions::inject_packet(1, 0, 0, proto, 1, vec![]))
+                .collect()
+        };
+        // 7,000 B above the probe reserve admit 350 probes; the last
+        // 1,000 B admit 50 hellos.
+        b.admit(0, batch(crate::border::PROTO_PROBE, 1000));
+        b.admit(0, batch(crate::router::PROTO_HELLO, 100));
+        assert_eq!(
+            b.take_refused(),
+            BTreeMap::from([(crate::router::PROTO_HELLO, 50), (crate::border::PROTO_PROBE, 650)])
+        );
+        assert!(b.take_refused().is_empty());
+    }
+
     #[test]
     fn probes_cannot_starve_hellos_or_discard_route_and_timer_actions() {
         let mut b = Budget::new();

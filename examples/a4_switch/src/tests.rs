@@ -1,7 +1,7 @@
 use super::*;
 use wire::*;
 
-fn info() -> A4InfoW {
+pub(crate) fn info() -> A4InfoW {
     A4InfoW {
         as_id: 1,
         switches: vec![11, 12, 13, 14],
@@ -60,7 +60,7 @@ fn info() -> A4InfoW {
     }
 }
 
-fn route(addr: u32, switch: u32, port: u16, rel: u8, med: u32) -> A4RouteW {
+pub(crate) fn route(addr: u32, switch: u32, port: u16, rel: u8, med: u32) -> A4RouteW {
     A4RouteW {
         addr,
         len: if addr == 0 { 0 } else { 24 },
@@ -72,7 +72,11 @@ fn route(addr: u32, switch: u32, port: u16, rel: u8, med: u32) -> A4RouteW {
     }
 }
 
-fn switch(me: u32) -> A4Switch {
+pub(crate) fn switch(me: u32) -> A4Switch {
+    switch_in(info(), me)
+}
+
+pub(crate) fn switch_in(a4: A4InfoW, me: u32) -> A4Switch {
     A4Switch::init_with(InitInput {
         switch_id: me,
         local_ports: vec![1, 2, 3],
@@ -80,12 +84,12 @@ fn switch(me: u32) -> A4Switch {
         customers: vec![],
         observe: None,
         harness: None,
-        a4: Some(info()),
+        a4: Some(a4),
     })
     .0
 }
 
-fn timer(now_ns: u64) -> TimerEvent {
+pub(crate) fn timer(now_ns: u64) -> TimerEvent {
     TimerEvent {
         now_ns,
         port_drops: vec![],
@@ -93,7 +97,7 @@ fn timer(now_ns: u64) -> TimerEvent {
     }
 }
 
-fn packet(proto: u8, port: u16, payload: Vec<u8>, now: u64) -> PuntEvent {
+pub(crate) fn packet(proto: u8, port: u16, payload: Vec<u8>, now: u64) -> PuntEvent {
     PuntEvent {
         now_ns: now,
         arrived_ns: now,
@@ -111,7 +115,7 @@ fn packet(proto: u8, port: u16, payload: Vec<u8>, now: u64) -> PuntEvent {
     }
 }
 
-fn hello(port: u16, neighbour: u32, now: u64) -> PuntEvent {
+pub(crate) fn hello(port: u16, neighbour: u32, now: u64) -> PuntEvent {
     packet(
         router::PROTO_HELLO,
         port,
@@ -315,17 +319,3 @@ fn standard_policy_does_not_export_a_peer_to_another_peer() {
     }));
 }
 
-#[test]
-fn the_first_timer_claims_logging_and_writes_one_diary_header() {
-    let names = |acts: &[Action]| acts.iter().filter(|a| matches!(a, Action::NameLoggingSwitch)).count();
-    let headers = |acts: &[Action]| {
-        acts.iter()
-            .filter(|a| matches!(a, Action::LogWrite { bytes } if bytes[0] == 0 && bytes[1..5] == 13u32.to_le_bytes()))
-            .count()
-    };
-    let mut s = switch(13);
-    let first = s.on_timer(timer(0));
-    assert_eq!((names(&first), headers(&first)), (1, 1));
-    let later = s.on_timer(timer(control::TICK_NS));
-    assert_eq!((names(&later), headers(&later)), (0, 0));
-}

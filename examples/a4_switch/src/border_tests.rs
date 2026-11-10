@@ -391,3 +391,34 @@ fn probes_target_only_advertised_non_tier1_ports_and_are_bounded() {
         "round-robin work must reach every eligible port"
     );
 }
+
+#[test]
+fn rejected_traces_and_statuses_are_counted_until_taken() {
+    let i = info();
+    let mut b = Border::new(&i, 11);
+    let mut foreign = reply(1_000_000_000);
+    foreign.mark_switch = 12;
+    b.receive(&i, 11, &trace(foreign, 1_002_000_000));
+    b.receive(&i, 11, &status(999, 1, &[3], 1));
+    b.receive(&i, 11, &status(12, 1, &[99], 1));
+    // Valid, duplicate and our own echoed status are not rejections.
+    b.receive(&i, 11, &status(12, 1, &[3], 1));
+    b.receive(&i, 11, &status(12, 1, &[3], 2));
+    b.receive(&i, 11, &status(11, 1, &[3], 1));
+    assert_eq!(b.take_rejected(), (1, 2));
+    assert_eq!(b.take_rejected(), (0, 0));
+}
+
+#[test]
+fn borders_are_unmeasured_only_while_no_internal_helper_is_live() {
+    let i = info();
+    let mut b = Border::new(&i, 11);
+    assert!(b.measured());
+    b.tick(&i, 11, 1, &BTreeSet::from([(12, 1), (11, 2)]));
+    assert!(!b.measured());
+    b.tick(&i, 11, 2, &BTreeSet::new());
+    assert!(b.measured());
+    let mut no_borders = Border::new(&i, 13);
+    no_borders.tick(&i, 13, 1, &BTreeSet::from([(11, 2)]));
+    assert!(no_borders.measured(), "a switch without probed borders has nothing unknown");
+}

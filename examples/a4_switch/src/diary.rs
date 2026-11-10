@@ -25,6 +25,8 @@ pub const BUILD: u32 = match option_env!("A4_BUILD") {
 /// The AS log size the game website states (not in rules.json).
 pub const LOG_CAP_BYTES: usize = 64 * 1024;
 const PREFIX_BYTES: usize = 9;
+/// Counts period, aligned to the 5 s meter epochs.
+pub const COUNTS_NS: u64 = 5_000_000_000;
 
 const KIND_HEADER: u8 = 0;
 const KIND_LINK: u8 = 1;
@@ -52,6 +54,19 @@ pub enum Counter {
     StatusRejected = 5,
 }
 
+impl Counter {
+    /// The refusal counter for one of our injected control protocols.
+    pub fn refused(proto: u8) -> Option<Self> {
+        match proto {
+            crate::router::PROTO_HELLO => Some(Self::HelloRefused),
+            crate::control::PROTO_LSA => Some(Self::LsaRefused),
+            crate::border::PROTO_PROBE => Some(Self::ProbeRefused),
+            crate::border::PROTO_STATUS => Some(Self::StatusRefused),
+            _ => None,
+        }
+    }
+}
+
 pub struct Diary {
     me: u32,
     share: usize,
@@ -65,6 +80,7 @@ impl Diary {
         Self { me, share, used: 0, full: false }
     }
 
+    #[cfg(test)]
     pub fn share(&self) -> usize {
         self.share
     }
@@ -191,6 +207,15 @@ mod tests {
         let mut diary = Diary::new(&info(4), 11);
         let counts = BTreeMap::from([(Counter::HelloRefused, 0)]);
         assert!(diary.counts(0, &counts).is_empty());
+    }
+
+    #[test]
+    fn each_injected_protocol_has_a_refusal_counter() {
+        assert_eq!(Counter::refused(crate::router::PROTO_HELLO), Some(Counter::HelloRefused));
+        assert_eq!(Counter::refused(crate::control::PROTO_LSA), Some(Counter::LsaRefused));
+        assert_eq!(Counter::refused(crate::border::PROTO_PROBE), Some(Counter::ProbeRefused));
+        assert_eq!(Counter::refused(crate::border::PROTO_STATUS), Some(Counter::StatusRefused));
+        assert_eq!(Counter::refused(17), None);
     }
 
     #[test]
