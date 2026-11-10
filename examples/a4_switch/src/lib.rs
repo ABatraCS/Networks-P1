@@ -16,6 +16,7 @@ mod offered;
 mod policy;
 mod queues;
 mod router;
+mod sampler;
 mod selfcheck;
 #[cfg(test)]
 mod tests;
@@ -31,6 +32,7 @@ pub struct A4Switch {
     border: border::Border,
     budget: budget::Budget,
     diary: diary::Diary,
+    sampler: sampler::Sampler,
     counts_due: u64,
     drops: diary::Drops,
     observed: selfcheck::Tracker,
@@ -126,6 +128,10 @@ impl SwitchProgram for A4Switch {
         let routes = router::table(&info, input.switch_id, &BTreeSet::new(), exit_rank);
         let mut setup = router::setup(&routes);
         border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
+        let sampler = sampler::Sampler::new(&info, input.switch_id);
+        sampler.initial_entries().into_iter().for_each(|entry| {
+            setup.add_entry(border::T_PROBE, entry);
+        });
         let installed: Vec<_> = routes
             .iter()
             .enumerate()
@@ -152,6 +158,7 @@ impl SwitchProgram for A4Switch {
                 border,
                 budget: budget::Budget::new(),
                 diary,
+                sampler,
                 counts_due: diary::COUNTS_NS,
                 drops: diary::Drops::new(),
                 observed: selfcheck::Tracker::default(),
@@ -207,6 +214,7 @@ impl SwitchProgram for A4Switch {
         }
         #[cfg(feature = "source-fairness")]
         out.extend(self.fairness.tick(ev.now_ns));
+        out.extend(self.sampler.tick(ev.now_ns));
         out.extend(self.log_changes(before));
         out.extend(self.log_period(ev.now_ns));
         out.push(actions::schedule_timer(control::TICK_NS));

@@ -12,6 +12,101 @@ pub const T_PROTO: u32 = 3;
 pub const PROTO_HELLO: u8 = 89;
 pub const CTRL_IP: u32 = 0xe000_0005;
 
+/// Register array of per-class sampling counters, indexed by DSCP.
+pub const A_SAMPLE: u32 = 1;
+
+/// Control packets are punted by protocol, then a route by destination, a
+/// queue by class, and at last a probe is sent or a sample entry looked up.
+const PIPELINE: &str = "
+            stage alu=12 mem=1
+                const   r3, 0
+                storem  m0, r3
+                storem  m1, r3
+                storem  m2, r3
+                storem  m10, r3
+                storem  m11, r3
+                storem  m12, r3
+                load    r0, ip_proto
+                load    r4, ingress_port
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                add     r4, r4, r4
+                or      r0, r0, r4
+                table   t3, r0 -> m0
+            stage alu=4 mem=1
+                loadm   r0, m10
+                bif     r0 -> 4
+                load    r1, ip_dst
+                table   t1, r1 -> m1
+                noop
+            stage alu=4 mem=1
+                loadm   r0, m10
+                bif     r0 -> 4
+                load    r2, ip_dscp
+                table   t2, r2 -> m2
+                noop
+            stage alu=18 mem=2
+                loadm   r0, m10
+                bif     r0 -> 18
+                load    r1, ingress_port
+                add     r1, r1, r1
+                add     r1, r1, r1
+                add     r1, r1, r1
+                add     r1, r1, r1
+                add     r1, r1, r1
+                add     r1, r1, r1
+                add     r1, r1, r1
+                add     r1, r1, r1
+                load    r2, ip_dscp
+                or      r1, r1, r2
+                const   r3, 4294967296
+                or      r1, r1, r3
+                table   t4, r1 -> m12
+                const   r4, 1
+                bif     r4 -> 31
+                load    r3, ingress_port
+                load    r4, ip_src
+                const   r8, 4294901760
+                and     r4, r4, r8
+                or      r5, r3, r4
+                table   t4, r5 -> m11
+                loadm   r6, m11
+                bif     r6 -> 27
+                drop
+                const   r7, 0
+                store   ttl, r7
+                queue   0
+                mark_trace
+                noop
+";
+
+/// Counts packets the previous stage flagged and marks every Nth for a
+/// trace, N being set by the sample entry (metadata 13). The experimental
+/// fairness build has no free stage for it.
+const SAMPLE_STAGE: &str = "
+            stage alu=6 mem=2
+                loadm   r0, m12
+                const   r1, 0
+                eq      r2, r0, r1
+                bif     r2 -> 14
+                load    r3, ip_dscp
+                rread   a1[r3] -> r4
+                const   r5, 1
+                add     r4, r4, r5
+                loadm   r6, m13
+                lt      r7, r4, r6
+                bif     r7 -> 13
+                const   r4, 0
+                mark_trace
+                rwrite  a1[r3], r4
+                noop
+";
+
 /// The port at `me` toward `to` inside the AS, avoiding `down` links
 /// (given as (switch, port) at either end).
 pub fn next_hop(info: &A4InfoW, me: u32, to: u32, down: &BTreeSet<(u32, u16)>) -> Option<u16> {
@@ -134,64 +229,9 @@ pub fn setup(routes: &[(u32, u8, u16)]) -> ProgramSetup {
     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
     setup.declare_table(T_CLASS, MatchKind::Exact, 64);
     setup.declare_table(crate::border::T_PROBE, MatchKind::Exact, 4096);
-    setup.set_program(
-        text::parse_tiny_program(
-            "
-            stage alu=12 mem=1
-                const   r3, 0
-                storem  m0, r3
-                storem  m1, r3
-                storem  m2, r3
-                storem  m10, r3
-                storem  m11, r3
-                load    r0, ip_proto
-                load    r4, ingress_port
-                add     r4, r4, r4
-                add     r4, r4, r4
-                add     r4, r4, r4
-                add     r4, r4, r4
-                add     r4, r4, r4
-                add     r4, r4, r4
-                add     r4, r4, r4
-                add     r4, r4, r4
-                or      r0, r0, r4
-                table   t3, r0 -> m0
-            stage alu=4 mem=1
-                loadm   r0, m10
-                bif     r0 -> 4
-                load    r1, ip_dst
-                table   t1, r1 -> m1
-                noop
-            stage alu=4 mem=1
-                loadm   r0, m10
-                bif     r0 -> 4
-                load    r2, ip_dscp
-                table   t2, r2 -> m2
-                noop
-            stage alu=7 mem=1
-                loadm   r0, m10
-                const   r1, 0
-                eq      r2, r0, r1
-                bif     r2 -> 18
-                load    r3, ingress_port
-                load    r4, ip_src
-                const   r8, 4294901760
-                and     r4, r4, r8
-                or      r5, r3, r4
-                table   t4, r5 -> m11
-                loadm   r6, m11
-                bif     r6 -> 13
-                drop
-                const   r7, 0
-                store   ttl, r7
-                queue   0
-                mark_trace
-                noop
-                noop
-            ",
-        )
-        .unwrap(),
-    );
+    setup.declare_register_array(A_SAMPLE, 256);
+    let sampling = if cfg!(feature = "source-fairness") { "" } else { SAMPLE_STAGE };
+    setup.set_program(text::parse_tiny_program(&format!("{PIPELINE}{sampling}")).unwrap());
     for (i, &(addr, len, port)) in routes.iter().enumerate() {
         setup.add_entry(T_ROUTE, route_entry(1000 + i as u64, addr, len, port));
     }
