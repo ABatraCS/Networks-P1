@@ -314,3 +314,18 @@ fn standard_policy_does_not_export_a_peer_to_another_peer() {
         ..input
     }));
 }
+
+#[test]
+fn the_first_timer_claims_logging_and_writes_one_diary_header() {
+    let names = |acts: &[Action]| acts.iter().filter(|a| matches!(a, Action::NameLoggingSwitch)).count();
+    let headers = |acts: &[Action]| {
+        acts.iter()
+            .filter(|a| matches!(a, Action::LogWrite { bytes } if bytes[0] == 0 && bytes[1..5] == 13u32.to_le_bytes()))
+            .count()
+    };
+    let mut s = switch(13);
+    let first = s.on_timer(timer(0));
+    assert_eq!((names(&first), headers(&first)), (1, 1));
+    let later = s.on_timer(timer(control::TICK_NS));
+    assert_eq!((names(&later), headers(&later)), (0, 0));
+}

@@ -4,6 +4,8 @@ mod border;
 #[cfg(test)]
 mod border_tests;
 mod budget;
+#[allow(dead_code)] // link, border and counts get callers with the step-2 hooks
+mod diary;
 mod control;
 #[cfg(feature = "source-fairness")]
 mod fairness;
@@ -24,6 +26,7 @@ pub struct A4Switch {
     control: control::Control,
     border: border::Border,
     budget: budget::Budget,
+    diary: diary::Diary,
     #[cfg(feature = "source-fairness")]
     fairness: fairness::Fairness,
     installed: Vec<(u64, u32, u8, u16)>,
@@ -71,6 +74,7 @@ impl SwitchProgram for A4Switch {
         let next_id = 1000 + routes.len() as u64;
         let control = control::Control::new(&info, input.switch_id);
         let border = border::Border::new(&info, input.switch_id);
+        let diary = diary::Diary::new(&info, input.switch_id);
         #[cfg(feature = "source-fairness")]
         let fairness = fairness::Fairness::configure(
             &mut setup,
@@ -87,6 +91,7 @@ impl SwitchProgram for A4Switch {
                 control,
                 border,
                 budget: budget::Budget::new(),
+                diary,
                 #[cfg(feature = "source-fairness")]
                 fairness,
                 installed,
@@ -107,6 +112,9 @@ impl SwitchProgram for A4Switch {
                 let specs = fairness::queue_specs(self.info.queue_bytes);
                 out.push(actions::set_queues(port, Discipline::Drr, specs));
             }
+            // Every switch claims; harmless if the website keeps all switches' logs.
+            out.push(actions::name_logging_switch());
+            out.extend(self.diary.header(ev.now_ns, diary::BUILD));
             self.configured = true;
         }
         let (actions, changed) = self.control.tick(&self.info, self.me, ev.now_ns);
