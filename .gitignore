@@ -1,0 +1,34 @@
+# Rust builds and compiled switch programs (keep Cargo.lock).
+target/
+*.wasm
+/viewer/web/pkg/
+
+# Simulation output and local experiment worktrees.
+/runs/
+/logs/
+/output/
+/worlds/generated/
+*.simlog
+*.oracle.jsonl
+*.dump
+/.review/
+/.claude/worktrees/
+
+# Editor indexes and caches; keep editor configuration files visible.
+.vscode/*.db
+.vscode/*.db-*
+.vscode/*.db.lock
+.vscode/ipch/
+.cache/
+*.swp
+*.swo
+
+# Python caches and virtual environments.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# macOS metadata.
+.DS_Store
+._*
