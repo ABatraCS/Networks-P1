@@ -3,6 +3,8 @@
 What goes in our 64 KiB `log_write` log versus what we take from the replay. Written 2026-11-10.
 Purpose: decide business relationships (agreements, prices, hardware) and switch changes.
 
+> Superseded in part (2026-11-10): the website gives us only our log, and its escaping and cap differ from below. See [log-v3-spec.md](log-v3-spec.md) for the measured rules and the format 3 plan.
+
 ## Facts we design around
 
 - Per round, per world we get statements, meter readings, the failure list, our logs and the replay (R6, R30).
