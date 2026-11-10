@@ -150,14 +150,13 @@ fn losing_every_helper_writes_borders_unknown_and_regaining_one_writes_known() {
     assert!(records(&regained).contains(&(2, vec![1])), "{:?}", records(&regained));
 }
 
-/// The period write is `head` followed by the inject record (kind 6).
+/// The period write is exactly `head`: no refusals, so no inject record.
 fn assert_period(write: &(u8, Vec<u8>), head: &[u8]) {
-    let write = [vec![write.0], write.1.clone()].concat();
-    assert!(write.starts_with(head) && write.get(head.len()) == Some(&6), "{write:?}");
+    assert_eq!([vec![write.0], write.1.clone()].concat(), head);
 }
 
 #[test]
-fn one_period_write_per_five_seconds_carries_nonzero_counts_and_injection_usage() {
+fn one_period_write_per_five_seconds_carries_nonzero_counts_and_nothing_when_quiet() {
     let mut s = switch(11);
     s.on_timer(timer(0));
     s.on_punt(status(999, 1, &[], 1, 1_000));
@@ -167,7 +166,7 @@ fn one_period_write_per_five_seconds_carries_nonzero_counts_and_injection_usage(
     assert_eq!(due.iter().map(|r| r.0).collect::<Vec<_>>(), vec![12, 3, 20], "selfcheck, period, coverage");
     assert_period(&due[1], &[3, 1, Counter::StatusRejected as u8, 1]);
     let quiet = records(&s.on_timer(timer(2 * COUNTS_NS)));
-    assert_eq!(quiet.iter().map(|r| r.0).collect::<Vec<_>>(), vec![6], "usage is always written");
+    assert!(quiet.is_empty(), "{quiet:?}");
 }
 
 #[test]
@@ -257,10 +256,10 @@ fn samples_are_written_ahead_of_the_period_and_only_when_they_changed() {
     s.on_punt(sampled_reply(false, 8_000_000));
     // Silent neighbours also produce link and route records; ignore them.
     let kinds = |acts: &[Action]| records(acts).iter().map(|r| r.0).filter(|k| ![1, 2, 7].contains(k)).collect::<Vec<_>>();
-    assert_eq!(kinds(&s.on_timer(timer(COUNTS_NS))), vec![12, 16, 17, 6, 20]);
-    assert_eq!(kinds(&s.on_timer(timer(2 * COUNTS_NS))), vec![6], "unchanged samples are not rewritten");
+    assert_eq!(kinds(&s.on_timer(timer(COUNTS_NS))), vec![12, 16, 17, 20]);
+    assert!(kinds(&s.on_timer(timer(2 * COUNTS_NS))).is_empty(), "unchanged samples are not rewritten");
     s.on_punt(sampled_reply(true, 11_000_000_000));
-    assert_eq!(kinds(&s.on_timer(timer(3 * COUNTS_NS))), vec![16, 6]);
+    assert_eq!(kinds(&s.on_timer(timer(3 * COUNTS_NS))), vec![16]);
 }
 
 #[test]
@@ -309,8 +308,7 @@ fn hello_delays_are_written_each_period_ahead_of_injection_usage_with_the_max_si
     let want = record([1, 2], [3500, 1000], [3500, 800]);
     assert_eq!(first.len(), 1, "{first:?}");
     assert_eq!([vec![first[0].0], first[0].1.clone()].concat()[..want.len()], want[..]);
-    assert_eq!(first[0].1[want.len() - 1], 6, "inject follows");
-    s.on_punt(hello_sent(1, 12, 6_000_000_000, 6_001_000_000));
+        s.on_punt(hello_sent(1, 12, 6_000_000_000, 6_001_000_000));
     let second = of_kind(&s.on_timer(timer(2 * COUNTS_NS)), 18);
     let want = record([2, 2], [4500, 1000], [1000, 0]);
     assert_eq!([vec![second[0].0], second[0].1.clone()].concat()[..want.len()], want[..]);

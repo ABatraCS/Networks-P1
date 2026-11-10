@@ -71,3 +71,12 @@ fn border_switches_log_replies_and_their_helpers_log_the_probes_sent() {
         assert!(last_rows(helper).iter().all(|r| r.switch != helper && r.sent > 0 && r.replied == 0));
     }
 }
+
+#[test]
+fn inject_records_exist_only_for_periods_with_refusals() {
+    for e in entries() {
+        if let Record::Inject { refused } = e.record {
+            assert!(!refused.is_empty() && refused.iter().all(|(_, n)| *n > 0), "switch {} t={}: {refused:?}", e.switch, e.t_ms);
+        }
+    }
+}

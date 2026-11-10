@@ -17,7 +17,7 @@ pub enum Record {
     /// `everything: false` means only the periodic records stopped.
     Full { everything: bool },
     Drops(Vec<PortDrop>),
-    Inject { low_credit: u64, sent: Vec<(Proto, u64)> },
+    Inject { refused: Vec<(Proto, u64)> },
     Routes { added: u32, removed: u32, default: Option<u16> },
     /// The website's text for our bytes 0x00..=0x7f.
     EscapeProbe { rendered: Vec<u8> },
@@ -435,15 +435,14 @@ impl Reader<'_> {
                     .collect::<Result<_, Stop>>()?,
             ),
             6 => {
-                let low_credit = self.varint()?;
-                let sent = (0..self.count()?)
+                let refused = (0..self.count()?)
                     .map(|_| {
                         let id = self.byte()?;
                         let proto = Proto::from_id(id).ok_or_else(|| Stop::Bad(format!("offset {at}: unknown protocol {id}")))?;
                         Ok((proto, self.varint()?))
                     })
                     .collect::<Result<_, Stop>>()?;
-                Record::Inject { low_credit, sent }
+                Record::Inject { refused }
             }
             7 => Record::Routes {
                 added: fit(self.varint()?, "added")?,
@@ -619,7 +618,7 @@ pub(crate) mod tests {
         let period = [
             vec![3, 2, 0, 3, 5, 0x46, 1],
             vec![5, 1, 2, 5, 1, 5, 0, 0, 0, 4, 1],
-            vec![6, 0x60, 0x3e, 2, 0, 0x44, 0x0e, 2, 0x28],
+            vec![6, 2, 0, 3, 2, 1],
         ]
         .concat();
         let text = [
@@ -649,7 +648,7 @@ pub(crate) mod tests {
                     11,
                     Record::Drops(vec![PortDrop { port: 2, dropped: 5, policy: 1, queues: vec![0, 0, 0, 4, 1] }])
                 ),
-                at(5_000, 11, Record::Inject { low_credit: 4_000, sent: vec![(Proto::Hello, 900), (Proto::Probe, 40)] }),
+                at(5_000, 11, Record::Inject { refused: vec![(Proto::Hello, 3), (Proto::Probe, 1)] }),
                 at(9_000, 11, Record::Full { everything: false }),
                 at(9_001, 11, Record::Full { everything: true }),
             ]
@@ -835,7 +834,7 @@ pub(crate) mod tests {
             line(1, 11, &[9]),
             line(1, 11, &[1, 3, 8, 0]),
             line(1, 11, &[3, 1, 6, 1]),
-            line(1, 11, &[6, 0, 1, 4, 1]),
+            line(1, 11, &[6, 1, 4, 1]),
             line(1, 11, &[4, 2]),
             line(1, 11, &[0, 1, 0]),
             b"log full: x later writes dropped\n".to_vec(),

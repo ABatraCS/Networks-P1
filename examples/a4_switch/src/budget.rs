@@ -37,8 +37,6 @@ pub struct Budget {
     probe_age: BTreeMap<ProbeKey, u64>,
     admitted_probes: u64,
     refused: BTreeMap<u8, u32>,
-    low: u128,
-    sent: BTreeMap<u8, u64>,
 }
 impl Budget {
     pub fn new() -> Self {
@@ -48,8 +46,6 @@ impl Budget {
             probe_age: BTreeMap::new(),
             admitted_probes: 0,
             refused: BTreeMap::new(),
-            low: RATE * SECOND,
-            sent: BTreeMap::new(),
         }
     }
 
@@ -91,7 +87,6 @@ impl Budget {
                 return false;
             }
             self.credit -= cost;
-            *self.sent.entry(proto).or_default() += bytes;
             if let Some(key) = probe_key(action) {
                 if !self.probe_age.contains_key(&key) && self.probe_age.len() == MAX_PROBE_HISTORY {
                     if let Some(oldest) = self
@@ -110,15 +105,7 @@ impl Budget {
             }
             true
         });
-        self.low = self.low.min(self.credit);
         actions
-    }
-
-    /// Lowest credit in bytes and admitted bytes by IP protocol since the
-    /// last call.
-    pub fn take_usage(&mut self) -> (u64, BTreeMap<u8, u64>) {
-        let low = std::mem::replace(&mut self.low, self.credit);
-        ((low / SECOND) as u64, std::mem::take(&mut self.sent))
     }
 
     /// Refused injections by IP protocol since the last call.
@@ -147,25 +134,6 @@ mod tests {
             BTreeMap::from([(crate::router::PROTO_HELLO, 50), (crate::border::PROTO_PROBE, 650)])
         );
         assert!(b.take_refused().is_empty());
-    }
-
-    #[test]
-    fn usage_reports_the_lowest_credit_and_admitted_bytes_per_protocol_until_taken() {
-        use crate::{border::PROTO_PROBE, control::PROTO_LSA, router::PROTO_HELLO};
-        let mut b = Budget::new();
-        // inject_packet sizes are a 20 B header plus the payload.
-        let inject = |proto, size: usize| actions::inject_packet(1, 0, 0, proto, 1, vec![0; size - 20]);
-        b.admit(0, vec![inject(PROTO_HELLO, 100), inject(PROTO_LSA, 300)]);
-        // Refills to the 8,000 B cap, then spends 2,000; the 7,000 B probe is refused.
-        b.admit(500_000_000, vec![inject(PROTO_PROBE, 2_000), inject(PROTO_PROBE, 7_000)]);
-        assert_eq!(
-            b.take_usage(),
-            (6_000, BTreeMap::from([(PROTO_HELLO, 100), (PROTO_LSA, 300), (PROTO_PROBE, 2_000)]))
-        );
-        // A new period starts from the credit left, even before it refills.
-        b.admit(1_000_000_000, vec![]);
-        assert_eq!(b.take_usage(), (6_000, BTreeMap::new()));
-        assert_eq!(b.take_usage(), (8_000, BTreeMap::new()));
     }
 
     #[test]

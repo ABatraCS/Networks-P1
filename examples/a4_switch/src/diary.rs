@@ -15,7 +15,7 @@
 //!   3 counts   n v, then n x (counter byte, value v), nonzero only
 //!   4 full     scope byte (0: periodic records stopped, 1: everything)
 //!   5 drops    n v, then n x (port v, dropped v, policy v, q v, q x count v)
-//!   6 inject   lowest credit bytes v, n v, then n x (proto byte, bytes sent v);
+//!   6 inject   n v, then n x (proto byte, refused v), nonzero only, per period;
 //!              protos 0 hello, 1 LSA, 2 probe, 3 status
 //!   7 routes   added v, removed v, default exit port + 1 v (0: none)
 //!   8 escape probe: bytes 0x00..=0x7f (A4_PROBE builds only)
@@ -99,11 +99,6 @@ impl Counter {
             _ => None,
         }
     }
-}
-
-/// Our injected protocols' ids in inject records: hello, LSA, probe, status.
-fn proto_id(proto: u8) -> Option<u8> {
-    Counter::refused(proto).map(|c| c as u8)
 }
 
 /// Refusals at one port over a period; queues indexed like `set_queues`.
@@ -248,21 +243,14 @@ impl Diary {
     }
 
     /// One write: counts and drops if nonzero, the measurement records, then
-    /// injection usage.
-    pub fn period(
-        &mut self,
-        counts: &BTreeMap<Counter, u32>,
-        drops: &Drops,
-        measurements: Vec<Vec<u8>>,
-        low_credit: u64,
-        sent: &BTreeMap<u8, u64>,
-    ) -> Vec<Action> {
+    /// refusals per injected protocol if any. A quiet period writes nothing.
+    pub fn period(&mut self, counts: &BTreeMap<Counter, u32>, drops: &Drops, measurements: Vec<Vec<u8>>) -> Vec<Action> {
         let mut records = Vec::new();
         let nonzero: Vec<_> = counts.iter().filter(|(_, n)| **n > 0).collect();
         if !nonzero.is_empty() {
             let mut b = vec![KIND_COUNTS];
             varint(&mut b, nonzero.len() as u64);
-            for (counter, n) in nonzero {
+            for &(counter, n) in &nonzero {
                 b.push(*counter as u8);
                 varint(&mut b, *n as u64);
             }
@@ -280,15 +268,19 @@ impl Diary {
             records.push(b);
         }
         records.extend(measurements);
-        let mut b = vec![KIND_INJECT];
-        varint(&mut b, low_credit);
-        let ours: Vec<_> = sent.iter().filter_map(|(p, n)| proto_id(*p).map(|id| (id, *n))).collect();
-        varint(&mut b, ours.len() as u64);
-        for (id, n) in ours {
-            b.push(id);
-            varint(&mut b, n);
+        let refused: Vec<_> = nonzero.iter().filter(|(c, _)| **c as u8 <= Counter::StatusRefused as u8).copied().collect();
+        if !refused.is_empty() {
+            let mut b = vec![KIND_INJECT];
+            varint(&mut b, refused.len() as u64);
+            for (counter, n) in refused {
+                b.push(*counter as u8);
+                varint(&mut b, *n as u64);
+            }
+            records.push(b);
         }
-        records.push(b);
+        if records.is_empty() {
+            return vec![];
+        }
         self.write(records, true)
     }
 
@@ -475,22 +467,20 @@ mod tests {
     }
 
     #[test]
-    fn one_period_write_batches_nonzero_counts_drops_and_injection_usage() {
+    fn one_period_write_batches_nonzero_counts_drops_and_refusals_per_protocol() {
         let mut diary = Diary::new(&info(4), 11);
         let counts = BTreeMap::from([(Counter::HelloRefused, 3), (Counter::LsaRefused, 0), (Counter::StatusRejected, 70)]);
         let drops = Drops::from([(2, PortDrop { dropped: 5, policy: 1, queues: vec![0, 0, 0, 4, 1] })]);
-        let sent = BTreeMap::from([(crate::router::PROTO_HELLO, 900), (crate::border::PROTO_PROBE, 40), (17, 5)]);
         let mut want = vec![3, 2, 0, 3, 5, 0x46, 1];
         want.extend([5, 1, 2, 5, 1, 5, 0, 0, 0, 4, 1]);
-        want.extend([6, 0x60, 0x3e, 2, 0, 0x44, 0x0e, 2, 0x28]);
-        assert_eq!(written(diary.period(&counts, &drops, vec![], 4_000, &sent)), vec![want]);
+        want.extend([6, 1, 0, 3]);
+        assert_eq!(written(diary.period(&counts, &drops, vec![])), vec![want]);
     }
 
     #[test]
-    fn a_quiet_period_still_writes_injection_usage() {
+    fn a_quiet_period_writes_nothing() {
         let mut diary = Diary::new(&info(4), 11);
-        let w = written(diary.period(&BTreeMap::new(), &Drops::new(), vec![], 8_000, &BTreeMap::new()));
-        assert_eq!(w, vec![vec![6, 0x40, 0x7d, 1, 0]]);
+        assert!(written(diary.period(&BTreeMap::new(), &Drops::new(), vec![])).is_empty());
     }
 
     #[test]
@@ -535,15 +525,15 @@ mod tests {
     #[test]
     fn stopping_periodic_records_writes_final_coverage_naming_what_was_omitted() {
         let mut diary = Diary::new(&info(4), 11);
-        let sent = BTreeMap::from([(crate::router::PROTO_HELLO, 900)]);
+        let counts = BTreeMap::from([(Counter::HelloRefused, 3)]);
         let mut writes = Vec::new();
         for _ in 0..2_000u64 {
-            writes.extend(written(diary.period(&BTreeMap::new(), &Drops::new(), vec![], 4_000, &sent)));
+            writes.extend(written(diary.period(&counts, &Drops::new(), vec![])));
         }
         let stop = writes.iter().position(|w| w == &vec![KIND_FULL, 0]).expect("stop marker");
-        assert_eq!(writes[stop - 1], vec![20, 1, KIND_INJECT, 1], "the refused inject record");
+        assert_eq!(writes[stop - 1], vec![20, 2, KIND_COUNTS, 1, KIND_INJECT, 1], "both records of the cut period write");
         assert!(diary.coverage().is_empty(), "the final coverage was written at the stop");
-        assert_eq!(diary.omitted[&KIND_INJECT], 2_000 - (stop as u64 - 1), "later periods are counted too");
+        assert_eq!(diary.omitted[&KIND_COUNTS], 2_000 - (stop as u64 - 1), "later periods are counted too");
     }
 
     #[test]
@@ -603,10 +593,10 @@ mod tests {
     #[test]
     fn periodic_writes_stop_at_three_quarters_leaving_room_for_events() {
         let mut diary = Diary::new(&info(4), 11);
-        let sent = BTreeMap::from([(crate::router::PROTO_HELLO, 900)]);
+        let counts = BTreeMap::from([(Counter::HelloRefused, 3)]);
         let mut writes = Vec::new();
         for _ in 0..2_000u64 {
-            writes.extend(written(diary.period(&BTreeMap::new(), &Drops::new(), vec![], 4_000, &sent)));
+            writes.extend(written(diary.period(&counts, &Drops::new(), vec![])));
         }
         assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 0], "periodic stop marker");
         assert_eq!(writes.iter().filter(|w| w[0] == KIND_FULL).count(), 1);

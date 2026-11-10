@@ -543,7 +543,6 @@ fn period_records(write: &[u8], kind: u8) -> Vec<Vec<u64>> {
                 cursor.skip_varints(6 * n);
             }
             6 => {
-                cursor.varint();
                 (0..cursor.varint()).for_each(|_| {
                     cursor.byte();
                     cursor.varint();

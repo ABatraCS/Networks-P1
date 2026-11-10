@@ -38,10 +38,7 @@ fn rows(record: &Record) -> Vec<Row> {
                 ("drops", d.port.to_string(), "", "", String::new(), detail)
             })
             .collect(),
-        Record::Inject { low_credit, sent } => {
-            let detail = format!("low_credit={low_credit} {}", pairs(sent, |p| p.label()));
-            vec![row("inject", "", detail.trim_end().to_string())]
-        }
+        Record::Inject { refused } => vec![row("inject", "", format!("refused {}", pairs(refused, |p| p.label())))],
         Record::Routes { added, removed, default } => {
             let default = default.map_or("none".to_string(), |p| p.to_string());
             vec![row("routes", "", format!("added={added} removed={removed} default={default}"))]
@@ -163,7 +160,7 @@ mod tests {
                     PortDrop { port: 3, dropped: 1, policy: 0, queues: vec![1] },
                 ]),
             ),
-            at(900, 12, Record::Inject { low_credit: 4_000, sent: vec![(Proto::Hello, 900), (Proto::Lsa, 40)] }),
+            at(900, 12, Record::Inject { refused: vec![(Proto::Hello, 900), (Proto::Lsa, 40)] }),
             at(990, 14, Record::Full { everything: false }),
             at(991, 14, Record::Full { everything: true }),
         ];
@@ -180,7 +177,7 @@ mod tests {
              900,12,counts,,,,,status_rejected=2 hello_refused=1\n\
              900,12,drops,2,,,,dropped=5 policy=1 queues=0/4/1\n\
              900,12,drops,3,,,,dropped=1 policy=0 queues=1\n\
-             900,12,inject,,,,,low_credit=4000 hello=900 lsa=40\n\
+             900,12,inject,,,,,refused hello=900 lsa=40\n\
              901,12,selfcheck,,,,,counters_seen=0 first_trace_ms=102 rejected_replies=2 inject_refusals=0\n\
              902,12,coverage,,,,,drops=3 routes_offered=1\n\
              950,14,border,,unknown,,,\n\
