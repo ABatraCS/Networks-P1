@@ -27,10 +27,12 @@ cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --
 
 | Output | Rows | Use |
 |---|---|---|
-| `diary.csv` | every record by time: header, link up/down with cause and status origin, border known/unknown, 5 s counts, queue drops (one row per port), injection usage, route changes, selfcheck, coverage, routes_offered and ports summaries, `full`, probe records | What each switch believed, dropped, injected and refused |
+| `diary.csv` | every record by time: header, link up/down with cause and status origin, border known/unknown, 5 s counts, queue drops (one row per port), inject refusals, link_delay and border_rtt counts, route changes, selfcheck, coverage, routes_offered and ports summaries, `full`, probe records | What each switch believed, dropped, injected and refused |
 | `selfcheck.csv` | per selfcheck record: counters seen, first trace reply (ms, 0 = none), rejected replies and inject refusals, each with its change since the switch's previous row | Whether traces and counters work on the website |
 | `delivery.csv` | per sampled key and snapshot: class, direction, port, remote switch and AS, samples, on-time/late/dropped with changes, delay bins, volume in Mb (samples x packets per sample x 1000 B x 4 classes x window/(window-150 ms)) | Delivery and volume per neighbour AS |
 | `drop_causes.csv` | per class, dropping switch and AS, reason: count and change | Where and why sampled packets died |
+| `link_delay.csv` | per internal port and snapshot: hellos, sum and mean one-way delay (us) with changes, max since the last snapshot | Link latency, congestion on control traffic, hello deficits during failures |
+| `border_rtt.csv` | per logging switch, border port and snapshot: probes sent, replies, round-trip sum and mean (us) with changes, max | Border liveness and round trip; the helper's row has `sent`, the border switch's has `replied` |
 | `coverage.csv` | per coverage record and omitted record kind: cumulative count and change | What the log left out |
 | `routes_offered.csv` | per route offered to our AS: prefix, border switch, port, relationship, AS path | Which agreements carry traffic; other ASes' deals, inferred from AS paths |
 | `ports.csv` | per border port: queue bytes, peer AS, relationship | Border map; whether buffer hardware is installed |

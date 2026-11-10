@@ -3,7 +3,9 @@
 Handoff spec for an agent implementing the next version of our switch's log ("the diary").
 Written 2026-11-10, after the first two website dry runs. Read this whole file before you change code.
 
-**Status 2026-11-10:** steps 1-4 of the order of work (Part 1, rows 8, 3, 1 and 2) are implemented and committed. Measured on the 30 s practice world: sampled volume runs 0.74 of the meter overall (per AS 0.4 to 1.1 on 20 to 106 samples), on-time fractions run up to 0.15 high for calls, inbound from the Tier-1 is 0.11 of the meter, trace replies are 0.345% of link bytes, and a delivery snapshot is 240 to 1400 B per switch. Next: rows 5 and 7 and the inject cut.
+**Status 2026-11-10:** steps 1-4 of the order of work (Part 1, rows 8, 3, 1 and 2) are implemented and committed. Measured on the 30 s practice world: sampled volume runs 0.74 of the meter overall (per AS 0.4 to 1.1 on 20 to 106 samples), on-time fractions run up to 0.15 high for calls, inbound from the Tier-1 is 0.11 of the meter, trace replies are 0.345% of link bytes, and a delivery snapshot is 240 to 1400 B per switch. 
+
+**Status 2026-11-10 (later):** steps 5-7 are implemented and committed: `link_delay` (18), `border_rtt` (19) and the refusals-only `inject` (6), each with decoder, CSV and fixture. Deviations: hello delay is `arrived_ns` minus the sender's clock (the punt's arrival, not the callback time); `border_rtt` entries are keyed by border switch and port because the probing helper and the border switch are different switches; `sent` counts probes scheduled before the budget, so a refusal also shows as a deficit; hello cadence is unchanged (32 B packets stay within 2.7 KB/s at any degree). Inject refusals duplicate the refusal counters in kind 3. Next: the Run 3 website checklist in [diary-dry-run.md](diary-dry-run.md).
 
 ## Why
 

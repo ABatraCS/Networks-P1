@@ -38,8 +38,23 @@ Answers what the website escapes and how its cap counts.
 | `coverage.csv` | empty or small | Rows name the record kinds the log omitted |
 | `routes_offered.csv` | one row per route our neighbours offer: prefix, border switch, port, relationship, AS path; from the lowest-numbered switch only | Rows match the world's border links; a cut shows as a `routes_offered` row in `coverage.csv` |
 | `ports.csv` | one row per border port: peer AS and relationship, with the queue size | Matches the map; a bigger `queue_bytes` than 12500 means a buffer upgrade is installed |
-| `inject`, `drops`, `routes` rows | inject every 5 s per switch; drops and routes around failures | |
+| `inject`, `drops`, `routes` rows | drops and routes around failures; inject only when a protocol was refused | |
 | `failover.csv` | every listed failure at our switches has a down within about 1 s | Missing down: detection gap, or the log lost records |
+
+## Run 3: the new records
+
+Same upload as Run 2 (a normal build, a practice run with link failures). After decoding, check the new kinds:
+
+| Check | Expect | If not |
+|---|---|---|
+| `link_delay.csv` | a row per internal port per snapshot; `mean_us` near the link latency (6000 access, 10100 crossing locally), `hellos` rising about 100 per 5 s | No rows: hellos are not arriving with the 12 B payload, or the id check fails. Means far above latency: queues delay control traffic |
+| `link_delay.csv` around a failure | `d_hellos` drops (about 60 for a 2 s outage) while `d_mean_us` stays flat | A delay spike instead of a deficit would mean the website's link failures queue hellos |
+| `border_rtt.csv` | `replied` rows from each border switch and `sent` rows from its helpers; `mean_us` near 2000 | No `replied` rows: probe replies are not accepted (see `selfcheck.csv`). `sent` far above `replied` outside failures: probes are refused (`inject` rows) or lost |
+| `border_rtt.csv` around a border failure | `d_replied` below `d_sent` in the failure window | |
+| `delivery.csv`, `drop_causes.csv` | as in Run 2 | |
+| `diary.csv` `inject` rows | absent unless a protocol was refused; then `refused hello=N ...` | Rows every period mean the injection budget is being exhausted |
+| `selfcheck.csv`, `coverage.csv` | as in Run 2 | `coverage.csv` naming kinds 18 or 19 means the share ran out before the snapshots |
+| Bytes | a snapshot is about 60 to 160 raw B per switch; the whole diary 1.5 to 7 KB in 30 s | Much larger: pick a longer interval (`COUNTS_NS`) |
 
 ## Decode
 

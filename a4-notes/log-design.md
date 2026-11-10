@@ -61,7 +61,7 @@ Records carry no time or switch (the line has them) and every byte stays below 0
 | 3 | counts, nonzero only | n v, then n × (counter byte, value v): refusals by protocol, rejected probe replies and statuses |
 | 4 | full, once per scope | scope byte: 0 periodic records stopped, 1 everything stopped |
 | 5 | queue drops, nonzero ports only | n v, then n × (port v, dropped v, policy v, q v, q × drops v), summed over the period's timers |
-| 6 | injection usage | lowest credit in bytes v, n v, then n × (protocol byte: 0 hello, 1 LSA, 2 probe, 3 status; bytes admitted v) |
+| 6 | inject refusals, nonzero only | n v, then n × (protocol byte: 0 hello, 1 LSA, 2 probe, 3 status; refused v), per period. A quiet period writes nothing. Same numbers as the refusal counters in kind 3 |
 | 7 | route changes | added v, removed v, default exit port + 1 v (0: none) |
 | 8 | escape probe (probe build only) | our bytes 0x00..=0x7f |
 | 11 | fill (probe build only) | sequence in decimal digits, `.` padding to 64 bytes |
@@ -70,10 +70,15 @@ Records carry no time or switch (the line has them) and every byte stays below 0
 | 15 | ports | queue_bytes v, n v, then n × (border switch v, port v, peer AS v, rel v). Same writer; rel 1 customer, 2 peer, 3 provider, 4 backup, 5 tier1 |
 | 16 | delivery, cumulative, on change | n v, then n × (class v, dir v: 0 out 1 in 2 transit, port v, remote switch v (0: dropped inside our AS), samples v, on_time v, late v, dropped v, 4 delay bins v). Samples come from `mark_trace` replies credited to the class sampled at the marking time; replies marked within 150 ms after a window boundary are discarded |
 | 17 | drop_causes, cumulative, on change | n v, then n × (class v, dropping switch v, reason v, count v); reasons are the simulator's drop codes (7 queue_full, 4 link_down, ...) |
+| 18 | link_delay, cumulative | n v, then n × (internal port v, hellos v, sum_us v, max_us v). Hellos carry the sender id and its clock (12 B payload); the receiver checks the id and times arrival minus send. `max_us` is since the last snapshot. Written every period once a hello has arrived |
+| 19 | border_rtt, cumulative | n v, then n × (border switch v, port v, sent v, replied v, sum_us v, max_us v). The helper that injects a border probe counts `sent` (probes the budget may still refuse; see kind 6); the border switch counts accepted replies and times the probe's arrival at it to the reply's arrival. `max_us` is since the last snapshot |
 | 20 | coverage | n v, then n × (kind byte, records omitted v); cumulative, nonzero kinds only. Written with the first period write, when it changes, and before each `full` marker |
 
 - Kinds 9, 10, 13 and 92 are unused (tab, LF, CR, backslash). The encoder doubles every backslash; the decoder undoes `\r`, `\n` and `\\` and rejects any other `\x`.
-- Records 3, 5 and 6 are periodic: one write every 5 s (meter epochs), 6 always, 3 and 5 when nonzero.
+- Records 3, 5, 6, 18 and 19 are periodic: one write every 5 s (meter epochs), each when nonzero or, for 18 and 19, once a hello or border probe has been seen.
+- Hello delay equals link latency (6.0 ms access, 10.1 ms crossing in the practice world) and congestion adds at most about 2 ms, because hellos ride the control queue. A failed link carries no hellos, so a failure shows as a hello deficit (60 instead of 100 per 5 s for a 2 s outage), not a longer delay.
+- Border round trips run about 2.0 ms mean, 2.9 ms max; a failed border shows as a window with fewer replies than probes.
+- Measured, practice run, 30 s, 5 failures, after steps 5 to 7: a period write is 63 B (helper) to 162 B (hub) and the whole diary 1.5 KB to 7.2 KB per switch (switch 11: 7226 B, 12: 4915 B, 13: 2536 B, 14: 1451 B), against 14.7 KB of the AS's 64 KiB.
 - Each switch spends at most 64 KiB / switch count, counted as raw bytes written (after backslash doubling; the line prefix and CR/LF escapes are free). Periodic writes stop at 3/4 of that with `full` scope 0; events use the rest, then `full` scope 1.
 - A write dropped because periodic records stopped, or the share ran out, is counted in coverage by record kind. Events keep `COVERAGE_RESERVE` (48 B) beside the marker's reserve (40 B) so the final coverage fits.
 - Internal-link changes learned only from another switch's LSA are not logged; that switch logs its own.
