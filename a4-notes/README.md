@@ -1,0 +1,7 @@
+# a4-notes
+
+Working notes for the A4 game (rules: the handouts in the repo root, numbers: `rules.json`).
+
+| Note | What it is |
+|---|---|
+| [microwave-map/](microwave-map/README.md) | Interactive map: for any origin and destination, is a fixed microwave link faster than going around the ring? Live page: https://claude.ai/artifact/7aeasxNvKAFwkRHqbzhphK (private; share from the page's Share menu) |

@@ -1,0 +1,95 @@
+// Validates the model embedded in page.html. Run: node a4-notes/microwave-map/test.mjs
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const html = readFileSync(path.join(here, 'page.html'), 'utf8');
+const core = html.match(/<script id="a4-core">([\s\S]*?)<\/script>/)[1];
+const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(core, ctx);
+const A = ctx.A4;
+
+let fails = 0;
+const eq = (label, got, want) => { const ok = got === want; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + label + ' -> ' + got + (ok ? '' : ' (want ' + want + ')')); };
+
+// Default world from the handoff: C = sector 1, AS index 2, E hub (IXP 2); link to IXP 6.
+const C = A.id(1, 2, 1);
+const g = A.build(C);
+eq('owner IXP', A.ixpOf(C), 2);
+eq('far IXP', g.far, 6);
+const Aas = (e) => A.id(1, 0, e), Bas = (e) => A.id(5, 1, e);
+
+// Previous answer's table (A in sector 1, B in sector 5, both distinct from owner C)
+const rows = [[0, 0, 34, 44], [0, 1, 24, 34], [1, 0, 24, 34], [1, 1, 14, 44]];
+for (const [ae, be, mw, ring] of rows) {
+  const r = A.analyze(g, Aas(ae))[Bas(be)];
+  eq(`A ${ae ? 'E' : 'W'} -> B ${be ? 'E' : 'W'} forced microwave`, r.mw.ms, mw);
+  eq(`A ${ae ? 'E' : 'W'} -> B ${be ? 'E' : 'W'} best ring`, r.ring.ms, ring);
+}
+// The handoff's table lists ordinary shortcut = ring + 10 for E/E? (24/34/34/44 minus nothing) -- ordinary link is mw+10:
+for (const [ae, be, mw] of rows) {
+  const r = A.analyze(g, Aas(ae))[Bas(be)];
+  // ordinary shortcut = same route with 22 ms instead of 12 ms
+  eq(`ordinary shortcut A${ae}->B${be}`, r.mw.ms + 10, [44, 34, 34, 24][rows.findIndex(x => x[0] === ae && x[1] === be)]);
+}
+
+// Origin is the owner: no inbound 1 ms handoff
+let res = A.analyze(g, C);
+eq('owner E -> B E', res[Bas(1)].mw.ms, 13);
+eq('owner E -> B W', res[Bas(0)].mw.ms, 23);
+
+// Both microwave directions: B -> A uses the link in the other direction
+res = A.analyze(g, Bas(1));
+eq('B E -> A E microwave ms (reverse dir)', res[Aas(1)].mw.ms, 14);
+eq('B E -> A E uses link inbound', res[Aas(1)].mw.mwDir, 'in');
+res = A.analyze(g, Aas(1));
+eq('A E -> B E uses link outbound? (via C)', res[Bas(1)].mw.mwDir, 'out');
+
+// Passes before/after the microwave
+res = A.analyze(g, Aas(0));
+eq('A W -> B W mw passes before (A->C)', res[Bas(0)].mw.before, 1);   // cross C W->E? path A W ->C W ->(10) C E
+eq('A W -> B W mw passes after (B E->B W)', res[Bas(0)].mw.after, 1);
+eq('A W -> B W: total passes', res[Bas(0)].mw.passes, 2);
+
+// Nearby destination preferred over ring: a sector-2 E hub at IXP 3
+res = A.analyze(g, Aas(1));
+const near = res[A.id(2, 0, 1)];
+eq('A E -> S2A E ring', near.ring.ms, 11);
+eq('A E -> S2A E forced MW is slower', near.delta < 0, true);
+// Hubs at IXP 4 go ring, hubs at IXP 5 go microwave (from A E, IXP 2)
+const at = (j) => A.hubsAt(j).filter(n => n >> 3 !== 1 || true);
+for (const j of [3, 4]) for (const n of A.hubsAt(j)) if (res[n]) eq(`ring faster/ tie at IXP ${j}: ${A.name(n)}`, res[n].delta <= 0, true);
+for (const j of [5, 6]) for (const n of A.hubsAt(j)) if (res[n]) eq(`MW faster at IXP ${j}: ${A.name(n)}`, res[n].delta > 0, true);
+
+// Consistency: path totals equal Dijkstra distances, and every path's endpoints are right
+for (const src of [0, 5, 11, 22, 37, 63, C]) {
+  const r = A.analyze(g, src);
+  const rn = A.dijkstra(g, src, false);
+  for (let d = 0; d < 64; d++) if (d !== src) {
+    if (r[d].ring.ms !== Math.floor(rn.dist[d] / 1000) || r[d].ring.nodes[0] !== src || r[d].ring.nodes.at(-1) !== d || r[d].mw.nodes[0] !== src || r[d].mw.nodes.at(-1) !== d || !r[d].mw.usesMW || r[d].ring.usesMW) { fails++; console.log('FAIL consistency', src, d); }
+  }
+}
+console.log('consistency sweep done');
+
+// Dump ties and per-IXP summary for the default origin
+const ties = [];
+for (const src of [Aas(0), Aas(1)]) {
+  const r = A.analyze(g, src);
+  for (let d = 0; d < 64; d++) if (r[d] && r[d].delta === 0) ties.push(A.name(src) + ' -> ' + A.name(d) + ' = ' + r[d].ring.ms);
+}
+console.log('ties from S1A hubs: ' + (ties.length ? ties.join('; ') : 'none'));
+let allTies = 0, allDest = 0;
+for (let s = 0; s < 64; s++) { const r = A.analyze(g, s); for (let d = 0; d < 64; d++) if (r[d]) { allDest++; if (r[d].delta === 0) allTies++; } }
+console.log(`all ordered pairs: ${allDest}, ties: ${allTies}`);
+
+// Dump example paths
+const show = (r) => r.nodes.map(A.name).join(' > ');
+res = A.analyze(g, Aas(1));
+console.log('A E -> B E mw  :', res[Bas(1)].mw.ms, show(res[Bas(1)].mw));
+console.log('A E -> B E ring:', res[Bas(1)].ring.ms, show(res[Bas(1)].ring));
+res = A.analyze(g, Aas(0));
+console.log('A W -> B W mw  :', res[Bas(0)].mw.ms, show(res[Bas(0)].mw));
+console.log('A W -> B W ring:', res[Bas(0)].ring.ms, show(res[Bas(0)].ring));
+console.log(fails ? `${fails} FAILURES` : 'ALL PASS');
+process.exit(fails ? 1 : 0);

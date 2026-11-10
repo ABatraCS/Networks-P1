@@ -1,0 +1,394 @@
+<title>Microwave vs Ring Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one schematic ring of eight IXPs with four AS lanes per sector; controls above, route detail below. */
+:root {
+  --background: #fbfbfa; --foreground: #1b1f23; --muted-foreground: #5f6670;
+  --muted: #eef0f1; --card: #f1f3f4; --border: #c9cfd4; --primary: #1b1f23; --primary-foreground: #fbfbfa;
+  --viz-series-2: #d9701f; --viz-series-6: #0f9a8f; --accent-soft: #dfe9f7; --focus: #2b6fd6;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --background: #14181c; --foreground: #e8ebee; --muted-foreground: #9aa3ac;
+  --muted: #232a30; --card: #1d2328; --border: #3a444d; --primary: #e8ebee; --primary-foreground: #14181c;
+  --viz-series-2: #f59a56; --viz-series-6: #4fd0c4; --accent-soft: #243247; --focus: #7aa8ff; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --background: #14181c; --foreground: #e8ebee; --muted-foreground: #9aa3ac;
+  --muted: #232a30; --card: #1d2328; --border: #3a444d; --primary: #e8ebee; --primary-foreground: #14181c;
+  --viz-series-2: #f59a56; --viz-series-6: #4fd0c4; --accent-soft: #243247; --focus: #7aa8ff; color-scheme: dark; }
+body { background: var(--background); color: var(--foreground); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.a4mw { max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
+h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
+.viz-controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.viz-controls > div { min-width: 0; }
+.viz-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.form-label { display: block; font-size: 12px; color: var(--muted-foreground); margin-bottom: 4px; letter-spacing: .02em; }
+.form-select { font: inherit; color: var(--foreground); background: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px; max-width: 100%; }
+.btn { font: inherit; color: var(--foreground); background: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.btn[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.btn-ghost { background: transparent; }
+.form-select:focus-visible, .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.card { background: var(--card); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.viz-stat-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.text-small { font-size: 12px; } .text-muted { color: var(--muted-foreground); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<div id="a4mw-root" class="a4mw">
+  <h2>Microwave link versus the ring</h2>
+  <div class="viz-controls" role="group" aria-label="Microwave link placement">
+    <div>
+      <label class="form-label" for="a4mw-os">Microwave owner: sector</label>
+      <select class="form-select" id="a4mw-os"></select>
+    </div>
+    <div>
+      <label class="form-label" for="a4mw-oa">AS</label>
+      <select class="form-select" id="a4mw-oa"></select>
+    </div>
+    <div>
+      <label class="form-label" for="a4mw-oe">Hub with the link</label>
+      <select class="form-select" id="a4mw-oe"></select>
+    </div>
+  </div>
+  <div class="viz-controls" role="group" aria-label="Origin and destination">
+    <div>
+      <label class="form-label" for="a4mw-src">Origin hub (A)</label>
+      <select class="form-select" id="a4mw-src"></select>
+    </div>
+    <div>
+      <label class="form-label" for="a4mw-dst">Destination hub (B)</label>
+      <select class="form-select" id="a4mw-dst"></select>
+    </div>
+    <div class="viz-row" role="group" aria-label="What a click on the map sets">
+      <button type="button" class="btn" id="a4mw-pick-src" aria-pressed="false">Click sets origin</button>
+      <button type="button" class="btn" id="a4mw-pick-dst" aria-pressed="true">Click sets destination</button>
+      <button type="button" class="btn btn-ghost" id="a4mw-swap">Swap A and B</button>
+    </div>
+  </div>
+  <div id="a4mw-map" class="a4mw-map"></div>
+  <div id="a4mw-detail" class="a4mw-detail" aria-live="polite"></div>
+</div>
+<style>
+  #a4mw-root { --a4-mw: var(--viz-series-6); --a4-ring: var(--viz-series-2); }
+  #a4mw-root .a4mw-map { width: 100%; }
+  #a4mw-root .a4mw-map svg { display: block; width: 100%; height: auto; }
+  #a4mw-root svg text { fill: var(--foreground); font-size: 12px; }
+  #a4mw-root svg text.sub { fill: var(--muted-foreground); }
+  #a4mw-root svg .wedge, #a4mw-root svg .dot, #a4mw-root svg .diamond { cursor: pointer; }
+  #a4mw-root .a4mw-detail { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 8px; }
+  #a4mw-root .a4mw-summary { grid-column: 1 / -1; }
+  #a4mw-root .a4mw-chain { line-height: 1.9; overflow-wrap: anywhere; }
+  #a4mw-root .a4mw-chain .n { white-space: nowrap; }
+  #a4mw-root .a4mw-chain .pass { font-weight: 500; text-decoration: underline; }
+  #a4mw-root .a4mw-chain .mw { font-weight: 500; }
+  #a4mw-root .a4mw-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  #a4mw-root .a4mw-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+</style>
+<script id="a4-core">
+/* Exact hub-level model. Node = sector*8 + as*2 + end (end 0 = W hub at IXP s, 1 = E hub at IXP s+1); node 64 = the microwave's remote switch. */
+(function (root) {
+  var N = 8, K = 4, CROSS = 10, HAND = 1, MW = 12, TIER1 = 64, M = 64, SCALE = 1000;
+  var LET = 'ABCD';
+  function id(s, a, e) { return s * 8 + a * 2 + e; }
+  function info(n) { return { s: n >> 3, a: (n >> 1) & 3, e: n & 1 }; }
+  function ixpOf(n) { var i = info(n); return (i.s + i.e) % N; }
+  function name(n) { if (n === M) { return 'remote'; } var i = info(n); return 'S' + i.s + LET[i.a] + '·' + (i.e ? 'E' : 'W'); }
+  function hubsAt(j) { var out = [], n; for (n = 0; n < 64; n++) { if (ixpOf(n) === j) { out.push(n); } } return out; }
+  function sameAs(u, v) { var a = info(u), b = info(v); return u < 64 && v < 64 && a.s === b.s && a.a === b.a; }
+  /* weight of an edge between adjacent nodes */
+  function edgeMs(u, v, owner) {
+    if ((u === owner && v === M) || (v === owner && u === M)) { return MW; }
+    if (u === M || v === M) { return HAND; }
+    return sameAs(u, v) ? CROSS : HAND;
+  }
+  function edgeKind(u, v, owner) {
+    if ((u === owner && v === M) || (v === owner && u === M)) { return 'mw'; }
+    if (u === M || v === M) { return 'spoke'; }
+    return sameAs(u, v) ? 'pass' : 'hand';
+  }
+  function build(owner) {
+    var adj = [], i, j, s, a;
+    for (i = 0; i <= M; i++) { adj.push([]); }
+    function add(u, v, w, kind) { adj[u].push({ to: v, w: w, kind: kind }); adj[v].push({ to: u, w: w, kind: kind }); }
+    for (s = 0; s < N; s++) { for (a = 0; a < K; a++) { add(id(s, a, 0), id(s, a, 1), CROSS, 'pass'); } }
+    for (j = 0; j < N; j++) {
+      var h = hubsAt(j);
+      for (i = 0; i < h.length; i++) { for (var k = i + 1; k < h.length; k++) { add(h[i], h[k], HAND, 'hand'); } }
+    }
+    var far = (ixpOf(owner) + 4) % N;
+    hubsAt(far).forEach(function (hub) { add(M, hub, HAND, 'spoke'); });
+    add(owner, M, MW, 'mw');
+    return { adj: adj, owner: owner, far: far };
+  }
+  /* Dijkstra; cost = ms*SCALE + hops so ties on ms prefer fewer hops. useMW=false hides the microwave edge only. */
+  function dijkstra(g, src, useMW) {
+    var n = M + 1, dist = [], prev = [], done = [], i;
+    for (i = 0; i < n; i++) { dist.push(Infinity); prev.push(-1); done.push(false); }
+    dist[src] = 0;
+    for (;;) {
+      var u = -1;
+      for (i = 0; i < n; i++) { if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) { u = i; } }
+      if (u < 0) { break; }
+      done[u] = true;
+      g.adj[u].forEach(function (e) {
+        if (e.kind === 'mw' && !useMW) { return; }
+        var d = dist[u] + e.w * SCALE + 1;
+        if (d < dist[e.to]) { dist[e.to] = d; prev[e.to] = u; }
+      });
+    }
+    return { dist: dist, prev: prev, src: src };
+  }
+  function ms(r, t) { return Math.floor(r.dist[t] / SCALE); }
+  /* nodes from r.src to t */
+  function pathTo(r, t) { var p = [t]; while (p[0] !== r.src) { p.unshift(r.prev[p[0]]); } return p; }
+  function describe(path, owner) {
+    var hops = [], total = 0, passes = 0, before = 0, after = 0, seenMW = false, mwDir = null, i;
+    for (i = 0; i + 1 < path.length; i++) {
+      var u = path[i], v = path[i + 1], k = edgeKind(u, v, owner), w = edgeMs(u, v, owner);
+      total += w;
+      if (k === 'mw') { seenMW = true; mwDir = (u === owner) ? 'out' : 'in'; }
+      if (k === 'pass') { passes++; if (seenMW) { after++; } else { before++; } }
+      hops.push({ from: u, to: v, kind: k, ms: w });
+    }
+    return { nodes: path, hops: hops, ms: total, passes: passes, before: before, after: after, usesMW: seenMW, mwDir: mwDir };
+  }
+  /* For one origin: per destination the best ring-only route and the best route forced through the microwave at least once. */
+  function analyze(g, src) {
+    var o = g.owner;
+    var rn = dijkstra(g, src, false), fo = dijkstra(g, o, false), fm = dijkstra(g, M, false);
+    var out = [], d;
+    for (d = 0; d < 64; d++) {
+      if (d === src) { out.push(null); continue; }
+      var ringPath = pathTo(rn, d);
+      var out1 = rn.dist[o] + (MW * SCALE + 1) + fm.dist[d]; /* src -> owner =MW=> remote -> d */
+      var in1 = rn.dist[M] + (MW * SCALE + 1) + fo.dist[d];  /* src -> remote =MW=> owner -> d */
+      var mwPath = (out1 <= in1) ? pathTo(rn, o).concat(pathTo(fm, d)) : pathTo(rn, M).concat(pathTo(fo, d));
+      var ring = describe(ringPath, o), mw = describe(mwPath, o);
+      out.push({ dst: d, ring: ring, mw: mw, delta: ring.ms - mw.ms });
+    }
+    return out;
+  }
+  root.A4 = { N: N, K: K, M: M, CROSS: CROSS, HAND: HAND, MW: MW, TIER1: TIER1, LET: LET, id: id, info: info, ixpOf: ixpOf, name: name, hubsAt: hubsAt, build: build, analyze: analyze, dijkstra: dijkstra, edgeKind: edgeKind, edgeMs: edgeMs };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script id="a4-ui">
+(function () {
+  var A = globalThis.A4;
+  var root = document.getElementById('a4mw-root');
+  var mapEl = document.getElementById('a4mw-map');
+  var detailEl = document.getElementById('a4mw-detail');
+  var sel = { os: document.getElementById('a4mw-os'), oa: document.getElementById('a4mw-oa'), oe: document.getElementById('a4mw-oe'), src: document.getElementById('a4mw-src'), dst: document.getElementById('a4mw-dst') };
+  var btnSrc = document.getElementById('a4mw-pick-src'), btnDst = document.getElementById('a4mw-pick-dst'), btnSwap = document.getElementById('a4mw-swap');
+  var state = { owner: A.id(1, 2, 1), src: A.id(1, 0, 1), dst: A.id(5, 1, 1), mode: 'dst' };
+  var graph, results, width = 0;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var DEADLINES = [['Trading', 30], ['Calls', 80], ['Web', 200], ['Video', 400]];
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function nm(n) { return A.name(n); }
+  function endLabel(n) { var i = A.info(n); return nm(n) + ' (IXP ' + A.ixpOf(n) + ')'; }
+
+  /* ---------- controls ---------- */
+  (function fill() {
+    var s, a, h = '';
+    for (s = 0; s < 8; s++) { h += '<option value="' + s + '">Sector ' + s + '</option>'; }
+    sel.os.innerHTML = h;
+    sel.oa.innerHTML = [0, 1, 2, 3].map(function (a) { return '<option value="' + a + '">AS ' + A.LET[a] + '</option>'; }).join('');
+    var opts = '';
+    for (s = 0; s < 8; s++) {
+      opts += '<optgroup label="Sector ' + s + ' (towns IXP ' + s + ' W, IXP ' + ((s + 1) % 8) + ' E)">';
+      for (a = 0; a < 4; a++) { for (var e = 0; e < 2; e++) { var n = A.id(s, a, e); opts += '<option value="' + n + '">' + nm(n) + ' — IXP ' + A.ixpOf(n) + '</option>'; } }
+      opts += '</optgroup>';
+    }
+    sel.src.innerHTML = opts; sel.dst.innerHTML = opts;
+  })();
+  function syncOwnerSelects() {
+    var o = A.info(state.owner);
+    sel.os.value = o.s; sel.oa.value = o.a;
+    sel.oe.innerHTML = [0, 1].map(function (e) { return '<option value="' + e + '">' + (e ? 'E' : 'W') + ' hub, IXP ' + A.ixpOf(A.id(o.s, o.a, e)) + ' → IXP ' + ((A.ixpOf(A.id(o.s, o.a, e)) + 4) % 8) + '</option>'; }).join('');
+    sel.oe.value = o.e;
+  }
+  function readOwner() { state.owner = A.id(+sel.os.value, +sel.oa.value, +sel.oe.value); }
+
+  /* ---------- helpers ---------- */
+  function classify(delta) { return delta > 0 ? 'mw' : delta < 0 ? 'ring' : 'tie'; }
+  function fillFor(delta, maxAbs) {
+    var k = classify(delta);
+    var op = 0.28 + 0.62 * Math.min(1, Math.abs(delta) / Math.max(1, maxAbs));
+    if (k === 'mw') { return { fill: 'var(--a4-mw)', op: op }; }
+    if (k === 'ring') { return { fill: 'url(#a4mw-hatch)', op: Math.max(0.55, op) }; }
+    return { fill: 'var(--muted-foreground)', op: 0.35 };
+  }
+  function signed(delta) { return delta > 0 ? '+' + delta : delta < 0 ? '−' + Math.abs(delta) : '='; }
+  function verdictText(r) {
+    if (r.delta > 0) { return 'Microwave faster by ' + r.delta + ' ms'; }
+    if (r.delta < 0) { return 'Ring faster by ' + (-r.delta) + ' ms'; }
+    return 'Tie';
+  }
+
+  /* ---------- geometry ---------- */
+  function geom(w) {
+    var g = {}; g.w = w; g.cx = w / 2; g.cy = w / 2;
+    g.ro = w / 2 - (w < 460 ? 30 : 50); g.ri = g.ro * 0.66;
+    g.lane = function (a) { return g.ro - (a + 0.5) * (g.ro - g.ri) / 4; };
+    g.dotR = Math.max(3.2, Math.min(7, (g.ro - g.ri) / 4 * 0.32));
+    g.theta = function (j) { return -90 + 45 * j; };
+    g.delta = 5.5;
+    g.pt = function (r, deg) { var t = deg * Math.PI / 180; return [g.cx + r * Math.cos(t), g.cy + r * Math.sin(t)]; };
+    g.hubAngle = function (n) { var i = A.info(n); return i.e ? g.theta(i.s + 1) - g.delta : g.theta(i.s) + g.delta; };
+    g.hub = function (n) { return g.pt(g.lane(A.info(n).a), g.hubAngle(n)); };
+    g.mid = g.ri * 0.42;
+    g.remote = function (owner) { var far = (A.ixpOf(owner) + 4) % 8; return g.pt(g.mid, g.theta(far)); };
+    return g;
+  }
+  function wedgePath(g, a0, a1) {
+    var p0 = g.pt(g.ro, a0), p1 = g.pt(g.ro, a1), p2 = g.pt(g.ri, a1), p3 = g.pt(g.ri, a0);
+    return 'M' + p0 + ' A' + g.ro + ' ' + g.ro + ' 0 0 1 ' + p1 + ' L' + p2 + ' A' + g.ri + ' ' + g.ri + ' 0 0 0 ' + p3 + ' Z';
+  }
+  function fmt(p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }
+  function pathFor(g, nodes, owner) {
+    var d = '', i;
+    for (i = 0; i < nodes.length; i++) {
+      var n = nodes[i], p = n === A.M ? g.remote(owner) : g.hub(n);
+      if (i === 0) { d += 'M' + fmt(p); continue; }
+      var u = nodes[i - 1], k = A.edgeKind(u, n, owner);
+      if (k === 'pass') {
+        var inf = A.info(n), r = g.lane(inf.a);
+        d += ' A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 ' + (inf.e ? 1 : 0) + ' ' + fmt(p);
+      } else { d += ' L' + fmt(p); }
+    }
+    return d;
+  }
+
+  /* ---------- drawing ---------- */
+  function draw() {
+    var g = geom(width), s, a, e, j;
+    var maxAbs = 1; results.forEach(function (r) { if (r) { maxAbs = Math.max(maxAbs, Math.abs(r.delta)); } });
+    var o = A.info(state.owner);
+    var h = '<svg viewBox="0 0 ' + width + ' ' + width + '" role="img" aria-labelledby="a4mw-t a4mw-d"><title id="a4mw-t">Ring of eight IXPs; destination hubs coloured by microwave versus ring</title><desc id="a4mw-d">Each sector has a west and an east town with four AS hubs each. Origin ' + esc(nm(state.src)) + '. Select hubs with the dropdowns above or by clicking.</desc>';
+    h += '<defs><pattern id="a4mw-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--a4-ring)" fill-opacity="0.18"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--a4-ring)" stroke-width="3"/></pattern></defs>';
+    /* wedges: one per (sector, end), tinted with the generic non-owner, non-origin AS's result */
+    var si = A.info(state.src);
+    for (s = 0; s < 8; s++) {
+      for (e = 0; e < 2; e++) {
+        var rep = -1;
+        for (a = 0; a < 4; a++) { if ((s === o.s && a === o.a) || (s === si.s && a === si.a)) { continue; } rep = A.id(s, a, e); break; }
+        var r = results[rep], st = fillFor(r.delta, maxAbs);
+        var a0 = g.theta(s) + e * 22.5 + 0.35, a1 = g.theta(s) + (e + 1) * 22.5 - 0.35;
+        var lab = (e ? 'E' : 'W') + ' town, sector ' + s + ' (IXP ' + A.ixpOf(rep) + ')';
+        h += '<path class="wedge" data-rep="' + rep + '" d="' + wedgePath(g, a0, a1) + '" fill="' + st.fill + '" fill-opacity="' + st.op + '"><title>' + esc(lab + ': ' + verdictText(r) + ' (microwave ' + r.mw.ms + ' ms, ring ' + r.ring.ms + ' ms). Click to choose a generic AS here.') + '</title></path>';
+        var lp = g.pt(g.ro + (width >= 460 ? 13 : 12), g.theta(s) + e * 22.5 + 11.25);
+        h += '<text class="sub" x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central">' + (width >= 520 ? (e ? 'E ' : 'W ') : '') + signed(r.delta) + '</text>';
+      }
+      var sp = g.pt(g.ro + (width >= 520 ? 36 : 22), g.theta(s) + 22.5);
+      h += '<text x="' + sp[0].toFixed(1) + '" y="' + sp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500">' + (width >= 460 ? 'Sector ' : 'S') + s + '</text>';
+    }
+    /* IXP bars and labels */
+    for (j = 0; j < 8; j++) {
+      var b0 = g.pt(g.ri - 5, g.theta(j)), b1 = g.pt(g.ro + 4, g.theta(j));
+      h += '<line x1="' + b0[0].toFixed(1) + '" y1="' + b0[1].toFixed(1) + '" x2="' + b1[0].toFixed(1) + '" y2="' + b1[1].toFixed(1) + '" stroke="var(--foreground)" stroke-width="2.5"/>';
+      var ip = g.pt(g.ro + 14, g.theta(j));
+      h += '<text x="' + ip[0].toFixed(1) + '" y="' + ip[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500">X' + j + '</text>';
+    }
+    /* crossings (the 10 ms passes) */
+    for (s = 0; s < 8; s++) { for (a = 0; a < 4; a++) {
+      var p0 = g.hub(A.id(s, a, 0)), p1 = g.hub(A.id(s, a, 1)), r2 = g.lane(a);
+      h += '<path d="M' + fmt(p0) + ' A' + r2.toFixed(1) + ' ' + r2.toFixed(1) + ' 0 0 1 ' + fmt(p1) + '" fill="none" stroke="var(--foreground)" stroke-opacity="0.28" stroke-width="1.5"/>';
+    } }
+    /* microwave link and remote switch */
+    var ho = g.hub(state.owner), rm = g.remote(state.owner);
+    var far = (A.ixpOf(state.owner) + 4) % 8, fb = g.pt(g.ri - 5, g.theta(far));
+    h += '<line x1="' + rm[0].toFixed(1) + '" y1="' + rm[1].toFixed(1) + '" x2="' + fb[0].toFixed(1) + '" y2="' + fb[1].toFixed(1) + '" stroke="var(--foreground)" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="2 3"/>';
+    h += '<line x1="' + ho[0].toFixed(1) + '" y1="' + ho[1].toFixed(1) + '" x2="' + rm[0].toFixed(1) + '" y2="' + rm[1].toFixed(1) + '" stroke="var(--a4-mw)" stroke-width="3.5" stroke-linecap="round"/>';
+    h += '<rect x="' + (rm[0] - 7).toFixed(1) + '" y="' + (rm[1] - 7).toFixed(1) + '" width="14" height="14" rx="3" fill="var(--a4-mw)"/>';
+    h += '<text x="' + rm[0].toFixed(1) + '" y="' + (rm[1] + 20).toFixed(1) + '" text-anchor="middle">remote @X' + far + '</text>';
+    /* routes for the selected destination */
+    var cur = results[state.dst];
+    if (cur && state.dst !== state.src) {
+      h += '<path d="' + pathFor(g, cur.ring.nodes, state.owner) + '" fill="none" stroke="var(--a4-ring)" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round"/>';
+      h += '<path d="' + pathFor(g, cur.mw.nodes, state.owner) + '" fill="none" stroke="var(--a4-mw)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>';
+    }
+    /* hub dots: colour = this AS's own result; owner hubs are diamonds */
+    for (s = 0; s < 8; s++) { for (a = 0; a < 4; a++) { for (e = 0; e < 2; e++) {
+      var n = A.id(s, a, e), p = g.hub(n), rr = results[n], isOwner = (s === o.s && a === o.a);
+      var tip = nm(n) + ' (IXP ' + A.ixpOf(n) + ')' + (isOwner ? ' — microwave owner' : '') + (rr ? ': ' + verdictText(rr) + ' (microwave ' + rr.mw.ms + ' ms, ring ' + rr.ring.ms + ' ms)' : ': origin');
+      var fillc = 'var(--background)', fo = 1;
+      if (rr) { var f2 = fillFor(rr.delta, maxAbs); fillc = f2.fill; fo = Math.max(0.85, f2.op); }
+      var cls = isOwner ? 'diamond' : 'dot';
+      if (isOwner) {
+        var q = g.dotR * 1.35;
+        h += '<path class="' + cls + '" data-node="' + n + '" d="M' + (p[0]) + ' ' + (p[1] - q) + ' L' + (p[0] + q) + ' ' + p[1] + ' L' + p[0] + ' ' + (p[1] + q) + ' L' + (p[0] - q) + ' ' + p[1] + ' Z" fill="' + fillc + '" stroke="var(--foreground)" stroke-width="1.5"><title>' + esc(tip) + '</title></path>';
+      } else {
+        h += '<circle class="' + cls + '" data-node="' + n + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + g.dotR.toFixed(1) + '" fill="' + fillc + '" stroke="var(--foreground)" stroke-width="1"><title>' + esc(tip) + '</title></circle>';
+      }
+    } } }
+    /* origin / destination marks */
+    [['A', state.src, 'var(--foreground)'], ['B', state.dst, 'var(--foreground)']].forEach(function (m) {
+      var p = g.hub(m[1]);
+      h += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (g.dotR + 4).toFixed(1) + '" fill="none" stroke="' + m[2] + '" stroke-width="2.5" ' + (m[0] === 'B' ? 'stroke-dasharray="3 2"' : '') + ' pointer-events="none"/>';
+      var tp = g.pt(Math.hypot(p[0] - g.cx, p[1] - g.cy) - g.dotR - 13, Math.atan2(p[1] - g.cy, p[0] - g.cx) * 180 / Math.PI);
+      h += '<text x="' + tp[0].toFixed(1) + '" y="' + tp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500" pointer-events="none">' + m[0] + '</text>';
+    });
+    var oc = g.pt(Math.hypot(ho[0] - g.cx, ho[1] - g.cy) - g.dotR - 13, Math.atan2(ho[1] - g.cy, ho[0] - g.cx) * 180 / Math.PI);
+    if (state.owner !== state.src && state.owner !== state.dst) { h += '<text x="' + oc[0].toFixed(1) + '" y="' + oc[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500" pointer-events="none">C</text>'; }
+    h += '</svg>';
+    h += '<div class="a4mw-legend text-small" aria-label="Legend"><span><span class="a4mw-sw" style="background:var(--a4-mw)"></span>Microwave faster (+ms saved)</span><span><span class="a4mw-sw" style="background:repeating-linear-gradient(45deg,var(--a4-ring) 0 2px,transparent 2px 5px)"></span>Ring faster (−ms)</span><span><span class="a4mw-sw" style="background:var(--muted-foreground);opacity:.5"></span>Tie (=)</span><span>◆ owner C · ● other AS hubs · solid = microwave route · dashed = ring route</span></div>';
+    mapEl.innerHTML = h;
+  }
+
+  function chain(r, owner) {
+    var out = '<span class="n">' + esc(nm(r.nodes[0])) + '</span>';
+    r.hops.forEach(function (hop) {
+      var lab = hop.kind === 'pass' ? '<span class="pass">pass ' + hop.ms + '</span>' : hop.kind === 'mw' ? '<span class="mw">microwave ' + hop.ms + '</span>' : String(hop.ms);
+      out += ' →<span class="text-small text-muted"> ' + lab + ' </span>→ <span class="n">' + esc(nm(hop.to)) + '</span>';
+    });
+    return out;
+  }
+  function deadlines(ms) {
+    return DEADLINES.map(function (d) { return d[0] + ' ' + d[1] + ' ' + (ms <= d[1] ? '✓' : '✗'); }).join(' · ');
+  }
+  function drawDetail() {
+    var r = results[state.dst];
+    if (!r || state.dst === state.src) { detailEl.innerHTML = '<div class="card a4mw-summary">Pick a destination different from the origin.</div>'; return; }
+    var o = nm(state.owner), far = (A.ixpOf(state.owner) + 4) % 8;
+    var h = '<div class="card a4mw-summary"><div class="viz-stat-value">' + esc(verdictText(r)) + '</div><div>' + esc(nm(state.src)) + ' (A) → ' + esc(nm(state.dst)) + ' (B): microwave ' + r.mw.ms + ' ms, ring ' + r.ring.ms + ' ms. Tier-1 would be ' + A.TIER1 + ' ms hub to hub.</div></div>';
+    var mdir = r.mw.mwDir === 'out' ? 'A-side to X' + far : 'X' + far + ' back toward ' + esc(o);
+    h += '<div class="card"><strong>With the microwave: ' + r.mw.ms + ' ms</strong><div class="a4mw-chain">' + chain(r.mw, state.owner) + '</div><div class="text-small text-muted">Passes: ' + r.mw.before + ' before the link, ' + r.mw.after + ' after (' + r.mw.passes + ' × 10 ms). Link used ' + (r.mw.mwDir === 'out' ? 'owner → remote' : 'remote → owner') + '.</div><div class="text-small">' + deadlines(r.mw.ms) + '</div></div>';
+    h += '<div class="card"><strong>Around the ring: ' + r.ring.ms + ' ms</strong><div class="a4mw-chain">' + chain(r.ring, state.owner) + '</div><div class="text-small text-muted">Passes: ' + r.ring.passes + ' × 10 ms; ' + (r.ring.hops.length - r.ring.passes) + ' handoffs × 1 ms.</div><div class="text-small">' + deadlines(r.ring.ms) + '</div></div>';
+    h += '<div class="text-small text-muted a4mw-summary">One-way hub-to-hub propagation only (no homes or company sites, 6 ms access links excluded; no congestion, queueing or failures). Assumes agreements and export policies allow every hop. 10 ms per AS pass, 1 ms per IXP handoff, 12 ms microwave, 1 ms from the remote switch to each AS at the far IXP. Tier-1 shown only as a reference. Deadlines are class targets, not end-to-end checks.</div>';
+    detailEl.innerHTML = h;
+  }
+
+  function recompute() {
+    graph = A.build(state.owner);
+    results = A.analyze(graph, state.src);
+    sel.src.value = state.src; sel.dst.value = state.dst;
+    btnSrc.setAttribute('aria-pressed', state.mode === 'src'); btnDst.setAttribute('aria-pressed', state.mode === 'dst');
+    syncOwnerSelects();
+    if (width) { draw(); }
+    drawDetail();
+  }
+
+  /* ---------- events ---------- */
+  function setNode(n) {
+    if (state.mode === 'src') { state.src = n; state.mode = 'dst'; if (state.dst === n) { state.dst = (n + 8) % 64; } }
+    else { state.dst = n; if (state.src === n) { state.src = (n + 8) % 64; } }
+    recompute();
+  }
+  mapEl.addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-node],[data-rep]'); if (!t) { return; }
+    if (t.hasAttribute('data-node')) { setNode(+t.getAttribute('data-node')); return; }
+    setNode(+t.getAttribute('data-rep'));
+  });
+  ['os', 'oa', 'oe'].forEach(function (k) { sel[k].addEventListener('change', function () { readOwner(); recompute(); }); });
+  sel.src.addEventListener('change', function () { state.src = +sel.src.value; if (state.dst === state.src) { state.dst = (state.src + 8) % 64; } recompute(); });
+  sel.dst.addEventListener('change', function () { state.dst = +sel.dst.value; if (state.dst === state.src) { state.src = (state.dst + 8) % 64; } recompute(); });
+  btnSrc.addEventListener('click', function () { state.mode = 'src'; recompute(); });
+  btnDst.addEventListener('click', function () { state.mode = 'dst'; recompute(); });
+  btnSwap.addEventListener('click', function () { var t = state.src; state.src = state.dst; state.dst = t; recompute(); });
+
+  function measure() { var w = Math.round(mapEl.getBoundingClientRect().width); if (w && w !== width) { width = Math.min(w, 760); draw(); } }
+  if (window.ResizeObserver) { new ResizeObserver(measure).observe(mapEl); } else { window.addEventListener('resize', measure); }
+  recompute(); measure();
+  window.__a4mw = { state: state, recompute: recompute };
+})();
+</script>
