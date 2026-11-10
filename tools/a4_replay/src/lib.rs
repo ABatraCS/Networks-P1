@@ -3,6 +3,8 @@
 //! replay contains (R6), and the world file for ownership and classes.
 pub mod analyze;
 pub mod crossings;
+pub mod diary;
+pub mod failover;
 pub mod ledger;
 pub mod tier1;
 pub mod view;
