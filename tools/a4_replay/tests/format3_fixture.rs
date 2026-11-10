@@ -1,0 +1,31 @@
+//! A diary format 3 log from our own volume test (30 s practice world with
+//! repeated link failures), run through the website model. Regenerate with
+//! A4_DIARY_TEXT=<path> as in a4-notes/diary-dry-run.md.
+use a4_replay::diary::{decode, Record};
+use std::path::PathBuf;
+
+fn entries() -> Vec<a4_replay::diary::Entry> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/local-format3/volume-30s.log");
+    decode(&std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))).unwrap()
+}
+
+#[test]
+fn every_switch_has_one_header_and_only_the_lowest_one_offers_routes_and_ports() {
+    let entries = entries();
+    let switches_with = |keep: fn(&Record) -> bool| -> Vec<u32> {
+        entries.iter().filter(|e| keep(&e.record)).map(|e| e.switch).collect()
+    };
+    assert_eq!(switches_with(|r| matches!(r, Record::Header { version: 3, .. })), vec![11, 12, 13, 14]);
+    assert_eq!(switches_with(|r| matches!(r, Record::RoutesOffered(routes) if !routes.is_empty())), vec![11]);
+    assert_eq!(switches_with(|r| matches!(r, Record::Ports { borders, .. } if !borders.is_empty())), vec![11]);
+}
+
+#[test]
+fn every_switch_logs_its_selfcheck_and_coverage() {
+    let entries = entries();
+    for switch in [11, 12, 13, 14] {
+        let has = |keep: fn(&Record) -> bool| entries.iter().any(|e| e.switch == switch && keep(&e.record));
+        assert!(has(|r| matches!(r, Record::SelfCheck { .. })), "selfcheck of {switch}");
+        assert!(has(|r| matches!(r, Record::Coverage(_))), "coverage of {switch}");
+    }
+}

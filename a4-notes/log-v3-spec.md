@@ -3,6 +3,8 @@
 Handoff spec for an agent implementing the next version of our switch's log ("the diary").
 Written 2026-11-10, after the first two website dry runs. Read this whole file before you change code.
 
+**Status 2026-11-10:** steps 1-3 of the order of work (Part 1, rows 8 and 3) are implemented and committed.
+
 ## Why
 
 The only thing the website gives us after a round is our log. The website's report doesn't help. No replay, no counters, no true outages.

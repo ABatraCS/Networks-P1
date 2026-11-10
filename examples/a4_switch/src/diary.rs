@@ -26,6 +26,7 @@
 //! Kinds 9, 10, 13 and 92 are unused: tab, LF, CR and backslash.
 //! Records 3, 5 and 6 are periodic and share one write per 5 s, after the
 //! selfcheck and before the coverage when those have changed.
+use crate::offered;
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
@@ -123,7 +124,7 @@ pub fn add_drops(acc: &mut Drops, deltas: &[PortDrops]) {
     }
 }
 
-fn varint(b: &mut Vec<u8>, mut n: u64) {
+pub fn varint(b: &mut Vec<u8>, mut n: u64) {
     loop {
         let low = (n & 0x3f) as u8;
         n >>= 6;
@@ -144,7 +145,7 @@ fn double_backslashes(bytes: &[u8]) -> Vec<u8> {
 
 /// Raw bytes the website's cap counts for one write: the bytes after
 /// doubling. Its line prefix and its CR/LF escapes are not counted.
-fn stored(bytes: &[u8]) -> usize {
+pub fn stored(bytes: &[u8]) -> usize {
     bytes.len() + bytes.iter().filter(|&&b| b == b'\\').count()
 }
 
@@ -277,6 +278,24 @@ impl Diary {
         }
         records.push(b);
         self.write(records, true)
+    }
+
+    /// The routes and border ports we are offered, from the lowest-numbered
+    /// switch only, within a quarter of its share; entries cut are omissions.
+    pub fn offered(&mut self, info: &wire::A4InfoW) -> Vec<Action> {
+        if info.switches.iter().min() != Some(&self.me) {
+            return vec![];
+        }
+        let [ports, routes] = offered::records(info, self.share / 4);
+        [ports, routes]
+            .into_iter()
+            .flat_map(|(record, cut)| {
+                if cut > 0 {
+                    *self.omitted.entry(record[0]).or_default() += cut;
+                }
+                self.write(vec![record], false)
+            })
+            .collect()
     }
 
     /// Written when it differs from what was last written.
@@ -509,6 +528,32 @@ mod tests {
         assert_eq!(writes[n - 2], vec![20, 1, KIND_LINK, 1], "the link record that did not fit");
         assert_eq!(writes[n - 1], vec![KIND_FULL, 1]);
         assert!(diary.used <= diary.share);
+    }
+
+    #[test]
+    fn offered_routes_beyond_a_quarter_of_the_share_are_cut_and_counted_in_coverage() {
+        let mut crowded = info(4);
+        crowded.routes = (0..2000)
+            .map(|i| wire::A4RouteW { addr: i << 8, len: 24, switch: 11, port: 3, rel: 2, as_path: vec![7, 8], med: 0 })
+            .collect();
+        let mut diary = Diary::new(&crowded, 11);
+        let writes = written(diary.offered(&crowded));
+        let routes = writes.iter().find(|w| w[0] == 14).expect("routes record");
+        let total: usize = writes.iter().map(Vec::len).sum();
+        assert!(total <= diary.share() / 4, "{total} bytes");
+        let kept = routes[1] as u64 & 0x3f | (routes[2] as u64 & 0x3f) << 6;
+        assert!(kept > 100 && kept < 2000, "kept {kept}");
+        let coverage = written(diary.coverage());
+        assert_eq!(coverage.len(), 1);
+        let mut expected = vec![KIND_COVERAGE, 1, 14];
+        varint(&mut expected, 2000 - kept);
+        assert_eq!(coverage[0], expected);
+    }
+
+    #[test]
+    fn another_switch_than_the_lowest_offers_nothing() {
+        let mut diary = Diary::new(&info(4), 12);
+        assert!(diary.offered(&info(4)).is_empty());
     }
 
     #[test]

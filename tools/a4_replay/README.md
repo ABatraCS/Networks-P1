@@ -27,15 +27,18 @@ cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --
 
 | Output | Rows | Use |
 |---|---|---|
-| `diary.csv` | every record by time: header, link up/down with cause and status origin, border known/unknown, 5 s counts, queue drops (one row per port), injection usage, route changes, selfcheck, coverage, `full`, probe records | What each switch believed, dropped, injected and refused |
+| `diary.csv` | every record by time: header, link up/down with cause and status origin, border known/unknown, 5 s counts, queue drops (one row per port), injection usage, route changes, selfcheck, coverage, routes_offered and ports summaries, `full`, probe records | What each switch believed, dropped, injected and refused |
 | `selfcheck.csv` | per selfcheck record: counters seen, first trace reply (ms, 0 = none), rejected replies and inject refusals, each with its change since the switch's previous row | Whether traces and counters work on the website |
 | `coverage.csv` | per coverage record and omitted record kind: cumulative count and change | What the log left out |
+| `routes_offered.csv` | per route offered to our AS: prefix, border switch, port, relationship, AS path | Which agreements carry traffic; other ASes' deals, inferred from AS paths |
+| `ports.csv` | per border port: queue bytes, peer AS, relationship | Border map; whether buffer hardware is installed |
 | `failover.csv` | per true outage and our end: failed/restored, first local down and up, cause, detect/recover ms; then local downs no outage explains | Detection lag and false alarms |
 
 - Reads the website's log text: one `<t_ms> <switch> <record>` line per write, one file or several. Undoes `\r`, `\n` and `\\`; any other backslash escape is an error. The encoder doubles every backslash, which is why diary format 3 is needed: format 2 logs are refused.
 - Detection counts only a local down inside [failed, restored]; recovery is the first local up at or after the restore. Status records (origin set) are other switches' news and are not joined.
 - Exits 1 naming the file and byte offset on a byte ≥ 0x80, an unknown record, or a diary version other than 3. Warns if a log ends inside a line, if a switch logged `full` (its share ran out), or if the website appended `log full: N later writes dropped` (the AS hit the 65,536 raw-byte cap; the CSV gets a `log_full` row).
 - On a probe build's log, prints whether the escape probe came back intact and the last fill sequence with the file's size ([diary-dry-run.md](../../a4-notes/diary-dry-run.md)).
+- `tests/fixtures/local-format3/volume-30s.log` is a format 3 log from our volume test; `tests/format3_fixture.rs` decodes it.
 - `src/website_log.rs` frames the website's lines (prefix, escapes, end marker). `tests/fixtures/website-2026-11-10/` holds the four real logs of that day; they are diary format 2 whatever their names say, so only their framing is tested.
 - CSV layout: [src/diary_csv.rs](src/diary_csv.rs).
 - Format: [examples/a4_switch/src/diary.rs](../../examples/a4_switch/src/diary.rs).

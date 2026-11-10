@@ -215,3 +215,27 @@ fn the_selfcheck_counts_rejected_trace_replies_cumulatively_and_is_written_on_ch
     assert_eq!(second, vec![(12, vec![0, 7, 2, 0])]);
     assert!(of_kind(&s.on_timer(timer(3 * COUNTS_NS)), 12).is_empty(), "unchanged");
 }
+
+#[test]
+fn only_the_lowest_numbered_switch_writes_the_offered_routes_and_ports_once() {
+    let mut lowest = switch(11);
+    let first = lowest.on_timer(timer(0));
+    let route = |switch: u8| vec![switch, 3, 5, 1, 0x63, 1];
+    let mut routes = vec![2];
+    routes.extend([0, 0]);
+    routes.extend(route(11));
+    routes.extend([0, 0]);
+    routes.extend(route(12));
+    assert_eq!(of_kind(&first, 14), vec![(14, routes)]);
+    let border = |switch: u8| vec![switch, 3, 0x63, 1, 5];
+    let mut ports = vec![0x54, 0x43, 3, 2];
+    ports.extend(border(11));
+    ports.extend(border(12));
+    assert_eq!(of_kind(&first, 15), vec![(15, ports)]);
+    let later = lowest.on_timer(timer(control::TICK_NS));
+    assert!(of_kind(&later, 14).is_empty() && of_kind(&later, 15).is_empty());
+    for other in [12, 13, 14] {
+        let out = switch(other).on_timer(timer(0));
+        assert!(of_kind(&out, 14).is_empty() && of_kind(&out, 15).is_empty(), "switch {other}");
+    }
+}

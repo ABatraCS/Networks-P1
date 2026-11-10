@@ -25,11 +25,33 @@ pub enum Record {
     SelfCheck { counters_seen: bool, first_trace_ms: u64, rejected_replies: u64, inject_refusals: u64 },
     /// Cumulative records omitted, as (record kind, count).
     Coverage(Vec<(u8, u64)>),
+    /// Every route a neighbour offered our AS (cut at the end if too long).
+    RoutesOffered(Vec<OfferedRoute>),
+    /// Border ports and the per-port queue size in bytes.
+    Ports { queue_bytes: u64, borders: Vec<OfferedBorder> },
     /// The website's end marker: the cap was hit and this many later writes
     /// were dropped.
     LogFull { dropped: u64 },
     /// The text ended inside this line, after `bytes` of it.
     Cut { bytes: usize },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OfferedRoute {
+    pub addr: u32,
+    pub len: u8,
+    pub switch: u32,
+    pub port: u16,
+    pub rel: u8,
+    pub as_path: Vec<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OfferedBorder {
+    pub switch: u32,
+    pub port: u16,
+    pub peer_as: u32,
+    pub rel: u8,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -146,7 +168,22 @@ pub fn kind_label(kind: u8) -> String {
         8 => "escape_probe",
         11 => "fill",
         12 => "selfcheck",
+        14 => "routes_offered",
+        15 => "ports",
         20 => "coverage",
+        other => return other.to_string(),
+    }
+    .to_string()
+}
+
+/// What a neighbour is to us (`A4BorderW::rel`).
+pub fn rel_label(rel: u8) -> String {
+    match rel {
+        1 => "customer",
+        2 => "peer",
+        3 => "provider",
+        4 => "backup",
+        5 => "tier1",
         other => return other.to_string(),
     }
     .to_string()
@@ -359,6 +396,33 @@ impl Reader<'_> {
                 rejected_replies: self.varint()?,
                 inject_refusals: self.varint()?,
             },
+            14 => Record::RoutesOffered(
+                (0..self.count()?)
+                    .map(|_| {
+                        Ok(OfferedRoute {
+                            addr: fit(self.varint()?, "addr")?,
+                            len: fit(self.varint()?, "len")?,
+                            switch: fit(self.varint()?, "switch")?,
+                            port: fit(self.varint()?, "port")?,
+                            rel: fit(self.varint()?, "rel")?,
+                            as_path: (0..self.count()?).map(|_| fit(self.varint()?, "AS")).collect::<Result<_, Stop>>()?,
+                        })
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            ),
+            15 => Record::Ports {
+                queue_bytes: self.varint()?,
+                borders: (0..self.count()?)
+                    .map(|_| {
+                        Ok(OfferedBorder {
+                            switch: fit(self.varint()?, "switch")?,
+                            port: fit(self.varint()?, "port")?,
+                            peer_as: fit(self.varint()?, "peer AS")?,
+                            rel: fit(self.varint()?, "rel")?,
+                        })
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            },
             20 => Record::Coverage(
                 (0..self.count()?)
                     .map(|_| Ok((self.byte()?, self.varint()?)))
@@ -490,6 +554,29 @@ pub(crate) mod tests {
                 ),
                 at(5_000, 11, Record::Coverage(vec![(5, 3), (6, 64)])),
                 at(9_000, 12, Record::Coverage(vec![])),
+            ]
+        );
+    }
+
+    #[test]
+    fn offered_routes_and_ports_records_decode_with_their_switches() {
+        let text = [
+            line(0, 11, &[14, 2, 0x40, 0x41, 1, 24, 11, 3, 2, 2, 0x63, 1, 0x64, 1, 0, 0, 12, 3, 5, 1, 0x63, 1]),
+            line(0, 11, &[15, 0x54, 0x43, 3, 1, 11, 3, 0x63, 1, 5]),
+        ]
+        .concat();
+        let routes = vec![
+            OfferedRoute { addr: 0x1040, len: 24, switch: 11, port: 3, rel: 2, as_path: vec![99, 100] },
+            OfferedRoute { addr: 0, len: 0, switch: 12, port: 3, rel: 5, as_path: vec![99] },
+        ];
+        assert_eq!(
+            decode(&text).unwrap(),
+            vec![
+                at(0, 11, Record::RoutesOffered(routes)),
+                at(0, 11, Record::Ports {
+                    queue_bytes: 12_500,
+                    borders: vec![OfferedBorder { switch: 11, port: 3, peer_as: 99, rel: 5 }]
+                }),
             ]
         );
     }

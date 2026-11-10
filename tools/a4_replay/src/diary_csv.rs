@@ -60,6 +60,10 @@ fn rows(record: &Record) -> Vec<Row> {
             let detail = omitted.iter().map(|(k, n)| format!("{}={n}", kind_label(*k))).collect::<Vec<_>>().join(" ");
             vec![row("coverage", "", detail)]
         }
+        Record::RoutesOffered(routes) => vec![row("routes_offered", "", format!("count={}", routes.len()))],
+        Record::Ports { queue_bytes, borders } => {
+            vec![row("ports", "", format!("queue_bytes={queue_bytes} count={}", borders.len()))]
+        }
         Record::Fill { seq } => vec![row("fill", "", format!("seq={seq}"))],
         Record::LogFull { dropped } => vec![row("log_full", "", format!("dropped={dropped}"))],
         Record::Cut { bytes } => vec![row("cut", "", format!("bytes={bytes}"))],
@@ -87,6 +91,20 @@ mod tests {
 
     fn at(t_ms: u32, switch: u32, record: Record) -> Entry {
         Entry { switch, t_ms, record }
+    }
+
+    #[test]
+    fn offered_routes_and_ports_are_summarised_in_the_main_csv() {
+        let entries = vec![
+            at(0, 11, Record::RoutesOffered(vec![])),
+            at(0, 11, Record::Ports { queue_bytes: 12_500, borders: vec![] }),
+        ];
+        assert_eq!(
+            to_csv(&entries),
+            "t_ms,switch,record,port,state,cause,origin,detail\n\
+             0,11,routes_offered,,,,,count=0\n\
+             0,11,ports,,,,,queue_bytes=12500 count=0\n"
+        );
     }
 
     #[test]
@@ -139,7 +157,7 @@ mod tests {
              900,12,drops,3,,,,dropped=1 policy=0 queues=1\n\
              900,12,inject,,,,,low_credit=4000 hello=900 lsa=40\n\
              901,12,selfcheck,,,,,counters_seen=0 first_trace_ms=102 rejected_replies=2 inject_refusals=0\n\
-             902,12,coverage,,,,,drops=3 14=1\n\
+             902,12,coverage,,,,,drops=3 routes_offered=1\n\
              950,14,border,,unknown,,,\n\
              960,11,routes,,,,,added=2 removed=1 default=3\n\
              961,12,routes,,,,,added=0 removed=4 default=none\n\

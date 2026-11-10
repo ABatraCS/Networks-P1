@@ -12,6 +12,7 @@ mod control;
 #[cfg(feature = "source-fairness")]
 mod fairness;
 mod lsa;
+mod offered;
 mod policy;
 mod queues;
 mod router;
@@ -180,6 +181,7 @@ impl SwitchProgram for A4Switch {
             // Every switch claims; harmless if the website keeps all switches' logs.
             out.push(actions::name_logging_switch());
             out.extend(self.diary.header(diary::BUILD));
+            out.extend(self.diary.offered(&self.info));
             if diary::PROBE && self.info.switches.iter().max() == Some(&self.me) {
                 out.extend(diary::probes());
             }

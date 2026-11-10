@@ -1,6 +1,6 @@
 //! Per-kind CSV tables for the cumulative records. Each row is one record;
 //! `d_` columns give the change since that switch's previous row.
-use crate::diary::{Entry, Record, kind_label};
+use crate::diary::{Entry, Record, kind_label, rel_label};
 use std::collections::BTreeMap;
 
 fn by_time_then_switch(entries: &[Entry]) -> Vec<&Entry> {
@@ -44,9 +44,51 @@ pub fn coverage_csv(entries: &[Entry]) -> String {
     csv
 }
 
+pub fn routes_offered_csv(entries: &[Entry]) -> String {
+    let mut csv = "t_ms,switch,prefix,border_switch,port,rel,as_path\n".to_string();
+    for e in by_time_then_switch(entries) {
+        let Record::RoutesOffered(routes) = &e.record else { continue };
+        for r in routes {
+            let [a, b, c, d] = r.addr.to_be_bytes();
+            let path: Vec<String> = r.as_path.iter().map(u32::to_string).collect();
+            csv.push_str(&format!(
+                "{},{},{a}.{b}.{c}.{d}/{},{},{},{},{}\n",
+                e.t_ms,
+                e.switch,
+                r.len,
+                r.switch,
+                r.port,
+                rel_label(r.rel),
+                path.join(" ")
+            ));
+        }
+    }
+    csv
+}
+
+pub fn ports_csv(entries: &[Entry]) -> String {
+    let mut csv = "t_ms,switch,queue_bytes,border_switch,port,peer_as,rel\n".to_string();
+    for e in by_time_then_switch(entries) {
+        let Record::Ports { queue_bytes, borders } = &e.record else { continue };
+        for b in borders {
+            csv.push_str(&format!(
+                "{},{},{queue_bytes},{},{},{},{}\n",
+                e.t_ms,
+                e.switch,
+                b.switch,
+                b.port,
+                b.peer_as,
+                rel_label(b.rel)
+            ));
+        }
+    }
+    csv
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::diary::{OfferedBorder, OfferedRoute};
 
     fn at(t_ms: u32, switch: u32, record: Record) -> Entry {
         Entry { switch, t_ms, record }
@@ -83,10 +125,32 @@ mod tests {
             coverage_csv(&entries),
             "t_ms,switch,kind,omitted,d_omitted\n\
              5000,11,drops,3,3\n\
-             5000,11,14,1,1\n\
+             5000,11,routes_offered,1,1\n\
              10000,11,drops,4,1\n\
              10000,11,inject,2,2\n\
-             10000,11,14,1,0\n"
+             10000,11,routes_offered,1,0\n"
+        );
+    }
+
+    #[test]
+    fn offered_routes_get_a_row_each_with_dotted_prefix_and_relationship() {
+        let route = |addr, len, rel, as_path| OfferedRoute { addr, len, switch: 11, port: 3, rel, as_path };
+        let entries = vec![at(0, 11, Record::RoutesOffered(vec![route(0x0a02_0100, 24, 2, vec![2, 7]), route(0, 0, 5, vec![99])]))];
+        assert_eq!(
+            routes_offered_csv(&entries),
+            "t_ms,switch,prefix,border_switch,port,rel,as_path\n\
+             0,11,10.2.1.0/24,11,3,peer,2 7\n\
+             0,11,0.0.0.0/0,11,3,tier1,99\n"
+        );
+    }
+
+    #[test]
+    fn border_ports_get_a_row_each_with_the_queue_size() {
+        let borders = vec![OfferedBorder { switch: 11, port: 3, peer_as: 99, rel: 5 }];
+        let entries = vec![at(0, 11, Record::Ports { queue_bytes: 12_500, borders })];
+        assert_eq!(
+            ports_csv(&entries),
+            "t_ms,switch,queue_bytes,border_switch,port,peer_as,rel\n0,11,12500,11,3,99,tier1\n"
         );
     }
 }

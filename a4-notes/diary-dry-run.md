@@ -34,6 +34,8 @@ Answers what the website escapes and how its cap counts.
 | `log full: N later writes dropped` warning | none | The AS hit the 65,536 raw-byte cap; later records are lost |
 | `selfcheck.csv` | `first_trace_ms` > 0 on switches that probe a border (traces work on the website); `counters_seen` 0 | `first_trace_ms` 0 everywhere: no trace reply came back, so trace sampling cannot work. `counters_seen` 1: counters exist, use them instead |
 | `coverage.csv` | empty or small | Rows name the record kinds the log omitted |
+| `routes_offered.csv` | one row per route our neighbours offer: prefix, border switch, port, relationship, AS path; from the lowest-numbered switch only | Rows match the world's border links; a cut shows as a `routes_offered` row in `coverage.csv` |
+| `ports.csv` | one row per border port: peer AS and relationship, with the queue size | Matches the map; a bigger `queue_bytes` than 12500 means a buffer upgrade is installed |
 | `inject`, `drops`, `routes` rows | inject every 5 s per switch; drops and routes around failures | |
 | `failover.csv` | every listed failure at our switches has a down within about 1 s | Missing down: detection gap, or the log lost records |
 

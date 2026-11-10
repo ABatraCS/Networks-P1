@@ -84,6 +84,18 @@ fn selfcheck_and_coverage_records_get_their_own_tables() {
 }
 
 #[test]
+fn offered_routes_and_ports_records_get_their_own_tables() {
+    let dir = scratch("diary_cli_offered");
+    let mut text = log();
+    text.extend(b"0 11 \x0e\x01\x00\x00\x0b\x03\x05\x01\x63\x01\n0 11 \x0f\x54\x43\x03\x01\x0b\x03\x63\x01\x05\n");
+    let out = run(&dir, &text);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let read = |name: &str| std::fs::read_to_string(dir.join("out").join(name)).unwrap();
+    assert!(read("routes_offered.csv").ends_with("0,11,0.0.0.0/0,11,3,tier1,99\n"));
+    assert!(read("ports.csv").ends_with("0,11,12500,11,3,99,tier1\n"));
+}
+
+#[test]
 fn a_log_that_hit_the_website_cap_warns_with_the_number_of_dropped_writes() {
     let dir = scratch("diary_cli_full");
     let mut text = log();

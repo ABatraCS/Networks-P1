@@ -66,6 +66,8 @@ Records carry no time or switch (the line has them) and every byte stays below 0
 | 8 | escape probe (probe build only) | our bytes 0x00..=0x7f |
 | 11 | fill (probe build only) | sequence in decimal digits, `.` padding to 64 bytes |
 | 12 | selfcheck | counters-seen byte, first trace reply ms v (0: none), rejected trace replies v, inject refusals v; cumulative. Written with the first period write and again only when a value changes |
+| 14 | routes_offered | n v, then n × (addr v, len v, border switch v, port v, rel v, path_len v, AS path v...). Written once, by the lowest-numbered switch of the AS (the platform tells every switch the same list), at its first timer. Routes past 1/4 of the switch's share are cut and counted in coverage |
+| 15 | ports | queue_bytes v, n v, then n × (border switch v, port v, peer AS v, rel v). Same writer; rel 1 customer, 2 peer, 3 provider, 4 backup, 5 tier1 |
 | 20 | coverage | n v, then n × (kind byte, records omitted v); cumulative, nonzero kinds only. Written with the first period write, when it changes, and before each `full` marker |
 
 - Kinds 9, 10, 13 and 92 are unused (tab, LF, CR, backslash). The encoder doubles every backslash; the decoder undoes `\r`, `\n` and `\\` and rejects any other `\x`.

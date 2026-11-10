@@ -72,6 +72,8 @@ fn run(args: &Args) -> Result<(), String> {
     write(args.out.join("diary.csv"), diary_csv::to_csv(&entries))?;
     write(args.out.join("selfcheck.csv"), diary_tables::selfcheck_csv(&entries))?;
     write(args.out.join("coverage.csv"), diary_tables::coverage_csv(&entries))?;
+    write(args.out.join("routes_offered.csv"), diary_tables::routes_offered_csv(&entries))?;
+    write(args.out.join("ports.csv"), diary_tables::ports_csv(&entries))?;
     let full: Vec<u32> = entries
         .iter()
         .filter(|e| matches!(e.record, Record::Full { .. }))
