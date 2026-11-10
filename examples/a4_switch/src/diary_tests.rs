@@ -217,6 +217,25 @@ fn the_selfcheck_counts_rejected_trace_replies_cumulatively_and_is_written_on_ch
 }
 
 #[test]
+fn a_sampled_trace_reply_is_aggregated_and_not_counted_as_rejected() {
+    let mut s = peering_switch(11);
+    s.on_timer(timer(0));
+    let reply = TraceReplyW {
+        mark_switch: 11,
+        mark_port: 3,
+        delivered: true,
+        drop_reason: 0,
+        hops: vec![
+            TraceHopW { switch_id: 11, arrived_at_ns: 1_000_000 },
+            TraceHopW { switch_id: 13, arrived_at_ns: 5_000_000 },
+        ],
+    };
+    s.on_punt(reply_punt(postcard::to_allocvec(&reply).unwrap(), 7_000_000));
+    assert_eq!(s.samples.delivery.len(), 1);
+    assert_eq!(of_kind(&s.on_timer(timer(COUNTS_NS)), 12), vec![(12, vec![0, 7, 0, 0])]);
+}
+
+#[test]
 fn only_the_lowest_numbered_switch_writes_the_offered_routes_and_ports_once() {
     let mut lowest = switch(11);
     let first = lowest.on_timer(timer(0));

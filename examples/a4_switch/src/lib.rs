@@ -16,6 +16,7 @@ mod offered;
 mod policy;
 mod queues;
 mod router;
+mod sample;
 mod sampler;
 mod selfcheck;
 #[cfg(test)]
@@ -33,6 +34,7 @@ pub struct A4Switch {
     budget: budget::Budget,
     diary: diary::Diary,
     sampler: sampler::Sampler,
+    samples: sample::Samples,
     counts_due: u64,
     drops: diary::Drops,
     observed: selfcheck::Tracker,
@@ -159,6 +161,7 @@ impl SwitchProgram for A4Switch {
                 budget: budget::Budget::new(),
                 diary,
                 sampler,
+                samples: sample::Samples::default(),
                 counts_due: diary::COUNTS_NS,
                 drops: diary::Drops::new(),
                 observed: selfcheck::Tracker::default(),
@@ -223,6 +226,9 @@ impl SwitchProgram for A4Switch {
 
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
         self.observed.on_punt(&ev);
+        if self.samples.on_punt(&self.info, self.me, &ev) {
+            return vec![];
+        }
         let before = self.beliefs();
         let (mut out, changed) = self.control.receive(&self.info, self.me, &ev);
         let (actions, border_changed) = self.border.receive(&self.info, self.me, &ev);
