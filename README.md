@@ -1,5 +1,10 @@
 # NetworkArena — Assignment 4 kit: Take It Live
 
+Our default submission is [`examples/a4_switch`](examples/a4_switch/README.md),
+which integrates our A2 class queues and internal link failover with A4 routing.
+Run `make program` to build `submission/switch.wasm`, `make test` for unit tests,
+and `make practice` to compare it with the supplied starter in practice worlds.
+
 Your team runs one AS in each of four worlds. You write one program,
 `switch.wasm`: it runs on every switch of your AS (exit, queueing,
 failover), and it holds your routing policy (which route you use to each
@@ -17,9 +22,12 @@ API.
 
 ```
 src/  switch_program_types/  switch_program_sdk/   the simulator and the SDK
-examples/a4_starter/         the starter switch program: start here (router.rs has the helpers,
+examples/a4_starter/         the supplied baseline (router.rs has the helpers,
                              policy.rs the usual routing policy)
 examples/a4_tier1/           the Tier-1's program: part of the world, not yours
+examples/a4_switch/          our A4 default: template routing, class queues, internal failover
+examples/our_switch/         our A2 switch from PR #12: class queues and fair-rate policing;
+                             reference implementation, not yet adapted to A4 routing
 examples/settlements/        settlement templates: transit, peering, paid_peering, backup
 examples/hello_switch/  examples/learning_switch/   the A1 examples
 worlds/practice/             the practice world (practice.toml, a small ring) and full.toml (the
@@ -72,23 +80,22 @@ With a landslide: the crossings of AS 1 and AS 2 fail from 3 s to 7 s.
 
 ## Write your program
 
-Copy `examples/a4_starter/` and edit `src/lib.rs`. It is short: it sends
-each destination's traffic along the route your policy chose, through the
-nearest exit. Start with three things: which hub traffic leaves from, how
-each port queues, and what happens when your crossing fails.
+Edit `examples/a4_switch/` for our submission. `src/lib.rs` selects exits and
+updates routes, `src/queues.rs` sets the class queues, and `src/control.rs`
+detects internal link failures. See its [README](examples/a4_switch/README.md)
+for the integration details and remaining limits.
 
-Your routing policy is `src/policy.rs`, the usual rule: `rank` picks the
+The routing policy is reused from `examples/a4_starter/src/policy.rs`, the usual rule: `rank` picks the
 route your AS uses to each destination, `announce` decides which
 neighbours hear about it. Delete the `policy_program!` line and you get
 the usual rule anyway. `docs/a4-api-guide.md` says how for both.
 
 ```sh
-cd examples/a4_starter
-cargo build --release --target wasm32-unknown-unknown
-# -> target/wasm32-unknown-unknown/release/a4_starter.wasm
+make program
+# -> submission/switch.wasm
 ```
 
-Each crate's wasm is a file you submit.
+Upload `submission/switch.wasm` manually and check the website's dry-run result.
 
 ## Watch a run
 
