@@ -1,27 +1,43 @@
 # Diary dry run on the website
 
-One practice run to confirm the diary survives the website before we rely on it ([log-plan.md](log-plan.md) step 9).
-A person does every website step by hand (R34). Written 2026-11-10.
+Practice runs to confirm the diary survives the website before we rely on it ([log-plan.md](log-plan.md) step 9).
+A person does every website step by hand (R34). Written 2026-11-10; format 2 since the first dry run ([log-design.md](log-design.md)).
 
-## Steps
+## Run 1: probe build (once)
 
-1. Build with an id: `A4_BUILD=$(date +%m%d%H%M) make program`; note the number. Upload `submission/switch.wasm` (manual).
-2. Start a practice run with link failures if offered (manual); note the world and our AS.
-3. Download the log, and the replay if offered, each into its own new directory (manual).
-4. Decode:
-   ```sh
-   cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary -- \
-     --log LOG [--log LOG2 ...] --out OUT [--world WORLD.toml --as N --replay REPLAY]
-   ```
+Answers what the website escapes and how its cap counts.
 
-## What to check
+1. Build: `A4_BUILD=$(date +%m%d%H%M) make program-probe`; note the number. Upload `submission/switch-probe-dry-run.wasm` (manual). Never submit it for a round.
+2. Start a practice run (manual); note the world and our AS.
+3. Download the log into its own new directory (manual).
+4. Decode (step below) and check:
 
 | Check | Expect | If not |
 |---|---|---|
-| Download shape | one file per switch, or one file | Either decodes; note which |
-| `a4_diary` exit | 0 | Error names file and byte offset: the website wraps or reorders bytes; inspect with `xxd` |
-| Headers in `diary.csv` | one per switch, `build=` our number | Only one switch: website keeps one logging switch (see [log-design.md](log-design.md) risks) |
-| `full` warning | none | Share smaller than 64 KiB / switches; measure and shrink |
+| `escape probe from switch N` | `intact` | `changed`: compare `rendered=` in `diary.csv` with bytes 00..7f; teach the decoder the rewrite and drop that byte from the varints |
+| `last fill seq S`, text size | S = 2047 and about 141 KiB: no cap we hit | Cap reached. Text size ≈ 64 KiB: it counts text per AS. S × 64 B ≈ 64 KiB minus the other switches: it counts our bytes. Only switch N's writes stop: per switch |
+| `ends inside a line` warning | none | The cap cuts mid-write; keep the accounting conservative |
+| Headers | one per switch, `build=` our number, version 2 | |
+
+## Run 2: normal build
+
+1. `A4_BUILD=$(date +%m%d%H%M) make program`; upload `submission/switch.wasm` (manual).
+2. Start a practice run with link failures if offered (manual); download the log, and the replay if offered, each into its own new directory.
+3. Decode and check:
+
+| Check | Expect | If not |
+|---|---|---|
+| `a4_diary` exit | 0 | Error names file and byte offset; inspect with `xxd` |
+| Headers in `diary.csv` | one per switch, `build=` our number | |
+| `full` warning | none | Share too small; shrink or resize from run 1 |
+| `inject`, `drops`, `routes` rows | inject every 5 s per switch; drops and routes around failures | |
 | `failover.csv` | every listed failure at our switches has a down within about 1 s | Missing down: detection gap, or the log lost records |
 
-Local reference (practice, 30 s, 5 failures): 116-150 B per switch; internal links detected in 200 ms, borders in about 755 ms; recovery 6-63 ms after restore.
+## Decode
+
+```sh
+cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary -- \
+  --log LOG [--log LOG2 ...] --out OUT [--world WORLD.toml --as N --replay REPLAY]
+```
+
+Local reference (practice, 30 s, 5 failures): 298-482 B of text per switch; internal links detected in 200 ms, borders in about 755 ms; recovery 6-63 ms after restore. The probe build locally: probe intact, 2048 fills, 145052 B of text.

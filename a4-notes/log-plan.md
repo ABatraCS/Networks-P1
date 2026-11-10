@@ -36,6 +36,8 @@ Motivating local example: full-ring Tier-1 run, AS 1 delivered 7.5 of 29.5 Mb Ca
   Validated on a local practice replay against statement `tier1_mb`; the meter check waits on step 1.
 - 2026-11-10: step 9 local parts done. Diary in the switch, `a4_diary` decoder and failover join (step 7's detection half).
   Practice run, 30 s, 5 failures: 116-150 B per switch, no counts, no `full`. Website dry run pending: [diary-dry-run.md](diary-dry-run.md).
+- 2026-11-10: first website dry run: bytes ≥ 0x80 were lost and CR escaped. Diary format 2 keeps bytes 7-bit and adds queue drops,
+  injection usage and route changes: 298-482 B per switch in the same run. Probe and normal dry runs pending: [diary-dry-run.md](diary-dry-run.md).
 
 ## Order and stopping points
 
