@@ -84,6 +84,11 @@ fn load(info: wire::A4InfoW, me: u32, ports: u16) -> LoadedProgram {
     .expect("load candidate")
 }
 
+/// A hello: the sender's id, then its clock in ns.
+fn hello_payload(sender: u32, ms: u64) -> Vec<u8> {
+    [sender.to_le_bytes().as_slice(), (ms * 1_000_000).to_le_bytes().as_slice()].concat()
+}
+
 fn punt(me: u32, ingress: u16, ms: u64, proto: u8, payload: Vec<u8>) -> PuntEvent {
     let now = Duration::from_millis(ms);
     let mut packet = Packet::new(PacketId::new(1), now, 20 + payload.len() as u64);
@@ -133,7 +138,7 @@ fn flooded_status_updates_respect_injection_budget_and_keep_timers_and_routes() 
                 port,
                 ms,
                 89,
-                (100 + u32::from(port)).to_le_bytes().to_vec(),
+                hello_payload(100 + u32::from(port), ms),
             );
             total += bytes(&loaded.controller.on_punt(hello));
         }
@@ -200,9 +205,9 @@ fn many_border_targets_receive_a_complete_probe_sweep_without_premature_withdraw
         let ms = tick * 50;
         helper
             .controller
-            .on_punt(punt(1, 1, ms, 89, 101u32.to_le_bytes().to_vec()));
+            .on_punt(punt(1, 1, ms, 89, hello_payload(101, ms)));
         hub.controller
-            .on_punt(punt(101, 1, ms, 89, 1u32.to_le_bytes().to_vec()));
+            .on_punt(punt(101, 1, ms, 89, hello_payload(1, ms)));
         for a in helper.controller.on_timer(Duration::from_millis(ms)) {
             if let ControllerAction::InjectPacket { packet, port, .. } = a {
                 if packet.ip_proto == 91 {
@@ -239,7 +244,7 @@ fn upgraded_high_degree_switch_does_not_permanently_starve_late_port_hellos() {
                 port,
                 ms,
                 89,
-                (100 + u32::from(port)).to_le_bytes().to_vec(),
+                hello_payload(100 + u32::from(port), ms),
             ));
         }
         let actions = loaded.controller.on_timer(Duration::from_millis(ms));
