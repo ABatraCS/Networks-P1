@@ -610,3 +610,58 @@ fn link_delay_shows_failures_as_missing_hellos_and_stays_near_the_links_latency(
     }
     assert!(deficits >= 2, "two internal links failed for 2 s; {deficits} windows lost hellos");
 }
+
+/// One border port: probes sent per helper and (replies, sum us, max us) at
+/// the border switch, each a cumulative value per snapshot.
+struct BorderSeries {
+    sent: BTreeMap<u32, Vec<u64>>,
+    replies: Vec<[u64; 3]>,
+}
+
+fn border_series(writes: &[(u64, u32, Vec<u8>)], our: &[u32]) -> BTreeMap<(u32, u64), BorderSeries> {
+    let mut series: BTreeMap<(u32, u64), BorderSeries> = BTreeMap::new();
+    for (_, logger, bytes) in writes.iter().filter(|w| our.contains(&w.1)) {
+        for record in period_records(bytes, 19) {
+            for c in record[1..].chunks(6) {
+                let entry = series.entry((c[0] as u32, c[1])).or_insert(BorderSeries { sent: BTreeMap::new(), replies: vec![] });
+                if *logger == c[0] as u32 {
+                    entry.replies.push([c[3], c[4], c[5]]);
+                } else {
+                    entry.sent.entry(*logger).or_default().push(c[2]);
+                }
+            }
+        }
+    }
+    series
+}
+
+/// Helpers count probes sent, the border switch counts replies. A reply
+/// cannot outnumber its probes, the round trip stays near the border link's
+/// latency, and a failed border shows as a window with fewer replies than probes.
+#[test]
+fn border_rtt_counts_probes_and_replies_and_times_the_round_trip() {
+    let candidate = std::env::var_os("A4_TEST_PROGRAM")
+        .map(|path| std::fs::read(path).expect("read A4_TEST_PROGRAM"))
+        .unwrap_or_else(|| build("examples/a4_switch", "a4_switch"));
+    let (world, writes, _) = run_practice(&candidate);
+    let writes = writes.borrow();
+    let our: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
+    let series = border_series(&writes, &our);
+    assert!(!series.is_empty(), "some border port is probed");
+    let mut deficit_windows = 0;
+    for (key, s) in &series {
+        let [replies, sum_us, _] = *s.replies.last().unwrap_or_else(|| panic!("border {key:?} logs no replies"));
+        let sent: u64 = s.sent.values().map(|v| *v.last().unwrap()).sum();
+        let max_us = s.replies.iter().map(|r| r[2]).max().unwrap();
+        eprintln!("border {key:?}: sent {sent} replied {replies} mean {} us max {max_us} us", sum_us / replies.max(1));
+        assert!(replies > 0 && replies <= sent, "border {key:?}: {replies} replies to {sent} probes");
+        assert!((500..10_000).contains(&(sum_us / replies)), "border {key:?}: mean {} us", sum_us / replies);
+        let windows = s.replies.len();
+        let sent_at = |i: usize| s.sent.values().map(|v| v.get(i).or(v.last()).copied().unwrap_or(0)).sum::<u64>();
+        for i in 1..windows {
+            let (d_replied, d_sent) = (s.replies[i][0] - s.replies[i - 1][0], sent_at(i) - sent_at(i - 1));
+            deficit_windows += ((d_replied as f64) < 0.8 * d_sent as f64) as u32;
+        }
+    }
+    assert!(deficit_windows >= 1, "a border link failed for 2 s; no window lost replies");
+}

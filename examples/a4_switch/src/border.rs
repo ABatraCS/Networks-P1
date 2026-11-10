@@ -102,6 +102,7 @@ pub struct Border {
     refresh_ns: u64,
     rejected_replies: u32,
     rejected_statuses: u32,
+    rtts: crate::border_rtt::BorderRtts,
 }
 
 impl Border {
@@ -158,6 +159,7 @@ impl Border {
             refresh_ns: crate::control::refresh_period(info).max(REFRESH_NS),
             rejected_replies: 0,
             rejected_statuses: 0,
+            rtts: Default::default(),
         }
     }
 
@@ -183,6 +185,11 @@ impl Border {
         let taken = (self.rejected_replies, self.rejected_statuses);
         (self.rejected_replies, self.rejected_statuses) = (0, 0);
         taken
+    }
+
+    /// The diary's border_rtt record, restarting the per-snapshot max.
+    pub fn take_rtt(&mut self) -> Option<Vec<u8>> {
+        self.rtts.snapshot()
     }
 
     fn flood(info: &wire::A4InfoW, me: u32, payload: Vec<u8>, except: Option<u16>) -> Vec<Action> {
@@ -279,6 +286,7 @@ impl Border {
                 vec![],
             ));
             job.last_sent = Some(now);
+            self.rtts.probe_sent(job.far.0, job.target_port);
             sent += 1;
             if sent == MAX_PROBES_PER_TICK {
                 break;
@@ -319,6 +327,11 @@ impl Border {
                 return (vec![], false);
             };
             *seen = (*seen).max(reply.hops[0].arrived_at_ns);
+            self.rtts.reply(
+                me,
+                ev.ingress_port,
+                ev.arrived_ns.saturating_sub(reply.hops[0].arrived_at_ns),
+            );
             let changed = self.local_down.remove(&ev.ingress_port);
             let mut out = if changed {
                 vec![actions::link_up(ev.ingress_port)]

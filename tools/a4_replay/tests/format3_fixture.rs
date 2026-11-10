@@ -46,3 +46,28 @@ fn every_switch_logs_link_delay_for_its_internal_ports_each_period() {
         assert!(snapshots.iter().all(|rows| rows.iter().all(|r| r.hellos > 0 && r.sum_us / r.hellos < 20_000)));
     }
 }
+
+#[test]
+fn border_switches_log_replies_and_their_helpers_log_the_probes_sent() {
+    let entries = entries();
+    let last_rows = |switch: u32| {
+        entries
+            .iter()
+            .filter(|e| e.switch == switch)
+            .filter_map(|e| match &e.record {
+                Record::BorderRtt(rows) => Some(rows.clone()),
+                _ => None,
+            })
+            .last()
+            .unwrap_or_else(|| panic!("switch {switch} logs no border_rtt"))
+    };
+    for switch in [11, 12] {
+        let rows = last_rows(switch);
+        let replied: Vec<_> = rows.iter().filter(|r| r.switch == switch && r.replied > 0).collect();
+        assert!(!replied.is_empty(), "switch {switch} logs replies for its own borders");
+        assert!(replied.iter().all(|r| r.sum_us / r.replied < 10_000));
+    }
+    for helper in [13, 14] {
+        assert!(last_rows(helper).iter().all(|r| r.switch != helper && r.sent > 0 && r.replied == 0));
+    }
+}

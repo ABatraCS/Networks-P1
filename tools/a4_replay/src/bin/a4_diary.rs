@@ -75,6 +75,7 @@ fn run(args: &Args) -> Result<(), String> {
     write(args.out.join("delivery.csv"), diary_tables::delivery_csv(&entries)?)?;
     write(args.out.join("drop_causes.csv"), diary_tables::drop_causes_csv(&entries))?;
     write(args.out.join("link_delay.csv"), diary_tables::link_delay_csv(&entries))?;
+    write(args.out.join("border_rtt.csv"), diary_tables::border_rtt_csv(&entries))?;
     write(args.out.join("routes_offered.csv"), diary_tables::routes_offered_csv(&entries))?;
     write(args.out.join("ports.csv"), diary_tables::ports_csv(&entries))?;
     let full: Vec<u32> = entries

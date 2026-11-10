@@ -144,6 +144,35 @@ pub fn link_delay_csv(entries: &[Entry]) -> String {
     csv
 }
 
+/// One row per logging switch, border port and snapshot. `d_mean_us` is the
+/// mean round trip of the replies since the previous snapshot.
+pub fn border_rtt_csv(entries: &[Entry]) -> String {
+    let mut previous: BTreeMap<(u32, u32, u16), [u64; 3]> = BTreeMap::new();
+    let mut csv = "t_ms,logged_by,switch,port,sent,d_sent,replied,d_replied,sum_us,d_sum_us,mean_us,d_mean_us,max_us\n".to_string();
+    for e in by_time_then_switch(entries) {
+        let Record::BorderRtt(ports) = &e.record else { continue };
+        for p in ports {
+            let was = previous.insert((e.switch, p.switch, p.port), [p.sent, p.replied, p.sum_us]).unwrap_or([0; 3]);
+            let (d_sent, d_replied, d_sum) = (p.sent.saturating_sub(was[0]), p.replied.saturating_sub(was[1]), p.sum_us.saturating_sub(was[2]));
+            let mean = |sum: u64, replies: u64| if replies == 0 { String::new() } else { format!("{:.1}", sum as f64 / replies as f64) };
+            csv.push_str(&format!(
+                "{},{},{},{},{},{d_sent},{},{d_replied},{},{d_sum},{},{},{}\n",
+                e.t_ms,
+                e.switch,
+                p.switch,
+                p.port,
+                p.sent,
+                p.replied,
+                p.sum_us,
+                mean(p.sum_us, p.replied),
+                mean(d_sum, d_replied),
+                p.max_us
+            ));
+        }
+    }
+    csv
+}
+
 pub fn selfcheck_csv(entries: &[Entry]) -> String {
     let mut previous: BTreeMap<u32, (u64, u64)> = BTreeMap::new();
     let mut csv = "t_ms,switch,counters_seen,first_trace_ms,rejected_replies,d_rejected_replies,inject_refusals,d_inject_refusals\n".to_string();
@@ -223,7 +252,7 @@ pub fn ports_csv(entries: &[Entry]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diary::{DeliveryRow, DropCause, LinkDelayRow, OfferedBorder, OfferedRoute};
+    use crate::diary::{BorderRttRow, DeliveryRow, DropCause, LinkDelayRow, OfferedBorder, OfferedRoute};
 
     fn at(t_ms: u32, switch: u32, record: Record) -> Entry {
         Entry { switch, t_ms, record }
@@ -364,6 +393,24 @@ mod tests {
              5000,11,2,100,100,100000,100000,1000.0,1000.0,1500\n\
              10000,11,2,300,200,330000,230000,1100.0,1150.0,9000\n"
         );
+    }
+
+    #[test]
+    fn border_rtt_rows_give_deltas_and_the_mean_of_the_new_replies() {
+        let rtt = |sent, replied, sum_us, max_us| Record::BorderRtt(vec![BorderRttRow { switch: 11, port: 3, sent, replied, sum_us, max_us }]);
+        let entries = vec![at(10_000, 13, rtt(40, 30, 90_000, 5_000)), at(5_000, 13, rtt(20, 20, 40_000, 2_500))];
+        assert_eq!(
+            border_rtt_csv(&entries),
+            "t_ms,logged_by,switch,port,sent,d_sent,replied,d_replied,sum_us,d_sum_us,mean_us,d_mean_us,max_us\n\
+             5000,13,11,3,20,20,20,20,40000,40000,2000.0,2000.0,2500\n\
+             10000,13,11,3,40,20,30,10,90000,50000,3000.0,5000.0,5000\n"
+        );
+    }
+
+    #[test]
+    fn a_sender_only_border_rtt_row_has_no_mean() {
+        let entries = vec![at(5_000, 13, Record::BorderRtt(vec![BorderRttRow { switch: 11, port: 3, sent: 7, replied: 0, sum_us: 0, max_us: 0 }]))];
+        assert!(border_rtt_csv(&entries).ends_with("5000,13,11,3,7,7,0,0,0,0,,,0\n"));
     }
 
     #[test]

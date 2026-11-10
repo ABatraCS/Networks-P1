@@ -2,6 +2,7 @@
 //! and hello/sequence-numbered link-state failover inside our own AS.
 mod beliefs;
 mod border;
+mod border_rtt;
 #[cfg(test)]
 mod border_tests;
 mod budget;
@@ -117,7 +118,10 @@ impl A4Switch {
         let (low_credit, sent) = self.budget.take_usage();
         let mut out = self.diary.selfcheck(&self.observed.snapshot());
         out.extend(self.diary.sampled(&self.samples));
-        let measurements = self.control.take_link_delay().into_iter().collect();
+        let measurements = [self.control.take_link_delay(), self.border.take_rtt()]
+            .into_iter()
+            .flatten()
+            .collect();
         out.extend(self.diary.period(&counts, &drops, measurements, low_credit, &sent));
         out.extend(self.diary.coverage());
         out

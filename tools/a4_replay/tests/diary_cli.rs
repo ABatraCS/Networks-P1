@@ -127,3 +127,14 @@ fn a_link_delay_record_gets_its_own_table() {
     let table = std::fs::read_to_string(dir.join("out/link_delay.csv")).unwrap();
     assert!(table.ends_with("5000,12,1,5,5,36,36,7.2,7.2,7\n"), "{table}");
 }
+
+#[test]
+fn a_border_rtt_record_gets_its_own_table() {
+    let dir = scratch("diary_cli_border_rtt");
+    let mut text = log();
+    text.extend(b"5000 12 \x13\x01\x0b\x03\x05\x04\x50\x1f\x68\x0f\n");
+    let out = run(&dir, &text);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let table = std::fs::read_to_string(dir.join("out/border_rtt.csv")).unwrap();
+    assert!(table.ends_with("5000,12,11,3,5,5,4,4,2000,2000,500.0,500.0,1000\n"), "{table}");
+}

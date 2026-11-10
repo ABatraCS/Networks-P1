@@ -422,3 +422,39 @@ fn borders_are_unmeasured_only_while_no_internal_helper_is_live() {
     no_borders.tick(&i, 13, 1, &BTreeSet::from([(11, 2)]));
     assert!(no_borders.measured(), "a switch without probed borders has nothing unknown");
 }
+
+fn rtt_record(entries: &[[u64; 6]]) -> Vec<u8> {
+    let mut bytes = vec![19];
+    crate::diary::varint(&mut bytes, entries.len() as u64);
+    entries
+        .iter()
+        .flatten()
+        .for_each(|&n| crate::diary::varint(&mut bytes, n));
+    bytes
+}
+
+#[test]
+fn probes_sent_and_accepted_replies_are_counted_per_border_port_with_the_max_since_last() {
+    let i = info();
+    let mut helper = Border::new(&i, 13);
+    helper.tick(&i, 13, 0, &BTreeSet::new());
+    // The helper probes switch 11's port 3 and cannot see the reply.
+    assert_eq!(helper.take_rtt(), Some(rtt_record(&[[11, 3, 1, 0, 0, 0]])));
+    let mut b = Border::new(&i, 11);
+    assert_eq!(b.take_rtt(), None, "nothing observed yet");
+    b.receive(&i, 11, &trace(reply(1_000_000_000), 1_002_000_000));
+    b.receive(&i, 11, &trace(reply(2_000_000_000), 2_001_500_000));
+    assert_eq!(b.take_rtt(), Some(rtt_record(&[[11, 3, 0, 2, 3500, 2000]])));
+    b.receive(&i, 11, &trace(reply(3_000_000_000), 3_001_000_000));
+    assert_eq!(b.take_rtt(), Some(rtt_record(&[[11, 3, 0, 3, 4500, 1000]])));
+}
+
+#[test]
+fn a_rejected_trace_reply_is_not_a_border_round_trip() {
+    let i = info();
+    let mut b = Border::new(&i, 11);
+    let mut foreign = reply(1_000_000_000);
+    foreign.mark_switch = 12;
+    b.receive(&i, 11, &trace(foreign, 1_002_000_000));
+    assert_eq!(b.take_rtt(), None);
+}

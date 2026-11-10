@@ -25,6 +25,8 @@
 //!  16 delivery, 17 drop_causes: see sample_log.rs
 //!  18 link_delay n v, then n x (port v, hellos v, sum us v, max us v);
 //!              hellos and sum cumulative, max since the last snapshot
+//!  19 border_rtt n v, then n x (switch v, port v, sent v, replied v,
+//!              sum us v, max us v); same cumulative and max rules
 //!  20 coverage n v, then n x (kind byte, records omitted v); cumulative
 //! Kinds 9, 10, 13 and 92 are unused: tab, LF, CR and backslash.
 //! Records 3, 5 and 6 are periodic and share one write per 5 s, after the

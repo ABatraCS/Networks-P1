@@ -34,6 +34,7 @@ pub enum Record {
     DropCauses(Vec<DropCause>),
     /// Cumulative hellos and their one-way delay per internal port.
     LinkDelay(Vec<LinkDelayRow>),
+    BorderRtt(Vec<BorderRttRow>),
     /// Border ports and the per-port queue size in bytes.
     Ports { queue_bytes: u64, borders: Vec<OfferedBorder> },
     /// The website's end marker: the cap was hit and this many later writes
@@ -58,6 +59,19 @@ pub struct DeliveryRow {
     pub dropped: u64,
     /// Delay up to half the target, the target, twice it, more.
     pub bins: [u64; 4],
+}
+
+/// Keyed by the border switch; the helper that probed it counts `sent`,
+/// the border switch counts `replied` and the round trip.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BorderRttRow {
+    pub switch: u32,
+    pub port: u16,
+    pub sent: u64,
+    pub replied: u64,
+    pub sum_us: u64,
+    /// Since the previous snapshot of this switch.
+    pub max_us: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -214,6 +228,7 @@ pub fn kind_label(kind: u8) -> String {
         16 => "delivery",
         17 => "drop_causes",
         18 => "link_delay",
+        19 => "border_rtt",
         20 => "coverage",
         other => return other.to_string(),
     }
@@ -514,6 +529,20 @@ impl Reader<'_> {
                     })
                     .collect::<Result<_, Stop>>()?,
             ),
+            19 => Record::BorderRtt(
+                (0..self.count()?)
+                    .map(|_| {
+                        Ok(BorderRttRow {
+                            switch: fit(self.varint()?, "switch")?,
+                            port: fit(self.varint()?, "port")?,
+                            sent: self.varint()?,
+                            replied: self.varint()?,
+                            sum_us: self.varint()?,
+                            max_us: self.varint()?,
+                        })
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            ),
             20 => Record::Coverage(
                 (0..self.count()?)
                     .map(|_| Ok((self.byte()?, self.varint()?)))
@@ -691,6 +720,19 @@ pub(crate) mod tests {
                     LinkDelayRow { port: 1, hellos: 5, sum_us: 17_500, max_us: 4_200 },
                     LinkDelayRow { port: 2, hellos: 1, sum_us: 800, max_us: 800 },
                 ])
+            )]
+        );
+    }
+
+    #[test]
+    fn a_border_rtt_record_decodes_to_counts_microseconds_and_the_max() {
+        let text = line(5_000, 12, &[19, 1, 11, 3, 5, 4, 0x50, 31, 0x68, 15]);
+        assert_eq!(
+            decode(&text).unwrap(),
+            vec![at(
+                5_000,
+                12,
+                Record::BorderRtt(vec![BorderRttRow { switch: 11, port: 3, sent: 5, replied: 4, sum_us: 2_000, max_us: 1_000 }])
             )]
         );
     }
