@@ -1,8 +1,11 @@
 //! Decodes our switches' diary (examples/a4_switch/src/diary.rs) from the
 //! website's log text: one line per write, `<t_ms> <switch> <bytes>\n`,
-//! with CR in our bytes stored as `\r`. Records are self-delimiting, so a
-//! raw LF inside a record is data and lines from any switches interleave.
-pub const VERSION: u8 = 2;
+//! with CR and LF stored as `\r` and `\n`. The encoder doubles backslashes,
+//! so `\\`, `\r` and `\n` are the only escapes. Records are
+//! self-delimiting and lines from any switches interleave.
+use crate::website_log;
+
+pub const VERSION: u8 = 3;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Record {
@@ -18,6 +21,9 @@ pub enum Record {
     /// The website's text for our bytes 0x00..=0x7f.
     EscapeProbe { rendered: Vec<u8> },
     Fill { seq: u64 },
+    /// The website's end marker: the cap was hit and this many later writes
+    /// were dropped.
+    LogFull { dropped: u64 },
     /// The text ended inside this line, after `bytes` of it.
     Cut { bytes: usize },
 }
@@ -163,11 +169,15 @@ impl Reader<'_> {
         if b >= 0x80 {
             return self.bad(at, format!("byte 0x{b:02x} is not ours; the website replaces invalid UTF-8"));
         }
-        let unescaped = match (b, self.text.get(self.at)) {
-            (b'\\', Some(b'r')) => b'\r',
-            (b'\\', Some(b'n')) => b'\n',
-            (b'\\', Some(b'\\')) => b'\\',
-            _ => return Ok(b),
+        if b != b'\\' {
+            return Ok(b);
+        }
+        let unescaped = match self.text.get(self.at) {
+            Some(b'r') => b'\r',
+            Some(b'n') => b'\n',
+            Some(b'\\') => b'\\',
+            Some(&other) => return self.bad(at, format!("unknown escape `\\{}`", other as char)),
+            None => return Err(Stop::End),
         };
         self.at += 1;
         Ok(unescaped)
@@ -254,6 +264,9 @@ impl Reader<'_> {
         Ok(match kind {
             0 => {
                 let version = self.byte()?;
+                if version == 2 {
+                    return self.bad(at, "diary version 2 logs are ambiguous on backslashes and cannot be decoded".into());
+                }
                 if version != VERSION {
                     return self.bad(at, format!("diary version {version} (decoder knows {VERSION})"));
                 }
@@ -339,9 +352,16 @@ impl Reader<'_> {
 
 pub fn decode(text: &[u8]) -> Result<Vec<Entry>, String> {
     let mut reader = Reader { text, at: 0 };
-    let mut entries = Vec::new();
+    let mut entries: Vec<Entry> = Vec::new();
     while reader.at < text.len() {
         let start = reader.at;
+        if let Some(marker) = website_log::log_full(&text[start..]) {
+            let (dropped, used) = marker.map_err(|why| format!("offset {start}: {why}"))?;
+            let t_ms = entries.last().map_or(0, |e| e.t_ms);
+            entries.push(Entry { switch: 0, t_ms, record: Record::LogFull { dropped } });
+            reader.at += used;
+            continue;
+        }
         let mut prefix = (0, 0);
         match reader.line(&mut prefix, &mut entries) {
             Ok(()) => {}
@@ -360,17 +380,11 @@ pub fn decode(text: &[u8]) -> Result<Vec<Entry>, String> {
 pub(crate) mod tests {
     use super::*;
 
-    /// One write as the website stores it: only CR was seen escaped.
+    use crate::website_model as website_log;
+
+    /// One write as the website stores it.
     pub(crate) fn line(t_ms: u32, switch: u32, bytes: &[u8]) -> Vec<u8> {
-        let mut text = format!("{t_ms} {switch} ").into_bytes();
-        for &b in bytes {
-            match b {
-                b'\r' => text.extend(br"\r"),
-                b => text.push(b),
-            }
-        }
-        text.push(b'\n');
-        text
+        website_log::line(t_ms as u64, switch, bytes)
     }
 
     fn at(t_ms: u32, switch: u32, record: Record) -> Entry {
@@ -444,6 +458,48 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_backslash_in_a_varint_survives_the_website_when_the_encoder_doubles_it() {
+        // Port 92 is the varint [0x5c, 1]; the encoder writes [0x5c, 0x5c, 1].
+        let text = [line(1, 11, &[1, 0x5c, 0x5c, 1, 1, 0]), line(2, 11, &[1, 0x5c, 0x5c, 0x0d, 1, 0])].concat();
+        assert_eq!(
+            decode(&text).unwrap(),
+            vec![at(1, 11, link(92, true, Cause::Hello, 0)), at(2, 11, link(0x5c - 64 + 0x0d * 64, true, Cause::Hello, 0))]
+        );
+    }
+
+    #[test]
+    fn an_unknown_escape_is_an_error_naming_its_offset() {
+        let err = decode(b"5 11 \\t\x01\x00\n").unwrap_err();
+        assert!(err.contains("offset 5") && err.contains(r"\t"), "{err}");
+    }
+
+    #[test]
+    fn the_end_marker_is_an_entry_with_the_number_of_dropped_writes() {
+        let text = [line(1, 11, &[2, 1]), b"log full: 7 later writes dropped\n".to_vec()].concat();
+        assert_eq!(
+            decode(&text).unwrap(),
+            vec![at(1, 11, Record::Border { known: true }), at(1, 0, Record::LogFull { dropped: 7 })]
+        );
+    }
+
+    #[test]
+    fn a_log_cut_by_the_cap_decodes_up_to_its_marker() {
+        let mut website = website_log::Website::new(10);
+        for t in 0..5 {
+            website.write(t, 11, &[1, 3, 6, 14]);
+        }
+        let entries = decode(&website.finish()).unwrap();
+        assert_eq!(entries.len(), 3, "{entries:?}");
+        assert_eq!(entries.last().unwrap().record, Record::LogFull { dropped: 3 });
+    }
+
+    #[test]
+    fn a_diary_version_two_log_is_refused_as_ambiguous_on_backslashes() {
+        let err = decode(&line(1, 11, &[0, 2, 0])).unwrap_err();
+        assert!(err.contains("version 2") && err.contains("backslash"), "{err}");
+    }
+
+    #[test]
     fn a_byte_the_website_replaced_is_an_error_naming_its_offset() {
         let text = [b"5 11 \x01".to_vec(), vec![0xef, 0xbf, 0xbd], b"\x01\x00\n".to_vec()].concat();
         let err = decode(&text).unwrap_err();
@@ -459,6 +515,7 @@ pub(crate) mod tests {
             line(1, 11, &[6, 0, 1, 4, 1]),
             line(1, 11, &[4, 2]),
             line(1, 11, &[0, 1, 0]),
+            b"log full: x later writes dropped\n".to_vec(),
             b"x 11 \x02\x00\n".to_vec(),
             line(1, 11, &[5, 0x7f, 0x7f, 0x7f, 1]),
         ] {
@@ -468,7 +525,8 @@ pub(crate) mod tests {
 
     #[test]
     fn the_escape_probe_reports_whether_every_seven_bit_byte_survived() {
-        let probe = [vec![8], (0..0x80).collect()].concat();
+        let doubled = (0..0x80u8).flat_map(|b| if b == b'\\' { vec![b, b] } else { vec![b] });
+        let probe = [vec![8], doubled.collect()].concat();
         let intact = [line(0, 14, &probe), line(0, 14, &[2, 1])].concat();
         let entries = decode(&intact).unwrap();
         let Record::EscapeProbe { rendered } = &entries[0].record else { panic!("{entries:?}") };

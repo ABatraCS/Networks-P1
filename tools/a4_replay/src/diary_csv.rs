@@ -49,6 +49,7 @@ fn rows(record: &Record) -> Vec<Row> {
             vec![row("escape_probe", "changed", format!("rendered={hex}"))]
         }
         Record::Fill { seq } => vec![row("fill", "", format!("seq={seq}"))],
+        Record::LogFull { dropped } => vec![row("log_full", "", format!("dropped={dropped}"))],
         Record::Cut { bytes } => vec![row("cut", "", format!("bytes={bytes}"))],
     }
 }
@@ -70,6 +71,7 @@ pub fn to_csv(entries: &[Entry]) -> String {
 mod tests {
     use super::*;
     use crate::diary::{Cause, Counter, PortDrop, Proto};
+    use crate::website_model as website_log;
 
     fn at(t_ms: u32, switch: u32, record: Record) -> Entry {
         Entry { switch, t_ms, record }
@@ -77,16 +79,18 @@ mod tests {
 
     #[test]
     fn the_csv_sorts_by_time_and_names_every_record() {
-        let probe = [(0..0x0d).collect::<Vec<u8>>(), b"\\r".to_vec(), (0x0e..0x80).collect()].concat();
+        let doubled = (0..0x80u8).flat_map(|b| if b == b'\\' { vec![b, b] } else { vec![b] }).collect::<Vec<u8>>();
+        let probe = website_log::escape(&doubled);
         let entries = vec![
             at(900, 12, Record::Counts(vec![(Counter::StatusRejected, 2), (Counter::HelloRefused, 1)])),
             at(100, 11, Record::Link { port: 4, up: false, cause: Cause::ProbeSilence, origin: 0 }),
             at(500, 13, Record::Link { port: 4, up: true, cause: Cause::Status, origin: 11 }),
-            at(0, 11, Record::Header { version: 2, build: 7 }),
+            at(0, 11, Record::Header { version: 3, build: 7 }),
             at(0, 14, Record::EscapeProbe { rendered: probe }),
             at(0, 14, Record::EscapeProbe { rendered: b"\x00\\t".to_vec() }),
             at(0, 14, Record::Fill { seq: 3 }),
             at(0, 14, Record::Cut { bytes: 40 }),
+            at(990, 0, Record::LogFull { dropped: 7 }),
             at(950, 14, Record::Border { known: false }),
             at(960, 11, Record::Routes { added: 2, removed: 1, default: Some(3) }),
             at(961, 12, Record::Routes { added: 0, removed: 4, default: None }),
@@ -105,7 +109,7 @@ mod tests {
         assert_eq!(
             to_csv(&entries),
             "t_ms,switch,record,port,state,cause,origin,detail\n\
-             0,11,header,,,,,version=2 build=7\n\
+             0,11,header,,,,,version=3 build=7\n\
              0,14,escape_probe,,intact,,,\n\
              0,14,escape_probe,,changed,,,rendered=005c74\n\
              0,14,fill,,,,,seq=3\n\
@@ -119,6 +123,7 @@ mod tests {
              950,14,border,,unknown,,,\n\
              960,11,routes,,,,,added=2 removed=1 default=3\n\
              961,12,routes,,,,,added=0 removed=4 default=none\n\
+             990,0,log_full,,,,,dropped=7\n\
              990,14,full,,periodic,,,\n\
              991,14,full,,all,,,\n"
         );

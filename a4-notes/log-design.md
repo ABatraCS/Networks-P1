@@ -3,7 +3,7 @@
 What goes in our 64 KiB `log_write` log versus what we take from the replay. Written 2026-11-10.
 Purpose: decide business relationships (agreements, prices, hardware) and switch changes.
 
-> Superseded in part (2026-11-10): the website gives us only our log, and its escaping and cap differ from below. See [log-v3-spec.md](log-v3-spec.md) for the measured rules and the format 3 plan.
+> Superseded in part (2026-11-10): the website gives us only our log, and its escaping and cap differ from the first-run notes below. The measured rules are in the next section; the format 3 plan is [log-v3-spec.md](log-v3-spec.md).
 
 ## Facts we design around
 
@@ -40,15 +40,22 @@ First dry run, 2026-11-10 (format v1, practice world, plain and landslide). Repr
 - Each `log_write` becomes one line: `<t_ms> <switch> <text>\n`. All four switches' lines are in one file; the website's `t_ms` matched ours.
 - Our bytes are read as UTF-8: each invalid byte (any byte ≥ 0x80 here) becomes U+FFFD, `EF BF BD`. Lost for good.
 - CR (0x0d) is stored as the two characters `\r`. 0x00, 0x01, 0x0b, 0x0c and 0x0e passed unchanged.
-- Unknown until the probe run below: whether LF, tab and backslash are escaped, and whether the 64 KiB cap counts our bytes or the text, per switch or per AS.
+- Unknown after the first run; settled by the probe run (next section).
 
-## Log contents (the diary, format 2)
+### Measured by the probe run (2026-11-10)
+
+- LF is escaped as `\n` and CR as `\r`. Tab and backslash are stored raw.
+- The cap is 65,536 of our raw bytes per AS, shared by all switches. The line prefix and the escapes do not count (the landslide probe log adds up to exactly 65,536).
+- A write that does not fit is dropped whole; smaller later writes still fit. The website then appends `log full: N later writes dropped`.
+- Raw backslashes made `5c 0d` and `5c 5c 72` indistinguishable, so format 3 doubles every backslash in the encoder: `\\`, `\r` and `\n` are the only escapes.
+
+## Log contents (the diary, format 3)
 
 Records carry no time or switch (the line has them) and every byte stays below 0x80. Numbers are varints: 6 data bits per byte, 0x40 = more follows, low bits first. A write holds one or more records. Encoder: [diary.rs](../examples/a4_switch/src/diary.rs); decoder: [tools/a4_replay](../tools/a4_replay/README.md).
 
 | Kind | Record | Body |
 |---|---|---|
-| 0 | header, first timer | version byte (2), build v (`A4_BUILD` at compile time) |
+| 0 | header, first timer | version byte (3), build v (`A4_BUILD` at compile time) |
 | 1 | link up/down | port v, state byte (cause << 1 \| up; causes hello, probe silence, probe reply, status), origin v (status sender, else 0) |
 | 2 | border known/unknown | known byte (some internal helper live) |
 | 3 | counts, nonzero only | n v, then n × (counter byte, value v): refusals by protocol, rejected probe replies and statuses |
@@ -59,11 +66,11 @@ Records carry no time or switch (the line has them) and every byte stays below 0
 | 8 | escape probe (probe build only) | our bytes 0x00..=0x7f |
 | 11 | fill (probe build only) | sequence in decimal digits, `.` padding to 64 bytes |
 
-- Kinds 9, 10 and 13 are unused (tab, LF, CR). The decoder undoes `\r`, `\n` and `\\`; a raw LF inside a record is read as data.
+- Kinds 9, 10, 13 and 92 are unused (tab, LF, CR, backslash). The encoder doubles every backslash; the decoder undoes `\r`, `\n` and `\\` and rejects any other `\x`.
 - Records 3, 5 and 6 are periodic: one write every 5 s (meter epochs), 6 always, 3 and 5 when nonzero.
-- Each switch spends at most 64 KiB / switch count, counted as stored text (line prefix, newline, CR/LF/backslash as two bytes). Periodic writes stop at 3/4 of that with `full` scope 0; events use the rest, then `full` scope 1.
+- Each switch spends at most 64 KiB / switch count, counted as raw bytes written (after backslash doubling; the line prefix and CR/LF escapes are free). Periodic writes stop at 3/4 of that with `full` scope 0; events use the rest, then `full` scope 1.
 - Internal-link changes learned only from another switch's LSA are not logged; that switch logs its own.
-- Measured, practice run, 30 s, 5 failures: 298-482 B of text per switch (10-16 B/s), no `full`. At 16 B/s a 16 KiB share lasts about 17 minutes.
+- Measured, practice run, 30 s, 5 failures: 126-268 raw B per switch (4-9 B/s), no `full`. At 9 B/s a 16 KiB share lasts about 30 minutes.
 
 ## Probe build
 
@@ -71,5 +78,5 @@ Records carry no time or switch (the line has them) and every byte stays below 0
 
 ## Open risks
 
-- Our accounting assumes the cap counts stored text per AS; the probe run says whether that is too strict or too loose.
+- The cap is per AS, not per switch: the equal per-switch share is a policy, so a switch that uses less leaves room others cannot claim.
 - A rewrite the decoder does not know (for example tab as `\t`) would corrupt a varint containing that byte. The escape probe shows any such rewrite before we rely on the log.

@@ -44,6 +44,10 @@ fn report(path: &Path, len: usize, entries: &[Entry]) {
                 path.display(),
                 e.switch
             ),
+            Record::LogFull { dropped } => eprintln!(
+                "a4_diary: {} hit the website's log cap: {dropped} later writes were dropped",
+                path.display()
+            ),
             _ => {}
         }
     }

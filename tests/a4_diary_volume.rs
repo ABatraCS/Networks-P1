@@ -2,7 +2,8 @@
 //! The simulator drops `log_write` outside harness worlds, so each of our
 //! controllers is wrapped to keep its writes before they are dispatched.
 //! Run with --nocapture for the per-switch table; set A4_DIARY_TEXT=<path>
-//! to also save the writes as the website's log text for a4_diary.
+//! to also save the writes as the website's log text for a4_diary. The
+//! website's escaping and 65,536-byte raw cap are modelled in common/.
 #![cfg(feature = "wasm")]
 
 use std::{
@@ -25,6 +26,9 @@ use competitive_net_sim::{
     wasm::WasmLimits,
     world::World,
 };
+
+#[path = "common/website_log.rs"]
+mod website_log;
 
 const OUR_AS: u32 = 1;
 const RUN_S: u64 = 30;
@@ -204,26 +208,6 @@ fn run_practice(candidate: &[u8]) -> (World, Writes) {
     (world, writes)
 }
 
-/// One write as the website stores it: only CR was seen escaped.
-fn website_line(t_ms: u64, switch: u32, bytes: &[u8]) -> Vec<u8> {
-    let mut line = format!("{t_ms} {switch} ").into_bytes();
-    for &b in bytes {
-        match b {
-            b'\r' => line.extend(b"\\r"),
-            b => line.push(b),
-        }
-    }
-    line.push(b'\n');
-    line
-}
-
-/// Stored bytes if the website also escapes LF and backslash, as the
-/// switch assumes when it spends its share.
-fn stored(t_ms: u64, switch: u32, bytes: &[u8]) -> usize {
-    let unseen = bytes.iter().filter(|b| matches!(b, b'\n' | b'\\')).count();
-    website_line(t_ms, switch, bytes).len() + unseen
-}
-
 #[test]
 fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
     let candidate = std::env::var_os("A4_TEST_PROGRAM")
@@ -232,20 +216,20 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
     let (world, writes) = run_practice(&candidate);
     let writes = writes.borrow();
     let ours: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
+    let mut website = website_log::Website::new(website_log::CAP_RAW_BYTES);
+    writes.iter().filter(|(_, s, _)| ours.contains(s)).for_each(|(t, s, b)| website.write(*t, *s, b));
+    eprintln!("AS raw bytes kept: {} of {}", website.raw_bytes(), website_log::CAP_RAW_BYTES);
+    let website_text = website.finish();
+    assert!(!website_text.ends_with(b"later writes dropped\n"), "the AS hit the website's cap");
     if let Some(path) = std::env::var_os("A4_DIARY_TEXT") {
-        let text: Vec<u8> = writes
-            .iter()
-            .filter(|(_, s, _)| ours.contains(s))
-            .flat_map(|(t, s, b)| website_line(*t, *s, b))
-            .collect();
-        std::fs::write(&path, text).expect("write A4_DIARY_TEXT");
+        std::fs::write(&path, website_text).expect("write A4_DIARY_TEXT");
     }
-    let share = 64 * 1024 / ours.len();
-    eprintln!("switch writes stored  B/s   header link border period routes full  (share {share} B, {RUN_S} s)");
+    let share = website_log::CAP_RAW_BYTES / ours.len();
+    eprintln!("switch writes raw    B/s   header link border period routes full  (share {share} B, {RUN_S} s)");
     for &id in &ours {
         let w: Vec<_> = writes.iter().filter(|(_, s, _)| *s == id).collect();
         let kinds = |ks: &[u8]| w.iter().filter(|(_, _, b)| ks.contains(&b[0])).count();
-        let bytes: usize = w.iter().map(|(t, s, b)| stored(*t, *s, b)).sum();
+        let bytes: usize = w.iter().map(|(_, _, b)| b.len()).sum();
         eprintln!(
             "{id:>6} {:>6} {bytes:>6} {:>5.1} {:>6} {:>4} {:>6} {:>6} {:>6} {:>4}",
             w.len(),

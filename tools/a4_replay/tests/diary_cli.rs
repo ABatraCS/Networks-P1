@@ -1,5 +1,8 @@
 //! The a4_diary binary on hand-made website log text: decodes to CSV,
 //! summarises a probe run, fails loudly.
+#[path = "../../../tests/common/website_log.rs"]
+#[allow(dead_code)]
+mod website_log;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -10,9 +13,9 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-/// Switch 12 at t = 7 ms: header (version 2, build 5), then border unknown.
+/// Switch 12 at t = 7 ms: header (version 3, build 5), then border unknown.
 fn log() -> Vec<u8> {
-    b"7 12 \x00\x02\x05\n7 12 \x02\x00\n".to_vec()
+    b"7 12 \x00\x03\x05\n7 12 \x02\x00\n".to_vec()
 }
 
 fn run(dir: &Path, log: &[u8]) -> Output {
@@ -35,7 +38,7 @@ fn a_log_file_decodes_to_diary_csv() {
     assert_eq!(
         csv,
         "t_ms,switch,record,port,state,cause,origin,detail\n\
-         7,12,header,,,,,version=2 build=5\n\
+         7,12,header,,,,,version=3 build=5\n\
          7,12,border,,unknown,,,\n"
     );
 }
@@ -44,7 +47,8 @@ fn a_log_file_decodes_to_diary_csv() {
 fn a_probe_run_reports_the_escape_probe_the_last_fill_and_the_cut() {
     let dir = scratch("diary_cli_probe");
     let mut text = b"0 14 \x08".to_vec();
-    text.extend((0u8..0x80).flat_map(|b| if b == b'\r' { b"\\r".to_vec() } else { vec![b] }));
+    let doubled: Vec<u8> = (0u8..0x80).flat_map(|b| if b == b'\\' { vec![b, b] } else { vec![b] }).collect();
+    text.extend(website_log::escape(&doubled));
     text.push(b'\n');
     for seq in 0..3 {
         let mut fill = format!("0 14 \x0b{seq}").into_bytes();
@@ -65,6 +69,17 @@ fn a_probe_run_reports_the_escape_probe_the_last_fill_and_the_cut() {
     }
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("as1.log ends inside a line from switch 14"), "{stderr}");
+}
+
+#[test]
+fn a_log_that_hit_the_website_cap_warns_with_the_number_of_dropped_writes() {
+    let dir = scratch("diary_cli_full");
+    let mut text = log();
+    text.extend(b"log full: 12 later writes dropped\n");
+    let out = run(&dir, &text);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("as1.log") && stderr.contains("12 later writes were dropped"), "{stderr}");
 }
 
 #[test]

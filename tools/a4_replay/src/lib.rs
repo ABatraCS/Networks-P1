@@ -9,3 +9,9 @@ pub mod failover;
 pub mod ledger;
 pub mod tier1;
 pub mod view;
+pub mod website_log;
+
+#[cfg(test)]
+#[path = "../../../tests/common/website_log.rs"]
+#[allow(dead_code)]
+mod website_model;

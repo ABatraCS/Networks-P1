@@ -1,7 +1,7 @@
 # Diary dry run on the website
 
 Practice runs to confirm the diary survives the website before we rely on it ([log-plan.md](log-plan.md) step 9).
-A person does every website step by hand (R34). Written 2026-11-10; format 2 since the first dry run ([log-design.md](log-design.md)).
+A person does every website step by hand (R34). Written 2026-11-10; format 3 since the 2026-11-10 probe and normal runs ([log-design.md](log-design.md)).
 
 ## Run 1: probe build (once)
 
@@ -17,7 +17,8 @@ Answers what the website escapes and how its cap counts.
 | `escape probe from switch N` | `intact` | `changed`: compare `rendered=` in `diary.csv` with bytes 00..7f; teach the decoder the rewrite and drop that byte from the varints |
 | `last fill seq S`, text size | S = 2047 and about 141 KiB: no cap we hit | Cap reached. Text size ≈ 64 KiB: it counts text per AS. S × 64 B ≈ 64 KiB minus the other switches: it counts our bytes. Only switch N's writes stop: per switch |
 | `ends inside a line` warning | none | The cap cuts mid-write; keep the accounting conservative |
-| Headers | one per switch, `build=` our number, version 2 | |
+| Headers | one per switch, `build=` our number, version 3 | |
+| `log full` warning | none (the escape probe and fills overrun the cap on purpose, so expect one here) | |
 
 ## Run 2: normal build
 
@@ -30,6 +31,7 @@ Answers what the website escapes and how its cap counts.
 | `a4_diary` exit | 0 | Error names file and byte offset; inspect with `xxd` |
 | Headers in `diary.csv` | one per switch, `build=` our number | |
 | `full` warning | none | Share too small; shrink or resize from run 1 |
+| `log full: N later writes dropped` warning | none | The AS hit the 65,536 raw-byte cap; later records are lost |
 | `inject`, `drops`, `routes` rows | inject every 5 s per switch; drops and routes around failures | |
 | `failover.csv` | every listed failure at our switches has a down within about 1 s | Missing down: detection gap, or the log lost records |
 
@@ -40,4 +42,4 @@ cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --
   --log LOG [--log LOG2 ...] --out OUT [--world WORLD.toml --as N --replay REPLAY]
 ```
 
-Local reference (practice, 30 s, 5 failures): 298-482 B of text per switch; internal links detected in 200 ms, borders in about 755 ms; recovery 6-63 ms after restore. The probe build locally: probe intact, 2048 fills, 145052 B of text.
+Local reference (practice, 30 s, 5 failures): 126-268 raw B per switch; internal links detected in 200 ms, borders in about 755 ms; recovery 6-63 ms after restore. The probe build locally: probe intact, 2048 fills written (the website keeps what fits its cap).
