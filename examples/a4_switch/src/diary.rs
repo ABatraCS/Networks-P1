@@ -5,11 +5,10 @@
 //!
 //! The website stores each write as one line, `<t_ms> <switch> <payload>\n`,
 //! escaping every byte like Python repr (printable ASCII as is, `\\`, `\t`,
-//! `\n`, `\r`, else `\xNN`). So records carry no time or switch, every byte
-//! stays below 0x80, and numbers are varints of 6 data bits (0x40 = more
-//! follows). Whether the 64 KiB cap counts our bytes or the escaped text is
-//! not settled, so `stored` charges the escaped text. A write holds one or
-//! more records, by kind:
+//! `\n`, `\r`, else `\xNN`), and all 256 byte values survive (measured). So
+//! records carry no time or switch, and numbers are varints of 7 data bits
+//! (0x80 = more follows, format 5). The 64 KiB cap counts our raw bytes (measured 2026-11-10), which
+//! `stored` charges. A write holds one or more records, by kind:
 //!   0 header   version byte, build v, sample window ms v, 4 x packets per sample v
 //!   1 link     port v, state byte (cause << 1 | up), origin switch v (0: local)
 //!   2 border   known byte (0: no live internal helper, borders unmeasured)
@@ -19,8 +18,7 @@
 //!   6 inject   n v, then n x (proto byte, refused v), nonzero only, per period;
 //!              protos 0 hello, 1 LSA, 2 probe, 3 status
 //!   7 routes   added v, removed v, default exit port + 1 v (0: none)
-//!   8 escape probe: bytes 0x00..=0xff (A4_PROBE builds only; the only
-//!     place bytes of 0x80 and up are written)
+//!   8 escape probe: bytes 0x00..=0xff (A4_PROBE builds only)
 //!  11 fill     seq in decimal digits, '.' padding to 64 bytes (A4_PROBE only)
 //!  12 selfcheck counters seen byte, first trace reply ms v (0: none),
 //!              rejected replies v, inject refusals v; all cumulative
@@ -39,7 +37,7 @@ use crate::snapshot::{Entry, Pending, Snapshots};
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
-pub const VERSION: u8 = 4;
+pub const VERSION: u8 = 5;
 /// Set by `A4_BUILD=<n> make program` to tie a log to a build; 0 if unset.
 pub const BUILD: u32 = match option_env!("A4_BUILD") {
     Some(s) => match u32::from_str_radix(s, 10) {
@@ -54,7 +52,7 @@ pub const PROBE: bool = option_env!("A4_PROBE").is_some();
 /// The AS log size the game website states (not in rules.json).
 pub const LOG_CAP_BYTES: usize = 64 * 1024;
 /// Period of the periodic records.
-pub const PERIOD_NS: u64 = 1_250_000_000;
+pub const PERIOD_NS: u64 = 500_000_000;
 
 /// When the periodic records are next due, after those due at or before `now_ns`.
 pub fn next_period_after(now_ns: u64) -> u64 {
@@ -136,33 +134,26 @@ pub fn add_drops(acc: &mut Drops, deltas: &[PortDrops]) {
 
 pub fn varint(b: &mut Vec<u8>, mut n: u64) {
     loop {
-        let low = (n & 0x3f) as u8;
-        n >>= 6;
+        let low = (n & 0x7f) as u8;
+        n >>= 7;
         if n == 0 {
             b.push(low);
             return;
         }
-        b.push(low | 0x40);
+        b.push(low | 0x80);
     }
 }
 
-/// Bytes the website's payload text takes for one write, which is what
-/// `stored` charges against the share: 1 for a printable byte, 2 for
-/// backslash, tab, LF and CR, 4 (`\xNN`) for any other.
+/// What `stored` charges against the share: the website's cap counts our
+/// raw payload bytes, one each, never the escaped text or the line prefix.
 pub fn stored(bytes: &[u8]) -> usize {
-    bytes
-        .iter()
-        .map(|&b| match b {
-            b'\\' | b'\t' | b'\n' | b'\r' => 2,
-            0x20..=0x7e => 1,
-            _ => 4,
-        })
-        .sum()
+    bytes.len()
 }
 
-/// Escaped bytes kept for the full marker at any time.
-const MARKER_RESERVE: usize = 40;
-/// Escaped bytes kept, beside the marker, for one final coverage record.
+/// Bytes kept for the full marker (2 per marker, both scopes) at any time.
+const MARKER_RESERVE: usize = 4;
+/// Bytes kept, beside the marker, for one final coverage record: room for
+/// 14 kinds of up to 3 bytes each.
 const COVERAGE_RESERVE: usize = 48;
 
 /// What the controller could observe about its own instruments; all
@@ -445,17 +436,18 @@ mod tests {
     }
 
     #[test]
-    fn varints_carry_six_bits_per_byte_and_never_set_the_high_bit() {
+    fn varints_carry_seven_bits_per_byte_and_set_the_high_bit_while_more_follows() {
         let enc = |n| {
             let mut b = vec![];
             varint(&mut b, n);
             b
         };
         assert_eq!(enc(0), vec![0]);
-        assert_eq!(enc(63), vec![63]);
-        assert_eq!(enc(64), vec![0x40, 1]);
-        assert_eq!(enc(11_101_421), vec![0x6d, 0x53, 0x56, 0x2a]);
-        assert!(enc(u64::MAX).iter().all(|b| *b < 0x80));
+        assert_eq!(enc(127), vec![127]);
+        assert_eq!(enc(128), vec![0x80, 1]);
+        assert_eq!(enc(11_101_421), vec![0xed, 0xc9, 0xa5, 0x05]);
+        assert_eq!(enc(u64::MAX).len(), 10);
+        assert_eq!(*enc(u64::MAX).last().unwrap(), 1);
     }
 
     #[test]
@@ -463,7 +455,7 @@ mod tests {
         let mut diary = Diary::new(&info(4), 11);
         assert_eq!(
             written(diary.header(11_101_421, 1000, &[8, 8, 8, 8])),
-            vec![vec![0, VERSION, 0x6d, 0x53, 0x56, 0x2a, 0x68, 15, 8, 8, 8, 8]]
+            vec![vec![0, VERSION, 0xed, 0xc9, 0xa5, 5, 0xe8, 7, 8, 8, 8, 8]]
         );
     }
 
@@ -473,7 +465,7 @@ mod tests {
         let down = (Cause::Status as u8) << 1;
         assert_eq!(written(diary.link(3, false, Cause::Status, 14)), vec![vec![1, 3, down, 14]]);
         let up = (Cause::Hello as u8) << 1 | 1;
-        assert_eq!(written(diary.link(100, true, Cause::Hello, 0)), vec![vec![1, 0x64, 1, up, 0]]);
+        assert_eq!(written(diary.link(100, true, Cause::Hello, 0)), vec![vec![1, 0x64, up, 0]]);
     }
 
     #[test]
@@ -494,7 +486,7 @@ mod tests {
         let mut diary = Diary::new(&info(4), 11);
         let counts = BTreeMap::from([(Counter::HelloRefused, 3), (Counter::LsaRefused, 0), (Counter::StatusRejected, 70)]);
         let drops = Drops::from([(2, PortDrop { dropped: 5, policy: 1, queues: vec![0, 0, 0, 4, 1] })]);
-        let mut want = vec![3, 2, 0, 3, 5, 0x46, 1];
+        let mut want = vec![3, 2, 0, 3, 5, 70];
         want.extend([5, 1, 2, 5, 1, 5, 0, 0, 0, 4, 1]);
         want.extend([6, 1, 0, 3]);
         assert_eq!(written(diary.period(&counts, &drops, vec![])), vec![want]);
@@ -543,25 +535,24 @@ mod tests {
     }
 
     #[test]
-    fn stored_charges_the_website_escaped_size_of_each_byte() {
-        assert_eq!(stored(b"aZ ~"), 4, "printable ASCII is one byte");
-        assert_eq!(stored(b"\\\t\n\r"), 8, "backslash, tab, LF and CR are two bytes");
-        assert_eq!(stored(&[0, 1, 0x1f, 0x7f, 0x80, 0xff]), 24, "everything else is `\\xNN`");
+    fn stored_charges_one_raw_byte_per_payload_byte_however_the_website_writes_it() {
+        assert_eq!(stored(b"aZ ~"), 4);
+        assert_eq!(stored(b"\\\t\n\r"), 4, "escapes cost the cap nothing extra");
+        assert_eq!(stored(&[0, 1, 0x1f, 0x7f, 0x80, 0xff]), 6);
     }
 
     #[test]
-    fn a_backslash_in_a_varint_is_written_untouched_and_charged_two_bytes() {
+    fn a_backslash_in_a_varint_is_written_untouched_and_charged_one_byte() {
         let mut diary = Diary::new(&info(4), 11);
-        // Port 92 encodes as [0x5c, 1].
-        assert_eq!(written(diary.link(92, true, Cause::Hello, 0)), vec![vec![1, 0x5c, 1, 1, 0]]);
-        assert_eq!(diary.used, 4 + 2 + 4 + 4 + 4);
+        assert_eq!(written(diary.link(92, true, Cause::Hello, 0)), vec![vec![1, 0x5c, 1, 0]]);
+        assert_eq!(diary.used, 4);
     }
 
     #[test]
     fn a_selfcheck_record_carries_what_the_switch_could_observe_and_repeats_only_on_change() {
         let mut diary = Diary::new(&info(4), 11);
         let seen = SelfCheck { counters_seen: true, first_trace_ms: 5_001, rejected_replies: 2, inject_refusals: 70 };
-        assert_eq!(written(diary.selfcheck(&seen)), vec![vec![12, 1, 0x49, 0x4e, 1, 2, 0x46, 1]]);
+        assert_eq!(written(diary.selfcheck(&seen)), vec![vec![12, 1, 0x89, 0x27, 2, 70]]);
         assert!(diary.selfcheck(&seen).is_empty(), "unchanged");
         assert_eq!(written(diary.selfcheck(&SelfCheck { inject_refusals: 71, ..seen })).len(), 1);
     }
@@ -611,7 +602,7 @@ mod tests {
         let routes = writes.iter().find(|w| w[0] == 14).expect("routes record");
         let total: usize = writes.iter().map(Vec::len).sum();
         assert!(total <= diary.share() / 4, "{total} bytes");
-        let kept = routes[1] as u64 & 0x3f | (routes[2] as u64 & 0x3f) << 6;
+        let kept = routes[1] as u64 & 0x7f | (routes[2] as u64 & 0x7f) << 7;
         assert!(kept > 100 && kept < 2000, "kept {kept}");
         let coverage = written(diary.coverage());
         assert_eq!(coverage.len(), 1);
@@ -670,10 +661,10 @@ mod tests {
     }
 
     #[test]
-    fn periods_fall_every_1250_ms_and_a_late_timer_waits_for_the_next() {
-        assert_eq!(next_period_after(0), 1_250_000_000);
-        assert_eq!(next_period_after(1_250_000_000), 2_500_000_000);
-        assert_eq!(next_period_after(1_300_000_000), 2_500_000_000);
+    fn periods_fall_every_500_ms_and_a_late_timer_waits_for_the_next() {
+        assert_eq!(next_period_after(0), 500_000_000);
+        assert_eq!(next_period_after(500_000_000), 1_000_000_000);
+        assert_eq!(next_period_after(530_000_000), 1_000_000_000);
     }
 
     #[test]

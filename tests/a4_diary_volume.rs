@@ -33,10 +33,10 @@ mod website_log;
 
 const OUR_AS: u32 = 1;
 const RUN_S: u64 = 30;
-/// A practice run on the website lasts 10 s; the switch writes every 1250 ms (`PERIOD_NS`).
+/// A practice run on the website lasts 10 s; the switch writes every 500 ms (`PERIOD_NS`).
 const PRACTICE_S: u64 = 10;
-/// Snapshots a switch must have written by then (1.25 s to 8.75 s; the one due at 10 s is too late to count).
-const SNAPSHOTS_BY_PRACTICE_END: usize = 7;
+/// Snapshots a switch must have written by then (0.5 s to 9.5 s; the one due at 10 s is too late to count).
+const SNAPSHOTS_BY_PRACTICE_END: usize = 19;
 const WINDOW_MS: u64 = 250;
 /// Each failure lasts this long, one every FAIL_EVERY_S from 2 s on.
 const FAIL_FOR_S: u64 = 2;
@@ -248,7 +248,7 @@ fn run_practice(candidate: &[u8]) -> (World, Writes, Truth) {
 }
 
 #[test]
-fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
+fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
     let candidate = std::env::var_os("A4_TEST_PROGRAM")
         .map(|path| std::fs::read(path).expect("read A4_TEST_PROGRAM"))
         .unwrap_or_else(|| build("examples/a4_switch", "a4_switch"));
@@ -257,12 +257,17 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
     let ours: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
     let mut website = website_log::Website::new(website_log::CAP_BYTES);
     writes.iter().filter(|(_, s, _)| ours.contains(s)).for_each(|(t, s, b)| website.write(*t, *s, b));
-    eprintln!("AS escaped bytes kept: {} of {}", website.escaped_bytes(), website_log::CAP_BYTES);
+    eprintln!("AS raw bytes kept: {} of {}", website.raw_bytes(), website_log::CAP_BYTES);
     let website_text = website.finish();
     assert!(!website_text.ends_with(b"later writes dropped\n"), "the AS hit the website's cap");
-    if let Some(path) = std::env::var_os("A4_DIARY_TEXT") {
-        std::fs::write(&path, website_text).expect("write A4_DIARY_TEXT");
-    }
+    let text_path = std::env::var_os("A4_DIARY_TEXT").map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("a4_diary_volume.log")
+    });
+    std::fs::write(&text_path, website_text).expect("write the website log text");
+    let headers = decode_headers(&text_path);
+    assert_eq!(headers.len(), ours.len(), "one decoded header per switch: {headers:?}");
+    assert!(headers.iter().all(|h| h.contains("version=5")), "format 5: {headers:?}");
+    assert!(headers.iter().all(|h| h.contains("every=2/4/1/1")), "packets per sample for web, video, calls, trading: {headers:?}");
     let share = website_log::CAP_BYTES / ours.len();
     eprintln!("switch writes raw   esc    B/s   header link border period routes offer selfck cover full  (share {share} B, {RUN_S} s)");
     for &id in &ours {
@@ -293,32 +298,58 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
         assert!(kinds(&[12]) >= 1 && kinds(&[20]) >= 1, "switch {id} writes its selfcheck and coverage");
         let offered = if Some(&id) == ours.iter().min() { 2 } else { 0 };
         assert_eq!(kinds(&[14, 15]), offered, "only the lowest switch offers its routes and ports, once");
-        assert!(escaped <= share, "switch {id} stored {escaped} of {share} B");
+        assert!(bytes <= share, "switch {id} stored {bytes} of {share} raw B");
         // A short practice run on the website lasts 5 s (8 s with a landslide).
         let upto = |end_s: u64| -> (usize, usize) {
             let part: Vec<_> = w.iter().filter(|(t, _, _)| *t <= end_s * 1000).collect();
             let times: std::collections::BTreeSet<u64> =
                 part.iter().filter(|(_, _, b)| [3, 5, 6, 16, 17, 18, 19].contains(&b[0])).map(|(t, _, _)| *t).collect();
-            (part.iter().map(|(_, _, b)| website_log::escape(b).len()).sum(), times.len())
+            (part.iter().map(|(_, _, b)| b.len()).sum(), times.len())
         };
         let mut by_kind: BTreeMap<u8, (usize, usize)> = BTreeMap::new();
         for (_, _, b) in w.iter() {
             let e = by_kind.entry(b[0]).or_default();
             e.0 += 1;
-            e.1 += website_log::escape(b).len();
+            e.1 += b.len();
         }
-        eprintln!("switch {id} escaped bytes by kind (writes, bytes): {by_kind:?}");
+        eprintln!("switch {id} raw bytes by kind (writes, bytes): {by_kind:?}");
         let (b5, n5) = upto(5);
         let (b10, n10) = upto(PRACTICE_S);
         let (b30, n30) = upto(RUN_S);
-        eprintln!("switch {id} escaped bytes / snapshots: after 5 s {b5} / {n5}, after 10 s {b10} / {n10}, after 30 s {b30} / {n30}");
+        eprintln!("switch {id} raw bytes / snapshots: after 5 s {b5} / {n5}, after 10 s {b10} / {n10}, after 30 s {b30} / {n30}");
         assert!(stopped_s.is_none_or(|t| t >= PRACTICE_S as f64), "switch {id} stopped its periodic records inside a practice run");
+        let omitted_by_practice_end = w.iter().any(|(t, _, b)| b[0] == 20 && b[1] > 0 && *t <= PRACTICE_S * 1000);
+        assert!(!omitted_by_practice_end, "switch {id} omitted records inside a practice run");
         assert!(n10 >= SNAPSHOTS_BY_PRACTICE_END - 1, "switch {id}: {n10} snapshots in a practice run");
-        assert!(w.iter().all(|(_, _, b)| b.iter().all(|&x| x < 0x80)), "switch {id} keeps bytes 7-bit");
     }
     let of_kind = |k: u8| writes.iter().filter(|(_, s, b)| ours.contains(s) && b[0] == k).count();
     assert!(of_kind(1) > 0, "failures must leave link records");
     assert!(of_kind(7) > 0, "failures must leave route changes");
+}
+
+/// The header rows a4_diary decodes from the log text; its exit status must be 0.
+fn decode_headers(log: &std::path::Path) -> Vec<String> {
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("a4_diary_volume_csv");
+    let _ = std::fs::remove_dir_all(&out);
+    let mut cmd = Command::new(env!("CARGO"));
+    for (key, _) in std::env::vars() {
+        if key.starts_with("CARGO_") {
+            cmd.env_remove(key);
+        }
+    }
+    let result = cmd
+        .args(["run", "--offline", "--locked", "--release", "--bin", "a4_diary", "--manifest-path"])
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tools/a4_replay/Cargo.toml"))
+        .arg("--")
+        .arg("--log")
+        .arg(log)
+        .arg("--out")
+        .arg(&out)
+        .output()
+        .expect("run a4_diary");
+    assert!(result.status.success(), "a4_diary: {}", String::from_utf8_lossy(&result.stderr));
+    let csv = std::fs::read_to_string(out.join("diary.csv")).expect("diary.csv");
+    csv.lines().filter(|l| l.contains(",header,")).map(str::to_owned).collect()
 }
 
 fn varints(bytes: &[u8]) -> Vec<u64> {
@@ -326,12 +357,12 @@ fn varints(bytes: &[u8]) -> Vec<u64> {
     let mut n = 0u64;
     let mut shift = 0;
     for &b in bytes {
-        n |= ((b & 0x3f) as u64) << shift;
-        if b & 0x40 == 0 {
+        n |= ((b & 0x7f) as u64) << shift;
+        if b & 0x80 == 0 {
             out.push(n);
             (n, shift) = (0, 0);
         } else {
-            shift += 6;
+            shift += 7;
         }
     }
     out
@@ -428,17 +459,17 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
         eprintln!("switch {switch} drop causes (class, dropping switch, reason) -> count: {latest:?}");
     }
     for &switch in &ours {
-        let escaped = |kinds: &[u8]| -> Vec<usize> {
-            writes.iter().filter(|(_, s, b)| *s == switch && kinds.contains(&b[0])).map(|w| website_log::escape(&w.2).len()).collect()
+        let raw = |kinds: &[u8]| -> Vec<usize> {
+            writes.iter().filter(|(_, s, b)| *s == switch && kinds.contains(&b[0])).map(|w| w.2.len()).collect()
         };
         let line = |name: &str, sizes: Vec<usize>| {
             format!("{name} {}x total {} max {}", sizes.len(), sizes.iter().sum::<usize>(), sizes.iter().max().unwrap_or(&0))
         };
         let parts = [("delivery", vec![16]), ("drop causes", vec![17]), ("period write", vec![3, 5, 6, 18, 19])];
-        let all: usize = escaped(&(0..=255).collect::<Vec<u8>>()).iter().sum();
+        let all: usize = raw(&(0..=255).collect::<Vec<u8>>()).iter().sum();
         eprintln!(
-            "switch {switch} escaped bytes per snapshot: {}; whole diary {all} B",
-            parts.iter().map(|(name, kinds)| line(name, escaped(kinds))).collect::<Vec<_>>().join("; ")
+            "switch {switch} raw bytes per snapshot: {}; whole diary {all} B",
+            parts.iter().map(|(name, kinds)| line(name, raw(kinds))).collect::<Vec<_>>().join("; ")
         );
     }
     eprintln!("samples by class [out, in, transit]: {:?}", names.iter().zip(count).collect::<Vec<_>>());
@@ -508,6 +539,9 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
         let real = meter_bytes(Some(*peer), Some(OUR_AS));
         eprintln!("inbound from AS {peer}: estimated {volume:.0} B (n={}) vs meter {real:.0} B, ratio {:.2} (first-marker bias)", in_samples[peer], volume / real);
     }
+    let touching_us = truth.readings.iter().filter(|((from, to, _, _), _)| *from == OUR_AS || *to == OUR_AS);
+    let (delivered, carried) = touching_us.fold((0u64, 0u64), |(on_time, bytes), (_, r)| (on_time + r.on_time, bytes + r.bytes));
+    eprintln!("all epochs, every class: {delivered} of {carried} metered bytes on time at AS {OUR_AS}'s borders");
     eprintln!(
         "trace-reply bytes {} of {} link bytes on AS {OUR_AS}: {:.3}%",
         truth.reply_bytes,
@@ -535,11 +569,11 @@ impl Cursor<'_> {
         let (mut n, mut shift) = (0u64, 0);
         loop {
             let b = self.byte();
-            n |= ((b & 0x3f) as u64) << shift;
-            if b & 0x40 == 0 {
+            n |= ((b & 0x7f) as u64) << shift;
+            if b & 0x80 == 0 {
                 return n;
             }
-            shift += 6;
+            shift += 7;
         }
     }
 
@@ -683,7 +717,12 @@ fn border_rtt_counts_probes_and_replies_and_times_the_round_trip() {
     let (world, writes, _) = run_practice(&candidate);
     let writes = writes.borrow();
     let our: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
-    let series = border_series(&writes, &our);
+    // A switch that stops its periodic records freezes its counts while the others go on,
+    // so only the time before the first stop compares probes with replies.
+    let first_stop_ms = writes.iter().filter(|(_, s, b)| our.contains(s) && b[0] == 4).map(|(t, _, _)| *t).min().unwrap_or(u64::MAX);
+    let before_any_stop: Vec<_> = writes.iter().filter(|(t, _, _)| *t < first_stop_ms).cloned().collect();
+    eprintln!("probes and replies compared up to the first periodic stop at {first_stop_ms} ms");
+    let series = border_series(&before_any_stop, &our);
     assert!(!series.is_empty(), "some border port is probed");
     let mut deficit_windows = 0;
     for (key, s) in &series {

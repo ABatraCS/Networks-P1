@@ -1,12 +1,14 @@
 //! Decodes our switches' diary (examples/a4_switch/src/diary.rs) from the
 //! website's log text: one line per write, `<t_ms> <switch> <bytes>\n`,
 //! with every byte escaped like Python repr (see `website_log`). Format 3's
-//! encoder also doubled backslashes; format 4's does not. Records are
-//! self-delimiting and lines from any switches interleave.
+//! encoder also doubled backslashes; formats 4 and 5 do not. Varints carry
+//! 6 data bits per byte up to format 4 (0x40 = more) and 7 from format 5
+//! (0x80 = more). Records are self-delimiting and lines from any switches
+//! interleave.
 use crate::website_log;
 
-/// The newest diary format; format 3 logs also decode.
-pub const VERSION: u8 = 4;
+/// The newest diary format; formats 3 and 4 also decode.
+pub const VERSION: u8 = 5;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Record {
@@ -308,6 +310,8 @@ struct Reader<'a> {
     at: usize,
     /// Format 3's encoder wrote every backslash twice; set by the header.
     doubled_backslashes: bool,
+    /// Format 5 varints carry 7 data bits per byte, earlier ones 6; set by the header.
+    seven_bit_varints: bool,
 }
 
 fn fit<T: TryFrom<u64>>(n: u64, what: &str) -> Result<T, Stop> {
@@ -347,11 +351,12 @@ impl Reader<'_> {
 
     fn varint(&mut self) -> Result<u64, Stop> {
         let at = self.at;
+        let (bits, more) = if self.seven_bit_varints { (7, 0x80) } else { (6, 0x40) };
         let mut n = 0;
-        for shift in (0..64).step_by(6) {
+        for shift in (0..64).step_by(bits) {
             let b = self.byte()?;
-            n |= ((b & 0x3f) as u64) << shift;
-            if b & 0x40 == 0 {
+            n |= ((b & (more - 1)) as u64) << shift;
+            if b & more == 0 {
                 return Ok(n);
             }
         }
@@ -429,10 +434,11 @@ impl Reader<'_> {
                 if version == 2 {
                     return self.bad(at, "diary version 2 logs are ambiguous on backslashes and cannot be decoded".into());
                 }
-                if version != VERSION && version != 3 {
-                    return self.bad(at, format!("diary version {version} (decoder knows 3 and {VERSION})"));
+                if !(3..=VERSION).contains(&version) {
+                    return self.bad(at, format!("diary version {version} (decoder knows 3 to {VERSION})"));
                 }
                 self.doubled_backslashes = version == 3;
+                self.seven_bit_varints = version >= 5;
                 let build = fit(self.varint()?, "build")?;
                 let window_ms = self.varint()?;
                 let mut every = [0; 4];
@@ -612,7 +618,7 @@ impl Reader<'_> {
 }
 
 pub fn decode(text: &[u8]) -> Result<Vec<Entry>, String> {
-    let mut reader = Reader { text, at: 0, doubled_backslashes: false };
+    let mut reader = Reader { text, at: 0, doubled_backslashes: false, seven_bit_varints: true };
     let mut entries: Vec<Entry> = Vec::new();
     while reader.at < text.len() {
         let start = reader.at;
@@ -658,14 +664,14 @@ pub(crate) mod tests {
     #[test]
     fn every_record_kind_decodes_from_the_encoders_bytes() {
         let period = [
-            vec![3, 2, 0, 3, 5, 0x46, 1],
+            vec![3, 2, 0, 3, 5, 70],
             vec![5, 1, 2, 5, 1, 5, 0, 0, 0, 4, 1],
             vec![6, 2, 0, 3, 2, 1],
         ]
         .concat();
         let text = [
-            line(0, 11, &[0, VERSION, 0x6d, 0x53, 0x56, 0x2a, 0x68, 15, 8, 8, 8, 8]),
-            line(5, 11, &[1, 0x64, 1, 1, 0]),
+            line(0, 11, &[0, VERSION, 0xed, 0xc9, 0xa5, 5, 0xe8, 7, 8, 8, 8, 8]),
+            line(5, 11, &[1, 0x64, 1, 0]),
             line(5, 12, &[1, 3, 6, 14]),
             line(6, 11, &[2, 0]),
             line(7, 11, &[7, 2, 1, 4]),
@@ -700,8 +706,8 @@ pub(crate) mod tests {
     #[test]
     fn selfcheck_and_coverage_records_decode_to_their_cumulative_values() {
         let text = [
-            line(5_000, 11, &[12, 1, 0x66, 1, 2, 0x46, 1]),
-            line(5_000, 11, &[20, 2, 5, 3, 6, 0x40, 1]),
+            line(5_000, 11, &[12, 1, 102, 2, 70]),
+            line(5_000, 11, &[20, 2, 5, 3, 6, 64]),
             line(9_000, 12, &[20, 0]),
         ]
         .concat();
@@ -750,8 +756,8 @@ pub(crate) mod tests {
 
     #[test]
     fn a_link_delay_record_decodes_to_cumulative_hellos_and_microseconds_and_the_max() {
-        // 17,500 us is the varint [0x5c, 0x51, 4].
-        let text = line(5_000, 11, &[18, 2, 1, 5, 0x5c, 0x51, 4, 0x68, 0x41, 1, 2, 1, 0x60, 12, 0x60, 12]);
+        // 17,500 us is the varint [0xdc, 0x88, 1].
+        let text = line(5_000, 11, &[18, 2, 1, 5, 0xdc, 0x88, 1, 0xe8, 0x20, 2, 1, 0xa0, 6, 0xa0, 6]);
         assert_eq!(
             decode(&text).unwrap(),
             vec![at(
@@ -767,7 +773,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_border_rtt_record_decodes_to_counts_microseconds_and_the_max() {
-        let text = line(5_000, 12, &[19, 1, 11, 3, 5, 4, 0x50, 31, 0x68, 15]);
+        let text = line(5_000, 12, &[19, 1, 11, 3, 5, 4, 0xd0, 15, 0xe8, 7]);
         assert_eq!(
             decode(&text).unwrap(),
             vec![at(
@@ -781,8 +787,8 @@ pub(crate) mod tests {
     #[test]
     fn offered_routes_and_ports_records_decode_with_their_switches() {
         let text = [
-            line(0, 11, &[14, 2, 0x40, 0x41, 1, 24, 11, 3, 2, 2, 0x63, 1, 0x64, 1, 0, 0, 12, 3, 5, 1, 0x63, 1]),
-            line(0, 11, &[15, 0x54, 0x43, 3, 1, 11, 3, 0x63, 1, 5]),
+            line(0, 11, &[14, 2, 0xc0, 0x20, 24, 11, 3, 2, 2, 99, 100, 0, 0, 12, 3, 5, 1, 99]),
+            line(0, 11, &[15, 0xd4, 97, 1, 11, 3, 99, 5]),
         ]
         .concat();
         let routes = vec![
@@ -838,6 +844,29 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_format_5_log_reads_seven_bit_varints_including_bytes_the_website_writes_as_hex() {
+        // Port 200 is the varint [0xc8, 1]; the website stores 0xc8 as `\xc8`.
+        let text = [
+            line(0, 11, &[0, 5, 0xed, 0xc9, 0xa5, 5, 0xe8, 7, 8, 16, 2, 1]),
+            line(1, 11, &[1, 0xc8, 1, 1, 0]),
+        ]
+        .concat();
+        let entries = decode(&text).unwrap();
+        assert_eq!(entries[0], at(0, 11, Record::Header { version: 5, build: 11_101_421, window_ms: 1000, every: [8, 16, 2, 1] }));
+        assert_eq!(entries[1], at(1, 11, link(200, true, Cause::Hello, 0)));
+    }
+
+    #[test]
+    fn a_format_4_log_still_reads_six_bit_varints() {
+        let text = [
+            line(0, 11, &[0, 4, 0x6d, 0x53, 0x56, 0x2a, 0x68, 15, 8, 8, 8, 8]),
+            line(1, 11, &[1, 0x64, 1, 1, 0]),
+        ]
+        .concat();
+        assert_eq!(decode(&text).unwrap()[1], at(1, 11, link(100, true, Cause::Hello, 0)));
+    }
+
+    #[test]
     fn a_format_3_log_still_decodes_with_its_doubled_backslashes_undone() {
         let text = [
             line(0, 11, &[0, 3, 0x6d, 0x53, 0x56, 0x2a, 0x68, 15, 8, 8, 8, 8]),
@@ -883,7 +912,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_log_cut_by_the_cap_decodes_up_to_its_marker() {
-        let mut website = website_log::Website::new(32);
+        let mut website = website_log::Website::new(8);
         for t in 0..5 {
             website.write(t, 11, &[1, 3, 6, 14]);
         }

@@ -17,7 +17,7 @@ fn a_write_that_does_not_fit_is_dropped_whole_but_a_smaller_later_one_is_kept() 
     website.write(1, 11, b"aaaaaa");
     website.write(2, 11, b"bbbbbb");
     website.write(3, 12, b"cccc");
-    assert_eq!(website.escaped_bytes(), 10);
+    assert_eq!(website.raw_bytes(), 10);
     let text = website.finish();
     assert_eq!(
         text,
@@ -26,14 +26,15 @@ fn a_write_that_does_not_fit_is_dropped_whole_but_a_smaller_later_one_is_kept() 
 }
 
 #[test]
-fn the_cap_counts_the_escaped_payload_but_not_the_line_prefix() {
-    let mut website = Website::new(8);
+fn the_cap_counts_raw_payload_bytes_not_the_escapes_or_the_line_prefix() {
+    let mut website = Website::new(4);
     website.write(99_999, 14, &[1, 2]);
+    website.write(99_999, 14, &[0xff, 0x80]);
     website.write(99_999, 14, b"a");
-    assert_eq!(website.escaped_bytes(), 8);
+    assert_eq!(website.raw_bytes(), 4);
     assert_eq!(
         website.finish(),
-        [line(99_999, 14, &[1, 2]), b"log full: 1 later writes dropped\n".to_vec()].concat()
+        [line(99_999, 14, &[1, 2]), line(99_999, 14, &[0xff, 0x80]), b"log full: 1 later writes dropped\n".to_vec()].concat()
     );
 }
 
