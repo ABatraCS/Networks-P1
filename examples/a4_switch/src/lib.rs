@@ -28,7 +28,7 @@ mod selfcheck;
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use switch_program_sdk::*;
 
 pub struct A4Switch {
@@ -50,6 +50,10 @@ pub struct A4Switch {
     installed: Vec<(u64, u32, u8, u16)>,
     next_id: u64,
     configured: bool,
+    /// Runtime queue sizing, one per port (default build only: the
+    /// fairness build keeps its own static seven-queue layout).
+    #[cfg(not(feature = "source-fairness"))]
+    sizers: BTreeMap<u16, queues::QueueSizer>,
 }
 
 /// Only rank exits offered by the platform. MED keeps backup sellers from
@@ -59,6 +63,32 @@ fn exit_rank(r: &wire::A4RouteW, inside: u32) -> Option<u64> {
 }
 
 impl A4Switch {
+    /// Feed this timer's drops to each port's sizer and reconfigure the
+    /// ports whose caps changed. The first timer is skipped: its drops were
+    /// counted against the single FIFO queue a port has before
+    /// `set_queues`, not against our five.
+    #[cfg(not(feature = "source-fairness"))]
+    fn size_queues(&mut self, drops: &[PortDrops]) -> Vec<Action> {
+        for d in drops {
+            if let Some(sizer) = self.sizers.get_mut(&d.port) {
+                sizer.observe(d);
+            }
+        }
+        self.sizers
+            .iter_mut()
+            .filter_map(|(&port, sizer)| {
+                sizer
+                    .tick()
+                    .map(|caps| actions::set_queues(port, Discipline::Drr, queues::specs_for(&caps)))
+            })
+            .collect()
+    }
+
+    #[cfg(feature = "source-fairness")]
+    fn size_queues(&mut self, _drops: &[PortDrops]) -> Vec<Action> {
+        Vec::new()
+    }
+
     fn reconcile(&mut self) -> Vec<Action> {
         let mut down = self.control.down(&self.info, self.me);
         down.extend(self.border.down(self.me));
@@ -155,6 +185,12 @@ impl SwitchProgram for A4Switch {
             .collect();
         let next_id = 1000 + routes.len() as u64;
         let home_tier1 = home_tier1::HomeTier1::configure(&mut setup, &info, input.switch_id, &installed);
+        #[cfg(not(feature = "source-fairness"))]
+        let sizers = input
+            .local_ports
+            .iter()
+            .map(|&port| (port, queues::QueueSizer::new(info.queue_bytes)))
+            .collect();
         let control = control::Control::new(&info, input.switch_id);
         let border = border::Border::new(&info, input.switch_id);
         let diary = diary::Diary::new(&info, input.switch_id);
@@ -186,6 +222,8 @@ impl SwitchProgram for A4Switch {
                 installed,
                 next_id,
                 configured: false,
+                #[cfg(not(feature = "source-fairness"))]
+                sizers,
             },
             setup,
         )
@@ -212,6 +250,8 @@ impl SwitchProgram for A4Switch {
                 out.extend(diary::probes());
             }
             self.configured = true;
+        } else {
+            out.extend(self.size_queues(&ev.port_drops));
         }
         let (actions, changed) = self.control.tick(&self.info, self.me, ev.now_ns);
         out.extend(actions);
