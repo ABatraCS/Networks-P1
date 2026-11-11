@@ -267,7 +267,7 @@ fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
     let headers = decode_headers(&text_path);
     assert_eq!(headers.len(), ours.len(), "one decoded header per switch: {headers:?}");
     assert!(headers.iter().all(|h| h.contains("version=6")), "format 6: {headers:?}");
-    assert!(headers.iter().all(|h| h.contains("every=2/4/1/1")), "packets per sample for web, video, calls, trading: {headers:?}");
+    assert!(headers.iter().all(|h| h.contains("every=1/1/1/1")), "packets per sample for web, video, calls, trading: {headers:?}");
     let share = website_log::CAP_BYTES / ours.len();
     eprintln!("switch writes raw   esc    B/s   header link border period routes offer selfck cover full  (share {share} B, {RUN_S} s)");
     for &id in &ours {

@@ -6,7 +6,6 @@ modules live in `src/`; the starter and A2 reference remain separate.
 
 ```sh
 make program         # submission/switch.wasm
-make program-traced  # submission/switch-traced.wasm, with in-band trace sampling
 make test            # native A4 and original A2 tests
 make test-realistic  # actual WASM: peers, transit, outages, budgets, hardware
 make practice        # 16 runs across eight scenarios against starter
@@ -30,7 +29,7 @@ No website actions are automated. Local `rules.json` remains provisional.
 | Border / IXP failures | `border.rs`: one-hop TTL-expiry diagnostics via our internal helpers, internal status flooding, route withdrawal and restoration |
 | Injection budget | `budget.rs`: 8,000 B/s with 8,000-byte burst, hello/control reserves and fair admission among probes; route/timer actions always retained |
 | Input isolation | `router.rs`: actual-ingress control allowlist, exact probe-egress allowlist, metadata reset and masked probe key |
-| Optional trace sampling | `sampler.rs`, behind `trace-sampling`; off in the default build because its extra pipeline stage cost about $90 a run on average in the practice world (about $175 at 2x load) and nothing measurable with peering. `make program-traced` builds it for diagnostics, and the diary tests run against that build |
+| Trace sampling | `sampler.rs` rotates the sampled class; the fourth pipeline stage marks every packet of that class entering at a border or host port, so the diary's delivery records stay on without a fifth stage (a fifth stage cost about $30 a run in timing-jittered practice runs) |
 | Optional prefix fairness | `fairness.rs`, behind `source-fairness`; separate experimental WASM, off in default |
 
 Normal-degree switches send hellos every 50 ms, declare silence beyond 200 ms
