@@ -33,8 +33,10 @@ mod website_log;
 
 const OUR_AS: u32 = 1;
 const RUN_S: u64 = 30;
-/// The switch's `COUNTS_NS`.
-const PERIOD_S: u64 = 10;
+/// A practice run on the website lasts 10 s; the switch writes every 1250 ms (`PERIOD_NS`).
+const PRACTICE_S: u64 = 10;
+/// Snapshots a switch must have written by then (1.25 s to 8.75 s; the one due at 10 s is too late to count).
+const SNAPSHOTS_BY_PRACTICE_END: usize = 7;
 const WINDOW_MS: u64 = 250;
 /// Each failure lasts this long, one every FAIL_EVERY_S from 2 s on.
 const FAIL_FOR_S: u64 = 2;
@@ -205,8 +207,9 @@ fn run_practice(candidate: &[u8]) -> (World, Writes, Truth) {
     for id in ids {
         sim.schedule_controller_timer(SwitchId::new(id), Duration::ZERO);
     }
-    // Cycle through AS 1's internal and border links (not Tier-1).
-    let targets: Vec<_> = world
+    // AS 1's internal and border links (not Tier-1), alternating so both
+    // kinds fail within a short practice run.
+    let (internal, border): (Vec<_>, Vec<_>) = world
         .links
         .iter()
         .filter(|l| {
@@ -214,7 +217,12 @@ fn run_practice(candidate: &[u8]) -> (World, Writes, Truth) {
             let tier1 = [l.a, l.b].iter().any(|s| owner.get(s) == Some(&spec.tier1_as));
             ours && !tier1 && owner.contains_key(&l.a) && owner.contains_key(&l.b)
         })
-        .map(|l| handles.links[&(l.a, l.b)])
+        .map(|l| (owner[&l.a] == owner[&l.b], handles.links[&(l.a, l.b)]))
+        .partition(|(is_internal, _)| *is_internal);
+    let targets: Vec<_> = (0..internal.len().max(border.len()))
+        .flat_map(|i| [internal.get(i), border.get(i)])
+        .flatten()
+        .map(|(_, link)| *link)
         .collect();
     let mut t = 2;
     for link in targets.iter().cycle().take(((RUN_S - 2) / FAIL_EVERY_S) as usize) {
@@ -277,12 +285,35 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
             kinds(&[4])
         );
         assert_eq!(kinds(&[0]), 1, "switch {id} writes one header");
-        assert_eq!(kinds(&[4]), 0, "switch {id} spent its share");
+        let marker = |scope: u8| w.iter().filter(|(_, _, b)| b[0] == 4 && b[1] == scope).count();
+        assert_eq!(marker(1), 0, "switch {id} spent its whole share");
+        assert!(marker(0) <= 1, "switch {id} stops its periodic records once");
+        let stopped_s = w.iter().find(|(_, _, b)| b[0] == 4 && b[1] == 0).map(|(t, _, _)| *t as f64 / 1000.0);
+        eprintln!("switch {id} periodic records stopped at {stopped_s:?} s");
         assert!(kinds(&[12]) >= 1 && kinds(&[20]) >= 1, "switch {id} writes its selfcheck and coverage");
         let offered = if Some(&id) == ours.iter().min() { 2 } else { 0 };
         assert_eq!(kinds(&[14, 15]), offered, "only the lowest switch offers its routes and ports, once");
         assert!(escaped <= share, "switch {id} stored {escaped} of {share} B");
-        assert!(kinds(&[3, 5, 6, 18, 19]) >= (RUN_S / PERIOD_S - 1) as usize, "switch {id} writes a period every {PERIOD_S} s");
+        // A short practice run on the website lasts 5 s (8 s with a landslide).
+        let upto = |end_s: u64| -> (usize, usize) {
+            let part: Vec<_> = w.iter().filter(|(t, _, _)| *t <= end_s * 1000).collect();
+            let times: std::collections::BTreeSet<u64> =
+                part.iter().filter(|(_, _, b)| [3, 5, 6, 16, 17, 18, 19].contains(&b[0])).map(|(t, _, _)| *t).collect();
+            (part.iter().map(|(_, _, b)| website_log::escape(b).len()).sum(), times.len())
+        };
+        let mut by_kind: BTreeMap<u8, (usize, usize)> = BTreeMap::new();
+        for (_, _, b) in w.iter() {
+            let e = by_kind.entry(b[0]).or_default();
+            e.0 += 1;
+            e.1 += website_log::escape(b).len();
+        }
+        eprintln!("switch {id} escaped bytes by kind (writes, bytes): {by_kind:?}");
+        let (b5, n5) = upto(5);
+        let (b10, n10) = upto(PRACTICE_S);
+        let (b30, n30) = upto(RUN_S);
+        eprintln!("switch {id} escaped bytes / snapshots: after 5 s {b5} / {n5}, after 10 s {b10} / {n10}, after 30 s {b30} / {n30}");
+        assert!(stopped_s.is_none_or(|t| t >= PRACTICE_S as f64), "switch {id} stopped its periodic records inside a practice run");
+        assert!(n10 >= SNAPSHOTS_BY_PRACTICE_END - 1, "switch {id}: {n10} snapshots in a practice run");
         assert!(w.iter().all(|(_, _, b)| b.iter().all(|&x| x < 0x80)), "switch {id} keeps bytes 7-bit");
     }
     let of_kind = |k: u8| writes.iter().filter(|(_, s, b)| ours.contains(s) && b[0] == k).count();
@@ -471,7 +502,8 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
     // congested mark links bias every estimate low, so only the total is bounded.
     let total_ratio = estimated_total / meter_total;
     eprintln!("outbound volume, all remote ASes: estimated {estimated_total:.0} B vs meter {meter_total:.0} B, ratio {total_ratio:.2}");
-    assert!((0.6..=1.25).contains(&total_ratio), "outbound volume ratio {total_ratio:.2}");
+    // Switches stop their periodic records at 10 to 26 s, the meter runs 30 s: a low bound of 0.5.
+    assert!((0.5..=1.25).contains(&total_ratio), "outbound volume ratio {total_ratio:.2}");
     for (peer, volume) in &in_volume {
         let real = meter_bytes(Some(*peer), Some(OUR_AS));
         eprintln!("inbound from AS {peer}: estimated {volume:.0} B (n={}) vs meter {real:.0} B, ratio {:.2} (first-marker bias)", in_samples[peer], volume / real);
@@ -597,7 +629,7 @@ fn link_delay_shows_failures_as_missing_hellos_and_stays_near_the_links_latency(
     let mut deficits = 0;
     for s in world.switches.iter().filter(|s| s.as_id == OUR_AS) {
         let snapshots = link_delay_snapshots(&writes, s.id);
-        assert!(snapshots.len() >= (RUN_S / PERIOD_S - 1) as usize, "switch {}: {} link_delay snapshots", s.id, snapshots.len());
+        assert!(snapshots.len() >= SNAPSHOTS_BY_PRACTICE_END - 1, "switch {}: {} link_delay snapshots", s.id, snapshots.len());
         let ports: std::collections::BTreeSet<u64> = snapshots.iter().flat_map(|(_, p)| p.iter().map(|p| p[0])).collect();
         assert!(!ports.is_empty(), "switch {} hears hellos on its internal ports", s.id);
         for port in ports {

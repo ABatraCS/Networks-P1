@@ -30,7 +30,7 @@
 //!              sum us v, max us v); same cumulative and max rules
 //!  20 coverage n v, then n x (kind byte, records omitted v); cumulative
 //! Kinds 9, 10, 13 and 92 are unused: tab, LF, CR and backslash.
-//! Records 3, 5 and 6 are periodic and share one write per `COUNTS_NS`, after
+//! Records 3, 5 and 6 are periodic and share one write per period (`next_period_after`), after
 //! the selfcheck and before the coverage when those have changed. Records
 //! 16 to 19 hold only the keys whose cumulative values changed (snapshot.rs).
 use crate::offered;
@@ -53,7 +53,13 @@ pub const PROBE: bool = option_env!("A4_PROBE").is_some();
 /// The AS log size the game website states (not in rules.json).
 pub const LOG_CAP_BYTES: usize = 64 * 1024;
 /// Period of the periodic records.
-pub const COUNTS_NS: u64 = 10_000_000_000;
+pub const PERIOD_NS: u64 = 1_250_000_000;
+
+/// When the periodic records are next due, after those due at or before `now_ns`.
+pub fn next_period_after(now_ns: u64) -> u64 {
+    (now_ns / PERIOD_NS + 1) * PERIOD_NS
+}
+
 /// Fill writes: enough to pass twice the stated cap.
 pub const FILL_WRITES: u64 = 2048;
 const FILL_BYTES: usize = 64;
@@ -660,6 +666,13 @@ mod tests {
         assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 1]);
         assert_eq!(writes.iter().filter(|w| w[0] == KIND_FULL).count(), 1);
         assert!(diary.header(0, 1000, &[8, 8, 8, 8]).is_empty(), "nothing after the marker");
+    }
+
+    #[test]
+    fn periods_fall_every_1250_ms_and_a_late_timer_waits_for_the_next() {
+        assert_eq!(next_period_after(0), 1_250_000_000);
+        assert_eq!(next_period_after(1_250_000_000), 2_500_000_000);
+        assert_eq!(next_period_after(1_300_000_000), 2_500_000_000);
     }
 
     #[test]

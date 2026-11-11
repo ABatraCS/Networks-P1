@@ -98,7 +98,7 @@ impl A4Switch {
         if now < self.counts_due {
             return vec![];
         }
-        self.counts_due = (now / diary::COUNTS_NS + 1) * diary::COUNTS_NS;
+        self.counts_due = diary::next_period_after(now);
         let (replies, statuses) = self.border.take_rejected();
         // Budget only ever sees our four control protocols.
         let refused: Vec<_> = self
@@ -170,7 +170,7 @@ impl SwitchProgram for A4Switch {
                 diary,
                 sampler,
                 samples: sample::Samples::default(),
-                counts_due: diary::COUNTS_NS,
+                counts_due: diary::next_period_after(0),
                 drops: diary::Drops::new(),
                 observed: selfcheck::Tracker::default(),
                 #[cfg(feature = "source-fairness")]

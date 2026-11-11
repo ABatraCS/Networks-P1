@@ -1,6 +1,10 @@
 //! What the running switch writes to its diary: header, link beliefs with
 //! their cause, border measurability, route changes and the period.
-use crate::diary::{Cause, Counter, COUNTS_NS, VERSION};
+use crate::diary::{Cause, Counter, VERSION};
+
+const FIRST_PERIOD_NS: u64 = 1_250_000_000;
+const SECOND_PERIOD_NS: u64 = 2_500_000_000;
+const THIRD_PERIOD_NS: u64 = 3_750_000_000;
 use crate::tests::{hello, hello_sent, info, packet, switch, switch_in, timer};
 use crate::{border, control, A4Switch};
 use switch_program_sdk::*;
@@ -156,16 +160,16 @@ fn assert_period(write: &(u8, Vec<u8>), head: &[u8]) {
 }
 
 #[test]
-fn one_period_write_per_five_seconds_carries_nonzero_counts_and_nothing_when_quiet() {
+fn the_first_period_write_comes_at_1250_ms_and_carries_nonzero_counts_and_nothing_when_quiet() {
     let mut s = switch(11);
     s.on_timer(timer(0));
     s.on_punt(status(999, 1, &[], 1, 1_000));
-    let early = s.on_timer(timer(COUNTS_NS - 1));
+    let early = s.on_timer(timer(FIRST_PERIOD_NS - 1));
     assert!(records(&early).iter().all(|(kind, _)| ![3, 5, 6].contains(kind)));
-    let due = records(&s.on_timer(timer(COUNTS_NS)));
+    let due = records(&s.on_timer(timer(FIRST_PERIOD_NS)));
     assert_eq!(due.iter().map(|r| r.0).collect::<Vec<_>>(), vec![12, 3, 20], "selfcheck, period, coverage");
     assert_period(&due[1], &[3, 1, Counter::StatusRejected as u8, 1]);
-    let quiet = records(&s.on_timer(timer(2 * COUNTS_NS)));
+    let quiet = records(&s.on_timer(timer(SECOND_PERIOD_NS)));
     assert!(quiet.is_empty(), "{quiet:?}");
 }
 
@@ -177,7 +181,7 @@ fn queue_drops_from_every_timer_in_the_period_reach_the_period_write() {
     let mut early = timer(1_000);
     early.port_drops = vec![drops(2, vec![0, 0, 0, 2, 0])];
     s.on_timer(early);
-    let mut due = timer(COUNTS_NS);
+    let mut due = timer(FIRST_PERIOD_NS);
     due.port_drops = vec![drops(1, vec![0, 0, 0, 0, 1])];
     // Link changes from the same callback come first.
     let write = of_kind(&s.on_timer(due), 5).pop().unwrap();
@@ -196,7 +200,7 @@ fn the_selfcheck_reports_counters_seen_and_the_first_trace_reply_in_milliseconds
     s.on_timer(timer(0));
     s.on_punt(trace_reply(4, 100_000_000));
     s.on_punt(trace_reply(4, 200_000_000));
-    let mut due = timer(COUNTS_NS);
+    let mut due = timer(FIRST_PERIOD_NS);
     due.counters = vec![CounterSnapshotW { id: CounterArrayIdW(1), values: vec![3] }];
     // 102 ms is the varint [0x66, 1].
     assert_eq!(of_kind(&s.on_timer(due), 12), vec![(12, vec![1, 0x66, 1, 0, 0])]);
@@ -207,12 +211,12 @@ fn the_selfcheck_counts_rejected_trace_replies_cumulatively_and_is_written_on_ch
     let mut s = peering_switch(11);
     s.on_timer(timer(0));
     s.on_punt(reply_punt(vec![0xff], 7_000_000));
-    let first = of_kind(&s.on_timer(timer(COUNTS_NS)), 12);
+    let first = of_kind(&s.on_timer(timer(FIRST_PERIOD_NS)), 12);
     assert_eq!(first, vec![(12, vec![0, 7, 1, 0])]);
     s.on_punt(reply_punt(vec![0xff], 8_000_000));
-    let second = of_kind(&s.on_timer(timer(2 * COUNTS_NS)), 12);
+    let second = of_kind(&s.on_timer(timer(SECOND_PERIOD_NS)), 12);
     assert_eq!(second, vec![(12, vec![0, 7, 2, 0])]);
-    assert!(of_kind(&s.on_timer(timer(3 * COUNTS_NS)), 12).is_empty(), "unchanged");
+    assert!(of_kind(&s.on_timer(timer(THIRD_PERIOD_NS)), 12).is_empty(), "unchanged");
 }
 
 #[test]
@@ -231,7 +235,7 @@ fn a_sampled_trace_reply_is_aggregated_and_not_counted_as_rejected() {
     };
     s.on_punt(reply_punt(postcard::to_allocvec(&reply).unwrap(), 7_000_000));
     assert_eq!(s.samples.delivery.len(), 1);
-    assert_eq!(of_kind(&s.on_timer(timer(COUNTS_NS)), 12), vec![(12, vec![0, 7, 0, 0])]);
+    assert_eq!(of_kind(&s.on_timer(timer(FIRST_PERIOD_NS)), 12), vec![(12, vec![0, 7, 0, 0])]);
 }
 
 fn sampled_reply(delivered: bool, now: u64) -> PuntEvent {
@@ -256,10 +260,10 @@ fn samples_are_written_ahead_of_the_period_and_only_when_they_changed() {
     s.on_punt(sampled_reply(false, 8_000_000));
     // Silent neighbours also produce link and route records; ignore them.
     let kinds = |acts: &[Action]| records(acts).iter().map(|r| r.0).filter(|k| ![1, 2, 7].contains(k)).collect::<Vec<_>>();
-    assert_eq!(kinds(&s.on_timer(timer(COUNTS_NS))), vec![12, 16, 17, 20]);
-    assert!(kinds(&s.on_timer(timer(2 * COUNTS_NS))).is_empty(), "unchanged samples are not rewritten");
+    assert_eq!(kinds(&s.on_timer(timer(FIRST_PERIOD_NS))), vec![12, 16, 17, 20]);
+    assert!(kinds(&s.on_timer(timer(SECOND_PERIOD_NS))).is_empty(), "unchanged samples are not rewritten");
     s.on_punt(sampled_reply(true, 11_000_000_000));
-    assert_eq!(kinds(&s.on_timer(timer(3 * COUNTS_NS))), vec![16]);
+    assert_eq!(kinds(&s.on_timer(timer(THIRD_PERIOD_NS))), vec![16]);
 }
 
 #[test]
@@ -304,12 +308,12 @@ fn hello_delays_are_written_each_period_ahead_of_injection_usage_with_the_max_si
         b.extend(varints(&[2, 1, hellos[0], sums[0], maxes[0], 2, hellos[1], sums[1], maxes[1]]));
         b
     };
-    let first = of_kind(&s.on_timer(timer(COUNTS_NS)), 18);
+    let first = of_kind(&s.on_timer(timer(FIRST_PERIOD_NS)), 18);
     let want = record([1, 2], [3500, 1000], [3500, 800]);
     assert_eq!(first.len(), 1, "{first:?}");
     assert_eq!([vec![first[0].0], first[0].1.clone()].concat()[..want.len()], want[..]);
         s.on_punt(hello_sent(1, 12, 6_000_000_000, 6_001_000_000));
-    let second = of_kind(&s.on_timer(timer(2 * COUNTS_NS)), 18);
+    let second = of_kind(&s.on_timer(timer(SECOND_PERIOD_NS)), 18);
     let want = [vec![18], varints(&[1, 1, 2, 4500, 1000])].concat();
     assert_eq!(second.len(), 1, "{second:?}");
     assert_eq!([vec![second[0].0], second[0].1.clone()].concat()[..want.len()], want[..], "port 2 saw no hello: not written");
@@ -319,5 +323,5 @@ fn hello_delays_are_written_each_period_ahead_of_injection_usage_with_the_max_si
 fn no_hello_no_link_delay_record() {
     let mut s = switch(11);
     s.on_timer(timer(0));
-    assert!(of_kind(&s.on_timer(timer(COUNTS_NS)), 18).is_empty());
+    assert!(of_kind(&s.on_timer(timer(FIRST_PERIOD_NS)), 18).is_empty());
 }
