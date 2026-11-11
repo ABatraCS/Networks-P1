@@ -248,7 +248,7 @@ fn run_practice(candidate: &[u8]) -> (World, Writes, Truth) {
 }
 
 #[test]
-fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
+fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
     let candidate = std::env::var_os("A4_TEST_PROGRAM")
         .map(|path| std::fs::read(path).expect("read A4_TEST_PROGRAM"))
         .unwrap_or_else(|| build("examples/a4_switch", "a4_switch"));
@@ -260,9 +260,13 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
     eprintln!("AS raw bytes kept: {} of {}", website.raw_bytes(), website_log::CAP_BYTES);
     let website_text = website.finish();
     assert!(!website_text.ends_with(b"later writes dropped\n"), "the AS hit the website's cap");
-    if let Some(path) = std::env::var_os("A4_DIARY_TEXT") {
-        std::fs::write(&path, website_text).expect("write A4_DIARY_TEXT");
-    }
+    let text_path = std::env::var_os("A4_DIARY_TEXT").map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("a4_diary_volume.log")
+    });
+    std::fs::write(&text_path, website_text).expect("write the website log text");
+    let headers = decode_headers(&text_path);
+    assert_eq!(headers.len(), ours.len(), "one decoded header per switch: {headers:?}");
+    assert!(headers.iter().all(|h| h.contains("version=5")), "format 5: {headers:?}");
     let share = website_log::CAP_BYTES / ours.len();
     eprintln!("switch writes raw   esc    B/s   header link border period routes offer selfck cover full  (share {share} B, {RUN_S} s)");
     for &id in &ours {
@@ -314,11 +318,35 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
         eprintln!("switch {id} raw bytes / snapshots: after 5 s {b5} / {n5}, after 10 s {b10} / {n10}, after 30 s {b30} / {n30}");
         assert!(stopped_s.is_none_or(|t| t >= PRACTICE_S as f64), "switch {id} stopped its periodic records inside a practice run");
         assert!(n10 >= SNAPSHOTS_BY_PRACTICE_END - 1, "switch {id}: {n10} snapshots in a practice run");
-        assert!(w.iter().all(|(_, _, b)| b.iter().all(|&x| x < 0x80)), "switch {id} keeps bytes 7-bit");
     }
     let of_kind = |k: u8| writes.iter().filter(|(_, s, b)| ours.contains(s) && b[0] == k).count();
     assert!(of_kind(1) > 0, "failures must leave link records");
     assert!(of_kind(7) > 0, "failures must leave route changes");
+}
+
+/// The header rows a4_diary decodes from the log text; its exit status must be 0.
+fn decode_headers(log: &std::path::Path) -> Vec<String> {
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("a4_diary_volume_csv");
+    let _ = std::fs::remove_dir_all(&out);
+    let mut cmd = Command::new(env!("CARGO"));
+    for (key, _) in std::env::vars() {
+        if key.starts_with("CARGO_") {
+            cmd.env_remove(key);
+        }
+    }
+    let result = cmd
+        .args(["run", "--offline", "--locked", "--release", "--bin", "a4_diary", "--manifest-path"])
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tools/a4_replay/Cargo.toml"))
+        .arg("--")
+        .arg("--log")
+        .arg(log)
+        .arg("--out")
+        .arg(&out)
+        .output()
+        .expect("run a4_diary");
+    assert!(result.status.success(), "a4_diary: {}", String::from_utf8_lossy(&result.stderr));
+    let csv = std::fs::read_to_string(out.join("diary.csv")).expect("diary.csv");
+    csv.lines().filter(|l| l.contains(",header,")).map(str::to_owned).collect()
 }
 
 fn varints(bytes: &[u8]) -> Vec<u64> {
@@ -326,12 +354,12 @@ fn varints(bytes: &[u8]) -> Vec<u64> {
     let mut n = 0u64;
     let mut shift = 0;
     for &b in bytes {
-        n |= ((b & 0x3f) as u64) << shift;
-        if b & 0x40 == 0 {
+        n |= ((b & 0x7f) as u64) << shift;
+        if b & 0x80 == 0 {
             out.push(n);
             (n, shift) = (0, 0);
         } else {
-            shift += 6;
+            shift += 7;
         }
     }
     out
@@ -535,11 +563,11 @@ impl Cursor<'_> {
         let (mut n, mut shift) = (0u64, 0);
         loop {
             let b = self.byte();
-            n |= ((b & 0x3f) as u64) << shift;
-            if b & 0x40 == 0 {
+            n |= ((b & 0x7f) as u64) << shift;
+            if b & 0x80 == 0 {
                 return n;
             }
-            shift += 6;
+            shift += 7;
         }
     }
 

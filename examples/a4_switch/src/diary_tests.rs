@@ -25,9 +25,9 @@ fn of_kind(actions: &[Action], kind: u8) -> Vec<(u8, Vec<u8>)> {
     records(actions).into_iter().filter(|r| r.0 == kind).collect()
 }
 
-/// Ports and origins here are below 64, so each varint is one byte.
+/// Ports and origins here are below 128, so each varint is one byte.
 fn link(port: u16, up: bool, cause: Cause, origin: u32) -> (u8, Vec<u8>) {
-    assert!(port < 64 && origin < 64);
+    assert!(port < 128 && origin < 128);
     (1, vec![port as u8, (cause as u8) << 1 | up as u8, origin as u8])
 }
 
@@ -202,8 +202,7 @@ fn the_selfcheck_reports_counters_seen_and_the_first_trace_reply_in_milliseconds
     s.on_punt(trace_reply(4, 200_000_000));
     let mut due = timer(FIRST_PERIOD_NS);
     due.counters = vec![CounterSnapshotW { id: CounterArrayIdW(1), values: vec![3] }];
-    // 102 ms is the varint [0x66, 1].
-    assert_eq!(of_kind(&s.on_timer(due), 12), vec![(12, vec![1, 0x66, 1, 0, 0])]);
+    assert_eq!(of_kind(&s.on_timer(due), 12), vec![(12, vec![1, 102, 0, 0])]);
 }
 
 #[test]
@@ -270,15 +269,15 @@ fn samples_are_written_ahead_of_the_period_and_only_when_they_changed() {
 fn only_the_lowest_numbered_switch_writes_the_offered_routes_and_ports_once() {
     let mut lowest = switch(11);
     let first = lowest.on_timer(timer(0));
-    let route = |switch: u8| vec![switch, 3, 5, 1, 0x63, 1];
+    let route = |switch: u8| vec![switch, 3, 5, 1, 99];
     let mut routes = vec![2];
     routes.extend([0, 0]);
     routes.extend(route(11));
     routes.extend([0, 0]);
     routes.extend(route(12));
     assert_eq!(of_kind(&first, 14), vec![(14, routes)]);
-    let border = |switch: u8| vec![switch, 3, 0x63, 1, 5];
-    let mut ports = vec![0x54, 0x43, 3, 2];
+    let border = |switch: u8| vec![switch, 3, 99, 5];
+    let mut ports = vec![0xd4, 97, 2];
     ports.extend(border(11));
     ports.extend(border(12));
     assert_eq!(of_kind(&first, 15), vec![(15, ports)]);
