@@ -1,7 +1,7 @@
 # Diary dry run on the website
 
 Practice runs to confirm the diary survives the website before we rely on it ([log-plan.md](log-plan.md) step 9).
-A person does every website step by hand (R34). Written 2026-11-10; format 3 since the 2026-11-10 probe and normal runs ([log-design.md](log-design.md)).
+A person does every website step by hand (R34). Written 2026-11-10; format 4 (escaping per the website fix) since 2026-11-10 ([log-design.md](log-design.md)).
 
 ## Run 1: probe build (once)
 
@@ -14,10 +14,11 @@ Answers what the website escapes and how its cap counts.
 
 | Check | Expect | If not |
 |---|---|---|
-| `escape probe from switch N` | `intact` | `changed`: compare `rendered=` in `diary.csv` with bytes 00..7f; teach the decoder the rewrite and drop that byte from the varints |
+| `escape probe from switch N` | `intact` (all 256 bytes) | `N of 256 bytes changed` with ranges like `0x80-0xff->efbfbd`: bytes 0x80 and up become U+FFFD, so the varints must stay below 0x80 (they do in the normal build) |
+| `payload bytes kept: R raw, E escaped` | E at or just under 65,536 with a `log full` warning: the cap counts escaped text | E well above 65,536 with R near 65,536: it counts raw bytes; the share can grow |
 | `last fill seq S`, text size | S = 2047 and about 141 KiB: no cap we hit | Cap reached. Text size ≈ 64 KiB: it counts text per AS. S × 64 B ≈ 64 KiB minus the other switches: it counts our bytes. Only switch N's writes stop: per switch |
 | `ends inside a line` warning | none | The cap cuts mid-write; keep the accounting conservative |
-| Headers | one per switch, `build=` our number, version 3 | |
+| Headers | one per switch, `build=` our number, version 4 | |
 | `log full` warning | none (the escape probe and fills overrun the cap on purpose, so expect one here) | |
 
 ## Run 2: normal build
@@ -54,7 +55,10 @@ Same upload as Run 2 (a normal build, a practice run with link failures). After 
 | `delivery.csv`, `drop_causes.csv` | as in Run 2 | |
 | `diary.csv` `inject` rows | absent unless a protocol was refused; then `refused hello=N ...` | Rows every period mean the injection budget is being exhausted |
 | `selfcheck.csv`, `coverage.csv` | as in Run 2 | `coverage.csv` naming kinds 18 or 19 means the share ran out before the snapshots |
-| Bytes | a snapshot is about 60 to 160 raw B per switch; the whole diary 1.5 to 7 KB in 30 s | Much larger: pick a longer interval (`COUNTS_NS`) |
+| Snapshots | every 1250 ms (`diary::PERIOD_NS`): seven by the end of a 10 s practice run; only the first is full (`FULL_EVERY` 10), the rest list changes only | Fewer: the share ran out (escaped cost: 4 B per small varint byte) |
+| Stop marker | a scope-0 `full` record only after 10 s on the busiest switch (11); no scope-1 | Earlier: raise the share or lengthen the interval |
+| Bytes | about 11.4 KB escaped for switch 11 by 10 s, 3.9-6.6 KB for the others; AS total about 46 KB of 65,536 in 30 s | Much larger: lengthen `PERIOD_NS` |
+| Class windows | 250 ms rotation; samples scaled up by window / (window - 10 ms) | |
 
 ## Decode
 
