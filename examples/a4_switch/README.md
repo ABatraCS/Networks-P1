@@ -22,7 +22,7 @@ No website actions are automated. Local `rules.json` remains provisional.
 |---|---|
 | Peering / ordinary transit | `policy.rs`: customer > peer > provider > Tier-1; own/customer exports broadly, other eligible routes only to customers |
 | Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED, route diffs and backup routes during partitions |
-| Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps follow hardware byte budget |
+| Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps start on the static split and a per-port `QueueSizer` moves packet slots toward the queue whose drops cost most, always within the port's byte budget |
 | Internal failures | `control.rs`: known internal links only, hello timeout, sequence-numbered LSA flooding and recovery |
 | Border / IXP failures | `border.rs`: one-hop TTL-expiry diagnostics via our internal helpers, internal status flooding, route withdrawal and restoration |
 | Injection budget | `budget.rs`: 8,000 B/s with 8,000-byte burst, hello/control reserves and fair admission among probes; route/timer actions always retained |
@@ -56,8 +56,20 @@ also needs a seller that actually forwards between the buyer's towns; signing
 an agreement does not give the unmodified starter that behavior. Transit tests
 check forwarding paths and bills, including paying a provider that drops traffic.
 
-DRR weights are not strict preemptive priority. Queue tuning did not justify
-changing existing caps/weights; the switch does not beat FIFO in every workload.
+DRR weights are not strict preemptive priority. The weights are unchanged; the
+caps now move at runtime. Every 50 ms timer the sizer reads each port's
+per-queue drops, gives the spare slot (if any) to the queue whose drops cost
+most at once, and shrinks donor queues by one slot each, handing those slots
+over on the next timer so the shrunk queue has drained. Web and Video never
+take the Calls and Trading reserve; a queue whose drops do not fall after two
+grows stops asking; a port quiet for ten timers walks back to the static split.
+The caps never sum past `queue_bytes / 1000`, even though the local simulator
+does not enforce the per-port limit. Across 54 practice runs (three seeds; 1x,
+1.5x and 2x load; with and without the landslide; the practice world, with
+peering, and with peering plus the buffer upgrade) it gained $187 in total
+over the static split: +$108 on the plain practice world (14 runs better, 3
+worse), roughly even with peering or the upgrade. The switch does not beat
+FIFO in every workload.
 See [queue benchmark measurements](queue_bench.md) and
 [final validation](VALIDATION.md) for results and artifact identity.
 
