@@ -11,7 +11,12 @@ pub const CLASSES: [u8; 4] = [wire::A4_WEB, wire::A4_VIDEO, wire::A4_CALLS, wire
 /// Packets of the sampled class per marked packet, by class index.
 pub const EVERY: [u64; 4] = [8, 16, 2, 1];
 /// How long each class is sampled before the next.
-pub const WINDOW_NS: u64 = 1_000_000_000;
+pub const WINDOW_NS: u64 = 250_000_000;
+/// Longest a swap's actions are assumed to take to reach the data plane
+/// (`control_delay_us`: 10 us by default, 5 ms in the largest test world).
+pub const CONTROL_DELAY_NS: u64 = 10_000_000;
+/// Swaps remembered, enough for replies that come back seconds later.
+const HISTORY: usize = 64;
 /// Metadata key the matched entry sets to `every`.
 pub const META_EVERY: u32 = 13;
 /// A sample entry's key differs from every probe key (those are below 2^32).
@@ -36,11 +41,13 @@ pub fn entry(port: u16, class_index: usize) -> TableEntry {
 pub struct Sampler {
     ports: Vec<u16>,
     current: usize,
+    /// (time of the call that swapped the entries, class installed), oldest first.
+    swaps: Vec<(u64, usize)>,
 }
 
 impl Sampler {
     pub fn new(info: &wire::A4InfoW, me: u32) -> Self {
-        Self { ports: edge_ports(info, me), current: 0 }
+        Self { ports: edge_ports(info, me), current: 0, swaps: vec![(0, 0)] }
     }
 
     /// Entries for the class sampled from the start.
@@ -60,10 +67,22 @@ impl Sampler {
         }
         let old = self.entries(self.current);
         self.current = wanted;
+        self.swaps.push((now_ns, wanted));
+        if self.swaps.len() > HISTORY {
+            self.swaps.remove(0);
+        }
         old.into_iter()
             .map(|e| actions::delete_entry(crate::border::T_PROBE, e.id.0))
             .chain(self.entries(wanted).into_iter().map(|e| actions::install_entry(crate::border::T_PROBE, e)))
             .collect()
+    }
+
+    /// The class a packet marked at `marked_ns` was sampled as. A swap takes
+    /// effect up to `CONTROL_DELAY_NS` after the timer that made it, so a
+    /// mark in that gap is unknown, as is one older than the history.
+    pub fn class_at(&self, marked_ns: u64) -> Option<usize> {
+        let &(called_ns, class) = self.swaps.iter().rev().find(|&&(called_ns, _)| called_ns <= marked_ns)?;
+        (called_ns == 0 || marked_ns >= called_ns + CONTROL_DELAY_NS).then_some(class)
     }
 }
 
@@ -146,5 +165,28 @@ mod tests {
         let mut sampler = Sampler::new(&info(), 11);
         let (_, installed) = table_ids(&sampler.tick(3 * WINDOW_NS + 5));
         assert_eq!(installed, vec![entry(3, 3).id.0]);
+    }
+
+    #[test]
+    fn the_class_of_a_mark_follows_the_timer_that_swapped_not_the_window_boundary() {
+        let mut sampler = Sampler::new(&info(), 11);
+        assert_eq!(sampler.class_at(0), Some(0));
+        assert_eq!(sampler.class_at(10 * WINDOW_NS), Some(0), "no swap yet, so still the first class");
+        let called = WINDOW_NS + 30_000_000;
+        sampler.tick(called);
+        assert_eq!(sampler.class_at(WINDOW_NS + 10_000_000), Some(0), "marked before the late timer: old entries");
+        assert_eq!(sampler.class_at(called), None, "the swap is in flight");
+        assert_eq!(sampler.class_at(called + CONTROL_DELAY_NS - 1), None);
+        assert_eq!(sampler.class_at(called + CONTROL_DELAY_NS), Some(1));
+    }
+
+    #[test]
+    fn marks_older_than_the_remembered_swaps_are_unknown() {
+        let mut sampler = Sampler::new(&info(), 11);
+        for window in 1..=(HISTORY as u64 + 1) {
+            sampler.tick(window * WINDOW_NS);
+        }
+        assert_eq!(sampler.class_at(WINDOW_NS + CONTROL_DELAY_NS), None);
+        assert!(sampler.class_at((HISTORY as u64 + 1) * WINDOW_NS + CONTROL_DELAY_NS).is_some());
     }
 }

@@ -36,8 +36,12 @@ fn megabits(packets: f64) -> f64 {
 
 /// Classes take turns being sampled, one per window.
 const CLASS_ROTATION: u64 = 4;
-/// Replies marked this long after a window boundary are discarded.
-const GUARD_MS: u64 = 150;
+/// Replies marked this long after a swap are discarded: the control delay
+/// the switch assumes (`sampler::CONTROL_DELAY_NS`).
+const GUARD_MS: u64 = 10;
+/// The first builds had 1000 ms windows and discarded 150 ms of each.
+const LEGACY_WINDOW_MS: u64 = 1000;
+const LEGACY_GUARD_MS: u64 = 150;
 
 /// One row per key and snapshot. Volume is samples x packets per sample x
 /// 1000 B, scaled by the class rotation and the guard, with the packets per
@@ -58,11 +62,12 @@ pub fn delivery_csv(entries: &[Entry]) -> Result<String, String> {
             let (window_ms, every) = every
                 .get(&e.switch)
                 .ok_or_else(|| format!("delivery from switch {} has no header to give its packets per sample", e.switch))?;
-            if *window_ms <= GUARD_MS {
+            let guard_ms = if *window_ms == LEGACY_WINDOW_MS { LEGACY_GUARD_MS } else { GUARD_MS };
+            if *window_ms <= guard_ms {
                 return Err(format!("switch {} window of {window_ms} ms leaves no time after the guard", e.switch));
             }
             let n = *every.get(r.class as usize).ok_or_else(|| format!("delivery class {} out of range", r.class))?;
-            let packets = (r.samples * n * CLASS_ROTATION) as f64 * *window_ms as f64 / (*window_ms - GUARD_MS) as f64;
+            let packets = (r.samples * n * CLASS_ROTATION) as f64 * *window_ms as f64 / (*window_ms - guard_ms) as f64;
             let now = (r.samples, r.on_time, r.late, r.dropped, packets);
             let was = previous.insert((e.switch, r.class, r.direction, r.port, r.remote_switch), now).unwrap_or_default();
             let remote_as = if r.remote_switch == 0 { String::new() } else { as_of(r.remote_switch).to_string() };
@@ -351,6 +356,16 @@ mod tests {
              5000,11,calls,in,3,31,3,10,10,8,8,1,1,1,1,8,0,1,0,1.506,1.506\n\
              10000,11,calls,in,3,31,3,30,20,20,12,5,4,5,4,20,0,5,0,4.518,3.012\n"
         );
+    }
+
+    #[test]
+    fn a_250_ms_window_scales_back_only_the_10_ms_control_delay() {
+        let entries = vec![
+            at(0, 11, Record::Header { version: 4, build: 0, window_ms: 250, every: [8, 8, 4, 8] }),
+            at(5_000, 11, Record::Delivery(vec![row(10, 8, 1, 1)])),
+        ];
+        // 10 calls samples x 4 per sample x 4 classes = 160 packets, / (240/250).
+        assert!(delivery_csv(&entries).unwrap().ends_with(",1.333,1.333\n"), "{}", delivery_csv(&entries).unwrap());
     }
 
     #[test]

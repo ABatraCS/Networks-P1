@@ -1,16 +1,11 @@
 //! Aggregates the trace replies of sampled customer packets into
 //! cumulative delivery counts and drop causes (diary records 16 and 17).
-use crate::sampler::{class_index_at, WINDOW_NS};
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
 pub const DIR_OUT: u8 = 0;
 pub const DIR_IN: u8 = 1;
 pub const DIR_TRANSIT: u8 = 2;
-/// The reply to a trace marked this soon after a window change is dropped:
-/// the controller swaps the sampled class on its next timer, so the class
-/// is not known. Covers a timer tick and the control delay.
-const GUARD_NS: u64 = 150_000_000;
 /// Latency targets by class index, as in `sampler::CLASSES`.
 pub const TARGET_NS: [u64; 4] = [200_000_000, 400_000_000, 80_000_000, 30_000_000];
 const DROP_REASON_TTL: u8 = 1;
@@ -58,8 +53,9 @@ fn bin(delay_ns: u64, target_ns: u64) -> usize {
 impl Samples {
     /// Takes a trace reply of a sampled packet. False leaves the event to
     /// the border code: not a trace reply, not decodable, not ours, or our
-    /// own one-hop probe.
-    pub fn on_punt(&mut self, info: &wire::A4InfoW, me: u32, ev: &PuntEvent) -> bool {
+    /// own one-hop probe. `class_at` gives the class sampled when a packet
+    /// was marked; a reply to a mark of unknown class is discarded.
+    pub fn on_punt(&mut self, info: &wire::A4InfoW, me: u32, ev: &PuntEvent, class_at: impl Fn(u64) -> Option<usize>) -> bool {
         if ev.reason != PuntReason::Custom(0xffff_fffe) || ev.ip_proto != 254 {
             return false;
         }
@@ -73,11 +69,10 @@ impl Samples {
             return false;
         }
         let marked_ns = marked.arrived_at_ns;
-        if marked_ns >= WINDOW_NS && marked_ns % WINDOW_NS < GUARD_NS {
-            self.discarded += 1;
-            return true;
+        match class_at(marked_ns) {
+            Some(class) => self.record(info, &reply, class),
+            None => self.discarded += 1,
         }
-        self.record(info, &reply, class_index_at(marked_ns));
         true
     }
 
@@ -113,7 +108,7 @@ impl Samples {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sampler::WINDOW_NS;
+    use crate::sampler::{class_index_at, WINDOW_NS};
 
     const MS: u64 = 1_000_000;
 
@@ -153,7 +148,7 @@ mod tests {
     }
 
     fn take(samples: &mut Samples, r: &wire::TraceReplyW) -> bool {
-        samples.on_punt(&info(), 11, &event(r, 5000))
+        samples.on_punt(&info(), 11, &event(r, 5000), |marked| Some(class_index_at(marked)))
     }
 
     #[test]
@@ -215,7 +210,7 @@ mod tests {
     fn the_class_is_the_one_sampled_when_the_packet_reached_our_switch() {
         let mut samples = Samples::default();
         // Marked in window 2 (calls, target 80 ms); the reply arrives later.
-        let start = 2 * WINDOW_NS / MS + 500;
+        let start = 2 * WINDOW_NS / MS + 10;
         let r = reply(11, 7, true, 0, vec![hop(11, start), hop(21, start + 20)]);
         take(&mut samples, &r);
         let d = samples.delivery[&(2, DIR_OUT, 7, 21)];
@@ -223,11 +218,10 @@ mod tests {
     }
 
     #[test]
-    fn a_trace_marked_just_after_a_window_change_is_discarded() {
+    fn a_trace_marked_when_the_class_is_unknown_is_discarded() {
         let mut samples = Samples::default();
-        let start = WINDOW_NS / MS + 10;
-        let r = reply(11, 7, true, 0, vec![hop(11, start), hop(21, start + 20)]);
-        assert!(take(&mut samples, &r), "consumed, not left for the border code");
+        let r = reply(11, 7, true, 0, vec![hop(11, 100), hop(21, 120)]);
+        assert!(samples.on_punt(&info(), 11, &event(&r, 5000), |_| None), "consumed, not left for the border code");
         assert!(samples.delivery.is_empty());
         assert_eq!(samples.discarded, 1);
     }
@@ -237,10 +231,10 @@ mod tests {
         let mut samples = Samples::default();
         let mut not_trace = event(&outbound(true, 0, 160), 5000);
         not_trace.ip_proto = 17;
-        assert!(!samples.on_punt(&info(), 11, &not_trace));
+        assert!(!samples.on_punt(&info(), 11, &not_trace, |_| Some(0)));
         let mut garbage = event(&outbound(true, 0, 160), 5000);
         garbage.payload = vec![0xff; 3];
-        assert!(!samples.on_punt(&info(), 11, &garbage));
+        assert!(!samples.on_punt(&info(), 11, &garbage, |_| Some(0)));
         let foreign = reply(12, 7, true, 0, vec![hop(12, 100), hop(21, 110)]);
         assert!(!take(&mut samples, &foreign));
         let empty = reply(11, 7, true, 0, vec![]);

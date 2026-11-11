@@ -234,7 +234,8 @@ impl SwitchProgram for A4Switch {
 
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
         self.observed.on_punt(&ev);
-        if self.samples.on_punt(&self.info, self.me, &ev) {
+        let sampler = &self.sampler;
+        if self.samples.on_punt(&self.info, self.me, &ev, |marked| sampler.class_at(marked)) {
             return vec![];
         }
         let before = self.beliefs();

@@ -35,7 +35,7 @@ const OUR_AS: u32 = 1;
 const RUN_S: u64 = 30;
 /// The switch's `COUNTS_NS`.
 const PERIOD_S: u64 = 10;
-const WINDOW_MS: u64 = 1000;
+const WINDOW_MS: u64 = 250;
 /// Each failure lasts this long, one every FAIL_EVERY_S from 2 s on.
 const FAIL_FOR_S: u64 = 2;
 const FAIL_EVERY_S: u64 = 5;
@@ -368,8 +368,8 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
         for r in rows {
             let [class, dir, port, remote, samples, on_time, late, dropped] = r;
             count[class as usize][dir as usize] += samples;
-            // The meter below is cut to each class's own windows, so only the 150 ms guard is scaled back.
-            let bytes = (samples * every[class as usize] * 1000) as f64 / 0.85;
+            // The meter below is cut to each class's own windows, so only the 10 ms the control delay discards is scaled back.
+            let bytes = (samples * every[class as usize] * 1000) as f64 / 0.96;
             if dir == 0 && remote != 0 {
                 outbound_split[class as usize].iter_mut().zip([on_time, late, dropped]).for_each(|(a, b)| *a += b);
                 outbound_fraction[class as usize].0 += on_time;
