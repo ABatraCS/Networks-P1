@@ -92,7 +92,7 @@ impl Control {
     }
 
     /// The diary's link_delay record, restarting the per-snapshot max.
-    pub fn take_link_delay(&mut self) -> Option<Vec<u8>> {
+    pub fn take_link_delay(&mut self) -> Vec<crate::snapshot::Entry> {
         self.delays.snapshot()
     }
 

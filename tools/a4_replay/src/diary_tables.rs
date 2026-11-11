@@ -354,6 +354,44 @@ mod tests {
     }
 
     #[test]
+    fn a_key_missing_from_a_changes_only_snapshot_keeps_its_last_value_for_its_next_change() {
+        let other = |samples| DeliveryRow { port: 4, ..row(samples, samples, 0, 0) };
+        let entries = vec![
+            at(0, 11, header([8, 8, 4, 8])),
+            at(5_000, 11, Record::Delivery(vec![row(10, 8, 1, 1), other(6)])),
+            at(10_000, 11, Record::Delivery(vec![row(12, 9, 2, 1)])),
+            at(15_000, 11, Record::Delivery(vec![other(9)])),
+        ];
+        let csv = delivery_csv(&entries).unwrap();
+        let rows: Vec<Vec<&str>> = csv.lines().skip(1).map(|l| l.split(',').collect()).collect();
+        let samples = |t: &str, port: &str| {
+            let r = rows.iter().find(|r| r[0] == t && r[4] == port).unwrap_or_else(|| panic!("no row {t} {port}\n{csv}"));
+            (r[7].to_string(), r[8].to_string())
+        };
+        assert_eq!(samples("10000", "3"), ("12".into(), "2".into()));
+        assert_eq!(samples("15000", "4"), ("9".into(), "3".into()), "3 more than at 5000, not 9 more");
+        assert_eq!(rows.len(), 4, "no row for a key that did not change");
+    }
+
+    #[test]
+    fn link_delay_and_drop_cause_changes_span_the_snapshots_a_key_missed() {
+        let delay = |port, hellos, sum_us| LinkDelayRow { port, hellos, sum_us, max_us: 0 };
+        let entries = vec![
+            at(5_000, 11, Record::LinkDelay(vec![delay(1, 10, 100), delay(2, 10, 200)])),
+            at(10_000, 11, Record::LinkDelay(vec![delay(1, 20, 300)])),
+            at(15_000, 11, Record::LinkDelay(vec![delay(2, 15, 450)])),
+        ];
+        assert!(link_delay_csv(&entries).ends_with("15000,11,2,15,5,450,250,30.0,50.0,0\n"));
+        let cause = |reason, count| DropCause { class: 0, switch: 22, reason, count };
+        let entries = vec![
+            at(5_000, 11, Record::DropCauses(vec![cause(7, 2), cause(4, 1)])),
+            at(10_000, 11, Record::DropCauses(vec![cause(7, 3)])),
+            at(15_000, 11, Record::DropCauses(vec![cause(4, 5)])),
+        ];
+        assert!(drop_causes_csv(&entries).ends_with("15000,11,web,22,2,link_down,5,4\n"));
+    }
+
+    #[test]
     fn delivery_without_a_header_for_its_switch_is_an_error() {
         let entries = vec![at(5_000, 12, Record::Delivery(vec![row(1, 1, 0, 0)]))];
         let err = delivery_csv(&entries).unwrap_err();

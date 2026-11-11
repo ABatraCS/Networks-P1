@@ -188,7 +188,7 @@ impl Border {
     }
 
     /// The diary's border_rtt record, restarting the per-snapshot max.
-    pub fn take_rtt(&mut self) -> Option<Vec<u8>> {
+    pub fn take_rtt(&mut self) -> Vec<crate::snapshot::Entry> {
         self.rtts.snapshot()
     }
 

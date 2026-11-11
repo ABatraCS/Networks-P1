@@ -33,6 +33,8 @@ mod website_log;
 
 const OUR_AS: u32 = 1;
 const RUN_S: u64 = 30;
+/// The switch's `COUNTS_NS`.
+const PERIOD_S: u64 = 10;
 const WINDOW_MS: u64 = 1000;
 /// Each failure lasts this long, one every FAIL_EVERY_S from 2 s on.
 const FAIL_FOR_S: u64 = 2;
@@ -254,13 +256,14 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
         std::fs::write(&path, website_text).expect("write A4_DIARY_TEXT");
     }
     let share = website_log::CAP_BYTES / ours.len();
-    eprintln!("switch writes raw    B/s   header link border period routes offer selfck cover full  (share {share} B, {RUN_S} s)");
+    eprintln!("switch writes raw   esc    B/s   header link border period routes offer selfck cover full  (share {share} B, {RUN_S} s)");
     for &id in &ours {
         let w: Vec<_> = writes.iter().filter(|(_, s, _)| *s == id).collect();
         let kinds = |ks: &[u8]| w.iter().filter(|(_, _, b)| ks.contains(&b[0])).count();
         let bytes: usize = w.iter().map(|(_, _, b)| b.len()).sum();
+        let escaped: usize = w.iter().map(|(_, _, b)| website_log::escape(b).len()).sum();
         eprintln!(
-            "{id:>6} {:>6} {bytes:>6} {:>5.1} {:>6} {:>4} {:>6} {:>6} {:>5} {:>6} {:>6} {:>6} {:>4}",
+            "{id:>6} {:>6} {bytes:>6} {escaped:>5} {:>5.1} {:>6} {:>4} {:>6} {:>6} {:>5} {:>6} {:>6} {:>6} {:>4}",
             w.len(),
             bytes as f64 / RUN_S as f64,
             kinds(&[0]),
@@ -278,8 +281,8 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
         assert!(kinds(&[12]) >= 1 && kinds(&[20]) >= 1, "switch {id} writes its selfcheck and coverage");
         let offered = if Some(&id) == ours.iter().min() { 2 } else { 0 };
         assert_eq!(kinds(&[14, 15]), offered, "only the lowest switch offers its routes and ports, once");
-        assert!(bytes <= share);
-        assert!(kinds(&[3, 5, 6, 18, 19]) >= (RUN_S / 5 - 1) as usize, "switch {id} writes a period every 5 s");
+        assert!(escaped <= share, "switch {id} stored {escaped} of {share} B");
+        assert!(kinds(&[3, 5, 6, 18, 19]) >= (RUN_S / PERIOD_S - 1) as usize, "switch {id} writes a period every {PERIOD_S} s");
         assert!(w.iter().all(|(_, _, b)| b.iter().all(|&x| x < 0x80)), "switch {id} keeps bytes 7-bit");
     }
     let of_kind = |k: u8| writes.iter().filter(|(_, s, b)| ours.contains(s) && b[0] == k).count();
@@ -307,14 +310,21 @@ fn varints(bytes: &[u8]) -> Vec<u64> {
 /// samples, on_time, late, dropped.
 type Delivery = [u64; 8];
 
-/// A switch's last delivery record, the packets per sample from its header
+/// A switch's latest cumulative delivery per key, the packets per sample from its header
 /// and its border ports' peers.
-fn last_snapshot(writes: &[(u64, u32, Vec<u8>)], switch: u32) -> (Vec<Delivery>, [u64; 4], BTreeMap<u16, u32>) {
+fn latest_snapshot(writes: &[(u64, u32, Vec<u8>)], switch: u32) -> (Vec<Delivery>, [u64; 4], BTreeMap<u16, u32>) {
     let of = |kind: u8| writes.iter().filter(move |(_, s, b)| *s == switch && b[0] == kind);
     let header = varints(&of(0).next().expect("header").2[2..]);
     let every = [header[2], header[3], header[4], header[5]];
-    let last = of(16).last().map(|w| varints(&w.2[1..])).unwrap_or_else(|| vec![0]);
-    let rows = last[1..].chunks(12).map(|c| c[..8].try_into().unwrap()).collect();
+    // Snapshots hold only the keys that changed, each with its cumulative counts.
+    let mut latest: BTreeMap<[u64; 4], Delivery> = BTreeMap::new();
+    for w in of(16) {
+        let v = varints(&w.2[1..]);
+        v[1..].chunks(12).for_each(|c| {
+            latest.insert(c[..4].try_into().unwrap(), c[..8].try_into().unwrap());
+        });
+    }
+    let rows = latest.into_values().collect();
     let peers = of(15)
         .next()
         .map(|w| {
@@ -336,7 +346,7 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
     let owner: BTreeMap<u32, u32> = world.switches.iter().map(|s| (s.id, s.as_id)).collect();
     // Peers come from the lowest switch's ports record; every switch is told the same list.
     let lowest = *ours.iter().min().unwrap();
-    let (_, _, peers) = last_snapshot(&writes, lowest);
+    let (_, _, peers) = latest_snapshot(&writes, lowest);
     let border_peer = |switch: u32, port: u16| -> Option<u32> {
         // Ports record entries are keyed by (switch, port).
         let of = writes.iter().find(|(_, s, b)| *s == lowest && b[0] == 15).map(|w| varints(&w.2[1..]));
@@ -354,7 +364,7 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
     let mut in_samples: BTreeMap<u32, u64> = BTreeMap::new();
     let mut out_samples: BTreeMap<u32, u64> = BTreeMap::new();
     for &switch in &ours {
-        let (rows, every, _) = last_snapshot(&writes, switch);
+        let (rows, every, _) = latest_snapshot(&writes, switch);
         for r in rows {
             let [class, dir, port, remote, samples, on_time, late, dropped] = r;
             count[class as usize][dir as usize] += samples;
@@ -378,20 +388,26 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
         }
     }
     for &switch in &ours {
-        let last = writes.iter().filter(|(_, s, b)| *s == switch && b[0] == 17).last();
-        if let Some(w) = last {
-            let v = varints(&w.2[1..]);
-            eprintln!("switch {switch} drop causes (class, dropping switch, reason, count): {:?}", v[1..].chunks(4).collect::<Vec<_>>());
+        let mut latest: BTreeMap<[u64; 3], u64> = BTreeMap::new();
+        for w in writes.iter().filter(|(_, s, b)| *s == switch && b[0] == 17) {
+            varints(&w.2[1..])[1..].chunks(4).for_each(|c| {
+                latest.insert(c[..3].try_into().unwrap(), c[3]);
+            });
         }
+        eprintln!("switch {switch} drop causes (class, dropping switch, reason) -> count: {latest:?}");
     }
     for &switch in &ours {
-        let size = |kind: u8| writes.iter().filter(|(_, s, b)| *s == switch && b[0] == kind).last().map_or(0, |w| w.2.len());
-        let total: usize = writes.iter().filter(|(_, s, _)| *s == switch).map(|w| w.2.len()).sum();
-        let period = writes.iter().filter(|(_, s, b)| *s == switch && [3, 5, 6, 18, 19].contains(&b[0])).last().map_or(0, |w| w.2.len());
+        let escaped = |kinds: &[u8]| -> Vec<usize> {
+            writes.iter().filter(|(_, s, b)| *s == switch && kinds.contains(&b[0])).map(|w| website_log::escape(&w.2).len()).collect()
+        };
+        let line = |name: &str, sizes: Vec<usize>| {
+            format!("{name} {}x total {} max {}", sizes.len(), sizes.iter().sum::<usize>(), sizes.iter().max().unwrap_or(&0))
+        };
+        let parts = [("delivery", vec![16]), ("drop causes", vec![17]), ("period write", vec![3, 5, 6, 18, 19])];
+        let all: usize = escaped(&(0..=255).collect::<Vec<u8>>()).iter().sum();
         eprintln!(
-            "switch {switch} last snapshot bytes: delivery {} drop causes {} period write {period}; whole diary {total} B",
-            size(16),
-            size(17)
+            "switch {switch} escaped bytes per snapshot: {}; whole diary {all} B",
+            parts.iter().map(|(name, kinds)| line(name, escaped(kinds))).collect::<Vec<_>>().join("; ")
         );
     }
     eprintln!("samples by class [out, in, transit]: {:?}", names.iter().zip(count).collect::<Vec<_>>());
@@ -552,22 +568,25 @@ fn link_delay_snapshots(writes: &[(u64, u32, Vec<u8>)], switch: u32) -> DelaySna
         .collect()
 }
 
-/// One internal port's per-snapshot change: (hellos, mean us, max us).
-fn port_windows(snapshots: &DelaySnapshots, port: u64) -> Vec<(u64, f64, u64)> {
-    let series = snapshots.iter().filter_map(|(_, ports)| ports.iter().find(|p| p[0] == port));
-    let mut was = (0, 0);
+/// One internal port's change between its written snapshots, which are
+/// the ones with a new hello (the first starts at 0 ms): (hellos per second,
+/// mean us, max us).
+fn port_windows(snapshots: &DelaySnapshots, port: u64) -> Vec<(f64, f64, u64)> {
+    let series = snapshots.iter().filter_map(|(t, ports)| ports.iter().find(|p| p[0] == port).map(|p| (*t, *p)));
+    let mut was = (0, 0, 0);
     series
-        .map(|&[_, hellos, sum_us, max_us]| {
-            let (d_hellos, d_sum) = (hellos - was.0, sum_us - was.1);
-            was = (hellos, sum_us);
-            (d_hellos, if d_hellos == 0 { 0.0 } else { d_sum as f64 / d_hellos as f64 }, max_us)
+        .map(|(t, [_, hellos, sum_us, max_us])| {
+            let (d_ms, d_hellos, d_sum) = ((t - was.0).max(1), hellos - was.1, sum_us - was.2);
+            was = (t, hellos, sum_us);
+            (1000.0 * d_hellos as f64 / d_ms as f64, d_sum as f64 / d_hellos.max(1) as f64, max_us)
         })
         .collect()
 }
 
 /// Hellos run at the control queue's priority, so congestion adds at most a
 /// packet's serialization time; a failed link carries no hellos, so the failure
-/// shows as fewer hellos in its window, not a longer delay.
+/// shows as a longer gap between written snapshots (a snapshot is written only
+/// for a port that heard a hello), not a longer delay.
 #[test]
 fn link_delay_shows_failures_as_missing_hellos_and_stays_near_the_links_latency() {
     let candidate = std::env::var_os("A4_TEST_PROGRAM")
@@ -578,41 +597,42 @@ fn link_delay_shows_failures_as_missing_hellos_and_stays_near_the_links_latency(
     let mut deficits = 0;
     for s in world.switches.iter().filter(|s| s.as_id == OUR_AS) {
         let snapshots = link_delay_snapshots(&writes, s.id);
-        assert!(snapshots.len() >= (RUN_S / 5 - 1) as usize, "switch {}: {} link_delay snapshots", s.id, snapshots.len());
+        assert!(snapshots.len() >= (RUN_S / PERIOD_S - 1) as usize, "switch {}: {} link_delay snapshots", s.id, snapshots.len());
         let ports: std::collections::BTreeSet<u64> = snapshots.iter().flat_map(|(_, p)| p.iter().map(|p| p[0])).collect();
         assert!(!ports.is_empty(), "switch {} hears hellos on its internal ports", s.id);
         for port in ports {
             let windows = port_windows(&snapshots, port);
-            let steady = windows.iter().map(|w| w.0).max().unwrap();
-            let baseline = windows.iter().filter(|w| w.0 == steady).map(|w| w.1).fold(f64::MAX, f64::min);
-            let line = windows.iter().map(|w| format!("{}h/{:.0}us/max{}", w.0, w.1, w.2)).collect::<Vec<_>>().join(" ");
+            let steady = windows.iter().map(|w| w.0).fold(0.0, f64::max);
+            let baseline = windows.iter().filter(|w| w.0 >= 0.9 * steady).map(|w| w.1).fold(f64::MAX, f64::min);
+            let line = windows.iter().map(|w| format!("{:.0}/s/{:.0}us/max{}", w.0, w.1, w.2)).collect::<Vec<_>>().join(" ");
             eprintln!("switch {} port {port}: {line}", s.id);
             for &(hellos, mean_us, _) in &windows {
                 assert!(mean_us <= baseline + 2_000.0, "switch {} port {port}: mean {mean_us:.0} us over baseline {baseline:.0}", s.id);
-                deficits += ((hellos as f64) < 0.8 * steady as f64) as u32;
+                deficits += (hellos < 0.9 * steady) as u32;
             }
         }
     }
     assert!(deficits >= 2, "two internal links failed for 2 s; {deficits} windows lost hellos");
 }
 
-/// One border port: probes sent per helper and (replies, sum us, max us) at
-/// the border switch, each a cumulative value per snapshot.
+/// One border port: probes sent per helper, as (t_ms, cumulative), and
+/// (t_ms, [replies, sum us, max us]) at the border switch. A snapshot holds
+/// only the ports whose counts changed.
 struct BorderSeries {
-    sent: BTreeMap<u32, Vec<u64>>,
-    replies: Vec<[u64; 3]>,
+    sent: BTreeMap<u32, Vec<(u64, u64)>>,
+    replies: Vec<(u64, [u64; 3])>,
 }
 
 fn border_series(writes: &[(u64, u32, Vec<u8>)], our: &[u32]) -> BTreeMap<(u32, u64), BorderSeries> {
     let mut series: BTreeMap<(u32, u64), BorderSeries> = BTreeMap::new();
-    for (_, logger, bytes) in writes.iter().filter(|w| our.contains(&w.1)) {
+    for (t, logger, bytes) in writes.iter().filter(|w| our.contains(&w.1)) {
         for record in period_records(bytes, 19) {
             for c in record[1..].chunks(6) {
                 let entry = series.entry((c[0] as u32, c[1])).or_insert(BorderSeries { sent: BTreeMap::new(), replies: vec![] });
                 if *logger == c[0] as u32 {
-                    entry.replies.push([c[3], c[4], c[5]]);
+                    entry.replies.push((*t, [c[3], c[4], c[5]]));
                 } else {
-                    entry.sent.entry(*logger).or_default().push(c[2]);
+                    entry.sent.entry(*logger).or_default().push((*t, c[2]));
                 }
             }
         }
@@ -635,16 +655,18 @@ fn border_rtt_counts_probes_and_replies_and_times_the_round_trip() {
     assert!(!series.is_empty(), "some border port is probed");
     let mut deficit_windows = 0;
     for (key, s) in &series {
-        let [replies, sum_us, _] = *s.replies.last().unwrap_or_else(|| panic!("border {key:?} logs no replies"));
-        let sent: u64 = s.sent.values().map(|v| *v.last().unwrap()).sum();
-        let max_us = s.replies.iter().map(|r| r[2]).max().unwrap();
+        let [replies, sum_us, _] = s.replies.last().unwrap_or_else(|| panic!("border {key:?} logs no replies")).1;
+        let sent: u64 = s.sent.values().map(|v| v.last().unwrap().1).sum();
+        let max_us = s.replies.iter().map(|r| r.1[2]).max().unwrap();
         eprintln!("border {key:?}: sent {sent} replied {replies} mean {} us max {max_us} us", sum_us / replies.max(1));
         assert!(replies > 0 && replies <= sent, "border {key:?}: {replies} replies to {sent} probes");
         assert!((500..10_000).contains(&(sum_us / replies)), "border {key:?}: mean {} us", sum_us / replies);
-        let windows = s.replies.len();
-        let sent_at = |i: usize| s.sent.values().map(|v| v.get(i).or(v.last()).copied().unwrap_or(0)).sum::<u64>();
-        for i in 1..windows {
-            let (d_replied, d_sent) = (s.replies[i][0] - s.replies[i - 1][0], sent_at(i) - sent_at(i - 1));
+        // Probes sent by the time of a snapshot: each helper's latest count at or before it.
+        let sent_at = |t: u64| {
+            s.sent.values().map(|v| v.iter().rev().find(|(at, _)| *at <= t).map_or(0, |p| p.1)).sum::<u64>()
+        };
+        for pair in s.replies.windows(2) {
+            let (d_replied, d_sent) = (pair[1].1[0] - pair[0].1[0], sent_at(pair[1].0) - sent_at(pair[0].0));
             deficit_windows += ((d_replied as f64) < 0.8 * d_sent as f64) as u32;
         }
     }

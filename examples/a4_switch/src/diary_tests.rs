@@ -1,5 +1,5 @@
 //! What the running switch writes to its diary: header, link beliefs with
-//! their cause, border measurability, route changes and the 5 s period.
+//! their cause, border measurability, route changes and the period.
 use crate::diary::{Cause, Counter, COUNTS_NS, VERSION};
 use crate::tests::{hello, hello_sent, info, packet, switch, switch_in, timer};
 use crate::{border, control, A4Switch};
@@ -310,8 +310,9 @@ fn hello_delays_are_written_each_period_ahead_of_injection_usage_with_the_max_si
     assert_eq!([vec![first[0].0], first[0].1.clone()].concat()[..want.len()], want[..]);
         s.on_punt(hello_sent(1, 12, 6_000_000_000, 6_001_000_000));
     let second = of_kind(&s.on_timer(timer(2 * COUNTS_NS)), 18);
-    let want = record([2, 2], [4500, 1000], [1000, 0]);
-    assert_eq!([vec![second[0].0], second[0].1.clone()].concat()[..want.len()], want[..]);
+    let want = [vec![18], varints(&[1, 1, 2, 4500, 1000])].concat();
+    assert_eq!(second.len(), 1, "{second:?}");
+    assert_eq!([vec![second[0].0], second[0].1.clone()].concat()[..want.len()], want[..], "port 2 saw no hello: not written");
 }
 
 #[test]

@@ -30,9 +30,11 @@
 //!              sum us v, max us v); same cumulative and max rules
 //!  20 coverage n v, then n x (kind byte, records omitted v); cumulative
 //! Kinds 9, 10, 13 and 92 are unused: tab, LF, CR and backslash.
-//! Records 3, 5 and 6 are periodic and share one write per 5 s, after the
-//! selfcheck and before the coverage when those have changed.
+//! Records 3, 5 and 6 are periodic and share one write per `COUNTS_NS`, after
+//! the selfcheck and before the coverage when those have changed. Records
+//! 16 to 19 hold only the keys whose cumulative values changed (snapshot.rs).
 use crate::offered;
+use crate::snapshot::{Entry, Pending, Snapshots};
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
@@ -50,8 +52,8 @@ pub const BUILD: u32 = match option_env!("A4_BUILD") {
 pub const PROBE: bool = option_env!("A4_PROBE").is_some();
 /// The AS log size the game website states (not in rules.json).
 pub const LOG_CAP_BYTES: usize = 64 * 1024;
-/// Periodic records, aligned to the 5 s meter epochs.
-pub const COUNTS_NS: u64 = 5_000_000_000;
+/// Period of the periodic records.
+pub const COUNTS_NS: u64 = 10_000_000_000;
 /// Fill writes: enough to pass twice the stated cap.
 pub const FILL_WRITES: u64 = 2048;
 const FILL_BYTES: usize = 64;
@@ -192,7 +194,7 @@ pub struct Diary {
     omitted: BTreeMap<u8, u64>,
     coverage_written: Option<BTreeMap<u8, u64>>,
     selfcheck_written: Option<SelfCheck>,
-    sampled_written: [Option<Vec<u8>>; 2],
+    snapshots: Snapshots,
 }
 
 impl Diary {
@@ -207,7 +209,7 @@ impl Diary {
             omitted: BTreeMap::new(),
             coverage_written: None,
             selfcheck_written: None,
-            sampled_written: [None, None],
+            snapshots: Snapshots::default(),
         }
     }
 
@@ -244,9 +246,10 @@ impl Diary {
         self.write(vec![b], false)
     }
 
-    /// One write: counts and drops if nonzero, the measurement records, then
-    /// refusals per injected protocol if any. A quiet period writes nothing.
-    pub fn period(&mut self, counts: &BTreeMap<Counter, u32>, drops: &Drops, measurements: Vec<Vec<u8>>) -> Vec<Action> {
+    /// One write: counts and drops if nonzero, the changed measurement
+    /// entries (kind, entries), then refusals per injected protocol if any.
+    /// A quiet period writes nothing.
+    pub fn period(&mut self, counts: &BTreeMap<Counter, u32>, drops: &Drops, measurements: Vec<(u8, Vec<Entry>)>) -> Vec<Action> {
         let mut records = Vec::new();
         let nonzero: Vec<_> = counts.iter().filter(|(_, n)| **n > 0).collect();
         if !nonzero.is_empty() {
@@ -269,7 +272,9 @@ impl Diary {
             }
             records.push(b);
         }
-        records.extend(measurements);
+        let (snapshots, pending): (Vec<_>, Vec<_>) =
+            measurements.into_iter().filter_map(|(kind, entries)| self.snapshots.record(kind, entries)).unzip();
+        records.extend(snapshots);
         let refused: Vec<_> = nonzero.iter().filter(|(c, _)| **c as u8 <= Counter::StatusRefused as u8).copied().collect();
         if !refused.is_empty() {
             let mut b = vec![KIND_INJECT];
@@ -283,7 +288,7 @@ impl Diary {
         if records.is_empty() {
             return vec![];
         }
-        self.write(records, true)
+        self.write_snapshots(records, pending)
     }
 
     /// The routes and border ports we are offered, from the lowest-numbered
@@ -320,19 +325,23 @@ impl Diary {
         out
     }
 
-    /// Delivery then drop causes, each in its own write and only if it
-    /// differs from what was last written.
+    /// Delivery then drop causes, each in its own write and only the
+    /// entries that changed.
     pub fn sampled(&mut self, samples: &crate::sample::Samples) -> Vec<Action> {
-        let records = [crate::sample_log::delivery(samples), crate::sample_log::drop_causes(samples)];
-        let mut out = Vec::new();
-        for (written, record) in self.sampled_written.clone().iter().zip(records) {
-            let Some(record) = record.filter(|r| written.as_ref() != Some(r)) else { continue };
-            let slot = (record[0] - crate::sample_log::KIND_DELIVERY) as usize;
-            let actions = self.write(vec![record.clone()], true);
-            if !actions.is_empty() {
-                self.sampled_written[slot] = Some(record);
-            }
-            out.extend(actions);
+        let series = [
+            (crate::sample_log::KIND_DELIVERY, crate::sample_log::delivery(samples)),
+            (crate::sample_log::KIND_DROP_CAUSES, crate::sample_log::drop_causes(samples)),
+        ];
+        let chosen: Vec<_> =
+            series.into_iter().filter_map(|(kind, entries)| self.snapshots.record(kind, entries)).collect();
+        chosen.into_iter().flat_map(|(record, pending)| self.write_snapshots(vec![record], vec![pending])).collect()
+    }
+
+    /// A periodic write whose snapshots count as written only if it is.
+    fn write_snapshots(&mut self, records: Vec<Vec<u8>>, pending: Vec<Pending>) -> Vec<Action> {
+        let (out, written) = self.write_checked(records, true);
+        if written {
+            pending.into_iter().for_each(|p| self.snapshots.commit(p));
         }
         out
     }
@@ -373,24 +382,29 @@ impl Diary {
     /// coverage and marker (scope 1) ends the diary. Each marker is
     /// preceded by the coverage that says what was left out.
     fn write(&mut self, records: Vec<Vec<u8>>, periodic: bool) -> Vec<Action> {
+        self.write_checked(records, periodic).0
+    }
+
+    /// `write`, and whether the records themselves were written.
+    fn write_checked(&mut self, records: Vec<Vec<u8>>, periodic: bool) -> (Vec<Action>, bool) {
         if self.full || (periodic && self.periodic_stopped) {
             self.omit(&records);
-            return vec![];
+            return (vec![], false);
         }
         let bytes = records.concat();
         let cost = stored(&bytes);
         if periodic && self.used + cost > self.share * 3 / 4 {
             self.periodic_stopped = true;
             self.omit(&records);
-            return self.marker(0);
+            return (self.marker(0), false);
         }
         if self.used + cost + MARKER_RESERVE + COVERAGE_RESERVE > self.share {
             self.full = true;
             self.omit(&records);
-            return self.marker(1);
+            return (self.marker(1), false);
         }
         self.used += cost;
-        vec![Action::LogWrite { bytes }]
+        (vec![Action::LogWrite { bytes }], true)
     }
 
     fn marker(&mut self, scope: u8) -> Vec<Action> {
@@ -477,6 +491,33 @@ mod tests {
         want.extend([5, 1, 2, 5, 1, 5, 0, 0, 0, 4, 1]);
         want.extend([6, 1, 0, 3]);
         assert_eq!(written(diary.period(&counts, &drops, vec![])), vec![want]);
+    }
+
+    fn delivery_samples(packets: &[(u16, u64)]) -> crate::sample::Samples {
+        let mut samples = crate::sample::Samples::default();
+        for &(port, count) in packets {
+            let delivery = crate::sample::Delivery { samples: count, on_time: count, late: 0, dropped: 0, bins: [0; 4] };
+            samples.delivery.insert((0, crate::sample::DIR_IN, port, 31), delivery);
+        }
+        samples
+    }
+
+    #[test]
+    fn sampled_writes_only_the_keys_that_changed_and_nothing_when_none_did() {
+        let mut diary = Diary::new(&info(4), 11);
+        let both = written(diary.sampled(&delivery_samples(&[(1, 5), (2, 7)])));
+        assert_eq!(both, vec![vec![16, 2, 0, 1, 1, 31, 5, 5, 0, 0, 0, 0, 0, 0, 0, 1, 2, 31, 7, 7, 0, 0, 0, 0, 0, 0]]);
+        let one = written(diary.sampled(&delivery_samples(&[(1, 5), (2, 9)])));
+        assert_eq!(one, vec![vec![16, 1, 0, 1, 2, 31, 9, 9, 0, 0, 0, 0, 0, 0]]);
+        assert!(written(diary.sampled(&delivery_samples(&[(1, 5), (2, 9)]))).is_empty());
+    }
+
+    #[test]
+    fn a_snapshot_the_share_refused_is_still_changed_at_the_next_period() {
+        let mut diary = Diary::new(&info(4), 11);
+        diary.used = diary.share; // nothing fits any more
+        assert!(!diary.sampled(&delivery_samples(&[(1, 5)])).is_empty(), "the stop marker");
+        assert!(diary.snapshots.record(crate::sample_log::KIND_DELIVERY, crate::sample_log::delivery(&delivery_samples(&[(1, 5)]))).is_some());
     }
 
     #[test]

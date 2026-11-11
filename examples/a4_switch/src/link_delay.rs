@@ -1,6 +1,6 @@
 //! Hello timestamps and the one-way delay they measure per internal port
 //! (diary record 18, `link_delay`).
-use crate::diary::varint;
+use crate::snapshot::Entry;
 use std::collections::BTreeMap;
 
 pub const KIND_LINK_DELAY: u8 = 18;
@@ -39,19 +39,16 @@ impl LinkDelays {
         p.max_ns = p.max_ns.max(delay_ns);
     }
 
-    /// count, then per port: port, hellos, sum_us, max_us. None before any hello.
-    pub fn snapshot(&mut self) -> Option<Vec<u8>> {
-        if self.ports.is_empty() {
-            return None;
-        }
-        let mut bytes = vec![KIND_LINK_DELAY];
-        varint(&mut bytes, self.ports.len() as u64);
-        for (&port, p) in &mut self.ports {
-            [port as u64, p.hellos, p.sum_ns / 1000, std::mem::take(&mut p.max_ns) / 1000]
-                .into_iter()
-                .for_each(|n| varint(&mut bytes, n));
-        }
-        Some(bytes)
+    /// Per port: hellos and sum_us, then the max_us since the last call.
+    pub fn snapshot(&mut self) -> Vec<Entry> {
+        self.ports
+            .iter_mut()
+            .map(|(&port, p)| Entry {
+                key: vec![port as u64],
+                cumulative: vec![p.hellos, p.sum_ns / 1000],
+                extra: vec![std::mem::take(&mut p.max_ns) / 1000],
+            })
+            .collect()
     }
 }
 
@@ -77,9 +74,13 @@ mod tests {
         assert_eq!(sent_ns(&[], 13), None);
     }
 
+    fn entry(port: u64, hellos: u64, sum_us: u64, max_us: u64) -> Entry {
+        Entry { key: vec![port], cumulative: vec![hellos, sum_us], extra: vec![max_us] }
+    }
+
     #[test]
-    fn nothing_is_written_before_a_hello_arrives() {
-        assert_eq!(LinkDelays::default().snapshot(), None);
+    fn there_are_no_entries_before_a_hello_arrives() {
+        assert_eq!(LinkDelays::default().snapshot(), vec![]);
     }
 
     #[test]
@@ -88,28 +89,19 @@ mod tests {
         delays.add(2, 3_400_000);
         delays.add(2, 1_100_000);
         delays.add(1, 500_000);
-
-        let mut want = vec![18, 2];
-        for n in [1, 1, 500, 500, 2, 2, 4500, 3400] {
-            crate::diary::varint(&mut want, n);
-        }
-        assert_eq!(delays.snapshot(), Some(want));
+        assert_eq!(delays.snapshot(), vec![entry(1, 1, 500, 500), entry(2, 2, 4500, 3400)]);
         delays.add(2, 2_000_000);
-        let mut want = vec![18, 2];
-        for n in [1, 1, 500, 0, 2, 3, 6500, 2000] {
-            crate::diary::varint(&mut want, n);
-        }
-        assert_eq!(delays.snapshot(), Some(want), "port 1 saw no hello since: its max restarts at 0");
+        assert_eq!(
+            delays.snapshot(),
+            vec![entry(1, 1, 500, 0), entry(2, 3, 6500, 2000)],
+            "port 1 saw no hello since: its max restarts at 0"
+        );
     }
 
     #[test]
     fn delay_is_rounded_down_to_whole_microseconds() {
         let mut delays = LinkDelays::default();
         delays.add(1, 1_999);
-        let mut want = vec![18, 1];
-        for n in [1, 1, 1, 1] {
-            crate::diary::varint(&mut want, n);
-        }
-        assert_eq!(delays.snapshot(), Some(want));
+        assert_eq!(delays.snapshot(), vec![entry(1, 1, 1, 1)]);
     }
 }

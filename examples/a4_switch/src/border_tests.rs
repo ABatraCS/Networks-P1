@@ -423,14 +423,11 @@ fn borders_are_unmeasured_only_while_no_internal_helper_is_live() {
     assert!(no_borders.measured(), "a switch without probed borders has nothing unknown");
 }
 
-fn rtt_record(entries: &[[u64; 6]]) -> Vec<u8> {
-    let mut bytes = vec![19];
-    crate::diary::varint(&mut bytes, entries.len() as u64);
+fn rtt_record(entries: &[[u64; 6]]) -> Vec<crate::snapshot::Entry> {
     entries
         .iter()
-        .flatten()
-        .for_each(|&n| crate::diary::varint(&mut bytes, n));
-    bytes
+        .map(|e| crate::snapshot::Entry { key: e[..2].to_vec(), cumulative: e[2..5].to_vec(), extra: e[5..].to_vec() })
+        .collect()
 }
 
 #[test]
@@ -439,14 +436,14 @@ fn probes_sent_and_accepted_replies_are_counted_per_border_port_with_the_max_sin
     let mut helper = Border::new(&i, 13);
     helper.tick(&i, 13, 0, &BTreeSet::new());
     // The helper probes switch 11's port 3 and cannot see the reply.
-    assert_eq!(helper.take_rtt(), Some(rtt_record(&[[11, 3, 1, 0, 0, 0]])));
+    assert_eq!(helper.take_rtt(), rtt_record(&[[11, 3, 1, 0, 0, 0]]));
     let mut b = Border::new(&i, 11);
-    assert_eq!(b.take_rtt(), None, "nothing observed yet");
+    assert_eq!(b.take_rtt(), vec![], "nothing observed yet");
     b.receive(&i, 11, &trace(reply(1_000_000_000), 1_002_000_000));
     b.receive(&i, 11, &trace(reply(2_000_000_000), 2_001_500_000));
-    assert_eq!(b.take_rtt(), Some(rtt_record(&[[11, 3, 0, 2, 3500, 2000]])));
+    assert_eq!(b.take_rtt(), rtt_record(&[[11, 3, 0, 2, 3500, 2000]]));
     b.receive(&i, 11, &trace(reply(3_000_000_000), 3_001_000_000));
-    assert_eq!(b.take_rtt(), Some(rtt_record(&[[11, 3, 0, 3, 4500, 1000]])));
+    assert_eq!(b.take_rtt(), rtt_record(&[[11, 3, 0, 3, 4500, 1000]]));
 }
 
 #[test]
@@ -456,5 +453,5 @@ fn a_rejected_trace_reply_is_not_a_border_round_trip() {
     let mut foreign = reply(1_000_000_000);
     foreign.mark_switch = 12;
     b.receive(&i, 11, &trace(foreign, 1_002_000_000));
-    assert_eq!(b.take_rtt(), None);
+    assert_eq!(b.take_rtt(), vec![]);
 }
