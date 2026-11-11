@@ -883,7 +883,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_log_cut_by_the_cap_decodes_up_to_its_marker() {
-        let mut website = website_log::Website::new(32);
+        let mut website = website_log::Website::new(8);
         for t in 0..5 {
             website.write(t, 11, &[1, 3, 6, 14]);
         }

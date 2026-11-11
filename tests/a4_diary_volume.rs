@@ -257,7 +257,7 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
     let ours: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
     let mut website = website_log::Website::new(website_log::CAP_BYTES);
     writes.iter().filter(|(_, s, _)| ours.contains(s)).for_each(|(t, s, b)| website.write(*t, *s, b));
-    eprintln!("AS escaped bytes kept: {} of {}", website.escaped_bytes(), website_log::CAP_BYTES);
+    eprintln!("AS raw bytes kept: {} of {}", website.raw_bytes(), website_log::CAP_BYTES);
     let website_text = website.finish();
     assert!(!website_text.ends_with(b"later writes dropped\n"), "the AS hit the website's cap");
     if let Some(path) = std::env::var_os("A4_DIARY_TEXT") {
@@ -293,25 +293,25 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
         assert!(kinds(&[12]) >= 1 && kinds(&[20]) >= 1, "switch {id} writes its selfcheck and coverage");
         let offered = if Some(&id) == ours.iter().min() { 2 } else { 0 };
         assert_eq!(kinds(&[14, 15]), offered, "only the lowest switch offers its routes and ports, once");
-        assert!(escaped <= share, "switch {id} stored {escaped} of {share} B");
+        assert!(bytes <= share, "switch {id} stored {bytes} of {share} raw B");
         // A short practice run on the website lasts 5 s (8 s with a landslide).
         let upto = |end_s: u64| -> (usize, usize) {
             let part: Vec<_> = w.iter().filter(|(t, _, _)| *t <= end_s * 1000).collect();
             let times: std::collections::BTreeSet<u64> =
                 part.iter().filter(|(_, _, b)| [3, 5, 6, 16, 17, 18, 19].contains(&b[0])).map(|(t, _, _)| *t).collect();
-            (part.iter().map(|(_, _, b)| website_log::escape(b).len()).sum(), times.len())
+            (part.iter().map(|(_, _, b)| b.len()).sum(), times.len())
         };
         let mut by_kind: BTreeMap<u8, (usize, usize)> = BTreeMap::new();
         for (_, _, b) in w.iter() {
             let e = by_kind.entry(b[0]).or_default();
             e.0 += 1;
-            e.1 += website_log::escape(b).len();
+            e.1 += b.len();
         }
-        eprintln!("switch {id} escaped bytes by kind (writes, bytes): {by_kind:?}");
+        eprintln!("switch {id} raw bytes by kind (writes, bytes): {by_kind:?}");
         let (b5, n5) = upto(5);
         let (b10, n10) = upto(PRACTICE_S);
         let (b30, n30) = upto(RUN_S);
-        eprintln!("switch {id} escaped bytes / snapshots: after 5 s {b5} / {n5}, after 10 s {b10} / {n10}, after 30 s {b30} / {n30}");
+        eprintln!("switch {id} raw bytes / snapshots: after 5 s {b5} / {n5}, after 10 s {b10} / {n10}, after 30 s {b30} / {n30}");
         assert!(stopped_s.is_none_or(|t| t >= PRACTICE_S as f64), "switch {id} stopped its periodic records inside a practice run");
         assert!(n10 >= SNAPSHOTS_BY_PRACTICE_END - 1, "switch {id}: {n10} snapshots in a practice run");
         assert!(w.iter().all(|(_, _, b)| b.iter().all(|&x| x < 0x80)), "switch {id} keeps bytes 7-bit");
@@ -428,17 +428,17 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
         eprintln!("switch {switch} drop causes (class, dropping switch, reason) -> count: {latest:?}");
     }
     for &switch in &ours {
-        let escaped = |kinds: &[u8]| -> Vec<usize> {
-            writes.iter().filter(|(_, s, b)| *s == switch && kinds.contains(&b[0])).map(|w| website_log::escape(&w.2).len()).collect()
+        let raw = |kinds: &[u8]| -> Vec<usize> {
+            writes.iter().filter(|(_, s, b)| *s == switch && kinds.contains(&b[0])).map(|w| w.2.len()).collect()
         };
         let line = |name: &str, sizes: Vec<usize>| {
             format!("{name} {}x total {} max {}", sizes.len(), sizes.iter().sum::<usize>(), sizes.iter().max().unwrap_or(&0))
         };
         let parts = [("delivery", vec![16]), ("drop causes", vec![17]), ("period write", vec![3, 5, 6, 18, 19])];
-        let all: usize = escaped(&(0..=255).collect::<Vec<u8>>()).iter().sum();
+        let all: usize = raw(&(0..=255).collect::<Vec<u8>>()).iter().sum();
         eprintln!(
-            "switch {switch} escaped bytes per snapshot: {}; whole diary {all} B",
-            parts.iter().map(|(name, kinds)| line(name, escaped(kinds))).collect::<Vec<_>>().join("; ")
+            "switch {switch} raw bytes per snapshot: {}; whole diary {all} B",
+            parts.iter().map(|(name, kinds)| line(name, raw(kinds))).collect::<Vec<_>>().join("; ")
         );
     }
     eprintln!("samples by class [out, in, transit]: {:?}", names.iter().zip(count).collect::<Vec<_>>());

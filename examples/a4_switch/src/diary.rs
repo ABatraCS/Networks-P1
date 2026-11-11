@@ -7,9 +7,8 @@
 //! escaping every byte like Python repr (printable ASCII as is, `\\`, `\t`,
 //! `\n`, `\r`, else `\xNN`). So records carry no time or switch, every byte
 //! stays below 0x80, and numbers are varints of 6 data bits (0x40 = more
-//! follows). Whether the 64 KiB cap counts our bytes or the escaped text is
-//! not settled, so `stored` charges the escaped text. A write holds one or
-//! more records, by kind:
+//! follows). The 64 KiB cap counts our raw bytes (measured 2026-11-10), which
+//! `stored` charges. A write holds one or more records, by kind:
 //!   0 header   version byte, build v, sample window ms v, 4 x packets per sample v
 //!   1 link     port v, state byte (cause << 1 | up), origin switch v (0: local)
 //!   2 border   known byte (0: no live internal helper, borders unmeasured)
@@ -146,23 +145,16 @@ pub fn varint(b: &mut Vec<u8>, mut n: u64) {
     }
 }
 
-/// Bytes the website's payload text takes for one write, which is what
-/// `stored` charges against the share: 1 for a printable byte, 2 for
-/// backslash, tab, LF and CR, 4 (`\xNN`) for any other.
+/// What `stored` charges against the share: the website's cap counts our
+/// raw payload bytes, one each, never the escaped text or the line prefix.
 pub fn stored(bytes: &[u8]) -> usize {
-    bytes
-        .iter()
-        .map(|&b| match b {
-            b'\\' | b'\t' | b'\n' | b'\r' => 2,
-            0x20..=0x7e => 1,
-            _ => 4,
-        })
-        .sum()
+    bytes.len()
 }
 
-/// Escaped bytes kept for the full marker at any time.
-const MARKER_RESERVE: usize = 40;
-/// Escaped bytes kept, beside the marker, for one final coverage record.
+/// Bytes kept for the full marker (2 per marker, both scopes) at any time.
+const MARKER_RESERVE: usize = 4;
+/// Bytes kept, beside the marker, for one final coverage record: room for
+/// 14 kinds of up to 3 bytes each.
 const COVERAGE_RESERVE: usize = 48;
 
 /// What the controller could observe about its own instruments; all
@@ -543,18 +535,18 @@ mod tests {
     }
 
     #[test]
-    fn stored_charges_the_website_escaped_size_of_each_byte() {
-        assert_eq!(stored(b"aZ ~"), 4, "printable ASCII is one byte");
-        assert_eq!(stored(b"\\\t\n\r"), 8, "backslash, tab, LF and CR are two bytes");
-        assert_eq!(stored(&[0, 1, 0x1f, 0x7f, 0x80, 0xff]), 24, "everything else is `\\xNN`");
+    fn stored_charges_one_raw_byte_per_payload_byte_however_the_website_writes_it() {
+        assert_eq!(stored(b"aZ ~"), 4);
+        assert_eq!(stored(b"\\\t\n\r"), 4, "escapes cost the cap nothing extra");
+        assert_eq!(stored(&[0, 1, 0x1f, 0x7f, 0x80, 0xff]), 6);
     }
 
     #[test]
-    fn a_backslash_in_a_varint_is_written_untouched_and_charged_two_bytes() {
+    fn a_backslash_in_a_varint_is_written_untouched_and_charged_one_byte() {
         let mut diary = Diary::new(&info(4), 11);
         // Port 92 encodes as [0x5c, 1].
         assert_eq!(written(diary.link(92, true, Cause::Hello, 0)), vec![vec![1, 0x5c, 1, 1, 0]]);
-        assert_eq!(diary.used, 4 + 2 + 4 + 4 + 4);
+        assert_eq!(diary.used, 5);
     }
 
     #[test]
