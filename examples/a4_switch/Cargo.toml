@@ -11,10 +11,6 @@ crate-type = ["cdylib"]
 [features]
 default = []
 source-fairness = []
-# In-band trace sampling for diagnostics. It adds a fifth pipeline stage,
-# which costs money in the practice world (see README), so it is off in
-# the submission build: `make program-traced` builds it separately.
-trace-sampling = []
 
 [dependencies]
 switch_program_sdk = { path = "../../switch_program_sdk" }

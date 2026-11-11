@@ -169,7 +169,7 @@ impl SwitchProgram for A4Switch {
         let mut setup = router::setup(&routes);
         border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
         let sampler = sampler::Sampler::new(&info, input.switch_id);
-        if cfg!(feature = "trace-sampling") {
+        if !cfg!(feature = "source-fairness") {
             sampler.initial_entries().into_iter().for_each(|entry| {
                 setup.add_entry(border::T_PROBE, entry);
             });
@@ -267,7 +267,7 @@ impl SwitchProgram for A4Switch {
         }
         #[cfg(feature = "source-fairness")]
         out.extend(self.fairness.tick(ev.now_ns));
-        if cfg!(feature = "trace-sampling") {
+        if !cfg!(feature = "source-fairness") {
             out.extend(self.sampler.tick(ev.now_ns));
         }
         out.extend(self.log_changes(before));
