@@ -9,7 +9,7 @@ use switch_program_sdk::*;
 /// Classes in rotation order; the position is the class index.
 pub const CLASSES: [u8; 4] = [wire::A4_WEB, wire::A4_VIDEO, wire::A4_CALLS, wire::A4_TRADING];
 /// Packets of the sampled class per marked packet, by class index.
-pub const EVERY: [u64; 4] = [4, 8, 1, 1];
+pub const EVERY: [u64; 4] = [2, 4, 1, 1];
 /// How long each class is sampled before the next.
 pub const WINDOW_NS: u64 = 250_000_000;
 /// Longest a swap's actions are assumed to take to reach the data plane
