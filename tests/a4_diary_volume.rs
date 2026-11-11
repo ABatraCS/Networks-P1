@@ -267,6 +267,7 @@ fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
     let headers = decode_headers(&text_path);
     assert_eq!(headers.len(), ours.len(), "one decoded header per switch: {headers:?}");
     assert!(headers.iter().all(|h| h.contains("version=5")), "format 5: {headers:?}");
+    assert!(headers.iter().all(|h| h.contains("every=2/4/1/1")), "packets per sample for web, video, calls, trading: {headers:?}");
     let share = website_log::CAP_BYTES / ours.len();
     eprintln!("switch writes raw   esc    B/s   header link border period routes offer selfck cover full  (share {share} B, {RUN_S} s)");
     for &id in &ours {
@@ -538,6 +539,9 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
         let real = meter_bytes(Some(*peer), Some(OUR_AS));
         eprintln!("inbound from AS {peer}: estimated {volume:.0} B (n={}) vs meter {real:.0} B, ratio {:.2} (first-marker bias)", in_samples[peer], volume / real);
     }
+    let touching_us = truth.readings.iter().filter(|((from, to, _, _), _)| *from == OUR_AS || *to == OUR_AS);
+    let (delivered, carried) = touching_us.fold((0u64, 0u64), |(on_time, bytes), (_, r)| (on_time + r.on_time, bytes + r.bytes));
+    eprintln!("all epochs, every class: {delivered} of {carried} metered bytes on time at AS {OUR_AS}'s borders");
     eprintln!(
         "trace-reply bytes {} of {} link bytes on AS {OUR_AS}: {:.3}%",
         truth.reply_bytes,
