@@ -230,7 +230,11 @@ pub fn setup(routes: &[(u32, u8, u16)]) -> ProgramSetup {
     setup.declare_table(T_CLASS, MatchKind::Exact, 64);
     setup.declare_table(crate::border::T_PROBE, MatchKind::Exact, 4096);
     setup.declare_register_array(A_SAMPLE, 256);
-    let sampling = if cfg!(feature = "source-fairness") { "" } else { SAMPLE_STAGE };
+    let sampling = if cfg!(feature = "trace-sampling") && !cfg!(feature = "source-fairness") {
+        SAMPLE_STAGE
+    } else {
+        ""
+    };
     setup.set_program(text::parse_tiny_program(&format!("{PIPELINE}{sampling}")).unwrap());
     for (i, &(addr, len, port)) in routes.iter().enumerate() {
         setup.add_entry(T_ROUTE, route_entry(1000 + i as u64, addr, len, port));

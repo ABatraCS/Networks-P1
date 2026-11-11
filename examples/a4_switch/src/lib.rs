@@ -169,9 +169,11 @@ impl SwitchProgram for A4Switch {
         let mut setup = router::setup(&routes);
         border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
         let sampler = sampler::Sampler::new(&info, input.switch_id);
-        sampler.initial_entries().into_iter().for_each(|entry| {
-            setup.add_entry(border::T_PROBE, entry);
-        });
+        if cfg!(feature = "trace-sampling") {
+            sampler.initial_entries().into_iter().for_each(|entry| {
+                setup.add_entry(border::T_PROBE, entry);
+            });
+        }
         let installed: Vec<_> = routes
             .iter()
             .enumerate()
@@ -265,7 +267,9 @@ impl SwitchProgram for A4Switch {
         }
         #[cfg(feature = "source-fairness")]
         out.extend(self.fairness.tick(ev.now_ns));
-        out.extend(self.sampler.tick(ev.now_ns));
+        if cfg!(feature = "trace-sampling") {
+            out.extend(self.sampler.tick(ev.now_ns));
+        }
         out.extend(self.log_changes(before));
         out.extend(self.log_period(ev.now_ns));
         out.push(actions::schedule_timer(control::TICK_NS));
