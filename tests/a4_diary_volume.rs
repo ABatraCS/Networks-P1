@@ -33,10 +33,10 @@ mod website_log;
 
 const OUR_AS: u32 = 1;
 const RUN_S: u64 = 30;
-/// A practice run on the website lasts 10 s; the switch writes every 1250 ms (`PERIOD_NS`).
+/// A practice run on the website lasts 10 s; the switch writes every 500 ms (`PERIOD_NS`).
 const PRACTICE_S: u64 = 10;
-/// Snapshots a switch must have written by then (1.25 s to 8.75 s; the one due at 10 s is too late to count).
-const SNAPSHOTS_BY_PRACTICE_END: usize = 7;
+/// Snapshots a switch must have written by then (0.5 s to 9.5 s; the one due at 10 s is too late to count).
+const SNAPSHOTS_BY_PRACTICE_END: usize = 19;
 const WINDOW_MS: u64 = 250;
 /// Each failure lasts this long, one every FAIL_EVERY_S from 2 s on.
 const FAIL_FOR_S: u64 = 2;
@@ -317,6 +317,8 @@ fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
         let (b30, n30) = upto(RUN_S);
         eprintln!("switch {id} raw bytes / snapshots: after 5 s {b5} / {n5}, after 10 s {b10} / {n10}, after 30 s {b30} / {n30}");
         assert!(stopped_s.is_none_or(|t| t >= PRACTICE_S as f64), "switch {id} stopped its periodic records inside a practice run");
+        let omitted_by_practice_end = w.iter().any(|(t, _, b)| b[0] == 20 && b[1] > 0 && *t <= PRACTICE_S * 1000);
+        assert!(!omitted_by_practice_end, "switch {id} omitted records inside a practice run");
         assert!(n10 >= SNAPSHOTS_BY_PRACTICE_END - 1, "switch {id}: {n10} snapshots in a practice run");
     }
     let of_kind = |k: u8| writes.iter().filter(|(_, s, b)| ours.contains(s) && b[0] == k).count();
@@ -711,7 +713,12 @@ fn border_rtt_counts_probes_and_replies_and_times_the_round_trip() {
     let (world, writes, _) = run_practice(&candidate);
     let writes = writes.borrow();
     let our: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
-    let series = border_series(&writes, &our);
+    // A switch that stops its periodic records freezes its counts while the others go on,
+    // so only the time before the first stop compares probes with replies.
+    let first_stop_ms = writes.iter().filter(|(_, s, b)| our.contains(s) && b[0] == 4).map(|(t, _, _)| *t).min().unwrap_or(u64::MAX);
+    let before_any_stop: Vec<_> = writes.iter().filter(|(t, _, _)| *t < first_stop_ms).cloned().collect();
+    eprintln!("probes and replies compared up to the first periodic stop at {first_stop_ms} ms");
+    let series = border_series(&before_any_stop, &our);
     assert!(!series.is_empty(), "some border port is probed");
     let mut deficit_windows = 0;
     for (key, s) in &series {

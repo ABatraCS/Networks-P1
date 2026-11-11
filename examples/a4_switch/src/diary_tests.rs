@@ -2,9 +2,9 @@
 //! their cause, border measurability, route changes and the period.
 use crate::diary::{Cause, Counter, VERSION};
 
-const FIRST_PERIOD_NS: u64 = 1_250_000_000;
-const SECOND_PERIOD_NS: u64 = 2_500_000_000;
-const THIRD_PERIOD_NS: u64 = 3_750_000_000;
+const FIRST_PERIOD_NS: u64 = 500_000_000;
+const SECOND_PERIOD_NS: u64 = 1_000_000_000;
+const THIRD_PERIOD_NS: u64 = 1_500_000_000;
 use crate::tests::{hello, hello_sent, info, packet, switch, switch_in, timer};
 use crate::{border, control, A4Switch};
 use switch_program_sdk::*;
@@ -160,7 +160,7 @@ fn assert_period(write: &(u8, Vec<u8>), head: &[u8]) {
 }
 
 #[test]
-fn the_first_period_write_comes_at_1250_ms_and_carries_nonzero_counts_and_nothing_when_quiet() {
+fn the_first_period_write_comes_at_500_ms_and_carries_nonzero_counts_and_nothing_when_quiet() {
     let mut s = switch(11);
     s.on_timer(timer(0));
     s.on_punt(status(999, 1, &[], 1, 1_000));

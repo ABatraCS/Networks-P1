@@ -52,7 +52,7 @@ pub const PROBE: bool = option_env!("A4_PROBE").is_some();
 /// The AS log size the game website states (not in rules.json).
 pub const LOG_CAP_BYTES: usize = 64 * 1024;
 /// Period of the periodic records.
-pub const PERIOD_NS: u64 = 1_250_000_000;
+pub const PERIOD_NS: u64 = 500_000_000;
 
 /// When the periodic records are next due, after those due at or before `now_ns`.
 pub fn next_period_after(now_ns: u64) -> u64 {
@@ -661,10 +661,10 @@ mod tests {
     }
 
     #[test]
-    fn periods_fall_every_1250_ms_and_a_late_timer_waits_for_the_next() {
-        assert_eq!(next_period_after(0), 1_250_000_000);
-        assert_eq!(next_period_after(1_250_000_000), 2_500_000_000);
-        assert_eq!(next_period_after(1_300_000_000), 2_500_000_000);
+    fn periods_fall_every_500_ms_and_a_late_timer_waits_for_the_next() {
+        assert_eq!(next_period_after(0), 500_000_000);
+        assert_eq!(next_period_after(500_000_000), 1_000_000_000);
+        assert_eq!(next_period_after(530_000_000), 1_000_000_000);
     }
 
     #[test]
