@@ -3,12 +3,13 @@
 //! our switches gets an equal share, so the log works whether the website
 //! keeps every switch's writes or only one logging switch's.
 //!
-//! The website stores each write as one line, `<t_ms> <switch> <bytes>\n`,
-//! after replacing non-UTF-8 bytes with U+FFFD and escaping CR and LF as
-//! `\r` and `\n`. So records carry no time or switch, every byte stays below
-//! 0x80, every backslash is doubled, and numbers are varints of 6 data bits
-//! (0x40 = more follows). The cap counts raw bytes, shared by the AS. A write holds
-//! one or more records, by kind:
+//! The website stores each write as one line, `<t_ms> <switch> <payload>\n`,
+//! escaping every byte like Python repr (printable ASCII as is, `\\`, `\t`,
+//! `\n`, `\r`, else `\xNN`). So records carry no time or switch, every byte
+//! stays below 0x80, and numbers are varints of 6 data bits (0x40 = more
+//! follows). Whether the 64 KiB cap counts our bytes or the escaped text is
+//! not settled, so `stored` charges the escaped text. A write holds one or
+//! more records, by kind:
 //!   0 header   version byte, build v, sample window ms v, 4 x packets per sample v
 //!   1 link     port v, state byte (cause << 1 | up), origin switch v (0: local)
 //!   2 border   known byte (0: no live internal helper, borders unmeasured)
@@ -35,7 +36,7 @@ use crate::offered;
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
-pub const VERSION: u8 = 3;
+pub const VERSION: u8 = 4;
 /// Set by `A4_BUILD=<n> make program` to tie a log to a build; 0 if unset.
 pub const BUILD: u32 = match option_env!("A4_BUILD") {
     Some(s) => match u32::from_str_radix(s, 10) {
@@ -136,22 +137,23 @@ pub fn varint(b: &mut Vec<u8>, mut n: u64) {
     }
 }
 
-/// The website writes a backslash raw, so a decoder could not tell a
-/// stored `\r` from a backslash then `r`. Doubling makes `\\` the only
-/// backslash on the page.
-fn double_backslashes(bytes: &[u8]) -> Vec<u8> {
-    bytes.iter().flat_map(|&b| std::iter::repeat_n(b, if b == b'\\' { 2 } else { 1 })).collect()
-}
-
-/// Raw bytes the website's cap counts for one write: the bytes after
-/// doubling. Its line prefix and its CR/LF escapes are not counted.
+/// Bytes the website's payload text takes for one write, which is what
+/// `stored` charges against the share: 1 for a printable byte, 2 for
+/// backslash, tab, LF and CR, 4 (`\xNN`) for any other.
 pub fn stored(bytes: &[u8]) -> usize {
-    bytes.len() + bytes.iter().filter(|&&b| b == b'\\').count()
+    bytes
+        .iter()
+        .map(|&b| match b {
+            b'\\' | b'\t' | b'\n' | b'\r' => 2,
+            0x20..=0x7e => 1,
+            _ => 4,
+        })
+        .sum()
 }
 
-/// Raw bytes kept for the full marker at any time.
+/// Escaped bytes kept for the full marker at any time.
 const MARKER_RESERVE: usize = 40;
-/// Raw bytes kept, beside the marker, for one final coverage record.
+/// Escaped bytes kept, beside the marker, for one final coverage record.
 const COVERAGE_RESERVE: usize = 48;
 
 /// What the controller could observe about its own instruments; all
@@ -176,7 +178,7 @@ pub fn probes() -> Vec<Action> {
     });
     std::iter::once(escape)
         .chain(fills)
-        .map(|bytes| Action::LogWrite { bytes: double_backslashes(&bytes) })
+        .map(|bytes| Action::LogWrite { bytes })
         .collect()
 }
 
@@ -357,7 +359,7 @@ impl Diary {
         }
         self.used += cost;
         self.coverage_written = Some(self.omitted.clone());
-        vec![Action::LogWrite { bytes: double_backslashes(&b) }]
+        vec![Action::LogWrite { bytes: b }]
     }
 
     fn omit(&mut self, records: &[Vec<u8>]) {
@@ -388,7 +390,7 @@ impl Diary {
             return self.marker(1);
         }
         self.used += cost;
-        vec![Action::LogWrite { bytes: double_backslashes(&bytes) }]
+        vec![Action::LogWrite { bytes }]
     }
 
     fn marker(&mut self, scope: u8) -> Vec<Action> {
@@ -493,17 +495,18 @@ mod tests {
     }
 
     #[test]
-    fn the_cap_counts_raw_bytes_so_only_backslash_doubling_costs_extra() {
-        assert_eq!(stored(&[1, 13, 10, 2]), 4, "the website's CR and LF escapes are free");
-        assert_eq!(stored(&[1, b'\\', 2, b'\\']), 6);
+    fn stored_charges_the_website_escaped_size_of_each_byte() {
+        assert_eq!(stored(b"aZ ~"), 4, "printable ASCII is one byte");
+        assert_eq!(stored(b"\\\t\n\r"), 8, "backslash, tab, LF and CR are two bytes");
+        assert_eq!(stored(&[0, 1, 0x1f, 0x7f, 0x80, 0xff]), 24, "everything else is `\\xNN`");
     }
 
     #[test]
-    fn a_backslash_in_a_varint_is_doubled_in_the_write() {
+    fn a_backslash_in_a_varint_is_written_untouched_and_charged_two_bytes() {
         let mut diary = Diary::new(&info(4), 11);
         // Port 92 encodes as [0x5c, 1].
-        assert_eq!(written(diary.link(92, true, Cause::Hello, 0)), vec![vec![1, 0x5c, 0x5c, 1, 1, 0]]);
-        assert_eq!(diary.used, 6);
+        assert_eq!(written(diary.link(92, true, Cause::Hello, 0)), vec![vec![1, 0x5c, 1, 1, 0]]);
+        assert_eq!(diary.used, 4 + 2 + 4 + 4 + 4);
     }
 
     #[test]
@@ -600,7 +603,8 @@ mod tests {
         }
         assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 0], "periodic stop marker");
         assert_eq!(writes.iter().filter(|w| w[0] == KIND_FULL).count(), 1);
-        assert!(diary.used <= diary.share * 3 / 4 + 16);
+        let final_records = stored(&[20, 2, KIND_COUNTS, 1, KIND_INJECT, 1]) + stored(&[KIND_FULL, 0]);
+        assert!(diary.used <= diary.share * 3 / 4 + final_records);
         assert!(!written(diary.link(1, false, Cause::Hello, 0)).is_empty(), "events still fit");
     }
 
@@ -621,8 +625,7 @@ mod tests {
     fn the_probes_are_every_seven_bit_byte_then_numbered_64_byte_fills() {
         let w = written(probes());
         assert_eq!(w.len() as u64, 1 + FILL_WRITES);
-        let doubled = (0..0x80u8).flat_map(|b| if b == b'\\' { vec![b, b] } else { vec![b] });
-        assert_eq!(w[0], [vec![KIND_ESCAPE_PROBE], doubled.collect()].concat());
+        assert_eq!(w[0], [vec![KIND_ESCAPE_PROBE], (0..0x80).collect()].concat());
         // Kind 11 (0x0b) and decimal digits passed the website unchanged.
         assert_eq!(w[1][..3], *b"\x0b0.");
         assert_eq!(w[2048][..6], *b"\x0b2047.");

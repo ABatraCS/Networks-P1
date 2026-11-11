@@ -47,8 +47,7 @@ fn a_log_file_decodes_to_diary_csv() {
 fn a_probe_run_reports_the_escape_probe_the_last_fill_and_the_cut() {
     let dir = scratch("diary_cli_probe");
     let mut text = b"0 14 \x08".to_vec();
-    let doubled: Vec<u8> = (0u8..0x80).flat_map(|b| if b == b'\\' { vec![b, b] } else { vec![b] }).collect();
-    text.extend(website_log::escape(&doubled));
+    text.extend(website_log::escape(&(0u8..0x80).collect::<Vec<_>>()));
     text.push(b'\n');
     for seq in 0..3 {
         let mut fill = format!("0 14 \x0b{seq}").into_bytes();

@@ -502,23 +502,9 @@ impl Cursor<'_> {
     }
 }
 
-/// The switch doubles every backslash in a write; the website keeps them doubled.
-fn undouble_backslashes(write: &[u8]) -> Vec<u8> {
-    let mut out = Vec::new();
-    let mut bytes = write.iter().peekable();
-    while let Some(&b) = bytes.next() {
-        if b == b'\\' && bytes.peek() == Some(&&b'\\') {
-            bytes.next();
-        }
-        out.push(b);
-    }
-    out
-}
-
 /// The records of `kind` in a period write, which holds counts (3), drops (5),
 /// link_delay (18), border_rtt (19) and inject (6), in that order.
 fn period_records(write: &[u8], kind: u8) -> Vec<Vec<u64>> {
-    let write = &undouble_backslashes(write);
     let mut cursor = Cursor { bytes: write, at: 0 };
     let mut found = Vec::new();
     while cursor.at < write.len() {

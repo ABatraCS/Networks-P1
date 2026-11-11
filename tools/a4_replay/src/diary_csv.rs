@@ -131,8 +131,7 @@ mod tests {
 
     #[test]
     fn the_csv_sorts_by_time_and_names_every_record() {
-        let doubled = (0..0x80u8).flat_map(|b| if b == b'\\' { vec![b, b] } else { vec![b] }).collect::<Vec<u8>>();
-        let probe = website_log::escape(&doubled);
+        let probe = website_log::escape(&(0..0x80).collect::<Vec<u8>>());
         let entries = vec![
             at(900, 12, Record::Counts(vec![(Counter::StatusRejected, 2), (Counter::HelloRefused, 1)])),
             at(100, 11, Record::Link { port: 4, up: false, cause: Cause::ProbeSilence, origin: 0 }),

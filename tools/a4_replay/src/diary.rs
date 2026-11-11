@@ -1,11 +1,12 @@
 //! Decodes our switches' diary (examples/a4_switch/src/diary.rs) from the
 //! website's log text: one line per write, `<t_ms> <switch> <bytes>\n`,
-//! with CR and LF stored as `\r` and `\n`. The encoder doubles backslashes,
-//! so `\\`, `\r` and `\n` are the only escapes. Records are
+//! with every byte escaped like Python repr (see `website_log`). Format 3's
+//! encoder also doubled backslashes; format 4's does not. Records are
 //! self-delimiting and lines from any switches interleave.
 use crate::website_log;
 
-pub const VERSION: u8 = 3;
+/// The newest diary format; format 3 logs also decode.
+pub const VERSION: u8 = 4;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Record {
@@ -251,7 +252,7 @@ pub fn rel_label(rel: u8) -> String {
 /// Whether the probe's text, with the escapes the decoder knows undone, is
 /// exactly 0x00..=0x7f.
 pub fn probe_intact(rendered: &[u8]) -> bool {
-    let mut reader = Reader { text: rendered, at: 0 };
+    let mut reader = Reader { text: rendered, at: 0, doubled_backslashes: false };
     let bytes: Result<Vec<u8>, Stop> = std::iter::from_fn(|| (reader.at < rendered.len()).then(|| reader.byte())).collect();
     bytes.is_ok_and(|b| b == (0..0x80).collect::<Vec<u8>>())
 }
@@ -265,6 +266,8 @@ enum Stop {
 struct Reader<'a> {
     text: &'a [u8],
     at: usize,
+    /// Format 3's encoder wrote every backslash twice; set by the header.
+    doubled_backslashes: bool,
 }
 
 fn fit<T: TryFrom<u64>>(n: u64, what: &str) -> Result<T, Stop> {
@@ -292,11 +295,11 @@ impl Reader<'_> {
         Ok(byte)
     }
 
-    /// One of our bytes. Format 3's encoder doubled every backslash.
+    /// One of our bytes, undoing format 3's doubled backslashes.
     fn byte(&mut self) -> Result<u8, Stop> {
         let at = self.at;
         let byte = self.stored_byte()?;
-        if byte == b'\\' && self.stored_byte()? != b'\\' {
+        if byte == b'\\' && self.doubled_backslashes && self.stored_byte()? != b'\\' {
             return self.bad(at, "a backslash that is not doubled (diary format 3 doubles them)".into());
         }
         Ok(byte)
@@ -386,9 +389,10 @@ impl Reader<'_> {
                 if version == 2 {
                     return self.bad(at, "diary version 2 logs are ambiguous on backslashes and cannot be decoded".into());
                 }
-                if version != VERSION {
-                    return self.bad(at, format!("diary version {version} (decoder knows {VERSION})"));
+                if version != VERSION && version != 3 {
+                    return self.bad(at, format!("diary version {version} (decoder knows 3 and {VERSION})"));
                 }
+                self.doubled_backslashes = version == 3;
                 let build = fit(self.varint()?, "build")?;
                 let window_ms = self.varint()?;
                 let mut every = [0; 4];
@@ -568,7 +572,7 @@ impl Reader<'_> {
 }
 
 pub fn decode(text: &[u8]) -> Result<Vec<Entry>, String> {
-    let mut reader = Reader { text, at: 0 };
+    let mut reader = Reader { text, at: 0, doubled_backslashes: false };
     let mut entries: Vec<Entry> = Vec::new();
     while reader.at < text.len() {
         let start = reader.at;
@@ -706,8 +710,8 @@ pub(crate) mod tests {
 
     #[test]
     fn a_link_delay_record_decodes_to_cumulative_hellos_and_microseconds_and_the_max() {
-        // 17,500 us is the varint [0x5c, 0x51, 4]; the encoder doubles the backslash.
-        let text = line(5_000, 11, &[18, 2, 1, 5, 0x5c, 0x5c, 0x51, 4, 0x68, 0x41, 1, 2, 1, 0x60, 12, 0x60, 12]);
+        // 17,500 us is the varint [0x5c, 0x51, 4].
+        let text = line(5_000, 11, &[18, 2, 1, 5, 0x5c, 0x51, 4, 0x68, 0x41, 1, 2, 1, 0x60, 12, 0x60, 12]);
         assert_eq!(
             decode(&text).unwrap(),
             vec![at(
@@ -780,13 +784,27 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_backslash_in_a_varint_survives_the_website_when_the_encoder_doubles_it() {
-        // Port 92 is the varint [0x5c, 1]; the encoder writes [0x5c, 0x5c, 1].
-        let text = [line(1, 11, &[1, 0x5c, 0x5c, 1, 1, 0]), line(2, 11, &[1, 0x5c, 0x5c, 0x0d, 1, 0])].concat();
-        assert_eq!(
-            decode(&text).unwrap(),
-            vec![at(1, 11, link(92, true, Cause::Hello, 0)), at(2, 11, link(0x5c - 64 + 0x0d * 64, true, Cause::Hello, 0))]
-        );
+    fn a_format_4_log_keeps_every_backslash_as_a_data_byte() {
+        // Port 92 is the varint [0x5c, 1]; format 4 writes it as is.
+        let text = [
+            line(0, 11, &[0, 4, 0x6d, 0x53, 0x56, 0x2a, 0x68, 15, 8, 8, 8, 8]),
+            line(1, 11, &[1, 0x5c, 1, 1, 0]),
+            line(2, 11, &[1, 0x5c, 0x5c, 1, 1, 0]),
+        ]
+        .concat();
+        let entries = decode(&text).unwrap();
+        assert_eq!(entries[1], at(1, 11, link(92, true, Cause::Hello, 0)));
+        assert_eq!(entries[2], at(2, 11, link(5916, true, Cause::Hello, 0)));
+    }
+
+    #[test]
+    fn a_format_3_log_still_decodes_with_its_doubled_backslashes_undone() {
+        let text = [
+            line(0, 11, &[0, 3, 0x6d, 0x53, 0x56, 0x2a, 0x68, 15, 8, 8, 8, 8]),
+            line(1, 11, &[1, 0x5c, 0x5c, 1, 1, 0]),
+        ]
+        .concat();
+        assert_eq!(decode(&text).unwrap()[1], at(1, 11, link(92, true, Cause::Hello, 0)));
     }
 
     #[test]
@@ -866,8 +884,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_escape_probe_reports_whether_every_seven_bit_byte_survived() {
-        let doubled = (0..0x80u8).flat_map(|b| if b == b'\\' { vec![b, b] } else { vec![b] });
-        let probe = [vec![8], doubled.collect()].concat();
+        let probe = [vec![8], (0..0x80).collect()].concat();
         let intact = [line(0, 14, &probe), line(0, 14, &[2, 1])].concat();
         let entries = decode(&intact).unwrap();
         let Record::EscapeProbe { rendered } = &entries[0].record else { panic!("{entries:?}") };
