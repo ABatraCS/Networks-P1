@@ -1,15 +1,17 @@
-//! The website's log text as lines: `<t_ms> <switch> <bytes>\n` per write,
+//! The website's log text as lines: `<t_ms> <switch> <payload>\n` per write,
 //! then, if the 64 KiB cap was hit, `log full: N later writes dropped`.
-//! Only LF and CR are escaped (`\n`, `\r`), so a raw LF always ends a line.
+//! Every payload byte is escaped like Python repr (printable ASCII as is,
+//! `\\`, `\t`, `\n`, `\r`, else `\xNN` in lowercase hex), so a raw LF always
+//! ends a line.
 
 const LOG_FULL_PREFIX: &[u8] = b"log full: ";
 const LOG_FULL_SUFFIX: &[u8] = b" later writes dropped";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Line {
-    /// `raw_bytes` is what the cap counted: the stored bytes, a CR or LF
-    /// escape counting one.
-    Write { t_ms: u32, switch: u32, raw_bytes: usize },
+    /// `raw_bytes`: our bytes, escapes undone. `escaped_bytes`: the payload
+    /// text as downloaded. Which of the two the cap counts is not settled.
+    Write { t_ms: u32, switch: u32, raw_bytes: usize, escaped_bytes: usize },
     LogFull { dropped: u64 },
 }
 
@@ -33,20 +35,68 @@ pub fn log_full(text: &[u8]) -> Option<Result<(u64, usize), String>> {
     Some(Ok((dropped, used)))
 }
 
-/// A write's bytes as the cap counts them, without decoding records.
-fn raw_len(body: &[u8]) -> usize {
-    let mut at = 0;
-    let mut raw = 0;
-    while at < body.len() {
-        let (len, step) = match (body[at], body.get(at + 1)) {
-            (b'\\', Some(b'n' | b'r')) => (1, 2),
-            (b'\\', Some(b'\\')) => (2, 2),
-            _ => (1, 1),
-        };
-        raw += len;
-        at += step;
+/// Why a byte could not be read: the text ended inside it, or it is not
+/// a valid escape. `Bad` carries a message naming the byte offset.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Unescape {
+    End,
+    Bad(String),
+}
+
+fn hex_digit(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        _ => None,
     }
-    raw
+}
+
+/// The byte whose text starts at `at`, and where the next one starts.
+pub fn byte_at(text: &[u8], at: usize) -> Result<(u8, usize), Unescape> {
+    let bad = |why: String| Err(Unescape::Bad(format!("offset {at}: {why}")));
+    let b = *text.get(at).ok_or(Unescape::End)?;
+    if b >= 0x80 {
+        return bad(format!("byte 0x{b:02x} is not ours; the website escapes bytes of 0x80 and up as \\xNN"));
+    }
+    if b != b'\\' {
+        return Ok((b, at + 1));
+    }
+    match *text.get(at + 1).ok_or(Unescape::End)? {
+        b'\\' => Ok((b'\\', at + 2)),
+        b't' => Ok((b'\t', at + 2)),
+        b'n' => Ok((b'\n', at + 2)),
+        b'r' => Ok((b'\r', at + 2)),
+        b'\n' => bad("lone backslash at the end of the line".into()),
+        b'x' => {
+            let (Some(&high), Some(&low)) = (text.get(at + 2), text.get(at + 3)) else {
+                // A short escape before the line's end is wrong; at the end of the text it is a cut.
+                return match text.get(at + 2..).is_some_and(|rest| rest.contains(&b'\n')) {
+                    true => bad("`\\x` needs two lowercase hex digits".into()),
+                    false => Err(Unescape::End),
+                };
+            };
+            match (hex_digit(high), hex_digit(low)) {
+                (Some(high), Some(low)) => Ok((high << 4 | low, at + 4)),
+                _ => bad(format!("`\\x` needs two lowercase hex digits, found `{}`", String::from_utf8_lossy(&text[at + 2..at + 4]).escape_debug())),
+            }
+        }
+        other => bad(format!("unknown escape `\\{}`", other as char)),
+    }
+}
+
+/// A payload's bytes and the text length, without decoding records.
+fn payload(body: &[u8]) -> Result<Vec<u8>, String> {
+    let mut at = 0;
+    let mut bytes = Vec::new();
+    while at < body.len() {
+        let (byte, next) = byte_at(body, at).map_err(|e| match e {
+            Unescape::End => format!("offset {at}: the payload ends inside an escape"),
+            Unescape::Bad(why) => why,
+        })?;
+        bytes.push(byte);
+        at = next;
+    }
+    Ok(bytes)
 }
 
 fn number(text: &[u8], line_no: usize) -> Result<(u32, &[u8]), String> {
@@ -78,7 +128,39 @@ pub fn frame(text: &[u8]) -> Result<Vec<Line>, String> {
             }
             let (t_ms, rest) = number(line, line_no)?;
             let (switch, body) = number(rest, line_no)?;
-            Ok(Line::Write { t_ms, switch, raw_bytes: raw_len(body) })
+            let bytes = payload(body).map_err(|e| format!("line {line_no}: {e}"))?;
+            Ok(Line::Write { t_ms, switch, raw_bytes: bytes.len(), escaped_bytes: body.len() })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_write_counts_its_bytes_both_unescaped_and_as_text() {
+        let lines = frame(b"7 12 a\\\\\\t\\x00\\xff\n").unwrap();
+        assert_eq!(lines, vec![Line::Write { t_ms: 7, switch: 12, raw_bytes: 5, escaped_bytes: 13 }]);
+    }
+
+    #[test]
+    fn a_bad_escape_in_a_write_is_an_error_naming_the_line() {
+        for bad in [&b"1 11 \\q\n"[..], b"1 11 \\x0G\n", b"1 11 \\\n", b"1 11 \\x4\n"] {
+            let err = frame(bad).unwrap_err();
+            assert!(err.contains("line 1") && err.contains("offset 0"), "{bad:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn a_byte_of_0x80_or_more_is_never_valid_text() {
+        assert!(matches!(byte_at(&[0xef], 0), Err(Unescape::Bad(why)) if why.contains("0xef")));
+    }
+
+    #[test]
+    fn the_end_of_the_text_inside_an_escape_is_not_a_bad_escape() {
+        for cut in [&b"\\"[..], b"\\x", b"\\x4"] {
+            assert_eq!(byte_at(cut, 0), Err(Unescape::End), "{cut:?}");
+        }
+    }
 }

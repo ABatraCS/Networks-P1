@@ -245,15 +245,15 @@ fn diaries_stay_small_seven_bit_and_unspent_through_repeated_failures() {
     let (world, writes, _) = run_practice(&candidate);
     let writes = writes.borrow();
     let ours: Vec<u32> = world.switches.iter().filter(|s| s.as_id == OUR_AS).map(|s| s.id).collect();
-    let mut website = website_log::Website::new(website_log::CAP_RAW_BYTES);
+    let mut website = website_log::Website::new(website_log::CAP_BYTES);
     writes.iter().filter(|(_, s, _)| ours.contains(s)).for_each(|(t, s, b)| website.write(*t, *s, b));
-    eprintln!("AS raw bytes kept: {} of {}", website.raw_bytes(), website_log::CAP_RAW_BYTES);
+    eprintln!("AS escaped bytes kept: {} of {}", website.escaped_bytes(), website_log::CAP_BYTES);
     let website_text = website.finish();
     assert!(!website_text.ends_with(b"later writes dropped\n"), "the AS hit the website's cap");
     if let Some(path) = std::env::var_os("A4_DIARY_TEXT") {
         std::fs::write(&path, website_text).expect("write A4_DIARY_TEXT");
     }
-    let share = website_log::CAP_RAW_BYTES / ours.len();
+    let share = website_log::CAP_BYTES / ours.len();
     eprintln!("switch writes raw    B/s   header link border period routes offer selfck cover full  (share {share} B, {RUN_S} s)");
     for &id in &ours {
         let w: Vec<_> = writes.iter().filter(|(_, s, _)| *s == id).collect();

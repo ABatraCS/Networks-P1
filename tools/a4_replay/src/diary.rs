@@ -282,25 +282,24 @@ impl Reader<'_> {
         Ok(b)
     }
 
-    /// One of our bytes, undoing the website's backslash escapes.
+    /// One byte as the website stored it, escapes undone.
+    fn stored_byte(&mut self) -> Result<u8, Stop> {
+        let (byte, next) = website_log::byte_at(self.text, self.at).map_err(|e| match e {
+            website_log::Unescape::End => Stop::End,
+            website_log::Unescape::Bad(why) => Stop::Bad(why),
+        })?;
+        self.at = next;
+        Ok(byte)
+    }
+
+    /// One of our bytes. Format 3's encoder doubled every backslash.
     fn byte(&mut self) -> Result<u8, Stop> {
         let at = self.at;
-        let b = self.raw()?;
-        if b >= 0x80 {
-            return self.bad(at, format!("byte 0x{b:02x} is not ours; the website replaces invalid UTF-8"));
+        let byte = self.stored_byte()?;
+        if byte == b'\\' && self.stored_byte()? != b'\\' {
+            return self.bad(at, "a backslash that is not doubled (diary format 3 doubles them)".into());
         }
-        if b != b'\\' {
-            return Ok(b);
-        }
-        let unescaped = match self.text.get(self.at) {
-            Some(b'r') => b'\r',
-            Some(b'n') => b'\n',
-            Some(b'\\') => b'\\',
-            Some(&other) => return self.bad(at, format!("unknown escape `\\{}`", other as char)),
-            None => return Err(Stop::End),
-        };
-        self.at += 1;
-        Ok(unescaped)
+        Ok(byte)
     }
 
     fn varint(&mut self) -> Result<u64, Stop> {
@@ -583,11 +582,10 @@ pub fn decode(text: &[u8]) -> Result<Vec<Entry>, String> {
         let mut prefix = (0, 0);
         match reader.line(&mut prefix, &mut entries) {
             Ok(()) => {}
-            Err(Stop::End) => entries.push(Entry {
-                t_ms: prefix.0,
-                switch: prefix.1,
-                record: Record::Cut { bytes: text.len() - start },
-            }),
+            Err(Stop::End) => {
+                entries.push(Entry { t_ms: prefix.0, switch: prefix.1, record: Record::Cut { bytes: text.len() - start } });
+                reader.at = text.len();
+            }
             Err(Stop::Bad(why)) => return Err(why),
         }
     }
@@ -760,12 +758,14 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn website_escapes_are_undone_and_a_raw_lf_inside_a_record_is_data() {
+    fn every_website_escape_is_undone_to_the_byte_it_stands_for() {
         let text = [
-            line(1, 11, &[1, 13, 1, 0]),
-            b"2 11 \x01\\n\x01\x00\n".to_vec(),
-            b"3 11 \x01\\\\\x01\x01\x00\n".to_vec(),
-            line(4, 11, &[1, b'\n', 1, 0]),
+            b"1 11 \\x01\\x0d\\x01\\x00\n".to_vec(),
+            b"2 11 \\x01\\n\\x01\\x00\n".to_vec(),
+            b"3 11 \\x01\\t\\x01\\x00\n".to_vec(),
+            b"4 11 \\x01\\r\\x01\\x00\n".to_vec(),
+            b"5 11 \\x01\\x2a\\x01\\x00\n".to_vec(),
+            b"6 11 \\x01*\\x01\\x00\n".to_vec(),
         ]
         .concat();
         let ports: Vec<_> = decode(&text)
@@ -776,7 +776,7 @@ pub(crate) mod tests {
                 other => panic!("{other:?}"),
             })
             .collect();
-        assert_eq!(ports, vec![13, 10, 92, 10]);
+        assert_eq!(ports, vec![13, 10, 9, 13, 42, 42]);
     }
 
     #[test]
@@ -791,8 +791,27 @@ pub(crate) mod tests {
 
     #[test]
     fn an_unknown_escape_is_an_error_naming_its_offset() {
-        let err = decode(b"5 11 \\t\x01\x00\n").unwrap_err();
-        assert!(err.contains("offset 5") && err.contains(r"\t"), "{err}");
+        let err = decode(b"5 11 \\q\\x01\\x00\n").unwrap_err();
+        assert!(err.contains("offset 5") && err.contains(r"\q"), "{err}");
+    }
+
+    #[test]
+    fn a_bad_hex_digit_is_an_error_naming_the_offset_of_the_escape() {
+        for bad in [&b"5 11 \\x0g\n"[..], b"5 11 \\xA0\n", b"5 11 \\x\n", b"5 11 \\x4\n"] {
+            let err = decode(bad).unwrap_err();
+            assert!(err.contains("offset 5") && err.contains("hex"), "{bad:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn a_lone_backslash_before_the_end_of_the_line_is_an_error_naming_its_offset() {
+        let err = decode(b"5 11 \\x01\\\n").unwrap_err();
+        assert!(err.contains("offset 9") && err.contains("backslash"), "{err}");
+    }
+
+    #[test]
+    fn a_text_cut_inside_an_escape_is_reported_as_a_cut_line() {
+        assert_eq!(decode(b"5 11 \\x01\\x4").unwrap(), vec![at(5, 11, Record::Cut { bytes: 12 })]);
     }
 
     #[test]
@@ -806,7 +825,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_log_cut_by_the_cap_decodes_up_to_its_marker() {
-        let mut website = website_log::Website::new(10);
+        let mut website = website_log::Website::new(32);
         for t in 0..5 {
             website.write(t, 11, &[1, 3, 6, 14]);
         }
@@ -854,9 +873,11 @@ pub(crate) mod tests {
         let Record::EscapeProbe { rendered } = &entries[0].record else { panic!("{entries:?}") };
         assert!(probe_intact(rendered));
         assert_eq!(entries[1].record, Record::Border { known: true }, "the next line still decodes");
-        let tab = line(0, 14, &probe).iter().flat_map(|&b| if b == b'\t' { b"\\t".to_vec() } else { vec![b] }).collect::<Vec<_>>();
-        let Record::EscapeProbe { rendered } = &decode(&tab).unwrap()[0].record else { panic!() };
-        assert!(!probe_intact(rendered), "a tab rendered as \\t is a change");
+        let text = line(0, 14, &probe);
+        let tab_at = text.windows(2).position(|w| w == b"\\t").unwrap();
+        let spaced = [&text[..tab_at], b" ", &text[tab_at + 2..]].concat();
+        let Record::EscapeProbe { rendered } = &decode(&spaced).unwrap()[0].record else { panic!() };
+        assert!(!probe_intact(rendered), "a tab rendered as a space is a change");
     }
 
     #[test]
@@ -874,7 +895,7 @@ pub(crate) mod tests {
             vec![
                 at(0, 14, Record::Fill { seq: 0 }),
                 at(0, 14, Record::Fill { seq: 1 }),
-                at(0, 14, Record::Cut { bytes: 5 + 64 + 1 - 30 }),
+                at(0, 14, Record::Cut { bytes: line(0, 14, &fill(2)).len() - 30 }),
             ]
         );
     }

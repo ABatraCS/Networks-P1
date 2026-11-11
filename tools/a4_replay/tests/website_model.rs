@@ -6,29 +6,35 @@ mod website_log;
 use website_log::{line, Website};
 
 #[test]
-fn lf_and_cr_are_escaped_and_a_backslash_is_stored_raw() {
-    assert_eq!(line(5, 12, &[1, b'\n', b'\r', b'\\', b't']), b"5 12 \x01\\n\\r\\t\n".to_vec());
+fn bytes_are_escaped_like_python_repr() {
+    let bytes = [b'A', b' ', b'~', b'\\', b'\t', b'\n', b'\r', 1, 0x7f, 0x80, 0xff];
+    assert_eq!(line(5, 12, &bytes), b"5 12 A ~\\\\\\t\\n\\r\\x01\\x7f\\x80\\xff\n".to_vec());
 }
 
 #[test]
 fn a_write_that_does_not_fit_is_dropped_whole_but_a_smaller_later_one_is_kept() {
     let mut website = Website::new(10);
-    website.write(1, 11, &[1; 6]);
-    website.write(2, 11, &[2; 6]);
-    website.write(3, 12, &[3; 4]);
-    assert_eq!(website.raw_bytes(), 10);
+    website.write(1, 11, b"aaaaaa");
+    website.write(2, 11, b"bbbbbb");
+    website.write(3, 12, b"cccc");
+    assert_eq!(website.escaped_bytes(), 10);
     let text = website.finish();
     assert_eq!(
         text,
-        [line(1, 11, &[1; 6]), line(3, 12, &[3; 4]), b"log full: 1 later writes dropped\n".to_vec()].concat()
+        [line(1, 11, b"aaaaaa"), line(3, 12, b"cccc"), b"log full: 1 later writes dropped\n".to_vec()].concat()
     );
 }
 
 #[test]
-fn escapes_and_prefixes_do_not_count_against_the_cap() {
-    let mut website = Website::new(4);
-    website.write(99_999, 14, &[13, 10, 13, 10]);
-    assert_eq!(website.finish(), line(99_999, 14, &[13, 10, 13, 10]));
+fn the_cap_counts_the_escaped_payload_but_not_the_line_prefix() {
+    let mut website = Website::new(8);
+    website.write(99_999, 14, &[1, 2]);
+    website.write(99_999, 14, b"a");
+    assert_eq!(website.escaped_bytes(), 8);
+    assert_eq!(
+        website.finish(),
+        [line(99_999, 14, &[1, 2]), b"log full: 1 later writes dropped\n".to_vec()].concat()
+    );
 }
 
 #[test]
