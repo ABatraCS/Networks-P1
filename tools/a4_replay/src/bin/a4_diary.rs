@@ -2,8 +2,8 @@
 //! round's replay, also each true outage against what our switches noticed.
 //! Usage: a4_diary --log LOG [--log LOG2] --out DIR [--world W --as N --replay R]
 //! A probe build's log also prints the escape probe verdict and last fill.
-use a4_replay::diary::{self, Entry, Record, probe_intact};
-use a4_replay::{diary_csv, diary_tables};
+use a4_replay::diary::{self, Entry, Record, probe_report};
+use a4_replay::{diary_csv, diary_tables, website_log};
 use a4_replay::failover::Truth;
 use a4_replay::view::WorldView;
 use clap::Parser;
@@ -31,13 +31,39 @@ fn write(path: PathBuf, text: String) -> Result<(), String> {
     std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// Which of the 256 probe bytes survived as the escape rule says, and what
+/// replaced the rest (hex of the stored text).
+fn probe_summary(rendered: &[u8]) -> String {
+    let report = probe_report(rendered);
+    if report.changes.is_empty() && report.extra == 0 {
+        return "intact (all 256 bytes stored as the escape rule says)".into();
+    }
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    // Runs of consecutive bytes with the same stored text print as a range.
+    let mut runs: Vec<(u8, u8, &Option<Vec<u8>>)> = vec![];
+    for (byte, found) in &report.changes {
+        match runs.last_mut() {
+            Some((_, last, previous)) if *last + 1 == *byte && *previous == found => *last = *byte,
+            _ => runs.push((*byte, *byte, found)),
+        }
+    }
+    let changes = runs
+        .iter()
+        .map(|(first, last, found)| {
+            let range = if first == last { format!("0x{first:02x}") } else { format!("0x{first:02x}-0x{last:02x}") };
+            format!("{range}->{}", found.as_deref().map_or("missing".into(), hex))
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    format!("{} of 256 bytes changed, {} extra characters: {changes}", report.changes.len(), report.extra)
+}
+
 /// What a probe build's log says about the website, and any cut line.
 fn report(path: &Path, len: usize, entries: &[Entry]) {
     for e in entries {
         match &e.record {
             Record::EscapeProbe { rendered } => {
-                let verdict = if probe_intact(rendered) { "intact" } else { "changed; see diary.csv" };
-                println!("escape probe from switch {}: {verdict}", e.switch);
+                println!("escape probe from switch {}: {}", e.switch, probe_summary(rendered));
             }
             Record::Cut { bytes } => eprintln!(
                 "a4_diary: {} ends inside a line from switch {} after {bytes} bytes",
@@ -65,6 +91,8 @@ fn run(args: &Args) -> Result<(), String> {
         let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let entries = diary::decode(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         report(path, bytes.len(), &entries);
+        let (raw, escaped) = website_log::payload_totals(&bytes);
+        println!("{}: payload bytes kept: {raw} raw, {escaped} escaped", path.display());
         all.extend(entries);
         Ok::<_, String>(all)
     })?;

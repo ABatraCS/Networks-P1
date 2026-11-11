@@ -47,7 +47,7 @@ fn a_log_file_decodes_to_diary_csv() {
 fn a_probe_run_reports_the_escape_probe_the_last_fill_and_the_cut() {
     let dir = scratch("diary_cli_probe");
     let mut text = b"0 14 \x08".to_vec();
-    text.extend(website_log::escape(&(0u8..0x80).collect::<Vec<_>>()));
+    text.extend(website_log::escape(&(0u8..=0xff).collect::<Vec<_>>()));
     text.push(b'\n');
     for seq in 0..3 {
         let mut fill = format!("0 14 \x0b{seq}").into_bytes();
@@ -61,13 +61,28 @@ fn a_probe_run_reports_the_escape_probe_the_last_fill_and_the_cut() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     let len = text.len();
     for want in [
-        "escape probe from switch 14: intact".to_string(),
+        "escape probe from switch 14: intact (all 256 bytes stored as the escape rule says)".to_string(),
         format!("as1.log: {len} bytes of text; last fill seq 1 from switch 14"),
     ] {
         assert!(stdout.contains(&want), "{want:?} not in {stdout}");
     }
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("as1.log ends inside a line from switch 14"), "{stderr}");
+}
+
+#[test]
+fn a_probe_whose_upper_half_became_replacement_characters_is_reported_byte_by_byte() {
+    let dir = scratch("diary_cli_probe_ufffd");
+    let mut text = b"0 14 \x08".to_vec();
+    text.extend(website_log::escape(&(0u8..0x80).collect::<Vec<_>>()));
+    text.extend(std::iter::repeat_n([0xef, 0xbf, 0xbd], 128).flatten());
+    text.extend(b"\n");
+    let out = run(&dir, &text);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("128 of 256 bytes changed") && stdout.contains("0x80-0xff->efbfbd"), "{stdout}");
+    assert!(!stdout.contains("0x7f->"), "{stdout}");
+    assert!(stdout.contains("payload bytes kept: 257 raw, 607 escaped"), "{stdout}");
 }
 
 #[test]

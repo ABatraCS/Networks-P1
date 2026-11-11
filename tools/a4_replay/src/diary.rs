@@ -249,12 +249,52 @@ pub fn rel_label(rel: u8) -> String {
     .to_string()
 }
 
-/// Whether the probe's text, with the escapes the decoder knows undone, is
-/// exactly 0x00..=0x7f.
+/// How the website stored the escape probe, byte by byte.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ProbeReport {
+    /// Bytes whose stored text is not the escape the website's rule gives,
+    /// with what is there instead (`None`: the probe ended before it).
+    pub changes: Vec<(u8, Option<Vec<u8>>)>,
+    /// Stored characters beyond the 256 sent.
+    pub extra: usize,
+}
+
+/// The stored text split into one piece per byte sent: an escape, a
+/// multi-byte UTF-8 character, or a single character.
+fn probe_pieces(rendered: &[u8]) -> Vec<&[u8]> {
+    let mut pieces = Vec::new();
+    let mut at = 0;
+    while at < rendered.len() {
+        let len = match rendered[at] {
+            b'\\' if rendered.get(at + 1) == Some(&b'x') => 4,
+            b'\\' => 2,
+            0xc0..=0xdf => 2,
+            0xe0..=0xef => 3,
+            0xf0..=0xf7 => 4,
+            _ => 1,
+        };
+        let end = (at + len).min(rendered.len());
+        pieces.push(&rendered[at..end]);
+        at = end;
+    }
+    pieces
+}
+
+/// Compares the probe's stored text with the escapes of 0x00..=0xff.
+pub fn probe_report(rendered: &[u8]) -> ProbeReport {
+    let pieces = probe_pieces(rendered);
+    let changes = (0..=255u8)
+        .filter_map(|byte| {
+            let found = pieces.get(byte as usize).copied();
+            (found != Some(&website_log::escape_byte(byte)[..])).then(|| (byte, found.map(<[u8]>::to_vec)))
+        })
+        .collect();
+    ProbeReport { changes, extra: pieces.len().saturating_sub(256) }
+}
+
+/// Whether every byte 0x00..=0xff was stored as the escape rule says.
 pub fn probe_intact(rendered: &[u8]) -> bool {
-    let mut reader = Reader { text: rendered, at: 0, doubled_backslashes: false };
-    let bytes: Result<Vec<u8>, Stop> = std::iter::from_fn(|| (reader.at < rendered.len()).then(|| reader.byte())).collect();
-    bytes.is_ok_and(|b| b == (0..0x80).collect::<Vec<u8>>())
+    probe_report(rendered) == ProbeReport { changes: vec![], extra: 0 }
 }
 
 /// Why a line stopped: the text ended, or it is not our diary.
@@ -884,7 +924,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_escape_probe_reports_whether_every_seven_bit_byte_survived() {
-        let probe = [vec![8], (0..0x80).collect()].concat();
+        let probe = [vec![8], (0..=0xff).collect()].concat();
         let intact = [line(0, 14, &probe), line(0, 14, &[2, 1])].concat();
         let entries = decode(&intact).unwrap();
         let Record::EscapeProbe { rendered } = &entries[0].record else { panic!("{entries:?}") };
@@ -895,6 +935,29 @@ pub(crate) mod tests {
         let spaced = [&text[..tab_at], b" ", &text[tab_at + 2..]].concat();
         let Record::EscapeProbe { rendered } = &decode(&spaced).unwrap()[0].record else { panic!() };
         assert!(!probe_intact(rendered), "a tab rendered as a space is a change");
+    }
+
+    fn stored_probe(replace: impl Fn(u8) -> Option<Vec<u8>>, bytes: std::ops::RangeInclusive<u8>) -> Vec<u8> {
+        bytes.flat_map(|b| replace(b).unwrap_or_else(|| crate::website_log::escape_byte(b))).collect()
+    }
+
+    #[test]
+    fn the_probe_report_lists_the_bytes_the_website_changed() {
+        assert!(probe_intact(&stored_probe(|_| None, 0..=0xff)));
+        let replaced = stored_probe(|b| (b >= 0x80).then(|| vec![0xef, 0xbf, 0xbd]), 0..=0xff);
+        let report = probe_report(&replaced);
+        assert_eq!(report.changes.len(), 128);
+        assert_eq!(report.changes[0], (0x80, Some(vec![0xef, 0xbf, 0xbd])));
+        assert_eq!(report.extra, 0);
+        let spaced = stored_probe(|b| (b == 9).then(|| b" ".to_vec()), 0..=0xff);
+        assert_eq!(probe_report(&spaced).changes, vec![(9, Some(b" ".to_vec()))]);
+    }
+
+    #[test]
+    fn a_probe_that_stops_at_0x7f_reports_the_upper_half_as_missing() {
+        let legacy = probe_report(&stored_probe(|_| None, 0..=0x7f));
+        assert_eq!(legacy.changes.len(), 128);
+        assert!(legacy.changes.iter().all(|(b, found)| *b >= 0x80 && found.is_none()));
     }
 
     #[test]

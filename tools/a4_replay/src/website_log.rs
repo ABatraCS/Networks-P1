@@ -84,6 +84,43 @@ pub fn byte_at(text: &[u8], at: usize) -> Result<(u8, usize), Unescape> {
     }
 }
 
+/// The text the website stores for one byte of ours.
+pub fn escape_byte(byte: u8) -> Vec<u8> {
+    match byte {
+        b'\\' => b"\\\\".to_vec(),
+        b'\t' => b"\\t".to_vec(),
+        b'\n' => b"\\n".to_vec(),
+        b'\r' => b"\\r".to_vec(),
+        0x20..=0x7e => vec![byte],
+        _ => format!("\\x{byte:02x}").into_bytes(),
+    }
+}
+
+/// Payload bytes of every complete write line: ours (escapes undone; the
+/// upper-half bytes the website may have replaced count one each, as does
+/// a U+FFFD) and the text as stored. Prefixes and the end marker are not counted.
+pub fn payload_totals(text: &[u8]) -> (usize, usize) {
+    let (mut raw, mut escaped) = (0, 0);
+    for line in text.split_inclusive(|&b| b == b'\n').filter(|l| l.ends_with(b"\n")) {
+        let line = &line[..line.len() - 1];
+        if log_full(line).is_some() {
+            continue;
+        }
+        let Ok((_, rest)) = number(line, 0).and_then(|(_, rest)| number(rest, 0)) else { continue };
+        escaped += rest.len();
+        let mut at = 0;
+        while at < rest.len() {
+            at = match byte_at(rest, at) {
+                Ok((_, next)) => next,
+                Err(_) if rest[at..].starts_with(&[0xef, 0xbf, 0xbd]) => at + 3,
+                Err(_) => at + 1,
+            };
+            raw += 1;
+        }
+    }
+    (raw, escaped)
+}
+
 /// A payload's bytes and the text length, without decoding records.
 fn payload(body: &[u8]) -> Result<Vec<u8>, String> {
     let mut at = 0;
@@ -142,6 +179,13 @@ mod tests {
     fn a_write_counts_its_bytes_both_unescaped_and_as_text() {
         let lines = frame(b"7 12 a\\\\\\t\\x00\\xff\n").unwrap();
         assert_eq!(lines, vec![Line::Write { t_ms: 7, switch: 12, raw_bytes: 5, escaped_bytes: 13 }]);
+    }
+
+    #[test]
+    fn payload_totals_count_raw_and_escaped_bytes_of_complete_lines_only() {
+        let text = b"7 12 a\\\\\\t\\x00\n8 13 \xef\xbf\xbd\n9 13 abc\nlog full: 2 later writes dropped\n10 11 cut";
+        // a, backslash, tab, NUL = 4 raw / 1+2+2+4 = 9 escaped; U+FFFD = 1 / 3; abc = 3 / 3.
+        assert_eq!(payload_totals(text), (8, 15));
     }
 
     #[test]

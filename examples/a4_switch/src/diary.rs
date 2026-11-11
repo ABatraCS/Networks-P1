@@ -19,7 +19,8 @@
 //!   6 inject   n v, then n x (proto byte, refused v), nonzero only, per period;
 //!              protos 0 hello, 1 LSA, 2 probe, 3 status
 //!   7 routes   added v, removed v, default exit port + 1 v (0: none)
-//!   8 escape probe: bytes 0x00..=0x7f (A4_PROBE builds only)
+//!   8 escape probe: bytes 0x00..=0xff (A4_PROBE builds only; the only
+//!     place bytes of 0x80 and up are written)
 //!  11 fill     seq in decimal digits, '.' padding to 64 bytes (A4_PROBE only)
 //!  12 selfcheck counters seen byte, first trace reply ms v (0: none),
 //!              rejected replies v, inject refusals v; all cumulative
@@ -177,7 +178,7 @@ pub struct SelfCheck {
 
 /// The escape probe and fill writes; they bypass the share on purpose.
 pub fn probes() -> Vec<Action> {
-    let escape: Vec<u8> = std::iter::once(KIND_ESCAPE_PROBE).chain(0..0x80).collect();
+    let escape: Vec<u8> = std::iter::once(KIND_ESCAPE_PROBE).chain(0..=0xff).collect();
     let fills = (0..FILL_WRITES).map(|seq| {
         let mut b = vec![KIND_FILL];
         b.extend(seq.to_string().bytes());
@@ -676,10 +677,10 @@ mod tests {
     }
 
     #[test]
-    fn the_probes_are_every_seven_bit_byte_then_numbered_64_byte_fills() {
+    fn the_probes_are_every_byte_then_numbered_64_byte_fills() {
         let w = written(probes());
         assert_eq!(w.len() as u64, 1 + FILL_WRITES);
-        assert_eq!(w[0], [vec![KIND_ESCAPE_PROBE], (0..0x80).collect()].concat());
+        assert_eq!(w[0], [vec![KIND_ESCAPE_PROBE], (0..=0xff).collect()].concat());
         // Kind 11 (0x0b) and decimal digits passed the website unchanged.
         assert_eq!(w[1][..3], *b"\x0b0.");
         assert_eq!(w[2048][..6], *b"\x0b2047.");
