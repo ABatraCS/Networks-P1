@@ -68,9 +68,9 @@ grows stops asking; a port quiet for ten timers walks back to the static split.
 The caps never sum past `queue_bytes / 1000`, even though the local simulator
 does not enforce the per-port limit. Across 54 practice runs (three seeds; 1x,
 1.5x and 2x load; with and without the landslide; the practice world, with
-peering, and with peering plus the buffer upgrade) it gained $187 in total
-over the static split: +$108 on the plain practice world (14 runs better, 3
-worse), roughly even with peering or the upgrade. The switch does not beat
+peering, and with peering plus the buffer upgrade) it gained about $3 a run
+over the static split: about +$6 a run on the plain practice world (14 runs
+better, 3 worse), roughly even with peering or the upgrade. The switch does not beat
 FIFO in every workload.
 See [queue benchmark measurements](queue_bench.md) and
 [final validation](VALIDATION.md) for results and artifact identity.
