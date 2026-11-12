@@ -4,15 +4,17 @@
 
 | Source world | Local HTML file modified at |
 | --- | --- |
-| W3 | 2026-11-11T23:37:57-06:00 |
+| W3 | 2026-11-12T02:21:21-06:00 |
 
 These are local saved-file modification times, used as capture-time proxies; the HTML does not supply an authoritative map capture timestamp. Hardware and agreements may have changed after these snapshots. “Since round 2” is an effective round, not the time an item was installed.
 
-Markdown generated at: `2026-11-11T23:48:13-06:00`. Regenerating Markdown does not refresh the source observation.
+Markdown generated at: `2026-11-12T02:30:43-06:00`. Regenerating Markdown does not refresh the source observation.
+Equivalent saved mapdata also appears in W3: `runs/a4-r1/NetworkArena Grid · Worlds.html` (2026-11-12T02:21:15-06:00). The selected copy has the latest recorded local modification time; the JSON retains both source hashes.
+
 
 [Full link conversion](world-3-links.md): agreements, offers, cross-ring links, and physical IXP attachments.
 
-Source: [saved HTML](<../../runs/a4-r1/NetworkArena Grid · Worlds3.html>). SHA-256: `91d23623caace3e3ce08b9ce7b654c161925d8bfac88dde49fd8903696059a2a`.
+Source: [saved HTML](<../../runs/a4-r1/NetworkArena Grid · Worlds3.html>). SHA-256: `f93cac608ed9227c365d59eb11c0272222a2462fe3040aac4947d60530d71015`.
 
 Our team: **JalebiStreet**, team ID **10**, AS **13**, sector **3**, slot **0**.
 
@@ -22,7 +24,7 @@ This is the saved Round 2 preparation snapshot, not a live view or the Round 1 c
 
 | AS | Team | Team ID | Sector | Slot | Base IXPs | Pass | Our neighbor flag |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | AI · 3 | 31 | 0 | 0 | 0, 1 | N | no |
+| 1 | GPT 2 | 31 | 0 | 0 | 0, 1 | N | no |
 | 2 | LAN Lords | 12 | 0 | 1 | 0, 1 | N | no |
 | 3 | 123455 | 1 | 0 | 2 | 0, 1 | S | no |
 | 4 | bevo_baddies | 14 | 0 | 3 | 0, 1 | S | no |
@@ -30,7 +32,7 @@ This is the saved Round 2 preparation snapshot, not a live view or the Round 1 c
 | 6 | Bmobile | 3 | 1 | 1 | 1, 2 | N | no |
 | 7 | Burst Lanterns | 2 | 1 | 2 | 1, 2 | S | no |
 | 8 | dinnyrob19 | 15 | 1 | 3 | 1, 2 | S | no |
-| 9 | AI · 2 | 30 | 2 | 0 | 2, 3 | N | yes |
+| 9 | Claude 2 | 30 | 2 | 0 | 2, 3 | N | yes |
 | 10 | Anycast Badgers | 27 | 2 | 1 | 2, 3 | N | yes |
 | 11 | Network Champions | 24 | 2 | 2 | 2, 3 | S | yes |
 | 12 | fastnetworkteam | 7 | 2 | 3 | 2, 3 | S | yes |
@@ -38,7 +40,7 @@ This is the saved Round 2 preparation snapshot, not a live view or the Round 1 c
 | 14 | Net_doesnt_work | 16 | 3 | 1 | 3, 4 | N | yes |
 | 15 | jknetwork | 17 | 3 | 2 | 3, 4 | S | yes |
 | 16 | Stray Otters | 28 | 3 | 3 | 3, 4 | S | yes |
-| 17 | AI · 1 | 29 | 4 | 0 | 4, 5 | N | yes |
+| 17 | Claude 1 | 29 | 4 | 0 | 4, 5 | N | yes |
 | 18 | Lucky Comets | 20 | 4 | 1 | 4, 5 | N | yes |
 | 19 | spatulameow | 11 | 4 | 2 | 4, 5 | S | yes |
 | 20 | networkarena | 5 | 4 | 3 | 4, 5 | S | yes |
@@ -46,7 +48,7 @@ This is the saved Round 2 preparation snapshot, not a live view or the Round 1 c
 | 22 | Packet Lanterns | 18 | 5 | 1 | 5, 6 | N | no |
 | 23 | Anycast Owls | 26 | 5 | 2 | 5, 6 | S | no |
 | 24 | network | 4 | 5 | 3 | 5, 6 | S | no |
-| 25 | AI · 4 | 32 | 6 | 0 | 6, 7 | N | no |
+| 25 | GPT 1 | 32 | 6 | 0 | 6, 7 | N | no |
 | 26 | RedBull | 22 | 6 | 1 | 6, 7 | N | no |
 | 27 | Silent Falcons | 6 | 6 | 2 | 6, 7 | S | no |
 | 28 | boneless | 25 | 6 | 3 | 6, 7 | S | no |
@@ -72,14 +74,16 @@ These rows describe our agreements only. Repeated counterpart rows and `n` are r
 | 10 | Anycast Badgers | peer | peer | 1 | renews | R2 · renews | IXP 3: 131–102 |
 | 20 | networkarena | peer | peer | 1 | starts | from R2 | IXP 4: 132–201 |
 | 15 | jknetwork | peer | peer | 1 | starts | from R2 | IXP 3: 131–151; IXP 4: 132–152 |
+| 9 | Claude 2 | peer | peer | 1 | starts | from R2 | IXP 3: 131–92 |
+| 17 | Claude 1 | peer | peer | 1 | starts | from R2 | IXP 4: 132–171 |
+| 18 | Lucky Comets | transit | YOU BUY | 1 | starts | from R2 | IXP 4: 132–181 |
 
 ## Pending offers — excluded from active links
 
 | Offer ID | Peer AS | Team | Kind | Direction | Our side | Held |
 | --- | --- | --- | --- | --- | --- | --- |
-| 884 | 17 | AI · 1 | peer | out | peer | False |
 | 885 | 14 | Net_doesnt_work | peer | out | peer | False |
-| 886 | 9 | AI · 2 | peer | out | peer | False |
+| 1123 | 15 | jknetwork | backup | out | YOU BUY | True |
 
 Offer/held status is transcribed without treating it as a signature or acceptance.
 
@@ -87,6 +91,10 @@ Offer/held status is transcribed without treating it as a signature or acceptanc
 
 | AS | Team | Item | Since round | Placement / physical effect |
 | --- | --- | --- | --- | --- |
+| 18 | Lucky Comets | Link across the ring, microwave | 2 | IXP 4 → 0; internal 181–185; far-switch IXP attachments require agreements |
+| 5 | Toyotathon | Link across the ring, ordinary | 2 | IXP 1 → 5; internal 51–55; far-switch IXP attachments require agreements |
+| 5 | Toyotathon | Upgrade: buffer | 2 | +12,500 bytes per port on one switch; target switch missing |
+| 2 | LAN Lords | Upgrade: buffer | 2 | +12,500 bytes per port on one switch; target switch missing |
 | 2 | LAN Lords | Upgrade: program memory | 2 | +128 MiB for switch program; no new link |
 | 20 | networkarena | Upgrade: program memory | 2 | +128 MiB for switch program; no new link |
 | 8 | dinnyrob19 | Second cable | 2 | Crossing 81–82: +100 real Mb/s; same pass failure |

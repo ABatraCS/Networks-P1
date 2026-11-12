@@ -17,6 +17,16 @@ These local artifacts are committed at the user's explicit request:
 submission artifacts retain their original names and bytes; the tests for the
 current source do not retroactively validate those older builds.
 
+The manually replaced Worlds HTML and ledger PDF have refreshed size, SHA-256,
+and local modification-time records. Each replaced source retains its old
+metadata under `previous_versions`, with a Git revision when the old bytes were
+verified there. Companion CSS/JavaScript files absent from the new local saves
+are recorded under that old HTML version's `companion_artifacts`, rather than
+listed as current files. This changes the inventory only; it does not delete
+or restore downloaded files. Modification times are capture-time proxies, not
+server timestamps. Equivalent saved maps may have different HTML hashes; the
+world extractor records which source it selected and any equivalent copies.
+
 Generated world files/manifests preserve the original absolute paths as evidence.
 On another checkout, rerun `python3 tools/a4_round1/sim.py --run --out
 target/round1-local` to regenerate paths; do not assume the archived absolute

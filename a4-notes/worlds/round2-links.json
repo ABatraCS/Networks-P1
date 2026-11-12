@@ -1,31 +1,40 @@
 {
-  "generated_at": "2026-11-11T23:48:13-06:00",
+  "generated_at": "2026-11-12T02:30:43-06:00",
   "map_sources": [
     {
       "path": "runs/a4-r1/NetworkArena Grid · Worlds1.html",
-      "sha256": "83ac293f7b97fe3fe8ed890e00c43e6f1ee926399beb60b028ba1b81466957d3",
-      "local_file_modified_at": "2026-11-11T23:37:47-06:00",
+      "sha256": "20726f306678e779d738f80b0a6129e97c39c195e0472b7fc5876211c61873c6",
+      "local_file_modified_at": "2026-11-12T02:21:03-06:00",
       "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
       "extracted_from": "script#mapdata; local saved HTML only"
     },
     {
       "path": "runs/a4-r1/NetworkArena Grid · Worlds2.html",
-      "sha256": "ced995c8503537f4d223da2f57514c964c48f25fd274fe0f0b3a4cc28ea789e6",
-      "local_file_modified_at": "2026-11-11T23:37:52-06:00",
+      "sha256": "3af126453dd57f4b18b6fa524e31675e60eb575ab87b19b35fd05552f1950f4a",
+      "local_file_modified_at": "2026-11-12T02:21:11-06:00",
       "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
       "extracted_from": "script#mapdata; local saved HTML only"
     },
     {
       "path": "runs/a4-r1/NetworkArena Grid · Worlds3.html",
-      "sha256": "91d23623caace3e3ce08b9ce7b654c161925d8bfac88dde49fd8903696059a2a",
-      "local_file_modified_at": "2026-11-11T23:37:57-06:00",
+      "sha256": "f93cac608ed9227c365d59eb11c0272222a2462fe3040aac4947d60530d71015",
+      "local_file_modified_at": "2026-11-12T02:21:21-06:00",
       "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
-      "extracted_from": "script#mapdata; local saved HTML only"
+      "extracted_from": "script#mapdata; local saved HTML only",
+      "equivalent_sources": [
+        {
+          "path": "runs/a4-r1/NetworkArena Grid · Worlds.html",
+          "sha256": "2234794862937a3f57b23bda35aa5e457b4302e9bb25cf161549b16075171911",
+          "local_file_modified_at": "2026-11-12T02:21:15-06:00",
+          "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+          "extracted_from": "script#mapdata; local saved HTML only"
+        }
+      ]
     },
     {
       "path": "runs/a4-r1/NetworkArena Grid · Worlds4.html",
-      "sha256": "85b146ca76427f93bc6de87143dc58167cc48dd27df43ec66b6f1207661600a7",
-      "local_file_modified_at": "2026-11-11T23:38:05-06:00",
+      "sha256": "494a97537172be9086431b3ea885f52053d6b268e21990d0f1a9baa526e5b18a",
+      "local_file_modified_at": "2026-11-12T02:21:28-06:00",
       "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
       "extracted_from": "script#mapdata; local saved HTML only"
     }
@@ -223,6 +232,54 @@
     },
     {
       "world": 1,
+      "party_a_as": 5,
+      "party_b_as": 9,
+      "party_a": "JalebiStreet",
+      "party_b": "Claude 2",
+      "kind": "peer",
+      "own_side": "peer",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds1.html",
+      "source_row": 7,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 2,
+          "a_switch": 52,
+          "b_switch": 91,
+          "a_via": "base east hub",
+          "b_via": "base west hub"
+        }
+      ]
+    },
+    {
+      "world": 1,
+      "party_a_as": 5,
+      "party_b_as": 1,
+      "party_a": "JalebiStreet",
+      "party_b": "Claude 1",
+      "kind": "peer",
+      "own_side": "peer",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds1.html",
+      "source_row": 8,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 1,
+          "a_switch": 51,
+          "b_switch": 12,
+          "a_via": "base west hub",
+          "b_via": "base east hub"
+        }
+      ]
+    },
+    {
+      "world": 1,
       "party_a_as": 28,
       "party_b_as": 22,
       "party_a": "bevo_baddies",
@@ -231,18 +288,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 1,
       "source_row": 6,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 6,
@@ -263,18 +329,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 2,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 5,
@@ -302,18 +377,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 5,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 5,
@@ -341,18 +425,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 7,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 5,
@@ -373,20 +466,29 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 2,
+      "pdf_copy_pages": 34,
       "terms": {
         "price": 0.8
       },
       "max_dollars": 400,
       "transit_direction": "unresolved",
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 5,
@@ -407,18 +509,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 4,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -439,20 +550,29 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 6,
+      "pdf_copy_pages": 34,
       "terms": {
         "price": 0.5
       },
       "max_dollars": 300,
       "transit_direction": "unresolved",
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -460,6 +580,30 @@
           "b_switch": 145,
           "a_via": "base east hub",
           "b_via": "cross_ring.microwave"
+        }
+      ],
+      "activity_uncertain": true,
+      "cancellation_evidence": [
+        {
+          "page": 1,
+          "row": 3,
+          "world": 1,
+          "when_ct": "2026-11-12T00:14",
+          "event_kind": "cancelled",
+          "party_a": "Rapid Otters",
+          "party_b": "bevo_baddies",
+          "party_a_as": 14,
+          "party_b_as": 28,
+          "template": null,
+          "terms": null,
+          "max_dollars": null,
+          "round_start": null,
+          "round_end": 1,
+          "round1_applicable": false,
+          "transit_direction": null,
+          "pdf_copy_pages": 35,
+          "printed_text": "Rapid Otters <-> bevo_baddies - last round 1",
+          "note": "Printed text gives no template, terms or agreement hash, so which W1 Rapid Otters/bevo_baddies agreement (peering 20:42 or transit 22:14) is cancelled is not stated; printed party order matches the peering row."
         }
       ]
     },
@@ -473,18 +617,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 7,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -505,18 +658,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 8,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -537,18 +699,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 4,
       "source_row": 3,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -556,6 +727,30 @@
           "b_switch": 282,
           "a_via": "cross_ring.microwave",
           "b_via": "base east hub"
+        }
+      ],
+      "activity_uncertain": true,
+      "cancellation_evidence": [
+        {
+          "page": 1,
+          "row": 3,
+          "world": 1,
+          "when_ct": "2026-11-12T00:14",
+          "event_kind": "cancelled",
+          "party_a": "Rapid Otters",
+          "party_b": "bevo_baddies",
+          "party_a_as": 14,
+          "party_b_as": 28,
+          "template": null,
+          "terms": null,
+          "max_dollars": null,
+          "round_start": null,
+          "round_end": 1,
+          "round1_applicable": false,
+          "transit_direction": null,
+          "pdf_copy_pages": 35,
+          "printed_text": "Rapid Otters <-> bevo_baddies - last round 1",
+          "note": "Printed text gives no template, terms or agreement hash, so which W1 Rapid Otters/bevo_baddies agreement (peering 20:42 or transit 22:14) is cancelled is not stated; printed party order matches the peering row."
         }
       ]
     },
@@ -836,6 +1031,196 @@
     },
     {
       "world": 2,
+      "party_a_as": 29,
+      "party_b_as": 19,
+      "party_a": "JalebiStreet",
+      "party_b": "123455",
+      "kind": "transit",
+      "own_side": "YOU BUY",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds2.html",
+      "source_row": 10,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 0,
+          "a_switch": 292,
+          "b_switch": 195,
+          "a_via": "base east hub",
+          "b_via": "cross_ring.ordinary"
+        }
+      ]
+    },
+    {
+      "world": 2,
+      "party_a_as": 29,
+      "party_b_as": 14,
+      "party_a": "JalebiStreet",
+      "party_b": "RedBull",
+      "kind": "transit",
+      "own_side": "YOU BUY",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds2.html",
+      "source_row": 11,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 7,
+          "a_switch": 291,
+          "b_switch": 145,
+          "a_via": "base west hub",
+          "b_via": "cross_ring.microwave"
+        }
+      ]
+    },
+    {
+      "world": 2,
+      "party_a_as": 29,
+      "party_b_as": 1,
+      "party_a": "JalebiStreet",
+      "party_b": "GPT 1",
+      "kind": "peer",
+      "own_side": "peer",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds2.html",
+      "source_row": 12,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 0,
+          "a_switch": 292,
+          "b_switch": 11,
+          "a_via": "base east hub",
+          "b_via": "base west hub"
+        }
+      ]
+    },
+    {
+      "world": 2,
+      "party_a_as": 29,
+      "party_b_as": 25,
+      "party_a": "JalebiStreet",
+      "party_b": "GPT 2",
+      "kind": "peer",
+      "own_side": "peer",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds2.html",
+      "source_row": 13,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 7,
+          "a_switch": 291,
+          "b_switch": 252,
+          "a_via": "base west hub",
+          "b_via": "base east hub"
+        }
+      ]
+    },
+    {
+      "world": 2,
+      "party_a_as": 32,
+      "party_b_as": 14,
+      "party_a": "bevo_baddies",
+      "party_b": "RedBull",
+      "kind": "transit",
+      "round_start": 2,
+      "round_end": 2,
+      "source": {
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
+        "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+        "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
+      },
+      "pdf_page": 1,
+      "source_row": 2,
+      "pdf_copy_pages": 35,
+      "terms": {
+        "price": 0.8
+      },
+      "max_dollars": 300,
+      "transit_direction": "unresolved",
+      "transit_direction_source": null,
+      "endpoints": [
+        {
+          "ixp": 7,
+          "a_switch": 321,
+          "b_switch": 145,
+          "a_via": "base west hub",
+          "b_via": "cross_ring.microwave"
+        }
+      ]
+    },
+    {
+      "world": 2,
+      "party_a_as": 29,
+      "party_b_as": 19,
+      "party_a": "JalebiStreet",
+      "party_b": "123455",
+      "kind": "transit",
+      "round_start": 2,
+      "round_end": 2,
+      "source": {
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
+        "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+        "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
+      },
+      "pdf_page": 1,
+      "source_row": 4,
+      "pdf_copy_pages": 35,
+      "terms": {
+        "price": 0.85,
+        "min_on_time": 0.7,
+        "refund": 10
+      },
+      "max_dollars": 800,
+      "transit_direction": "party_a_buys_from_party_b",
+      "transit_direction_source": {
+        "path": "runs/a4-r1/NetworkArena Grid · Worlds2.html",
+        "sha256": "3af126453dd57f4b18b6fa524e31675e60eb575ab87b19b35fd05552f1950f4a",
+        "local_file_modified_at": "2026-11-12T02:21:11-06:00",
+        "location": "script#mapdata.agreements; team 1, kind transit, side YOU BUY, state starts, n 1",
+        "basis": "Current map establishes our role; ledger order alone does not."
+      },
+      "endpoints": [
+        {
+          "ixp": 0,
+          "a_switch": 292,
+          "b_switch": 195,
+          "a_via": "base east hub",
+          "b_via": "cross_ring.ordinary"
+        }
+      ]
+    },
+    {
+      "world": 2,
       "party_a_as": 26,
       "party_b_as": 14,
       "party_a": "Rapid Otters",
@@ -844,20 +1229,29 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 1,
       "source_row": 3,
+      "pdf_copy_pages": 34,
       "terms": {
         "price": 0.9
       },
       "max_dollars": 400,
       "transit_direction": "unresolved",
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -878,18 +1272,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 1,
       "source_row": 5,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 0,
@@ -910,18 +1313,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 8,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 0,
@@ -949,15 +1361,23 @@
       "round_start": 2,
       "round_end": 4,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 12,
+      "pdf_copy_pages": 34,
       "terms": {
         "price": 0.85,
         "min_on_time": 0.6,
@@ -965,6 +1385,7 @@
       },
       "max_dollars": 800,
       "transit_direction": "unresolved",
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 0,
@@ -985,18 +1406,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 1,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 0,
@@ -1017,18 +1447,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 3,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 4,
@@ -1049,18 +1488,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 5,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 4,
@@ -1088,18 +1536,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 30,
       "source_row": 7,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 4,
@@ -1120,18 +1577,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 31,
       "source_row": 1,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 5,
@@ -1152,18 +1618,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 34,
       "source_row": 9,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 4,
@@ -1420,6 +1895,167 @@
     },
     {
       "world": 3,
+      "party_a_as": 13,
+      "party_b_as": 9,
+      "party_a": "JalebiStreet",
+      "party_b": "Claude 2",
+      "kind": "peer",
+      "own_side": "peer",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds3.html",
+      "source_row": 9,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 3,
+          "a_switch": 131,
+          "b_switch": 92,
+          "a_via": "base west hub",
+          "b_via": "base east hub"
+        }
+      ]
+    },
+    {
+      "world": 3,
+      "party_a_as": 13,
+      "party_b_as": 17,
+      "party_a": "JalebiStreet",
+      "party_b": "Claude 1",
+      "kind": "peer",
+      "own_side": "peer",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds3.html",
+      "source_row": 10,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 4,
+          "a_switch": 132,
+          "b_switch": 171,
+          "a_via": "base east hub",
+          "b_via": "base west hub"
+        }
+      ]
+    },
+    {
+      "world": 3,
+      "party_a_as": 13,
+      "party_b_as": 18,
+      "party_a": "JalebiStreet",
+      "party_b": "Lucky Comets",
+      "kind": "transit",
+      "own_side": "YOU BUY",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds3.html",
+      "source_row": 11,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 4,
+          "a_switch": 132,
+          "b_switch": 181,
+          "a_via": "base east hub",
+          "b_via": "base west hub"
+        }
+      ]
+    },
+    {
+      "world": 3,
+      "party_a_as": 4,
+      "party_b_as": 2,
+      "party_a": "bevo_baddies",
+      "party_b": "LAN Lords",
+      "kind": "peering",
+      "round_start": 2,
+      "round_end": 2,
+      "source": {
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
+        "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+        "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
+      },
+      "pdf_page": 1,
+      "source_row": 5,
+      "pdf_copy_pages": 35,
+      "terms": {},
+      "max_dollars": 0,
+      "transit_direction": null,
+      "transit_direction_source": null,
+      "endpoints": [
+        {
+          "ixp": 0,
+          "a_switch": 41,
+          "b_switch": 21,
+          "a_via": "base west hub",
+          "b_via": "base west hub"
+        },
+        {
+          "ixp": 1,
+          "a_switch": 42,
+          "b_switch": 22,
+          "a_via": "base east hub",
+          "b_via": "base east hub"
+        }
+      ]
+    },
+    {
+      "world": 3,
+      "party_a_as": 7,
+      "party_b_as": 2,
+      "party_a": "Burst Lanterns",
+      "party_b": "LAN Lords",
+      "kind": "peering",
+      "round_start": 2,
+      "round_end": 2,
+      "source": {
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
+        "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+        "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
+      },
+      "pdf_page": 1,
+      "source_row": 6,
+      "pdf_copy_pages": 35,
+      "terms": {},
+      "max_dollars": 0,
+      "transit_direction": null,
+      "transit_direction_source": null,
+      "endpoints": [
+        {
+          "ixp": 1,
+          "a_switch": 71,
+          "b_switch": 22,
+          "a_via": "base west hub",
+          "b_via": "base east hub"
+        }
+      ]
+    },
+    {
+      "world": 3,
       "party_a_as": 3,
       "party_b_as": 30,
       "party_a": "123455",
@@ -1428,15 +2064,23 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 1,
       "source_row": 1,
+      "pdf_copy_pages": 34,
       "terms": {
         "price": 0.5,
         "min_on_time": 0.7,
@@ -1444,6 +2088,7 @@
       },
       "max_dollars": 300,
       "transit_direction": "unresolved",
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 0,
@@ -1464,18 +2109,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 1,
       "source_row": 4,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 5,
@@ -1503,18 +2157,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 3,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 5,
@@ -1535,18 +2198,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 9,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 5,
@@ -1567,18 +2239,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 12,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 0,
@@ -1599,18 +2280,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 4,
       "source_row": 1,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 0,
@@ -1631,18 +2321,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 4,
       "source_row": 2,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -1670,18 +2369,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 22,
       "source_row": 2,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -1709,18 +2417,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 22,
       "source_row": 9,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 0,
@@ -1970,6 +2687,145 @@
     },
     {
       "world": 4,
+      "party_a_as": 13,
+      "party_b_as": 17,
+      "party_a": "JalebiStreet",
+      "party_b": "GPT 1",
+      "kind": "peer",
+      "own_side": "peer",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds4.html",
+      "source_row": 9,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 4,
+          "a_switch": 132,
+          "b_switch": 171,
+          "a_via": "base east hub",
+          "b_via": "base west hub"
+        }
+      ]
+    },
+    {
+      "world": 4,
+      "party_a_as": 13,
+      "party_b_as": 9,
+      "party_a": "JalebiStreet",
+      "party_b": "GPT 2",
+      "kind": "peer",
+      "own_side": "peer",
+      "count": 1,
+      "state": "starts",
+      "rounds": "from R2",
+      "source": "runs/a4-r1/NetworkArena Grid · Worlds4.html",
+      "source_row": 10,
+      "terms": null,
+      "endpoints": [
+        {
+          "ixp": 3,
+          "a_switch": 131,
+          "b_switch": 92,
+          "a_via": "base west hub",
+          "b_via": "base east hub"
+        }
+      ]
+    },
+    {
+      "world": 4,
+      "party_a_as": 3,
+      "party_b_as": 6,
+      "party_a": "spatulameow",
+      "party_b": "RedBull",
+      "kind": "transit",
+      "round_start": 2,
+      "round_end": 2,
+      "source": {
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
+        "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+        "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
+      },
+      "pdf_page": 1,
+      "source_row": 1,
+      "pdf_copy_pages": 35,
+      "terms": {
+        "price": 1.0
+      },
+      "max_dollars": 600,
+      "transit_direction": "unresolved",
+      "transit_direction_source": null,
+      "endpoints": [
+        {
+          "ixp": 1,
+          "a_switch": 32,
+          "b_switch": 61,
+          "a_via": "base east hub",
+          "b_via": "base west hub"
+        }
+      ]
+    },
+    {
+      "world": 4,
+      "party_a_as": 31,
+      "party_b_as": 30,
+      "party_a": "Burst Lanterns",
+      "party_b": "LAN Lords",
+      "kind": "peering",
+      "round_start": 2,
+      "round_end": 2,
+      "source": {
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
+        "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+        "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
+      },
+      "pdf_page": 2,
+      "source_row": 1,
+      "pdf_copy_pages": 35,
+      "terms": {},
+      "max_dollars": 0,
+      "transit_direction": null,
+      "transit_direction_source": null,
+      "endpoints": [
+        {
+          "ixp": 7,
+          "a_switch": 311,
+          "b_switch": 301,
+          "a_via": "base west hub",
+          "b_via": "base west hub"
+        },
+        {
+          "ixp": 0,
+          "a_switch": 312,
+          "b_switch": 302,
+          "a_via": "base east hub",
+          "b_via": "base east hub"
+        }
+      ]
+    },
+    {
+      "world": 4,
       "party_a_as": 6,
       "party_b_as": 18,
       "party_a": "RedBull",
@@ -1978,20 +2834,29 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 1,
       "source_row": 2,
+      "pdf_copy_pages": 34,
       "terms": {
         "price": 0.9
       },
       "max_dollars": 400,
       "transit_direction": "unresolved",
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 5,
@@ -2012,18 +2877,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 1,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -2044,18 +2918,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 4,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 6,
@@ -2076,18 +2959,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 6,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -2108,18 +3000,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 10,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 6,
@@ -2140,18 +3041,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 2,
       "source_row": 11,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 6,
@@ -2179,18 +3089,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 9,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 6,
@@ -2211,18 +3130,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 10,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 7,
@@ -2243,18 +3171,27 @@
       "round_start": 2,
       "round_end": 2,
       "source": {
-        "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+        "local_file_modified_at": "2026-11-12T00:25:07-06:00",
         "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
         "path": "runs/a4-r1/NetworkArena Grid · Ledger.pdf",
-        "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-        "pages": 34,
-        "extraction": "visual transcription of every rendered page; raster body has no text layer"
+        "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+        "pages": 35,
+        "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+        "previous_copy": {
+          "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+          "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+          "pages": 34,
+          "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+        },
+        "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
       },
       "pdf_page": 3,
       "source_row": 11,
+      "pdf_copy_pages": 34,
       "terms": {},
       "max_dollars": 0,
       "transit_direction": null,
+      "transit_direction_source": null,
       "endpoints": [
         {
           "ixp": 6,
@@ -2267,6 +3204,30 @@
     }
   ],
   "complete_global_graph": false,
+  "cancellation_events": [
+    {
+      "page": 1,
+      "row": 3,
+      "world": 1,
+      "when_ct": "2026-11-12T00:14",
+      "event_kind": "cancelled",
+      "party_a": "Rapid Otters",
+      "party_b": "bevo_baddies",
+      "party_a_as": 14,
+      "party_b_as": 28,
+      "template": null,
+      "terms": null,
+      "max_dollars": null,
+      "round_start": null,
+      "round_end": 1,
+      "round1_applicable": false,
+      "transit_direction": null,
+      "pdf_copy_pages": 35,
+      "printed_text": "Rapid Otters <-> bevo_baddies - last round 1",
+      "note": "Printed text gives no template, terms or agreement hash, so which W1 Rapid Otters/bevo_baddies agreement (peering 20:42 or transit 22:14) is cancelled is not stated; printed party order matches the peering row."
+    }
+  ],
+  "activity_caveat": "Signed ledger rows are historical evidence. An unidentified cancellation may concern one shown or an older unlisted agreement; all potentially affected parallel contracts are flagged without asserting all were cancelled.",
   "physical_endpoints": "Inferred from kit numbering and saved installed hardware; not port numbers",
   "unknown_transit_direction": "Do not guess customer/provider from ledger display order"
 }

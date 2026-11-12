@@ -1,0 +1,24 @@
+mesh_signed      util   2037 homes  2417 comp   700 (Jane   93 q 0.17) T1  1080 paid {} | mates q 0.28 0.28 0.27 | AS14 2657 AS19 2704
+mesh_allpeers    util   2425 homes  2537 comp   812 (Jane  205 q 0.28) T1   924 paid {} | mates q 0.28 0.28 0.27 | AS14 2658 AS19 2705
+mesh_redbull     util   2663 homes  2687 comp  1043 (Jane  436 q 0.52) T1   639 paid {"14": 427} | mates q 0.28 0.28 0.27 | AS14 3112 AS19 2734
+mesh_wire        util   2576 homes  2717 comp   812 (Jane  205 q 0.28) T1   639 paid {"19": 314} | mates q 0.28 0.28 0.27 | AS14 2697 AS19 3057
+mesh_both        util   2728 homes  2754 comp  1043 (Jane  436 q 0.52) T1   544 paid {"14": 395, "19": 130} | mates q 0.28 0.28 0.27 | AS14 3079 AS19 2852
+known_signed     util   3291 homes  2377 comp  1930 (Jane  767 q 0.17) T1  1016 paid {} | mates q 0.00 0.00 0.04 | AS14 755 AS19 777
+known_allpeers   util   3583 homes  2507 comp  1951 (Jane  787 q 0.28) T1   875 paid {} | mates q 0.00 0.00 0.04 | AS14 754 AS19 776
+known_redbull    util   3589 homes  2538 comp  1955 (Jane  792 q 0.35) T1   831 paid {"14": 73} | mates q 0.00 0.00 0.04 | AS14 936 AS19 957
+known_wire       util   3618 homes  2554 comp  1950 (Jane  787 q 0.28) T1   808 paid {"19": 78} | mates q 0.00 0.00 0.04 | AS14 789 AS19 882
+known_both       util   3610 homes  2554 comp  1953 (Jane  790 q 0.32) T1   808 paid {"14": 37, "19": 52} | mates q 0.00 0.00 0.04 | AS14 899 AS19 856
+rivals1_both     util   2561 homes  2697 comp   898 (Jane  290 q 0.43) T1   544 paid {"14": 360, "19": 130} | mates q 0.41 0.28 0.27 | AS14 3451 AS19 2887
+rivals3_both     util   2421 homes  2607 comp   795 (Jane  188 q 0.32) T1   544 paid {"14": 308, "19": 130} | mates q 0.33 0.32 0.34 | AS14 4001 AS19 2937
+rivals3_wire     util   2516 homes  2717 comp   752 (Jane  144 q 0.28) T1   639 paid {"19": 314} | mates q 0.34 0.33 0.36 | AS14 3814 AS19 3133
+rivals3_none     util   2365 homes  2537 comp   752 (Jane  144 q 0.28) T1   924 paid {} | mates q 0.34 0.33 0.36 | AS14 3775 AS19 2781
+rivals3_redbull  util   2355 homes  2531 comp   799 (Jane  192 q 0.32) T1   639 paid {"14": 335} | mates q 0.33 0.32 0.34 | AS14 4019 AS19 2792
+bevo_none        util   2343 homes  2537 comp   730 (Jane  123 q 0.28) T1   924 paid {} | mates q 0.28 0.28 0.53 | AS14 3136 AS19 2741
+bevo_wire        util   2494 homes  2717 comp   730 (Jane  123 q 0.28) T1   639 paid {"19": 314} | mates q 0.28 0.28 0.53 | AS14 3174 AS19 3093
+bevo_redbull     util   2453 homes  2619 comp   861 (Jane  254 q 0.40) T1   639 paid {"14": 388} | mates q 0.28 0.28 0.43 | AS14 3483 AS19 2756
+bevo_both        util   2524 homes  2693 comp   865 (Jane  257 q 0.40) T1   544 paid {"14": 359, "19": 130} | mates q 0.28 0.28 0.43 | AS14 3460 AS19 2893
+bevo_both90      util   2614 homes  2693 comp   865 (Jane  257 q 0.40) T1   544 paid {"14": 270, "19": 130} | mates q 0.28 0.28 0.43 | AS14 3370 AS19 2893
+cost_wire_ring   util   2705 homes  2777 comp   840 (Jane  233 q 0.42) T1   544 paid {"1": 40, "19": 314, "25": 15} | mates q 0.28 0.28 0.53 | AS14 3174 AS19 3093
+cost_ring_only   util   2785 homes  2659 comp   942 (Jane  334 q 0.56) T1   737 paid {"1": 40, "25": 40} | mates q 0.28 0.28 0.53 | AS14 3136 AS19 2741
+cost_wire_ring_rb80 util   2859 homes  2753 comp   978 (Jane  371 q 0.54) T1   448 paid {"1": 40, "14": 240, "19": 130, "25": 15} | mates q 0.28 0.28 0.43 | AS14 3340 AS19 2893
+cost_wire_ring50 util   2623 homes  2777 comp   840 (Jane  233 q 0.42) T1   544 paid {"1": 99, "19": 314, "25": 38} | mates q 0.28 0.28 0.53 | AS14 3174 AS19 3093

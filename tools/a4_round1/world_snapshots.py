@@ -32,6 +32,13 @@ def write_snapshot_markdown(path, content, maps, generated_at):
         '“Since round 2” is an effective round, not the time an item was installed.', '',
         f'Markdown generated at: `{generated_at}`. Regenerating Markdown does not refresh the source observation.', '',
     ])
+    duplicates = [f"W{w}: `{other['path']}` ({other['local_file_modified_at']})"
+                  for w, d in sorted(maps.items())
+                  for other in d['source'].get('equivalent_sources', [])]
+    if duplicates:
+        note += ('Equivalent saved mapdata also appears in ' + '; '.join(duplicates) +
+                 '. The selected copy has the latest recorded local modification time; '
+                 'the JSON retains both source hashes.\n\n')
     title, body = content.split('\n', 1)
     path.write_text(title + '\n\n' + note + body)
 
@@ -84,6 +91,37 @@ def read_map(path):
                 and archived.get('local_file_modified_at')):
             data['source']['local_file_modified_at'] = archived['local_file_modified_at']
     return data
+
+
+def select_maps(paths):
+    """Use payload world IDs, deduplicating only semantically identical maps.
+
+    HTML wrappers may differ while script#mapdata is identical. Keep all source
+    hashes and select the latest recorded observation proxy for that payload.
+    Different payloads for the same world need explicit user selection instead
+    of silently combining snapshots or trusting a filename/mtime alone.
+    """
+    candidates = defaultdict(list)
+    for path in sorted(paths):
+        data = read_map(path.resolve())
+        candidates[data['world']].append(data)
+    if set(candidates) != {1, 2, 3, 4}:
+        raise ValueError(f'expected all four saved world maps; found {sorted(candidates)}')
+    maps = {}
+    for world, copies in sorted(candidates.items()):
+        payload = lambda d: {k: v for k, v in d.items() if k != 'source'}
+        if any(payload(d) != payload(copies[0]) for d in copies[1:]):
+            sources = ', '.join(d['source']['path'] for d in copies)
+            raise ValueError(f'conflicting snapshots for world {world}: {sources}; '
+                             'use --snapshot once per world to select explicit files')
+        chosen = max(copies, key=lambda d: (
+            datetime.fromisoformat(d['source']['local_file_modified_at']),
+            d['source']['path']))
+        others = [d['source'] for d in copies if d is not chosen]
+        if others:
+            chosen['source']['equivalent_sources'] = others
+        maps[world] = chosen
+    return maps
 
 
 def cell(value):
@@ -188,6 +226,30 @@ def hardware_text(data, h):
     return "Placement not specified in map JSON"
 
 
+def cite(r):
+    # Ledger PDF rows cite page / row in the copy they were read from (34- or 35-page).
+    return f"{r['pdf_page']} / {r['source_row']} ({r['pdf_copy_pages']}-pg copy)"
+
+
+def transit_label(row):
+    """Never infer payer roles from ledger display order."""
+    if row.get('kind', row.get('template')) != 'transit':
+        return '—'
+    if row.get('transit_direction') == 'party_a_buys_from_party_b':
+        return f"{row['party_a']} → {row['party_b']}"
+    if row.get('transit_direction') == 'party_b_buys_from_party_a':
+        return f"{row['party_b']} → {row['party_a']}"
+    return 'Unresolved'
+
+
+def cancellations_for(row, ledger):
+    """Pair-level evidence cannot identify one of several parallel contracts."""
+    pair = {row['party_a'], row['party_b']}
+    return [event for event in ledger.get('events', [])
+            if event['event_kind'] == 'cancelled' and event['world'] == row['world']
+            and {event['party_a'], event['party_b']} == pair]
+
+
 def merged_links(maps, ledger):
     result = []
     for w, data in sorted(maps.items()):
@@ -209,9 +271,17 @@ def merged_links(maps, ledger):
                                party_a=event['party_a'], party_b=event['party_b'], kind=event['template'],
                                round_start=event['round_start'], round_end=event['round_end'],
                                source=ledger['source'], pdf_page=event['page'], source_row=event['row'],
+                               pdf_copy_pages=event.get('pdf_copy_pages', ledger['source']['pages']),
                                terms=event['terms'], max_dollars=event['max_dollars'],
                                transit_direction=event.get('transit_direction'),
+                               transit_direction_source=event.get('transit_direction_source'),
                                endpoints=endpoints(data, a, b)))
+    for row in result:
+        if 'pdf_page' in row:
+            cancellations = cancellations_for(row, ledger)
+            if cancellations:
+                row['activity_uncertain'] = True
+                row['cancellation_evidence'] = cancellations
     return result
 
 
@@ -239,12 +309,16 @@ def links_markdown(data, links):
              'The HTML does not include prices, caps, or refunds for these rows. '
              'Same-sector agreements can have endpoints at both IXPs; an endpoint pair is not a verified port number.', '',
              '## Additional signed-link evidence from the ledger', '',
-             'Ledger party order does not identify the customer/provider. Transit direction remains unresolved unless independently evidenced.', '',
-             table(['AS pair', 'Teams', 'Template', 'Rounds', 'Terms', 'Cap $/round', 'PDF page / row', 'Inferred IXP endpoints'],
+             'Ledger party order does not identify the customer/provider. Known buyer → seller roles are shown only when independently evidenced by our saved map agreement; others remain unresolved.', '',
+             'Signed rows are historical evidence, not a complete active-agreement list. '
+             'An unidentified cancellation may concern one shown or an older unlisted agreement. '
+             'It is flagged on every potentially affected parallel contract; it does not prove all were cancelled.', '',
+             table(['AS pair', 'Teams', 'Template', 'Transit buyer → seller', 'Rounds', 'Terms', 'Cap $/round', 'Status caveat', 'PDF page / row', 'Inferred IXP endpoints'],
                    [[f"{r['party_a_as']} ↔ {r['party_b_as']}", f"{r['party_a']} ↔ {r['party_b']}",
-                     r['kind'], f"{r['round_start']}–{r['round_end']}",
+                     r['kind'], transit_label(r), f"{r['round_start']}–{r['round_end']}",
                      json.dumps(r['terms'], sort_keys=True), r['max_dollars'],
-                     f"{r['pdf_page']} / {r['source_row']}", endpoint_text(r['endpoints'])]
+                     'Cancellation ambiguous; see ledger' if r.get('activity_uncertain') else 'Signed evidence',
+                     cite(r), endpoint_text(r['endpoints'])]
                     for r in subset if 'pdf_page' in r]), '',
              '## Pending offer links — not signed connections', '',
              table(['Offer ID', 'AS pair', 'Other team', 'Kind', 'Direction', 'Our side', 'Held'],
@@ -265,36 +339,40 @@ def links_markdown(data, links):
                     [[a, by_as[a]['name'], r['ixp'], r['switch'], r['via']]
                      for a, rows in sorted(attachments(data).items()) for r in rows]), '',
               'Missing: the complete other-team agreement graph, actual port IDs, route announcements, '
-              'unlisted installation placements, and the six ledger transit contracts’ payer roles. '
+              'unlisted installation placements, and some ledger transit contracts’ payer roles. '
               'These files do not reconstruct the earlier Round 1 cutoff.', '']
     return '\n'.join(lines)
 
 
 def cost_markdown(maps, ledger, input_dir):
     rows = []
-    for event in ledger.get('events', []):
-        if event['template'] != 'transit':
-            continue
+    transits = [e for e in ledger.get('events', []) if e['template'] == 'transit']
+    for event in transits:
         terms = event['terms']
         cap = event['max_dollars']
         price = terms['price']
         charge = lambda mb, refund: max(-cap, min(cap, price*mb-refund))
         rows.append([event['world'], f"{event['party_a']} ↔ {event['party_b']}",
+                     transit_label(event),
                      f"${price:.2f}", f"${cap}",
                      f"${charge(100, 0):.2f}", f"${charge(500, 0):.2f}",
                      f"${charge(1000, 0):.2f}",
                      f"${charge(500, terms.get('refund', 0)):.2f}" if 'refund' in terms else 'No refund',
-                     event['page']])
+                     'Cancellation ambiguous' if cancellations_for(event, ledger) else 'Signed evidence',
+                     cite(dict(pdf_page=event['page'], source_row=event['row'], pdf_copy_pages=event.get('pdf_copy_pages', ledger['source']['pages']))).replace(' / ', ':')])
     lines = ['# Link cost comparison reference', '',
              'Sources: [full ledger transcription](../round-1-ledger-links.md), '
              '[seat index](seat-index.md), saved world-map JSON, and the locally supplied W4 meter file when present. '
              'All sample charges are calculations, not observed payments.', '',
-             '## Signed Round 2 transit terms', '',
-             'M is metered megabits in both directions combined. The payer/customer is unresolved for these six PDF rows. '
-             'Normal columns assume no refund; the final column assumes the stated minimum delivery fraction is missed. '
-             'Apply the refund before the symmetric signed cap. Prices are dollars, not hardware credits.', '',
-             table(['World', 'Parties', '$/Mb', 'Cap/round', '100 Mb', '500 Mb', '1000 Mb', '500 Mb + refund triggered', 'PDF page'], rows), '',
-             'The W3 123455/Rapid Otters refund triggers below q=0.70; the W2 Packet Lanterns/123455 refund triggers below q=0.60. '
+             '## Recorded Round 2 transit terms', '',
+             'M is metered megabits in both directions combined. '
+             f'The payer/customer is unresolved for {sum(transit_label(e) == "Unresolved" for e in transits)} of these {len(transits)} PDF rows. '
+             'Known buyer → seller roles come from our saved map agreement, not PDF party order. '
+             'Normal columns assume no refund; the refund column assumes the stated minimum delivery fraction is missed. '
+             'Apply the refund before the symmetric signed cap. Prices are dollars, not hardware credits. '
+             'A cancellation with no contract identifier may concern one shown or an older unlisted agreement; these calculations do not establish that a contract remains active.', '',
+             table(['World', 'Parties', 'Buyer → seller', '$/Mb', 'Cap/round', '100 Mb', '500 Mb', '1000 Mb', '500 Mb + refund triggered', 'Status caveat', 'PDF page'], rows), '',
+             'Refund triggers: W3 123455/Rapid Otters below q=0.70; W2 Packet Lanterns/123455 below q=0.60; W2 JalebiStreet/123455 below q=0.70 (refund $10). '
              'Equality does not trigger a refund, and M=0 does not trigger the supplied template refund. '
              'Every listed peering row has cap $0. Do not assign those zero-price terms to an older, different agreement.', '',
              '## Hardware acquisition costs', '',
@@ -310,7 +388,8 @@ def cost_markdown(maps, ledger, input_dir):
             row.append(', '.join(map(str, sorted(values))) + ' cr' if values else 'Not in PDF')
         costs.append(row)
     lines += [table(['Item', 'W1 winning unit prices', 'W2', 'W3', 'W4'], costs), '',
-              'The PDF contains no cross-ring award prices. The maps do show five installed cross-ring links. '
+              'The PDF contains no cross-ring award prices. The maps show '
+              f"{sum(h['key'].startswith('cross_ring.') for d in maps.values() for h in d['hardware'])} installed cross-ring links. "
               'An award is not an installation; see the ledger transcription for the owner-by-owner join.', '']
     meter = input_dir / 'readings-w4-r1.csv'
     statement = input_dir / 'statement-w4-r1.json'
@@ -357,16 +436,11 @@ def main():
     p.add_argument('--input', type=Path, default=ROOT / 'runs/a4-r1')
     p.add_argument('--out', type=Path, default=ROOT / 'a4-notes/worlds')
     p.add_argument('--ledger', type=Path, default=ROOT / 'tools/a4_round1/ledger_links.json')
+    p.add_argument('--snapshot', type=Path, action='append',
+                   help='Explicit saved HTML to use; repeat once per world when local copies conflict')
     args = p.parse_args()
     generated_at = datetime.now(CENTRAL).isoformat(timespec='seconds')
-    maps = {}
-    for path in sorted(args.input.glob('*.html')):
-        data = read_map(path.resolve())
-        if data['world'] in maps:
-            raise ValueError('multiple snapshots of one world: select one explicitly')
-        maps[data['world']] = data
-    if set(maps) != {1, 2, 3, 4}:
-        raise ValueError('expected all four saved world maps')
+    maps = select_maps(args.snapshot if args.snapshot is not None else args.input.glob('*.html'))
     args.out.mkdir(parents=True, exist_ok=True)
     for w, data in sorted(maps.items()):
         write_snapshot_markdown(args.out / f'world-{w}.md', world_markdown(data), {w: data}, generated_at)
@@ -390,13 +464,16 @@ def main():
         map_sources=[d['source'] for d in maps.values()],
         freshness='Saved observations only; later hardware placements and agreement updates are not included',
         evidence_rows=links, complete_global_graph=False,
+        cancellation_events=[e for e in ledger.get('events', []) if e['event_kind'] == 'cancelled'],
+        activity_caveat='Signed ledger rows are historical evidence. An unidentified cancellation may concern one shown or an older unlisted agreement; all potentially affected parallel contracts are flagged without asserting all were cancelled.',
         physical_endpoints='Inferred from kit numbering and saved installed hardware; not port numbers',
         unknown_transit_direction='Do not guess customer/provider from ledger display order',
     ), indent=2, ensure_ascii=False)+'\n')
     graph_lines = ['# Known Round 2 agreement links and physical endpoints', '',
                    'This joins the saved map’s own agreements with the visible PDF’s signed agreements. '
                    'It is a partial graph: older other-team agreements are missing. Parallel contracts and duplicate evidence rows are retained. '
-                   'Endpoints are inferred switch IDs at a shared IXP, not verified port numbers. Pending offers are excluded.', '']
+                   'Endpoints are inferred switch IDs at a shared IXP, not verified port numbers. Pending offers are excluded. '
+                   'Signed ledger rows are historical evidence: an unidentified cancellation may concern one shown or an older unlisted agreement. Each potentially affected parallel contract is flagged without claiming all were cancelled.', '']
     for w in range(1, 5):
         subset = [r for r in links if r['world'] == w]
         pairs = {tuple(sorted((r['party_a_as'], r['party_b_as']))) for r in subset}
@@ -405,7 +482,7 @@ def main():
                         f'[World {w} full link conversion](world-{w}-links.md): roles, round status, terms, pending offers, cross-ring links, and IXP attachments.', '',
                         table(['AS pair', 'Teams', 'Relationship/template', 'Source', 'Physical possibilities'],
                               [[f"{r['party_a_as']} ↔ {r['party_b_as']}", f"{r['party_a']} ↔ {r['party_b']}",
-                                r['kind'], f"PDF p{r['pdf_page']} row{r['source_row']}" if 'pdf_page' in r else 'Own map agreement',
+                                r['kind'], (f"PDF {cite(r)}" + ('; cancellation ambiguous' if r.get('activity_uncertain') else '')) if 'pdf_page' in r else 'Own map agreement',
                                 endpoint_text(r['endpoints'])] for r in subset]), '']
     write_snapshot_markdown(args.out / 'round2-links.md', '\n'.join(graph_lines), maps, generated_at)
     write_snapshot_markdown(args.out / 'cost-comparisons.md', cost_markdown(maps, ledger, args.input), maps, generated_at)

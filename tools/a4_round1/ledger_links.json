@@ -1,12 +1,19 @@
 {
   "schema_version": 1,
   "source": {
-    "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+    "local_file_modified_at": "2026-11-12T00:25:07-06:00",
     "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
     "path": "runs/a4-r1/NetworkArena Grid \u00b7 Ledger.pdf",
-    "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
-    "pages": 34,
-    "extraction": "visual transcription of every rendered page; raster body has no text layer"
+    "sha256": "47edb205f0523be31981dc51ca8d6031fa1cf277b32f84a52be42ba0b7f50cf3",
+    "pages": 35,
+    "extraction": "visual transcription of rendered pages; raster body has no text layer. Current copy: pages 1-5 and 30-35 read directly; new rows are all newest-first at the top.",
+    "previous_copy": {
+      "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+      "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+      "pages": 34,
+      "note": "Recoverable from git revision 39ed45d8f1b522c7426423cb52fe3f5ab8be21cd. Events with pdf_copy_pages=34 cite page:row in this copy; pdf_copy_pages=35 cite the current copy."
+    },
+    "audit_note": "2026-11-12 sync: current PDF hash matches this source; newest seven rows rechecked visually on current pages 1-2. Historical coverage caveats retained; no new full-PDF audit claimed."
   },
   "coverage": {
     "pages_inspected": [
@@ -15,42 +22,19 @@
       3,
       4,
       5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      11,
-      12,
-      13,
-      14,
-      15,
-      16,
-      17,
-      18,
-      19,
-      20,
-      21,
-      22,
-      23,
-      24,
-      25,
-      26,
-      27,
-      28,
-      29,
       30,
       31,
       32,
       33,
-      34
+      34,
+      35
     ],
     "earliest_visible_ct": "2026-11-11T20:00",
-    "latest_visible_ct": "2026-11-11T23:01",
+    "latest_visible_ct": "2026-11-12T00:17",
     "timezone": "America/Chicago",
     "full_history": false,
     "round1_events": 0,
-    "signed_count": 38,
+    "signed_count": 44,
     "auction_result_count": 80,
     "offers_visible": 0,
     "installations_visible": 0,
@@ -59,9 +43,170 @@
       "bid",
       "outbid"
     ],
-    "note": "PDF ends mid-history; no evidence about older or later events. All signed rows start Round 2. All auction-result rows are ownership, not installation."
+    "note": "PDF ends mid-history; the export appears capped at a fixed row count: the 35-page copy gained 7 rows at the top and dropped the 7 oldest rows of the 34-page copy (incl. W2 Bmobile/Lossless Pilots peering, which is retained here from the 34-page copy; its citation 34:9 refers to that copy). All signed rows start Round 2. All auction-result rows are ownership, not installation. Page:row for pre-existing rows refer to the 34-page copy.",
+    "cancelled_count": 1,
+    "pages_inspected_note": "Pages 6-29 of the 35-page copy were not re-read; their content is inferred unchanged (append-only, newest-first, 7 rows added = 7 dropped).",
+    "dropped_from_current_copy": [
+      {
+        "world": 2,
+        "when_ct": "2026-11-11T20:00",
+        "what": "Bmobile <-> Lossless Pilots peering signed (retained in events)"
+      }
+    ]
   },
   "events": [
+    {
+      "page": 1,
+      "row": 1,
+      "world": 4,
+      "when_ct": "2026-11-12T00:17",
+      "event_kind": "signed",
+      "party_a": "spatulameow",
+      "party_b": "RedBull",
+      "party_a_as": 3,
+      "party_b_as": 6,
+      "template": "transit",
+      "terms": {
+        "price": 1.0
+      },
+      "max_dollars": 600,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": "unresolved",
+      "pdf_copy_pages": 35
+    },
+    {
+      "page": 1,
+      "row": 2,
+      "world": 2,
+      "when_ct": "2026-11-12T00:17",
+      "event_kind": "signed",
+      "party_a": "bevo_baddies",
+      "party_b": "RedBull",
+      "party_a_as": 32,
+      "party_b_as": 14,
+      "template": "transit",
+      "terms": {
+        "price": 0.8
+      },
+      "max_dollars": 300,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": "unresolved",
+      "pdf_copy_pages": 35
+    },
+    {
+      "page": 1,
+      "row": 3,
+      "world": 1,
+      "when_ct": "2026-11-12T00:14",
+      "event_kind": "cancelled",
+      "party_a": "Rapid Otters",
+      "party_b": "bevo_baddies",
+      "party_a_as": 14,
+      "party_b_as": 28,
+      "template": null,
+      "terms": null,
+      "max_dollars": null,
+      "round_start": null,
+      "round_end": 1,
+      "round1_applicable": false,
+      "transit_direction": null,
+      "pdf_copy_pages": 35,
+      "printed_text": "Rapid Otters <-> bevo_baddies - last round 1",
+      "note": "Printed text gives no template, terms or agreement hash, so which W1 Rapid Otters/bevo_baddies agreement (peering 20:42 or transit 22:14) is cancelled is not stated; printed party order matches the peering row."
+    },
+    {
+      "page": 1,
+      "row": 4,
+      "world": 2,
+      "when_ct": "2026-11-12T00:05",
+      "event_kind": "signed",
+      "party_a": "JalebiStreet",
+      "party_b": "123455",
+      "party_a_as": 29,
+      "party_b_as": 19,
+      "template": "transit",
+      "terms": {
+        "price": 0.85,
+        "min_on_time": 0.7,
+        "refund": 10
+      },
+      "max_dollars": 800,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": "party_a_buys_from_party_b",
+      "pdf_copy_pages": 35,
+      "customer_as": 29,
+      "provider_as": 19,
+      "transit_direction_source": {
+        "path": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+        "sha256": "3af126453dd57f4b18b6fa524e31675e60eb575ab87b19b35fd05552f1950f4a",
+        "local_file_modified_at": "2026-11-12T02:21:11-06:00",
+        "location": "script#mapdata.agreements; team 1, kind transit, side YOU BUY, state starts, n 1",
+        "basis": "Current map establishes our role; ledger order alone does not."
+      }
+    },
+    {
+      "page": 1,
+      "row": 5,
+      "world": 3,
+      "when_ct": "2026-11-11T23:45",
+      "event_kind": "signed",
+      "party_a": "bevo_baddies",
+      "party_b": "LAN Lords",
+      "party_a_as": 4,
+      "party_b_as": 2,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null,
+      "pdf_copy_pages": 35
+    },
+    {
+      "page": 1,
+      "row": 6,
+      "world": 3,
+      "when_ct": "2026-11-11T23:45",
+      "event_kind": "signed",
+      "party_a": "Burst Lanterns",
+      "party_b": "LAN Lords",
+      "party_a_as": 7,
+      "party_b_as": 2,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null,
+      "pdf_copy_pages": 35
+    },
+    {
+      "page": 2,
+      "row": 1,
+      "world": 4,
+      "when_ct": "2026-11-11T23:44",
+      "event_kind": "signed",
+      "party_a": "Burst Lanterns",
+      "party_b": "LAN Lords",
+      "party_a_as": 31,
+      "party_b_as": 30,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null,
+      "pdf_copy_pages": 35
+    },
     {
       "page": 1,
       "row": 1,
@@ -82,7 +227,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": "unresolved"
+      "transit_direction": "unresolved",
+      "pdf_copy_pages": 34
     },
     {
       "page": 1,
@@ -102,7 +248,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": "unresolved"
+      "transit_direction": "unresolved",
+      "pdf_copy_pages": 34
     },
     {
       "page": 1,
@@ -122,7 +269,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": "unresolved"
+      "transit_direction": "unresolved",
+      "pdf_copy_pages": 34
     },
     {
       "page": 1,
@@ -140,7 +288,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 1,
@@ -158,7 +307,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 1,
@@ -176,7 +326,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -194,7 +345,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -212,7 +364,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -230,7 +383,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -248,7 +402,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -266,7 +421,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -284,7 +440,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -302,7 +459,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -320,7 +478,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -338,7 +497,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -356,7 +516,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -374,7 +535,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 2,
@@ -396,7 +558,8 @@
       "round_start": 2,
       "round_end": 4,
       "round1_applicable": false,
-      "transit_direction": "unresolved"
+      "transit_direction": "unresolved",
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -414,7 +577,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -434,7 +598,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": "unresolved"
+      "transit_direction": "unresolved",
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -452,7 +617,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -470,7 +636,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -488,7 +655,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -508,7 +676,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": "unresolved"
+      "transit_direction": "unresolved",
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -526,7 +695,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -544,7 +714,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -562,7 +733,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -580,7 +752,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -598,7 +771,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 3,
@@ -616,7 +790,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -634,7 +809,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -652,7 +828,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -670,7 +847,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 22,
@@ -688,7 +866,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 22,
@@ -706,7 +885,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 30,
@@ -724,7 +904,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 31,
@@ -742,7 +923,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     },
     {
       "page": 34,
@@ -760,7 +942,8 @@
       "round_start": 2,
       "round_end": 2,
       "round1_applicable": false,
-      "transit_direction": null
+      "transit_direction": null,
+      "pdf_copy_pages": 34
     }
   ],
   "hardware_awards": [
@@ -778,7 +961,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -794,7 +978,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -810,7 +995,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -826,7 +1012,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -842,7 +1029,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -858,7 +1046,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -874,7 +1063,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -890,7 +1080,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 4,
@@ -906,7 +1097,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 5,
@@ -920,9 +1112,10 @@
       "units": 1,
       "cost_credits": 17,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 5,
@@ -938,7 +1131,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 5,
@@ -954,7 +1148,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 6,
@@ -968,9 +1163,10 @@
       "units": 1,
       "cost_credits": 13,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 6,
@@ -984,9 +1180,10 @@
       "units": 1,
       "cost_credits": 13,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 6,
@@ -1002,7 +1199,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 6,
@@ -1016,9 +1214,10 @@
       "units": 1,
       "cost_credits": 13,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 6,
@@ -1034,7 +1233,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 6,
@@ -1050,7 +1250,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 6,
@@ -1066,7 +1267,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 6,
@@ -1082,7 +1284,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 6,
@@ -1098,7 +1301,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 7,
@@ -1114,7 +1318,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 7,
@@ -1130,7 +1335,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 7,
@@ -1146,7 +1352,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 9,
@@ -1162,7 +1369,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 9,
@@ -1178,7 +1386,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 9,
@@ -1194,7 +1403,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 9,
@@ -1210,7 +1420,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 9,
@@ -1226,7 +1437,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 9,
@@ -1242,7 +1454,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 9,
@@ -1258,7 +1471,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1272,9 +1486,10 @@
       "units": 1,
       "cost_credits": 5,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1290,7 +1505,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1306,7 +1522,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1322,7 +1539,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1338,7 +1556,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1354,7 +1573,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1370,7 +1590,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1386,7 +1607,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1402,7 +1624,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1418,7 +1641,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1434,7 +1658,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 10,
@@ -1450,7 +1675,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 11,
@@ -1466,7 +1692,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 11,
@@ -1482,7 +1709,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 11,
@@ -1498,7 +1726,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 11,
@@ -1514,7 +1743,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 11,
@@ -1528,9 +1758,10 @@
       "units": 1,
       "cost_credits": 13,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 16,
@@ -1546,7 +1777,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 16,
@@ -1562,7 +1794,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 16,
@@ -1578,7 +1811,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 16,
@@ -1594,7 +1828,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 16,
@@ -1610,7 +1845,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 16,
@@ -1626,7 +1862,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 16,
@@ -1642,7 +1879,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 16,
@@ -1658,7 +1896,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1674,7 +1913,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1690,7 +1930,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1706,7 +1947,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1722,7 +1964,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1736,9 +1979,10 @@
       "units": 1,
       "cost_credits": 5,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1752,9 +1996,10 @@
       "units": 1,
       "cost_credits": 6,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1770,7 +2015,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1786,7 +2032,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1802,7 +2049,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1816,9 +2064,10 @@
       "units": 1,
       "cost_credits": 7,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 17,
@@ -1834,7 +2083,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1848,9 +2098,10 @@
       "units": 1,
       "cost_credits": 7,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1866,7 +2117,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1882,7 +2134,8 @@
       "auction": 1,
       "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1896,9 +2149,10 @@
       "units": 1,
       "cost_credits": 7,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1912,9 +2166,10 @@
       "units": 1,
       "cost_credits": 7,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1928,9 +2183,10 @@
       "units": 1,
       "cost_credits": 3,
       "auction": 1,
-      "installed": false,
+      "installed": true,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1946,7 +2202,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1962,7 +2219,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1978,7 +2236,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -1994,7 +2253,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -2010,7 +2270,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 18,
@@ -2026,7 +2287,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     },
     {
       "page": 19,
@@ -2042,7 +2304,8 @@
       "auction": 1,
       "installed": false,
       "round1_applicable": false,
-      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "pdf_copy_pages": 34
     }
   ],
   "observed_links": [
@@ -2733,7 +2996,7 @@
   "identity_mapping": [
     {
       "world": 1,
-      "name": "AI \u00b7 1",
+      "name": "Claude 1",
       "as_id": 1,
       "team_id": 29,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
@@ -2789,7 +3052,7 @@
     },
     {
       "world": 1,
-      "name": "AI \u00b7 2",
+      "name": "Claude 2",
       "as_id": 9,
       "team_id": 30,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
@@ -2845,7 +3108,7 @@
     },
     {
       "world": 1,
-      "name": "AI \u00b7 3",
+      "name": "GPT 2",
       "as_id": 17,
       "team_id": 31,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
@@ -2901,7 +3164,7 @@
     },
     {
       "world": 1,
-      "name": "AI \u00b7 4",
+      "name": "GPT 1",
       "as_id": 25,
       "team_id": 32,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
@@ -2957,7 +3220,7 @@
     },
     {
       "world": 2,
-      "name": "AI \u00b7 4",
+      "name": "GPT 1",
       "as_id": 1,
       "team_id": 32,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
@@ -3013,7 +3276,7 @@
     },
     {
       "world": 2,
-      "name": "AI \u00b7 1",
+      "name": "Claude 1",
       "as_id": 9,
       "team_id": 29,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
@@ -3069,7 +3332,7 @@
     },
     {
       "world": 2,
-      "name": "AI \u00b7 2",
+      "name": "Claude 2",
       "as_id": 17,
       "team_id": 30,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
@@ -3125,7 +3388,7 @@
     },
     {
       "world": 2,
-      "name": "AI \u00b7 3",
+      "name": "GPT 2",
       "as_id": 25,
       "team_id": 31,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
@@ -3181,7 +3444,7 @@
     },
     {
       "world": 3,
-      "name": "AI \u00b7 3",
+      "name": "GPT 2",
       "as_id": 1,
       "team_id": 31,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
@@ -3237,7 +3500,7 @@
     },
     {
       "world": 3,
-      "name": "AI \u00b7 2",
+      "name": "Claude 2",
       "as_id": 9,
       "team_id": 30,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
@@ -3293,7 +3556,7 @@
     },
     {
       "world": 3,
-      "name": "AI \u00b7 1",
+      "name": "Claude 1",
       "as_id": 17,
       "team_id": 29,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
@@ -3349,7 +3612,7 @@
     },
     {
       "world": 3,
-      "name": "AI \u00b7 4",
+      "name": "GPT 1",
       "as_id": 25,
       "team_id": 32,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
@@ -3405,7 +3668,7 @@
     },
     {
       "world": 4,
-      "name": "AI \u00b7 2",
+      "name": "Claude 2",
       "as_id": 1,
       "team_id": 30,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
@@ -3461,7 +3724,7 @@
     },
     {
       "world": 4,
-      "name": "AI \u00b7 3",
+      "name": "GPT 2",
       "as_id": 9,
       "team_id": 31,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
@@ -3517,7 +3780,7 @@
     },
     {
       "world": 4,
-      "name": "AI \u00b7 4",
+      "name": "GPT 1",
       "as_id": 17,
       "team_id": 32,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
@@ -3573,7 +3836,7 @@
     },
     {
       "world": 4,
-      "name": "AI \u00b7 1",
+      "name": "Claude 1",
       "as_id": 25,
       "team_id": 29,
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
@@ -3630,40 +3893,49 @@
   ],
   "limitations": [
     "No Round 1 signed agreements in PDF. R2 saved world maps identify seats, our agreements and installed hardware, but not all remote preexisting agreements.",
-    "party_a/party_b preserve printed order, not payment direction.",
+    "party_a/party_b preserve printed order, not payment direction. W2 JalebiStreet/123455 direction is independently resolved by the current map YOU BUY row; all other ledger transit payer roles remain unresolved.",
     "No agreement hashes are printed; multiple agreements between the same pair must remain distinct.",
     "R1 rel=peer does not distinguish free versus paid peering; absent payments do not establish a zero price.",
     "Saved R2 maps identify installed hardware; buffer switch and private-interconnect endpoints remain unavailable. An award absent from map hardware is not shown installed at that snapshot.",
-    "Local rules.json is provisional; its schedule and defaults are not independently verified current."
+    "Local rules.json is provisional; its schedule and defaults are not independently verified current.",
+    "The ledger PDF export is truncated at the old end; rows older than the 35-page copy window (some 20:00 Nov 11 rows) may have rolled off. Rows retained from the earlier copy are marked pdf_copy_pages=34."
   ],
   "map_sources": [
     {
       "world": 1,
       "path": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
-      "sha256": "83ac293f7b97fe3fe8ed890e00c43e6f1ee926399beb60b028ba1b81466957d3",
+      "sha256": "20726f306678e779d738f80b0a6129e97c39c195e0472b7fc5876211c61873c6",
       "location": "script#mapdata",
-      "round": 2
+      "round": 2,
+      "local_file_modified_at": "2026-11-12T02:21:03-06:00",
+      "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp"
     },
     {
       "world": 2,
       "path": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
-      "sha256": "ced995c8503537f4d223da2f57514c964c48f25fd274fe0f0b3a4cc28ea789e6",
+      "sha256": "3af126453dd57f4b18b6fa524e31675e60eb575ab87b19b35fd05552f1950f4a",
       "location": "script#mapdata",
-      "round": 2
+      "round": 2,
+      "local_file_modified_at": "2026-11-12T02:21:11-06:00",
+      "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp"
     },
     {
       "world": 3,
       "path": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
-      "sha256": "91d23623caace3e3ce08b9ce7b654c161925d8bfac88dde49fd8903696059a2a",
+      "sha256": "f93cac608ed9227c365d59eb11c0272222a2462fe3040aac4947d60530d71015",
       "location": "script#mapdata",
-      "round": 2
+      "round": 2,
+      "local_file_modified_at": "2026-11-12T02:21:21-06:00",
+      "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp"
     },
     {
       "world": 4,
       "path": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
-      "sha256": "85b146ca76427f93bc6de87143dc58167cc48dd27df43ec66b6f1207661600a7",
+      "sha256": "494a97537172be9086431b3ea885f52053d6b268e21990d0f1a9baa526e5b18a",
       "location": "script#mapdata",
-      "round": 2
+      "round": 2,
+      "local_file_modified_at": "2026-11-12T02:21:28-06:00",
+      "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp"
     }
   ],
   "installed_hardware": [
@@ -3763,9 +4035,49 @@
     },
     {
       "world": 1,
+      "owner": "Toyotathon",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 13,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 1,
       "owner": "JalebiStreet",
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
       "as_id": 5,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 10,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "JalebiStreet",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 5,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "Toyotathon",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 13,
       "key": "second_cable",
       "code": "C",
       "name": "Second cable",
@@ -3807,6 +4119,26 @@
     },
     {
       "world": 2,
+      "owner": "Toyotathon",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 5,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 6,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 2,
       "owner": "Network Champions",
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
       "as_id": 11,
@@ -3827,6 +4159,16 @@
     },
     {
       "world": 2,
+      "owner": "Toyotathon",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 5,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 2,
       "owner": "dinnyrob19",
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
       "as_id": 12,
@@ -3843,6 +4185,16 @@
       "key": "second_cable",
       "code": "C",
       "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 6,
+      "key": "private_interconnect",
+      "code": "P",
+      "name": "Private interconnect",
       "since": 2
     },
     {
@@ -3883,6 +4235,50 @@
       "key": "repair_crew",
       "code": "R",
       "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "Lucky Comets",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 18,
+      "key": "cross_ring.microwave",
+      "code": "X",
+      "name": "Link across the ring, microwave",
+      "since": 2,
+      "ixp": 4,
+      "far": 0
+    },
+    {
+      "world": 3,
+      "owner": "Toyotathon",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 5,
+      "key": "cross_ring.ordinary",
+      "code": "X",
+      "name": "Link across the ring, ordinary",
+      "since": 2,
+      "ixp": 1,
+      "far": 5
+    },
+    {
+      "world": 3,
+      "owner": "Toyotathon",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 5,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 2,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
       "since": 2
     },
     {
@@ -3989,9 +4385,51 @@
     },
     {
       "world": 4,
+      "owner": "Toyotathon",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 21,
+      "key": "cross_ring.ordinary",
+      "code": "X",
+      "name": "Link across the ring, ordinary",
+      "since": 2,
+      "ixp": 5,
+      "far": 1
+    },
+    {
+      "world": 4,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 30,
+      "key": "private_interconnect",
+      "code": "P",
+      "name": "Private interconnect",
+      "since": 2
+    },
+    {
+      "world": 4,
       "owner": "Network Champions",
       "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
       "as_id": 11,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 30,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "Toyotathon",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 21,
       "key": "upgrades.buffer",
       "code": "B",
       "name": "Upgrade: buffer",
@@ -4181,6 +4619,32 @@
       "rounds": "from R2"
     },
     {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 9,
+      "peer_name": "Claude 2",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "team": 30,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 1,
+      "peer_name": "Claude 1",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "team": 29,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
       "world": 2,
       "our_as": 29,
       "peer_as": 32,
@@ -4311,6 +4775,58 @@
       "rounds": "from R2"
     },
     {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 19,
+      "peer_name": "123455",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 1,
+      "kind": "transit",
+      "side": "YOU BUY",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 14,
+      "peer_name": "RedBull",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 22,
+      "kind": "transit",
+      "side": "YOU BUY",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 1,
+      "peer_name": "GPT 1",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 32,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 25,
+      "peer_name": "GPT 2",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 31,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
       "world": 3,
       "our_as": 13,
       "peer_as": 15,
@@ -4423,6 +4939,45 @@
       "team": 17,
       "kind": "peer",
       "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 9,
+      "peer_name": "Claude 2",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 30,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 17,
+      "peer_name": "Claude 1",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 29,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 18,
+      "peer_name": "Lucky Comets",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 20,
+      "kind": "transit",
+      "side": "YOU BUY",
       "n": 1,
       "state": "starts",
       "rounds": "from R2"
@@ -4543,6 +5098,32 @@
       "n": 1,
       "state": "renews",
       "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 17,
+      "peer_name": "GPT 1",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 32,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 9,
+      "peer_name": "GPT 2",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 31,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
     }
   ]
 }

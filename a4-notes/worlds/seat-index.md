@@ -4,14 +4,16 @@
 
 | Source world | Local HTML file modified at |
 | --- | --- |
-| W1 | 2026-11-11T23:37:47-06:00 |
-| W2 | 2026-11-11T23:37:52-06:00 |
-| W3 | 2026-11-11T23:37:57-06:00 |
-| W4 | 2026-11-11T23:38:05-06:00 |
+| W1 | 2026-11-12T02:21:03-06:00 |
+| W2 | 2026-11-12T02:21:11-06:00 |
+| W3 | 2026-11-12T02:21:21-06:00 |
+| W4 | 2026-11-12T02:21:28-06:00 |
 
 These are local saved-file modification times, used as capture-time proxies; the HTML does not supply an authoritative map capture timestamp. Hardware and agreements may have changed after these snapshots. “Since round 2” is an effective round, not the time an item was installed.
 
-Markdown generated at: `2026-11-11T23:48:13-06:00`. Regenerating Markdown does not refresh the source observation.
+Markdown generated at: `2026-11-12T02:30:43-06:00`. Regenerating Markdown does not refresh the source observation.
+Equivalent saved mapdata also appears in W3: `runs/a4-r1/NetworkArena Grid · Worlds.html` (2026-11-12T02:21:15-06:00). The selected copy has the latest recorded local modification time; the JSON retains both source hashes.
+
 
 Converted from the four locally saved Worlds HTML snapshots. All 128 seat assignments are included; no website access or JavaScript execution.
 
@@ -45,10 +47,10 @@ Converted from the four locally saved Worlds HTML snapshots. All 128 seat assign
 | 26 | Anycast Owls | 15 | 15 | 23 | 15 |
 | 27 | Anycast Badgers | 2 | 30 | 10 | 22 |
 | 28 | Stray Otters | 16 | 4 | 16 | 12 |
-| 29 | AI · 1 | 1 | 9 | 17 | 25 |
-| 30 | AI · 2 | 9 | 17 | 9 | 1 |
-| 31 | AI · 3 | 17 | 25 | 1 | 9 |
-| 32 | AI · 4 | 25 | 1 | 25 | 17 |
+| 29 | Claude 1 | 1 | 9 | 17 | 25 |
+| 30 | Claude 2 | 9 | 17 | 9 | 1 |
+| 31 | GPT 2 | 17 | 25 | 1 | 9 |
+| 32 | GPT 1 | 25 | 1 | 25 | 17 |
 
 Detailed snapshots: [W1](world-1.md), [W2](world-2.md), [W3](world-3.md), [W4](world-4.md).
 

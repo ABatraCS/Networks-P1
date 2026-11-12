@@ -4,15 +4,15 @@
 
 | Source world | Local HTML file modified at |
 | --- | --- |
-| W1 | 2026-11-11T23:37:47-06:00 |
+| W1 | 2026-11-12T02:21:03-06:00 |
 
 These are local saved-file modification times, used as capture-time proxies; the HTML does not supply an authoritative map capture timestamp. Hardware and agreements may have changed after these snapshots. “Since round 2” is an effective round, not the time an item was installed.
 
-Markdown generated at: `2026-11-11T23:48:13-06:00`. Regenerating Markdown does not refresh the source observation.
+Markdown generated at: `2026-11-12T02:30:43-06:00`. Regenerating Markdown does not refresh the source observation.
 
 [Seat map](world-1.md) · [All worlds](round2-links.md) · [Cost comparisons](cost-comparisons.md)
 
-Source: [saved HTML](<../../runs/a4-r1/NetworkArena Grid · Worlds1.html>), plus the [ledger transcription](../round-1-ledger-links.md). This is a Round 2 preparation snapshot. There are **16 known AS pairs** in 17 agreement evidence rows. Duplicate evidence and parallel contracts are retained; these are not counts of physical cables. Other teams’ unobserved agreements remain unknown.
+Source: [saved HTML](<../../runs/a4-r1/NetworkArena Grid · Worlds1.html>), plus the [ledger transcription](../round-1-ledger-links.md). This is a Round 2 preparation snapshot. There are **18 known AS pairs** in 19 agreement evidence rows. Duplicate evidence and parallel contracts are retained; these are not counts of physical cables. Other teams’ unobserved agreements remain unknown.
 
 ## Our agreement links from the HTML
 
@@ -25,35 +25,40 @@ Source: [saved HTML](<../../runs/a4-r1/NetworkArena Grid · Worlds1.html>), plus
 | 5 ↔ 8 | JalebiStreet ↔ network | peer | peer | 1 | renews | R2 · renews | IXP 1: 51–81; IXP 2: 52–82 |
 | 5 ↔ 4 | JalebiStreet ↔ boneless | peer | peer | 1 | renews | R2 · renews | IXP 1: 51–42 |
 | 5 ↔ 12 | JalebiStreet ↔ networkarena | peer | peer | 1 | starts | from R2 | IXP 2: 52–121 |
+| 5 ↔ 9 | JalebiStreet ↔ Claude 2 | peer | peer | 1 | starts | from R2 | IXP 2: 52–91 |
+| 5 ↔ 1 | JalebiStreet ↔ Claude 1 | peer | peer | 1 | starts | from R2 | IXP 1: 51–12 |
 
 The HTML does not include prices, caps, or refunds for these rows. Same-sector agreements can have endpoints at both IXPs; an endpoint pair is not a verified port number.
 
 ## Additional signed-link evidence from the ledger
 
-Ledger party order does not identify the customer/provider. Transit direction remains unresolved unless independently evidenced.
+Ledger party order does not identify the customer/provider. Known buyer → seller roles are shown only when independently evidenced by our saved map agreement; others remain unresolved.
 
-| AS pair | Teams | Template | Rounds | Terms | Cap $/round | PDF page / row | Inferred IXP endpoints |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 28 ↔ 22 | bevo_baddies ↔ Packet Lanterns | peering | 2–2 | {} | 0 | 1 / 6 | IXP 6: 281–222 |
-| 23 ↔ 22 | jknetwork ↔ Packet Lanterns | peering | 2–2 | {} | 0 | 2 / 2 | IXP 5: 231–221; IXP 6: 232–222 |
-| 24 ↔ 22 | dinnyrob19 ↔ Packet Lanterns | peering | 2–2 | {} | 0 | 2 / 5 | IXP 5: 241–221; IXP 6: 242–222 |
-| 19 ↔ 22 | spatulameow ↔ Packet Lanterns | peering | 2–2 | {} | 0 | 2 / 7 | IXP 5: 192–221 |
-| 23 ↔ 18 | jknetwork ↔ RedBull | transit | 2–2 | {"price": 0.8} | 400 | 3 / 2 | IXP 5: 231–182 |
-| 14 ↔ 27 | Rapid Otters ↔ Network Champions | peering | 2–2 | {} | 0 | 3 / 4 | IXP 7: 145–272 |
-| 28 ↔ 14 | bevo_baddies ↔ Rapid Otters | transit | 2–2 | {"price": 0.5} | 300 | 3 / 6 | IXP 7: 282–145 |
-| 14 ↔ 32 | Rapid Otters ↔ Lossless Pilots | peering | 2–2 | {} | 0 | 3 / 7 | IXP 7: 145–321 |
-| 14 ↔ 31 | Rapid Otters ↔ Burst Lanterns | peering | 2–2 | {} | 0 | 3 / 8 | IXP 7: 145–311 |
-| 14 ↔ 28 | Rapid Otters ↔ bevo_baddies | peering | 2–2 | {} | 0 | 4 / 3 | IXP 7: 145–282 |
+Signed rows are historical evidence, not a complete active-agreement list. An unidentified cancellation may concern one shown or an older unlisted agreement. It is flagged on every potentially affected parallel contract; it does not prove all were cancelled.
+
+| AS pair | Teams | Template | Transit buyer → seller | Rounds | Terms | Cap $/round | Status caveat | PDF page / row | Inferred IXP endpoints |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 28 ↔ 22 | bevo_baddies ↔ Packet Lanterns | peering | — | 2–2 | {} | 0 | Signed evidence | 1 / 6 (34-pg copy) | IXP 6: 281–222 |
+| 23 ↔ 22 | jknetwork ↔ Packet Lanterns | peering | — | 2–2 | {} | 0 | Signed evidence | 2 / 2 (34-pg copy) | IXP 5: 231–221; IXP 6: 232–222 |
+| 24 ↔ 22 | dinnyrob19 ↔ Packet Lanterns | peering | — | 2–2 | {} | 0 | Signed evidence | 2 / 5 (34-pg copy) | IXP 5: 241–221; IXP 6: 242–222 |
+| 19 ↔ 22 | spatulameow ↔ Packet Lanterns | peering | — | 2–2 | {} | 0 | Signed evidence | 2 / 7 (34-pg copy) | IXP 5: 192–221 |
+| 23 ↔ 18 | jknetwork ↔ RedBull | transit | Unresolved | 2–2 | {"price": 0.8} | 400 | Signed evidence | 3 / 2 (34-pg copy) | IXP 5: 231–182 |
+| 14 ↔ 27 | Rapid Otters ↔ Network Champions | peering | — | 2–2 | {} | 0 | Signed evidence | 3 / 4 (34-pg copy) | IXP 7: 145–272 |
+| 28 ↔ 14 | bevo_baddies ↔ Rapid Otters | transit | Unresolved | 2–2 | {"price": 0.5} | 300 | Cancellation ambiguous; see ledger | 3 / 6 (34-pg copy) | IXP 7: 282–145 |
+| 14 ↔ 32 | Rapid Otters ↔ Lossless Pilots | peering | — | 2–2 | {} | 0 | Signed evidence | 3 / 7 (34-pg copy) | IXP 7: 145–321 |
+| 14 ↔ 31 | Rapid Otters ↔ Burst Lanterns | peering | — | 2–2 | {} | 0 | Signed evidence | 3 / 8 (34-pg copy) | IXP 7: 145–311 |
+| 14 ↔ 28 | Rapid Otters ↔ bevo_baddies | peering | — | 2–2 | {} | 0 | Cancellation ambiguous; see ledger | 4 / 3 (34-pg copy) | IXP 7: 145–282 |
 
 ## Pending offer links — not signed connections
 
 | Offer ID | AS pair | Other team | Kind | Direction | Our side | Held |
 | --- | --- | --- | --- | --- | --- | --- |
-| 755 | 5 ↔ 7 | Stray Lanterns | backup | in | YOU BUY | True |
 | 876 | 5 ↔ 2 | Anycast Badgers | peer | out | peer | False |
-| 877 | 5 ↔ 1 | AI · 1 | peer | out | peer | False |
-| 878 | 5 ↔ 9 | AI · 2 | peer | out | peer | False |
 | 879 | 5 ↔ 11 | Silent Falcons | peer | out | peer | False |
+| 919 | 5 ↔ 7 | Stray Lanterns | backup | out | YOU BUY | True |
+| 923 | 5 ↔ 7 | Stray Lanterns | backup | out | YOU SELL | True |
+| 1122 | 5 ↔ 1 | Claude 1 | transit | out | YOU BUY | True |
+| 1124 | 5 ↔ 1 | Claude 1 | backup | out | YOU SELL | True |
 
 ## Installed cross-ring links
 
@@ -70,8 +75,8 @@ Base attachments and switch IDs are inferred from the kit topology; cross-ring I
 
 | AS | Team | IXP | Switch | Attachment |
 | --- | --- | --- | --- | --- |
-| 1 | AI · 1 | 0 | 11 | base west hub |
-| 1 | AI · 1 | 1 | 12 | base east hub |
+| 1 | Claude 1 | 0 | 11 | base west hub |
+| 1 | Claude 1 | 1 | 12 | base east hub |
 | 2 | Anycast Badgers | 0 | 21 | base west hub |
 | 2 | Anycast Badgers | 1 | 22 | base east hub |
 | 3 | 123455 | 0 | 31 | base west hub |
@@ -87,8 +92,8 @@ Base attachments and switch IDs are inferred from the kit topology; cross-ring I
 | 7 | Stray Lanterns | 2 | 72 | base east hub |
 | 8 | network | 1 | 81 | base west hub |
 | 8 | network | 2 | 82 | base east hub |
-| 9 | AI · 2 | 2 | 91 | base west hub |
-| 9 | AI · 2 | 3 | 92 | base east hub |
+| 9 | Claude 2 | 2 | 91 | base west hub |
+| 9 | Claude 2 | 3 | 92 | base east hub |
 | 10 | LAN Lords | 2 | 101 | base west hub |
 | 10 | LAN Lords | 3 | 102 | base east hub |
 | 11 | Silent Falcons | 2 | 111 | base west hub |
@@ -104,8 +109,8 @@ Base attachments and switch IDs are inferred from the kit topology; cross-ring I
 | 15 | Anycast Owls | 4 | 152 | base east hub |
 | 16 | Stray Otters | 3 | 161 | base west hub |
 | 16 | Stray Otters | 4 | 162 | base east hub |
-| 17 | AI · 3 | 4 | 171 | base west hub |
-| 17 | AI · 3 | 5 | 172 | base east hub |
+| 17 | GPT 2 | 4 | 171 | base west hub |
+| 17 | GPT 2 | 5 | 172 | base east hub |
 | 18 | RedBull | 4 | 181 | base west hub |
 | 18 | RedBull | 5 | 182 | base east hub |
 | 19 | spatulameow | 4 | 191 | base west hub |
@@ -120,8 +125,8 @@ Base attachments and switch IDs are inferred from the kit topology; cross-ring I
 | 23 | jknetwork | 6 | 232 | base east hub |
 | 24 | dinnyrob19 | 5 | 241 | base west hub |
 | 24 | dinnyrob19 | 6 | 242 | base east hub |
-| 25 | AI · 4 | 6 | 251 | base west hub |
-| 25 | AI · 4 | 7 | 252 | base east hub |
+| 25 | GPT 1 | 6 | 251 | base west hub |
+| 25 | GPT 1 | 7 | 252 | base east hub |
 | 26 | Lucky Comets | 6 | 261 | base west hub |
 | 26 | Lucky Comets | 7 | 262 | base east hub |
 | 27 | Network Champions | 6 | 271 | base west hub |
@@ -137,4 +142,4 @@ Base attachments and switch IDs are inferred from the kit topology; cross-ring I
 | 32 | Lossless Pilots | 7 | 321 | base west hub |
 | 32 | Lossless Pilots | 0 | 322 | base east hub |
 
-Missing: the complete other-team agreement graph, actual port IDs, route announcements, unlisted installation placements, and the six ledger transit contracts’ payer roles. These files do not reconstruct the earlier Round 1 cutoff.
+Missing: the complete other-team agreement graph, actual port IDs, route announcements, unlisted installation placements, and some ledger transit contracts’ payer roles. These files do not reconstruct the earlier Round 1 cutoff.

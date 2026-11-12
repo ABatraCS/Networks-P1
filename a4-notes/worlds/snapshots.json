@@ -9,8 +9,9 @@
         "sector": 0,
         "slot": 0,
         "team": 29,
-        "name": "AI · 1",
-        "code": "1",
+        "name": "Claude 1",
+        "code": "C1",
+        "logo": "claude",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": true
@@ -22,6 +23,7 @@
         "team": 27,
         "name": "Anycast Badgers",
         "code": "ABA",
+        "logo": null,
         "liv": "#b6babd",
         "kind": "them",
         "nb": true
@@ -33,6 +35,7 @@
         "team": 1,
         "name": "123455",
         "code": "123",
+        "logo": null,
         "liv": "#3671c6",
         "kind": "them",
         "nb": true
@@ -44,6 +47,7 @@
         "team": 25,
         "name": "boneless",
         "code": "BON",
+        "logo": null,
         "liv": "#00a19c",
         "kind": "them",
         "nb": true
@@ -55,6 +59,7 @@
         "team": 10,
         "name": "JalebiStreet",
         "code": "JAL",
+        "logo": null,
         "liv": "#e10600",
         "kind": "me",
         "nb": false
@@ -66,6 +71,7 @@
         "team": 3,
         "name": "Bmobile",
         "code": "BMO",
+        "logo": null,
         "liv": "#229971",
         "kind": "them",
         "nb": true
@@ -77,6 +83,7 @@
         "team": 8,
         "name": "Stray Lanterns",
         "code": "SLA",
+        "logo": null,
         "liv": "#c92d4b",
         "kind": "them",
         "nb": true
@@ -88,6 +95,7 @@
         "team": 4,
         "name": "network",
         "code": "NET",
+        "logo": null,
         "liv": "#27f4d2",
         "kind": "them",
         "nb": true
@@ -97,8 +105,9 @@
         "sector": 2,
         "slot": 0,
         "team": 30,
-        "name": "AI · 2",
-        "code": "2",
+        "name": "Claude 2",
+        "code": "C2",
+        "logo": "claude",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": true
@@ -110,6 +119,7 @@
         "team": 12,
         "name": "LAN Lords",
         "code": "LLO",
+        "logo": null,
         "liv": "#0090ff",
         "kind": "them",
         "nb": true
@@ -121,6 +131,7 @@
         "team": 6,
         "name": "Silent Falcons",
         "code": "SFA",
+        "logo": null,
         "liv": "#52e252",
         "kind": "them",
         "nb": true
@@ -132,6 +143,7 @@
         "team": 5,
         "name": "networkarena",
         "code": "NET",
+        "logo": null,
         "liv": "#64c4ff",
         "kind": "them",
         "nb": true
@@ -143,6 +155,7 @@
         "team": 19,
         "name": "Toyotathon",
         "code": "TOY",
+        "logo": null,
         "liv": "#64c4ff",
         "kind": "them",
         "nb": false
@@ -154,6 +167,7 @@
         "team": 13,
         "name": "Rapid Otters",
         "code": "ROT",
+        "logo": null,
         "liv": "#b6babd",
         "kind": "them",
         "nb": false
@@ -165,6 +179,7 @@
         "team": 26,
         "name": "Anycast Owls",
         "code": "AOW",
+        "logo": null,
         "liv": "#0090ff",
         "kind": "them",
         "nb": false
@@ -176,6 +191,7 @@
         "team": 28,
         "name": "Stray Otters",
         "code": "SOT",
+        "logo": null,
         "liv": "#e8e8ee",
         "kind": "them",
         "nb": false
@@ -185,8 +201,9 @@
         "sector": 4,
         "slot": 0,
         "team": 31,
-        "name": "AI · 3",
-        "code": "3",
+        "name": "GPT 2",
+        "code": "G2",
+        "logo": "openai",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": false
@@ -198,6 +215,7 @@
         "team": 22,
         "name": "RedBull",
         "code": "RED",
+        "logo": null,
         "liv": "#c92d4b",
         "kind": "them",
         "nb": false
@@ -209,6 +227,7 @@
         "team": 11,
         "name": "spatulameow",
         "code": "SPA",
+        "logo": null,
         "liv": "#00a19c",
         "kind": "them",
         "nb": false
@@ -220,6 +239,7 @@
         "team": 7,
         "name": "fastnetworkteam",
         "code": "FAS",
+        "logo": null,
         "liv": "#6692ff",
         "kind": "them",
         "nb": false
@@ -231,6 +251,7 @@
         "team": 23,
         "name": "Jumbo Comets",
         "code": "JCO",
+        "logo": null,
         "liv": "#ff8000",
         "kind": "them",
         "nb": false
@@ -242,6 +263,7 @@
         "team": 18,
         "name": "Packet Lanterns",
         "code": "PLA",
+        "logo": null,
         "liv": "#27f4d2",
         "kind": "them",
         "nb": false
@@ -253,6 +275,7 @@
         "team": 17,
         "name": "jknetwork",
         "code": "JKN",
+        "logo": null,
         "liv": "#229971",
         "kind": "them",
         "nb": false
@@ -264,6 +287,7 @@
         "team": 15,
         "name": "dinnyrob19",
         "code": "DIN",
+        "logo": null,
         "liv": "#3671c6",
         "kind": "them",
         "nb": false
@@ -273,8 +297,9 @@
         "sector": 6,
         "slot": 0,
         "team": 32,
-        "name": "AI · 4",
-        "code": "4",
+        "name": "GPT 1",
+        "code": "G1",
+        "logo": "openai",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": false
@@ -286,6 +311,7 @@
         "team": 20,
         "name": "Lucky Comets",
         "code": "LCO",
+        "logo": null,
         "liv": "#52e252",
         "kind": "them",
         "nb": false
@@ -297,6 +323,7 @@
         "team": 24,
         "name": "Network Champions",
         "code": "NCH",
+        "logo": null,
         "liv": "#ffd800",
         "kind": "them",
         "nb": false
@@ -308,6 +335,7 @@
         "team": 14,
         "name": "bevo_baddies",
         "code": "BEV",
+        "logo": null,
         "liv": "#e8e8ee",
         "kind": "them",
         "nb": false
@@ -319,6 +347,7 @@
         "team": 9,
         "name": "Lucky Herons",
         "code": "LHE",
+        "logo": null,
         "liv": "#ff8000",
         "kind": "them",
         "nb": false
@@ -330,6 +359,7 @@
         "team": 16,
         "name": "Net_doesnt_work",
         "code": "NET",
+        "logo": null,
         "liv": "#ff87bc",
         "kind": "them",
         "nb": false
@@ -341,6 +371,7 @@
         "team": 2,
         "name": "Burst Lanterns",
         "code": "BLA",
+        "logo": null,
         "liv": "#ff87bc",
         "kind": "them",
         "nb": false
@@ -352,6 +383,7 @@
         "team": 21,
         "name": "Lossless Pilots",
         "code": "LPI",
+        "logo": null,
         "liv": "#6692ff",
         "kind": "them",
         "nb": false
@@ -413,36 +445,28 @@
         "n": 1,
         "state": "starts",
         "rounds": "from R2"
+      },
+      {
+        "team": 30,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 29,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
       }
     ],
     "offers": [
       {
-        "id": 755,
-        "team": 8,
-        "kind": "backup",
-        "dir": "in",
-        "held": true,
-        "side": "YOU BUY"
-      },
-      {
         "id": 876,
         "team": 27,
-        "kind": "peer",
-        "dir": "out",
-        "held": false,
-        "side": "peer"
-      },
-      {
-        "id": 877,
-        "team": 29,
-        "kind": "peer",
-        "dir": "out",
-        "held": false,
-        "side": "peer"
-      },
-      {
-        "id": 878,
-        "team": 30,
         "kind": "peer",
         "dir": "out",
         "held": false,
@@ -455,6 +479,38 @@
         "dir": "out",
         "held": false,
         "side": "peer"
+      },
+      {
+        "id": 919,
+        "team": 8,
+        "kind": "backup",
+        "dir": "out",
+        "held": true,
+        "side": "YOU BUY"
+      },
+      {
+        "id": 923,
+        "team": 8,
+        "kind": "backup",
+        "dir": "out",
+        "held": true,
+        "side": "YOU SELL"
+      },
+      {
+        "id": 1122,
+        "team": 29,
+        "kind": "transit",
+        "dir": "out",
+        "held": true,
+        "side": "YOU BUY"
+      },
+      {
+        "id": 1124,
+        "team": 29,
+        "kind": "backup",
+        "dir": "out",
+        "held": true,
+        "side": "YOU SELL"
       }
     ],
     "kc": {
@@ -531,7 +587,35 @@
         "since": 2
       },
       {
+        "as_id": 13,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
         "as_id": 5,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
+        "as_id": 10,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
+        "as_id": 5,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 13,
         "key": "second_cable",
         "code": "C",
         "name": "Second cable",
@@ -547,8 +631,8 @@
     ],
     "source": {
       "path": "runs/a4-r1/NetworkArena Grid · Worlds1.html",
-      "sha256": "83ac293f7b97fe3fe8ed890e00c43e6f1ee926399beb60b028ba1b81466957d3",
-      "local_file_modified_at": "2026-11-11T23:37:47-06:00",
+      "sha256": "20726f306678e779d738f80b0a6129e97c39c195e0472b7fc5876211c61873c6",
+      "local_file_modified_at": "2026-11-12T02:21:03-06:00",
       "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
       "extracted_from": "script#mapdata; local saved HTML only"
     }
@@ -563,8 +647,9 @@
         "sector": 0,
         "slot": 0,
         "team": 32,
-        "name": "AI · 4",
-        "code": "4",
+        "name": "GPT 1",
+        "code": "G1",
+        "logo": "openai",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": true
@@ -576,6 +661,7 @@
         "team": 18,
         "name": "Packet Lanterns",
         "code": "PLA",
+        "logo": null,
         "liv": "#27f4d2",
         "kind": "them",
         "nb": true
@@ -587,6 +673,7 @@
         "team": 11,
         "name": "spatulameow",
         "code": "SPA",
+        "logo": null,
         "liv": "#00a19c",
         "kind": "them",
         "nb": true
@@ -598,6 +685,7 @@
         "team": 28,
         "name": "Stray Otters",
         "code": "SOT",
+        "logo": null,
         "liv": "#e8e8ee",
         "kind": "them",
         "nb": true
@@ -609,6 +697,7 @@
         "team": 19,
         "name": "Toyotathon",
         "code": "TOY",
+        "logo": null,
         "liv": "#64c4ff",
         "kind": "them",
         "nb": false
@@ -620,6 +709,7 @@
         "team": 12,
         "name": "LAN Lords",
         "code": "LLO",
+        "logo": null,
         "liv": "#0090ff",
         "kind": "them",
         "nb": false
@@ -631,6 +721,7 @@
         "team": 8,
         "name": "Stray Lanterns",
         "code": "SLA",
+        "logo": null,
         "liv": "#c92d4b",
         "kind": "them",
         "nb": false
@@ -642,6 +733,7 @@
         "team": 25,
         "name": "boneless",
         "code": "BON",
+        "logo": null,
         "liv": "#00a19c",
         "kind": "them",
         "nb": false
@@ -651,8 +743,9 @@
         "sector": 2,
         "slot": 0,
         "team": 29,
-        "name": "AI · 1",
-        "code": "1",
+        "name": "Claude 1",
+        "code": "C1",
+        "logo": "claude",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": false
@@ -664,6 +757,7 @@
         "team": 16,
         "name": "Net_doesnt_work",
         "code": "NET",
+        "logo": null,
         "liv": "#ff87bc",
         "kind": "them",
         "nb": false
@@ -675,6 +769,7 @@
         "team": 24,
         "name": "Network Champions",
         "code": "NCH",
+        "logo": null,
         "liv": "#ffd800",
         "kind": "them",
         "nb": false
@@ -686,6 +781,7 @@
         "team": 15,
         "name": "dinnyrob19",
         "code": "DIN",
+        "logo": null,
         "liv": "#3671c6",
         "kind": "them",
         "nb": false
@@ -697,6 +793,7 @@
         "team": 23,
         "name": "Jumbo Comets",
         "code": "JCO",
+        "logo": null,
         "liv": "#ff8000",
         "kind": "them",
         "nb": false
@@ -708,6 +805,7 @@
         "team": 22,
         "name": "RedBull",
         "code": "RED",
+        "logo": null,
         "liv": "#c92d4b",
         "kind": "them",
         "nb": true
@@ -719,6 +817,7 @@
         "team": 26,
         "name": "Anycast Owls",
         "code": "AOW",
+        "logo": null,
         "liv": "#0090ff",
         "kind": "them",
         "nb": false
@@ -730,6 +829,7 @@
         "team": 5,
         "name": "networkarena",
         "code": "NET",
+        "logo": null,
         "liv": "#64c4ff",
         "kind": "them",
         "nb": false
@@ -739,8 +839,9 @@
         "sector": 4,
         "slot": 0,
         "team": 30,
-        "name": "AI · 2",
-        "code": "2",
+        "name": "Claude 2",
+        "code": "C2",
+        "logo": "claude",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": false
@@ -752,6 +853,7 @@
         "team": 3,
         "name": "Bmobile",
         "code": "BMO",
+        "logo": null,
         "liv": "#229971",
         "kind": "them",
         "nb": false
@@ -763,6 +865,7 @@
         "team": 1,
         "name": "123455",
         "code": "123",
+        "logo": null,
         "liv": "#3671c6",
         "kind": "them",
         "nb": true
@@ -774,6 +877,7 @@
         "team": 21,
         "name": "Lossless Pilots",
         "code": "LPI",
+        "logo": null,
         "liv": "#6692ff",
         "kind": "them",
         "nb": false
@@ -785,6 +889,7 @@
         "team": 9,
         "name": "Lucky Herons",
         "code": "LHE",
+        "logo": null,
         "liv": "#ff8000",
         "kind": "them",
         "nb": false
@@ -796,6 +901,7 @@
         "team": 20,
         "name": "Lucky Comets",
         "code": "LCO",
+        "logo": null,
         "liv": "#52e252",
         "kind": "them",
         "nb": false
@@ -807,6 +913,7 @@
         "team": 17,
         "name": "jknetwork",
         "code": "JKN",
+        "logo": null,
         "liv": "#229971",
         "kind": "them",
         "nb": false
@@ -818,6 +925,7 @@
         "team": 7,
         "name": "fastnetworkteam",
         "code": "FAS",
+        "logo": null,
         "liv": "#6692ff",
         "kind": "them",
         "nb": false
@@ -827,8 +935,9 @@
         "sector": 6,
         "slot": 0,
         "team": 31,
-        "name": "AI · 3",
-        "code": "3",
+        "name": "GPT 2",
+        "code": "G2",
+        "logo": "openai",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": true
@@ -840,6 +949,7 @@
         "team": 13,
         "name": "Rapid Otters",
         "code": "ROT",
+        "logo": null,
         "liv": "#b6babd",
         "kind": "them",
         "nb": true
@@ -851,6 +961,7 @@
         "team": 6,
         "name": "Silent Falcons",
         "code": "SFA",
+        "logo": null,
         "liv": "#52e252",
         "kind": "them",
         "nb": true
@@ -862,6 +973,7 @@
         "team": 4,
         "name": "network",
         "code": "NET",
+        "logo": null,
         "liv": "#27f4d2",
         "kind": "them",
         "nb": true
@@ -873,6 +985,7 @@
         "team": 10,
         "name": "JalebiStreet",
         "code": "JAL",
+        "logo": null,
         "liv": "#e10600",
         "kind": "me",
         "nb": false
@@ -884,6 +997,7 @@
         "team": 27,
         "name": "Anycast Badgers",
         "code": "ABA",
+        "logo": null,
         "liv": "#b6babd",
         "kind": "them",
         "nb": true
@@ -895,6 +1009,7 @@
         "team": 2,
         "name": "Burst Lanterns",
         "code": "BLA",
+        "logo": null,
         "liv": "#ff87bc",
         "kind": "them",
         "nb": true
@@ -906,6 +1021,7 @@
         "team": 14,
         "name": "bevo_baddies",
         "code": "BEV",
+        "logo": null,
         "liv": "#e8e8ee",
         "kind": "them",
         "nb": true
@@ -991,41 +1107,41 @@
         "n": 1,
         "state": "starts",
         "rounds": "from R2"
+      },
+      {
+        "team": 1,
+        "kind": "transit",
+        "side": "YOU BUY",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 22,
+        "kind": "transit",
+        "side": "YOU BUY",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 32,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 31,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
       }
     ],
     "offers": [
-      {
-        "id": 854,
-        "team": 22,
-        "kind": "transit",
-        "dir": "in",
-        "held": false,
-        "side": "YOU BUY"
-      },
-      {
-        "id": 870,
-        "team": 1,
-        "kind": "transit",
-        "dir": "in",
-        "held": false,
-        "side": "YOU BUY"
-      },
-      {
-        "id": 880,
-        "team": 32,
-        "kind": "peer",
-        "dir": "out",
-        "held": false,
-        "side": "peer"
-      },
-      {
-        "id": 882,
-        "team": 31,
-        "kind": "peer",
-        "dir": "out",
-        "held": false,
-        "side": "peer"
-      },
       {
         "id": 883,
         "team": 6,
@@ -1033,6 +1149,14 @@
         "dir": "out",
         "held": false,
         "side": "peer"
+      },
+      {
+        "id": 1048,
+        "team": 2,
+        "kind": "backup",
+        "dir": "out",
+        "held": true,
+        "side": "YOU BUY"
       }
     ],
     "kc": {
@@ -1060,6 +1184,20 @@
         "far": 0
       },
       {
+        "as_id": 5,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
+        "as_id": 6,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
         "as_id": 11,
         "key": "upgrades.buffer",
         "code": "B",
@@ -1074,6 +1212,13 @@
         "since": 2
       },
       {
+        "as_id": 5,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
         "as_id": 12,
         "key": "second_cable",
         "code": "C",
@@ -1085,6 +1230,13 @@
         "key": "second_cable",
         "code": "C",
         "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 6,
+        "key": "private_interconnect",
+        "code": "P",
+        "name": "Private interconnect",
         "since": 2
       },
       {
@@ -1118,8 +1270,8 @@
     ],
     "source": {
       "path": "runs/a4-r1/NetworkArena Grid · Worlds2.html",
-      "sha256": "ced995c8503537f4d223da2f57514c964c48f25fd274fe0f0b3a4cc28ea789e6",
-      "local_file_modified_at": "2026-11-11T23:37:52-06:00",
+      "sha256": "3af126453dd57f4b18b6fa524e31675e60eb575ab87b19b35fd05552f1950f4a",
+      "local_file_modified_at": "2026-11-12T02:21:11-06:00",
       "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
       "extracted_from": "script#mapdata; local saved HTML only"
     }
@@ -1134,8 +1286,9 @@
         "sector": 0,
         "slot": 0,
         "team": 31,
-        "name": "AI · 3",
-        "code": "3",
+        "name": "GPT 2",
+        "code": "G2",
+        "logo": "openai",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": false
@@ -1147,6 +1300,7 @@
         "team": 12,
         "name": "LAN Lords",
         "code": "LLO",
+        "logo": null,
         "liv": "#0090ff",
         "kind": "them",
         "nb": false
@@ -1158,6 +1312,7 @@
         "team": 1,
         "name": "123455",
         "code": "123",
+        "logo": null,
         "liv": "#3671c6",
         "kind": "them",
         "nb": false
@@ -1169,6 +1324,7 @@
         "team": 14,
         "name": "bevo_baddies",
         "code": "BEV",
+        "logo": null,
         "liv": "#e8e8ee",
         "kind": "them",
         "nb": false
@@ -1180,6 +1336,7 @@
         "team": 19,
         "name": "Toyotathon",
         "code": "TOY",
+        "logo": null,
         "liv": "#64c4ff",
         "kind": "them",
         "nb": false
@@ -1191,6 +1348,7 @@
         "team": 3,
         "name": "Bmobile",
         "code": "BMO",
+        "logo": null,
         "liv": "#229971",
         "kind": "them",
         "nb": false
@@ -1202,6 +1360,7 @@
         "team": 2,
         "name": "Burst Lanterns",
         "code": "BLA",
+        "logo": null,
         "liv": "#ff87bc",
         "kind": "them",
         "nb": false
@@ -1213,6 +1372,7 @@
         "team": 15,
         "name": "dinnyrob19",
         "code": "DIN",
+        "logo": null,
         "liv": "#3671c6",
         "kind": "them",
         "nb": false
@@ -1222,8 +1382,9 @@
         "sector": 2,
         "slot": 0,
         "team": 30,
-        "name": "AI · 2",
-        "code": "2",
+        "name": "Claude 2",
+        "code": "C2",
+        "logo": "claude",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": true
@@ -1235,6 +1396,7 @@
         "team": 27,
         "name": "Anycast Badgers",
         "code": "ABA",
+        "logo": null,
         "liv": "#b6babd",
         "kind": "them",
         "nb": true
@@ -1246,6 +1408,7 @@
         "team": 24,
         "name": "Network Champions",
         "code": "NCH",
+        "logo": null,
         "liv": "#ffd800",
         "kind": "them",
         "nb": true
@@ -1257,6 +1420,7 @@
         "team": 7,
         "name": "fastnetworkteam",
         "code": "FAS",
+        "logo": null,
         "liv": "#6692ff",
         "kind": "them",
         "nb": true
@@ -1268,6 +1432,7 @@
         "team": 10,
         "name": "JalebiStreet",
         "code": "JAL",
+        "logo": null,
         "liv": "#e10600",
         "kind": "me",
         "nb": false
@@ -1279,6 +1444,7 @@
         "team": 16,
         "name": "Net_doesnt_work",
         "code": "NET",
+        "logo": null,
         "liv": "#ff87bc",
         "kind": "them",
         "nb": true
@@ -1290,6 +1456,7 @@
         "team": 17,
         "name": "jknetwork",
         "code": "JKN",
+        "logo": null,
         "liv": "#229971",
         "kind": "them",
         "nb": true
@@ -1301,6 +1468,7 @@
         "team": 28,
         "name": "Stray Otters",
         "code": "SOT",
+        "logo": null,
         "liv": "#e8e8ee",
         "kind": "them",
         "nb": true
@@ -1310,8 +1478,9 @@
         "sector": 4,
         "slot": 0,
         "team": 29,
-        "name": "AI · 1",
-        "code": "1",
+        "name": "Claude 1",
+        "code": "C1",
+        "logo": "claude",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": true
@@ -1323,6 +1492,7 @@
         "team": 20,
         "name": "Lucky Comets",
         "code": "LCO",
+        "logo": null,
         "liv": "#52e252",
         "kind": "them",
         "nb": true
@@ -1334,6 +1504,7 @@
         "team": 11,
         "name": "spatulameow",
         "code": "SPA",
+        "logo": null,
         "liv": "#00a19c",
         "kind": "them",
         "nb": true
@@ -1345,6 +1516,7 @@
         "team": 5,
         "name": "networkarena",
         "code": "NET",
+        "logo": null,
         "liv": "#64c4ff",
         "kind": "them",
         "nb": true
@@ -1356,6 +1528,7 @@
         "team": 9,
         "name": "Lucky Herons",
         "code": "LHE",
+        "logo": null,
         "liv": "#ff8000",
         "kind": "them",
         "nb": false
@@ -1367,6 +1540,7 @@
         "team": 18,
         "name": "Packet Lanterns",
         "code": "PLA",
+        "logo": null,
         "liv": "#27f4d2",
         "kind": "them",
         "nb": false
@@ -1378,6 +1552,7 @@
         "team": 26,
         "name": "Anycast Owls",
         "code": "AOW",
+        "logo": null,
         "liv": "#0090ff",
         "kind": "them",
         "nb": false
@@ -1389,6 +1564,7 @@
         "team": 4,
         "name": "network",
         "code": "NET",
+        "logo": null,
         "liv": "#27f4d2",
         "kind": "them",
         "nb": false
@@ -1398,8 +1574,9 @@
         "sector": 6,
         "slot": 0,
         "team": 32,
-        "name": "AI · 4",
-        "code": "4",
+        "name": "GPT 1",
+        "code": "G1",
+        "logo": "openai",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": false
@@ -1411,6 +1588,7 @@
         "team": 22,
         "name": "RedBull",
         "code": "RED",
+        "logo": null,
         "liv": "#c92d4b",
         "kind": "them",
         "nb": false
@@ -1422,6 +1600,7 @@
         "team": 6,
         "name": "Silent Falcons",
         "code": "SFA",
+        "logo": null,
         "liv": "#52e252",
         "kind": "them",
         "nb": false
@@ -1433,6 +1612,7 @@
         "team": 25,
         "name": "boneless",
         "code": "BON",
+        "logo": null,
         "liv": "#00a19c",
         "kind": "them",
         "nb": false
@@ -1444,6 +1624,7 @@
         "team": 23,
         "name": "Jumbo Comets",
         "code": "JCO",
+        "logo": null,
         "liv": "#ff8000",
         "kind": "them",
         "nb": false
@@ -1455,6 +1636,7 @@
         "team": 13,
         "name": "Rapid Otters",
         "code": "ROT",
+        "logo": null,
         "liv": "#b6babd",
         "kind": "them",
         "nb": false
@@ -1466,6 +1648,7 @@
         "team": 8,
         "name": "Stray Lanterns",
         "code": "SLA",
+        "logo": null,
         "liv": "#c92d4b",
         "kind": "them",
         "nb": false
@@ -1477,6 +1660,7 @@
         "team": 21,
         "name": "Lossless Pilots",
         "code": "LPI",
+        "logo": null,
         "liv": "#6692ff",
         "kind": "them",
         "nb": false
@@ -1554,17 +1738,33 @@
         "n": 1,
         "state": "starts",
         "rounds": "from R2"
+      },
+      {
+        "team": 30,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 29,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 20,
+        "kind": "transit",
+        "side": "YOU BUY",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
       }
     ],
     "offers": [
-      {
-        "id": 884,
-        "team": 29,
-        "kind": "peer",
-        "dir": "out",
-        "held": false,
-        "side": "peer"
-      },
       {
         "id": 885,
         "team": 16,
@@ -1574,12 +1774,12 @@
         "side": "peer"
       },
       {
-        "id": 886,
-        "team": 30,
-        "kind": "peer",
+        "id": 1123,
+        "team": 17,
+        "kind": "backup",
         "dir": "out",
-        "held": false,
-        "side": "peer"
+        "held": true,
+        "side": "YOU BUY"
       }
     ],
     "kc": {
@@ -1588,6 +1788,38 @@
       "backup": "#ffd800"
     },
     "hardware": [
+      {
+        "as_id": 18,
+        "key": "cross_ring.microwave",
+        "code": "X",
+        "name": "Link across the ring, microwave",
+        "since": 2,
+        "ixp": 4,
+        "far": 0
+      },
+      {
+        "as_id": 5,
+        "key": "cross_ring.ordinary",
+        "code": "X",
+        "name": "Link across the ring, ordinary",
+        "since": 2,
+        "ixp": 1,
+        "far": 5
+      },
+      {
+        "as_id": 5,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
+        "as_id": 2,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
       {
         "as_id": 2,
         "key": "upgrades.program_memory",
@@ -1654,10 +1886,19 @@
     ],
     "source": {
       "path": "runs/a4-r1/NetworkArena Grid · Worlds3.html",
-      "sha256": "91d23623caace3e3ce08b9ce7b654c161925d8bfac88dde49fd8903696059a2a",
-      "local_file_modified_at": "2026-11-11T23:37:57-06:00",
+      "sha256": "f93cac608ed9227c365d59eb11c0272222a2462fe3040aac4947d60530d71015",
+      "local_file_modified_at": "2026-11-12T02:21:21-06:00",
       "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
-      "extracted_from": "script#mapdata; local saved HTML only"
+      "extracted_from": "script#mapdata; local saved HTML only",
+      "equivalent_sources": [
+        {
+          "path": "runs/a4-r1/NetworkArena Grid · Worlds.html",
+          "sha256": "2234794862937a3f57b23bda35aa5e457b4302e9bb25cf161549b16075171911",
+          "local_file_modified_at": "2026-11-12T02:21:15-06:00",
+          "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+          "extracted_from": "script#mapdata; local saved HTML only"
+        }
+      ]
     }
   },
   "4": {
@@ -1670,8 +1911,9 @@
         "sector": 0,
         "slot": 0,
         "team": 30,
-        "name": "AI · 2",
-        "code": "2",
+        "name": "Claude 2",
+        "code": "C2",
+        "logo": "claude",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": false
@@ -1683,6 +1925,7 @@
         "team": 16,
         "name": "Net_doesnt_work",
         "code": "NET",
+        "logo": null,
         "liv": "#ff87bc",
         "kind": "them",
         "nb": false
@@ -1694,6 +1937,7 @@
         "team": 11,
         "name": "spatulameow",
         "code": "SPA",
+        "logo": null,
         "liv": "#00a19c",
         "kind": "them",
         "nb": false
@@ -1705,6 +1949,7 @@
         "team": 4,
         "name": "network",
         "code": "NET",
+        "logo": null,
         "liv": "#27f4d2",
         "kind": "them",
         "nb": false
@@ -1716,6 +1961,7 @@
         "team": 9,
         "name": "Lucky Herons",
         "code": "LHE",
+        "logo": null,
         "liv": "#ff8000",
         "kind": "them",
         "nb": false
@@ -1727,6 +1973,7 @@
         "team": 22,
         "name": "RedBull",
         "code": "RED",
+        "logo": null,
         "liv": "#c92d4b",
         "kind": "them",
         "nb": false
@@ -1738,6 +1985,7 @@
         "team": 8,
         "name": "Stray Lanterns",
         "code": "SLA",
+        "logo": null,
         "liv": "#c92d4b",
         "kind": "them",
         "nb": false
@@ -1749,6 +1997,7 @@
         "team": 14,
         "name": "bevo_baddies",
         "code": "BEV",
+        "logo": null,
         "liv": "#e8e8ee",
         "kind": "them",
         "nb": false
@@ -1758,8 +2007,9 @@
         "sector": 2,
         "slot": 0,
         "team": 31,
-        "name": "AI · 3",
-        "code": "3",
+        "name": "GPT 2",
+        "code": "G2",
+        "logo": "openai",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": true
@@ -1771,6 +2021,7 @@
         "team": 3,
         "name": "Bmobile",
         "code": "BMO",
+        "logo": null,
         "liv": "#229971",
         "kind": "them",
         "nb": true
@@ -1782,6 +2033,7 @@
         "team": 24,
         "name": "Network Champions",
         "code": "NCH",
+        "logo": null,
         "liv": "#ffd800",
         "kind": "them",
         "nb": true
@@ -1793,6 +2045,7 @@
         "team": 28,
         "name": "Stray Otters",
         "code": "SOT",
+        "logo": null,
         "liv": "#e8e8ee",
         "kind": "them",
         "nb": true
@@ -1804,6 +2057,7 @@
         "team": 10,
         "name": "JalebiStreet",
         "code": "JAL",
+        "logo": null,
         "liv": "#e10600",
         "kind": "me",
         "nb": false
@@ -1815,6 +2069,7 @@
         "team": 20,
         "name": "Lucky Comets",
         "code": "LCO",
+        "logo": null,
         "liv": "#52e252",
         "kind": "them",
         "nb": true
@@ -1826,6 +2081,7 @@
         "team": 26,
         "name": "Anycast Owls",
         "code": "AOW",
+        "logo": null,
         "liv": "#0090ff",
         "kind": "them",
         "nb": true
@@ -1837,6 +2093,7 @@
         "team": 25,
         "name": "boneless",
         "code": "BON",
+        "logo": null,
         "liv": "#00a19c",
         "kind": "them",
         "nb": true
@@ -1846,8 +2103,9 @@
         "sector": 4,
         "slot": 0,
         "team": 32,
-        "name": "AI · 4",
-        "code": "4",
+        "name": "GPT 1",
+        "code": "G1",
+        "logo": "openai",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": true
@@ -1859,6 +2117,7 @@
         "team": 13,
         "name": "Rapid Otters",
         "code": "ROT",
+        "logo": null,
         "liv": "#b6babd",
         "kind": "them",
         "nb": true
@@ -1870,6 +2129,7 @@
         "team": 1,
         "name": "123455",
         "code": "123",
+        "logo": null,
         "liv": "#3671c6",
         "kind": "them",
         "nb": true
@@ -1881,6 +2141,7 @@
         "team": 15,
         "name": "dinnyrob19",
         "code": "DIN",
+        "logo": null,
         "liv": "#3671c6",
         "kind": "them",
         "nb": true
@@ -1892,6 +2153,7 @@
         "team": 19,
         "name": "Toyotathon",
         "code": "TOY",
+        "logo": null,
         "liv": "#64c4ff",
         "kind": "them",
         "nb": false
@@ -1903,6 +2165,7 @@
         "team": 27,
         "name": "Anycast Badgers",
         "code": "ABA",
+        "logo": null,
         "liv": "#b6babd",
         "kind": "them",
         "nb": false
@@ -1914,6 +2177,7 @@
         "team": 17,
         "name": "jknetwork",
         "code": "JKN",
+        "logo": null,
         "liv": "#229971",
         "kind": "them",
         "nb": false
@@ -1925,6 +2189,7 @@
         "team": 5,
         "name": "networkarena",
         "code": "NET",
+        "logo": null,
         "liv": "#64c4ff",
         "kind": "them",
         "nb": false
@@ -1934,8 +2199,9 @@
         "sector": 6,
         "slot": 0,
         "team": 29,
-        "name": "AI · 1",
-        "code": "1",
+        "name": "Claude 1",
+        "code": "C1",
+        "logo": "claude",
         "liv": "#4a4a58",
         "kind": "ai",
         "nb": false
@@ -1947,6 +2213,7 @@
         "team": 18,
         "name": "Packet Lanterns",
         "code": "PLA",
+        "logo": null,
         "liv": "#27f4d2",
         "kind": "them",
         "nb": false
@@ -1958,6 +2225,7 @@
         "team": 6,
         "name": "Silent Falcons",
         "code": "SFA",
+        "logo": null,
         "liv": "#52e252",
         "kind": "them",
         "nb": false
@@ -1969,6 +2237,7 @@
         "team": 21,
         "name": "Lossless Pilots",
         "code": "LPI",
+        "logo": null,
         "liv": "#6692ff",
         "kind": "them",
         "nb": false
@@ -1980,6 +2249,7 @@
         "team": 23,
         "name": "Jumbo Comets",
         "code": "JCO",
+        "logo": null,
         "liv": "#ff8000",
         "kind": "them",
         "nb": false
@@ -1991,6 +2261,7 @@
         "team": 12,
         "name": "LAN Lords",
         "code": "LLO",
+        "logo": null,
         "liv": "#0090ff",
         "kind": "them",
         "nb": false
@@ -2002,6 +2273,7 @@
         "team": 2,
         "name": "Burst Lanterns",
         "code": "BLA",
+        "logo": null,
         "liv": "#ff87bc",
         "kind": "them",
         "nb": false
@@ -2013,6 +2285,7 @@
         "team": 7,
         "name": "fastnetworkteam",
         "code": "FAS",
+        "logo": null,
         "liv": "#6692ff",
         "kind": "them",
         "nb": false
@@ -2090,24 +2363,48 @@
         "n": 1,
         "state": "renews",
         "rounds": "R2 · renews"
+      },
+      {
+        "team": 32,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 31,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
       }
     ],
     "offers": [
       {
-        "id": 887,
-        "team": 31,
-        "kind": "peer",
+        "id": 1125,
+        "team": 26,
+        "kind": "backup",
         "dir": "out",
-        "held": false,
-        "side": "peer"
+        "held": true,
+        "side": "YOU BUY"
       },
       {
-        "id": 888,
-        "team": 32,
-        "kind": "peer",
+        "id": 1126,
+        "team": 26,
+        "kind": "backup",
         "dir": "out",
-        "held": false,
-        "side": "peer"
+        "held": true,
+        "side": "YOU SELL"
+      },
+      {
+        "id": 1136,
+        "team": 13,
+        "kind": "transit",
+        "dir": "out",
+        "held": true,
+        "side": "YOU BUY"
       }
     ],
     "kc": {
@@ -2126,7 +2423,37 @@
         "far": 5
       },
       {
+        "as_id": 21,
+        "key": "cross_ring.ordinary",
+        "code": "X",
+        "name": "Link across the ring, ordinary",
+        "since": 2,
+        "ixp": 5,
+        "far": 1
+      },
+      {
+        "as_id": 30,
+        "key": "private_interconnect",
+        "code": "P",
+        "name": "Private interconnect",
+        "since": 2
+      },
+      {
         "as_id": 11,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
+        "as_id": 30,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
+        "as_id": 21,
         "key": "upgrades.buffer",
         "code": "B",
         "name": "Upgrade: buffer",
@@ -2198,8 +2525,8 @@
     ],
     "source": {
       "path": "runs/a4-r1/NetworkArena Grid · Worlds4.html",
-      "sha256": "85b146ca76427f93bc6de87143dc58167cc48dd27df43ec66b6f1207661600a7",
-      "local_file_modified_at": "2026-11-11T23:38:05-06:00",
+      "sha256": "494a97537172be9086431b3ea885f52053d6b268e21990d0f1a9baa526e5b18a",
+      "local_file_modified_at": "2026-11-12T02:21:28-06:00",
       "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
       "extracted_from": "script#mapdata; local saved HTML only"
     }

@@ -4,15 +4,15 @@
 
 | Source world | Local HTML file modified at |
 | --- | --- |
-| W1 | 2026-11-11T23:37:47-06:00 |
+| W1 | 2026-11-12T02:21:03-06:00 |
 
 These are local saved-file modification times, used as capture-time proxies; the HTML does not supply an authoritative map capture timestamp. Hardware and agreements may have changed after these snapshots. “Since round 2” is an effective round, not the time an item was installed.
 
-Markdown generated at: `2026-11-11T23:48:13-06:00`. Regenerating Markdown does not refresh the source observation.
+Markdown generated at: `2026-11-12T02:30:43-06:00`. Regenerating Markdown does not refresh the source observation.
 
 [Full link conversion](world-1-links.md): agreements, offers, cross-ring links, and physical IXP attachments.
 
-Source: [saved HTML](<../../runs/a4-r1/NetworkArena Grid · Worlds1.html>). SHA-256: `83ac293f7b97fe3fe8ed890e00c43e6f1ee926399beb60b028ba1b81466957d3`.
+Source: [saved HTML](<../../runs/a4-r1/NetworkArena Grid · Worlds1.html>). SHA-256: `20726f306678e779d738f80b0a6129e97c39c195e0472b7fc5876211c61873c6`.
 
 Our team: **JalebiStreet**, team ID **10**, AS **5**, sector **1**, slot **0**.
 
@@ -22,7 +22,7 @@ This is the saved Round 2 preparation snapshot, not a live view or the Round 1 c
 
 | AS | Team | Team ID | Sector | Slot | Base IXPs | Pass | Our neighbor flag |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | AI · 1 | 29 | 0 | 0 | 0, 1 | N | yes |
+| 1 | Claude 1 | 29 | 0 | 0 | 0, 1 | N | yes |
 | 2 | Anycast Badgers | 27 | 0 | 1 | 0, 1 | N | yes |
 | 3 | 123455 | 1 | 0 | 2 | 0, 1 | S | yes |
 | 4 | boneless | 25 | 0 | 3 | 0, 1 | S | yes |
@@ -30,7 +30,7 @@ This is the saved Round 2 preparation snapshot, not a live view or the Round 1 c
 | 6 | Bmobile | 3 | 1 | 1 | 1, 2 | N | yes |
 | 7 | Stray Lanterns | 8 | 1 | 2 | 1, 2 | S | yes |
 | 8 | network | 4 | 1 | 3 | 1, 2 | S | yes |
-| 9 | AI · 2 | 30 | 2 | 0 | 2, 3 | N | yes |
+| 9 | Claude 2 | 30 | 2 | 0 | 2, 3 | N | yes |
 | 10 | LAN Lords | 12 | 2 | 1 | 2, 3 | N | yes |
 | 11 | Silent Falcons | 6 | 2 | 2 | 2, 3 | S | yes |
 | 12 | networkarena | 5 | 2 | 3 | 2, 3 | S | yes |
@@ -38,7 +38,7 @@ This is the saved Round 2 preparation snapshot, not a live view or the Round 1 c
 | 14 | Rapid Otters | 13 | 3 | 1 | 3, 4 | N | no |
 | 15 | Anycast Owls | 26 | 3 | 2 | 3, 4 | S | no |
 | 16 | Stray Otters | 28 | 3 | 3 | 3, 4 | S | no |
-| 17 | AI · 3 | 31 | 4 | 0 | 4, 5 | N | no |
+| 17 | GPT 2 | 31 | 4 | 0 | 4, 5 | N | no |
 | 18 | RedBull | 22 | 4 | 1 | 4, 5 | N | no |
 | 19 | spatulameow | 11 | 4 | 2 | 4, 5 | S | no |
 | 20 | fastnetworkteam | 7 | 4 | 3 | 4, 5 | S | no |
@@ -46,7 +46,7 @@ This is the saved Round 2 preparation snapshot, not a live view or the Round 1 c
 | 22 | Packet Lanterns | 18 | 5 | 1 | 5, 6 | N | no |
 | 23 | jknetwork | 17 | 5 | 2 | 5, 6 | S | no |
 | 24 | dinnyrob19 | 15 | 5 | 3 | 5, 6 | S | no |
-| 25 | AI · 4 | 32 | 6 | 0 | 6, 7 | N | no |
+| 25 | GPT 1 | 32 | 6 | 0 | 6, 7 | N | no |
 | 26 | Lucky Comets | 20 | 6 | 1 | 6, 7 | N | no |
 | 27 | Network Champions | 24 | 6 | 2 | 6, 7 | S | no |
 | 28 | bevo_baddies | 14 | 6 | 3 | 6, 7 | S | no |
@@ -70,16 +70,19 @@ These rows describe our agreements only. Repeated counterpart rows and `n` are r
 | 8 | network | peer | peer | 1 | renews | R2 · renews | IXP 1: 51–81; IXP 2: 52–82 |
 | 4 | boneless | peer | peer | 1 | renews | R2 · renews | IXP 1: 51–42 |
 | 12 | networkarena | peer | peer | 1 | starts | from R2 | IXP 2: 52–121 |
+| 9 | Claude 2 | peer | peer | 1 | starts | from R2 | IXP 2: 52–91 |
+| 1 | Claude 1 | peer | peer | 1 | starts | from R2 | IXP 1: 51–12 |
 
 ## Pending offers — excluded from active links
 
 | Offer ID | Peer AS | Team | Kind | Direction | Our side | Held |
 | --- | --- | --- | --- | --- | --- | --- |
-| 755 | 7 | Stray Lanterns | backup | in | YOU BUY | True |
 | 876 | 2 | Anycast Badgers | peer | out | peer | False |
-| 877 | 1 | AI · 1 | peer | out | peer | False |
-| 878 | 9 | AI · 2 | peer | out | peer | False |
 | 879 | 11 | Silent Falcons | peer | out | peer | False |
+| 919 | 7 | Stray Lanterns | backup | out | YOU BUY | True |
+| 923 | 7 | Stray Lanterns | backup | out | YOU SELL | True |
+| 1122 | 1 | Claude 1 | transit | out | YOU BUY | True |
+| 1124 | 1 | Claude 1 | backup | out | YOU SELL | True |
 
 Offer/held status is transcribed without treating it as a signature or acceptance.
 
@@ -96,7 +99,11 @@ Offer/held status is transcribed without treating it as a signature or acceptanc
 | 28 | bevo_baddies | Repair crew | 2 | Eligible owned outages ×0.5 duration; no new link |
 | 6 | Bmobile | Repair crew | 2 | Eligible owned outages ×0.5 duration; no new link |
 | 24 | dinnyrob19 | Repair crew | 2 | Eligible owned outages ×0.5 duration; no new link |
+| 13 | Toyotathon | Upgrade: buffer | 2 | +12,500 bytes per port on one switch; target switch missing |
+| 5 | JalebiStreet | Upgrade: buffer | 2 | +12,500 bytes per port on one switch; target switch missing |
+| 10 | LAN Lords | Upgrade: buffer | 2 | +12,500 bytes per port on one switch; target switch missing |
 | 5 | JalebiStreet | Second cable | 2 | Crossing 51–52: +100 real Mb/s; same pass failure |
+| 13 | Toyotathon | Second cable | 2 | Crossing 131–132: +100 real Mb/s; same pass failure |
 | 24 | dinnyrob19 | Second cable | 2 | Crossing 241–242: +100 real Mb/s; same pass failure |
 
 Map entries establish installed hardware as represented by this saved page, with its effective round. Auction cost is not included here; join the ledger's award rows by world, team and item. A missing hardware row does not prove the team owns no uninstalled inventory.

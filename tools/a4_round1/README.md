@@ -30,6 +30,17 @@ does not refresh an observation; later placements require newly saved HTML.
 For archived sources, matching hashes in `runs/artifact-sha256.json` preserve
 the original timestamp across Git checkouts, which otherwise reset file mtimes.
 
+World identity comes from the saved `mapdata`, not the filename. Equivalent
+copies of one world are deduplicated using the latest recorded observation-time
+proxy, with the other source hashes retained in `equivalent_sources`. Conflicting
+copies stop generation; select exactly one file per world with four repeated
+`--snapshot PATH` arguments instead of silently mixing observations. The Nov 12
+02:21 saves include equivalent W3 payloads in `Worlds.html` and `Worlds3.html`.
+
+After refreshing the world references, regenerate the local agreement dashboard
+with `python3 a4-notes/agreement-dashboard/build.py`. This updates its local
+`page.html` only; publishing a hosted copy is a separate action.
+
 These saved maps and ledger entries describe **Round 2 preparation**. They
 resolve team identities and later hardware/agreements but do not fill in the
 missing Round 1 global agreement graph. The existing Round 1 simulator inputs

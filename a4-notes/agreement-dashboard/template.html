@@ -1,0 +1,350 @@
+<title>Agreement Reach Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: world tabs on top; left rail of agreement switches, right column of summary tiles, ring map, destination table. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --sunk:#e9edf2; --ink:#131822; --ink2:#465064; --muted:#737d8f; --line:#dbe0e8;
+  --peer:#2a78d6; --prov:#eb6834; --cust:#1baf7a; --t1:#98a0ad;
+  --good:#0ca30c; --warn:#fab219; --crit:#d03b3b;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11141a; --surface:#1a1e26; --sunk:#232832; --ink:#eef0f4; --ink2:#bcc3cf; --muted:#8891a1; --line:#2f3541;
+  --peer:#3987e5; --prov:#d95926; --cust:#199e70; --t1:#5b6372; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11141a; --surface:#1a1e26; --sunk:#232832; --ink:#eef0f4; --ink2:#bcc3cf; --muted:#8891a1; --line:#2f3541;
+  --peer:#3987e5; --prov:#d95926; --cust:#199e70; --t1:#5b6372; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{color:var(--ink2);margin:2px 0 0;max-width:70ch}
+h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0}
+.tabs{display:flex;flex-wrap:wrap;max-width:100%;gap:4px;background:var(--sunk);padding:4px;border-radius:8px}
+.tabs button{font:500 13px var(--sans);color:var(--ink2);background:none;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.tabs small{font-family:var(--mono);color:var(--muted);margin-left:4px}
+:focus-visible{outline:2px solid var(--peer);outline-offset:2px}
+.cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.grp{display:flex;flex-direction:column;gap:2px}
+.grp>h2{margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.grp>h2 span{font-weight:400;text-transform:none;letter-spacing:0}
+.row{display:grid;grid-template-columns:auto 10px minmax(0,1fr);gap:8px;align-items:start;padding:5px 6px;border-radius:6px;cursor:pointer}
+.row:hover{background:var(--sunk)}
+.row input{margin:3px 0 0;accent-color:var(--ink)}
+.row .sw{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--t1)}
+.sw.peer{background:var(--peer)}.sw.buy{background:var(--prov)}.sw.sell{background:var(--cust)}.sw.backup_buy,.sw.backup_sell{background:none;border:2px solid var(--ink2)}
+.row b{font-weight:500}.row .as{font-family:var(--mono);font-size:12px;color:var(--muted);margin-right:4px}
+.row small{display:block;color:var(--ink2);font-size:12px}
+.row select{font:12px var(--sans);margin-top:3px;max-width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:2px 4px}
+.empty{color:var(--muted);font-size:12px;padding:2px 6px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns button{font:500 12px var(--sans);padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btns button:hover{background:var(--sunk)}
+details>summary{cursor:pointer;color:var(--ink2);font-size:13px;padding:2px 0}
+.opt{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:3px 6px;cursor:pointer}
+.opt input{margin:3px 0 0;accent-color:var(--ink)}
+.opt small{display:block;color:var(--muted);font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .v{font:500 26px/1.15 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tile .v small{font-size:14px;color:var(--muted);font-weight:400}
+.tile .d{font-size:12px;color:var(--ink2)}
+.tile .delta{font:500 12px var(--mono);color:var(--ink2)}
+.bar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden;margin:4px 0 2px;display:flex;gap:2px}
+.bar i{display:block;height:100%;border-radius:3px}
+.mapbox{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#map{width:100%;max-width:600px;height:auto;margin:0 auto;display:block}
+#map text{font-family:var(--mono);fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink2);justify-content:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;border:3px solid var(--t1);display:inline-block}
+.legend i.ln{width:18px;height:0;border:0;border-top:2px dashed var(--ink2);border-radius:0}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:760px}
+th{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sec td{background:var(--sunk);font-weight:600;font-size:12px;color:var(--ink2);padding:4px 8px}
+td .as{font-family:var(--mono);color:var(--muted);margin-right:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:1px 7px 1px 5px;border-radius:10px;background:var(--sunk);white-space:nowrap}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--t1)}
+.chip.peer::before{background:var(--peer)}.chip.prov::before{background:var(--prov)}.chip.cust::before{background:var(--cust)}
+.path{font-family:var(--mono);font-size:12px;color:var(--ink2);display:block;margin-top:2px}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
+.st::before{font:600 10px var(--mono);width:14px;height:14px;border-radius:50%;display:inline-grid;place-items:center;color:#fff}
+.st.ok::before{content:"✓";background:var(--good)}.st.tight::before{content:"!";background:var(--warn);color:#131822}.st.late::before{content:"✕";background:var(--crit)}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 9px;border-radius:6px;max-width:260px}
+.notes{color:var(--ink2);font-size:13px;max-width:80ch}
+.notes li{margin:3px 0}.notes ul{margin:6px 0 0;padding-left:18px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Agreement Reach Board</h1>
+      <p class="sub">JalebiStreet, Round 2 prep. Tick an agreement to see which ASes come off the Tier-1 and how many milliseconds each route takes. Local model built from saved files; it does not talk to the game.</p>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+  </header>
+
+  <div class="cols">
+    <aside class="panel" id="side"></aside>
+    <div class="main">
+      <div class="tiles" id="tiles"></div>
+      <section class="panel mapbox">
+        <h2>Ring map: how our traffic leaves for each AS</h2>
+        <svg id="map" viewBox="0 0 600 600" role="img" aria-label="Ring of 32 ASes coloured by the kind of route we use to reach each one"></svg>
+        <div class="legend">
+          <span><i style="border-color:var(--peer)"></i>Peer route</span>
+          <span><i style="border-color:var(--prov)"></i>Through a transit provider</span>
+          <span><i style="border-color:var(--cust)"></i>Customer route</span>
+          <span><i style="border-style:dashed"></i>Tier-1 only</span>
+          <span><i class="ln"></i>Link across the ring</span>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Every destination</h2>
+        <div class="tblwrap"><table id="tbl"></table></div>
+      </section>
+      <section class="notes" id="notes"></section>
+    </div>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script id="core">
+(function(){
+const DATA=__DATA__;
+const MS={cross:10,ixp:1,t1:32,access:6};
+const TARGET={trading:30,calls:80};
+const ROUND_S=10, T1_FEE=1.5, EXT_IN=30;
+// Mb/s each way between us and one AS, from rules.json traffic (see notes).
+const RATE={mate:{bulk:0,other:7.5},near:{bulk:3.75,other:.05},far:{bulk:1.5,other:.05}};
+const sector=a=>(a-1)>>2, slot=a=>(a-1)&3;
+const samePass=(a,b)=>sector(a)===sector(b)&&(slot(a)>>1)===(slot(b)>>1);
+const where=(me,a)=>{const d=(sector(a)-sector(me)+8)%8;return d===0?'mate':(d===1||d===7)?'near':'far'};
+for(const W of DATA){W.crossBy={};for(const c of W.cross)W.crossBy[c.as]=c;W.name={};for(const s of W.seats)W.name[s.as]=s.name;}
+// IXP of each switch of an AS: [west hub, east hub, far switch if it owns a link across the ring]
+function sw(W,a){const s=sector(a),r=[s,(s+1)%8],c=W.crossBy[a];if(c)r.push(c.far);return r}
+function adjacent(W,a,b){const x=sw(W,a),y=sw(W,b);return x.some(i=>y.includes(i))}
+function meetAt(W,a,b){const x=sw(W,a),y=sw(W,b);return [...new Set(x.filter(i=>y.includes(i)))]}
+function intD(W,a,o){
+  const n=sw(W,a).length,D=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?0:Infinity));
+  let we=MS.cross;
+  if(o.passDown&&samePass(a,W.me)){we=Infinity;if(a===W.me&&o.backupAs)we=MS.ixp+MS.cross+MS.ixp}
+  D[0][1]=D[1][0]=we;
+  if(n===3){const c=W.crossBy[a],h=c.ixp===sector(a)?0:1;D[h][2]=D[2][h]=c.ms}
+  for(let k=0;k<n;k++)for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(D[i][k]+D[k][j]<D[i][j])D[i][j]=D[i][k]+D[k][j];
+  return D}
+// Fastest switch-level path that follows an AS path. Returns ms[src switch][dst switch].
+function lat(W,seq,o){
+  let cur=sw(W,seq[0]),M=intD(W,seq[0],o).map(r=>r.slice());
+  for(let k=1;k<seq.length;k++){
+    const nx=sw(W,seq[k]),D=intD(W,seq[k],o);
+    M=M.map(row=>{const ent=nx.map(ix=>{let m=Infinity;cur.forEach((cx,u)=>{if(cx===ix&&row[u]+MS.ixp<m)m=row[u]+MS.ixp});return m});
+      return nx.map((_,j)=>{let m=Infinity;ent.forEach((e,v)=>{if(e+D[v][j]<m)m=e+D[v][j]});return m})});
+    cur=nx}
+  return M}
+const COST={cust:1,peer:2,prov:3};
+function better(a,b){if(!b)return true;if(COST[a.rel]!==COST[b.rel])return COST[a.rel]<COST[b.rel];
+  if(a.path.length!==b.path.length)return a.path.length<b.path.length;
+  for(let i=0;i<a.path.length;i++)if(a.path[i]!==b.path[i])return a.path[i]<b.path[i];return false}
+// The usual rule (R22) for every AS, iterated until nothing changes. route[a] = {rel, path to d} or null (Tier-1).
+function routesTo(d,R){
+  let route=Array(33).fill(null);route[d]={rel:'own',path:[]};
+  for(let it=0;it<32;it++){
+    const nx=Array(33).fill(null);nx[d]=route[d];let ch=false;
+    for(let a=1;a<=32;a++){if(a===d)continue;let best=null;
+      for(const [n,rels] of R[a]){const r=route[n];if(!r||r.path.includes(a))continue;
+        for(const rel of rels){if(!(r.rel==='own'||r.rel==='cust'||rel==='prov'))continue;
+          const c={rel,path:[n,...r.path]};if(better(c,best))best=c}}
+      nx[a]=best;
+      if((best?best.rel+best.path:'')!==(route[a]?route[a].rel+route[a].path:''))ch=true}
+    route=nx;if(!ch)break}
+  return route}
+function ourRows(W){
+  const rows=W.ours.map(o=>({...o,id:`o:${o.as}:${o.kind}:${o.state}:${o.offerId||0}`}));
+  const have=new Set(W.ours.map(o=>o.as));
+  for(let a=1;a<=32;a++)if(a!==W.me&&!have.has(a)&&adjacent(W,W.me,a))rows.push({id:'h:'+a,as:a,kind:null,state:'none',n:1,terms:null});
+  return rows}
+function defaultState(W){
+  const en=new Set(ourRows(W).filter(r=>r.state==='signed').map(r=>r.id));
+  W.others.forEach((o,i)=>{if(!o.uncertain)en.add('x:'+i)});
+  return {en,kinds:{},sellers:{},mesh:false,passDown:false,filter:true}}
+function compute(W,st){
+  const me=W.me,R=Array.from({length:33},()=>new Map());
+  const add=(a,b,rel)=>{if(!R[a].has(b))R[a].set(b,new Set());R[a].get(b).add(rel)};
+  const peer=(a,b)=>{add(a,b,'peer');add(b,a,'peer')};
+  const transit=(buyer,seller)=>{add(buyer,seller,'prov');add(seller,buyer,'cust')};
+  let backupAs=0;const buys=[];
+  for(const r of ourRows(W)){if(!st.en.has(r.id))continue;const k=r.kind||st.kinds[r.id]||'peer';
+    if(k==='peer')peer(me,r.as);else if(k==='buy'){transit(me,r.as);buys.push(r)}else if(k==='sell')transit(r.as,me);
+    else if(k==='backup_buy'&&sector(r.as)===sector(me)&&!samePass(r.as,me))backupAs=r.as}
+  W.others.forEach((o,i)=>{if(!st.en.has('x:'+i))return;
+    if(o.kind==='peer')peer(o.a,o.b);else{const s=st.sellers[i]??o.seller;if(s)transit(s===o.a?o.b:o.a,s)}});
+  if(st.mesh)for(let a=1;a<=32;a++)for(let b=a+1;b<=32;b++){
+    if(a===me||b===me||R[a].has(b))continue;const d=(sector(b)-sector(a)+8)%8;if(d===0||d===1||d===7)peer(a,b)}
+  const o={passDown:st.passDown,backupAs};
+  const toMe=routesTo(me,R);
+  const fix=M=>{let fb=false;const m=[0,1].map(i=>[0,1].map(j=>{if(M&&isFinite(M[i][j]))return M[i][j];fb=true;return 2*MS.t1}));return {m,fb:fb&&!!M}};
+  const rows=[];let offOut=0,offBack=0,tradeOn=0,t1Out=0,t1In=EXT_IN;const viaOut={},viaIn={};
+  for(let a=1;a<=32;a++){if(a===me)continue;
+    const out=routesTo(a,R)[me],back=toMe[a],wh=where(me,a),rt=RATE[wh];
+    const L=fix(out&&lat(W,[me,...out.path],o)),B=fix(back&&lat(W,[a,...back.path],o));
+    if(out){offOut++;viaOut[out.path[0]]=(viaOut[out.path[0]]||0)+rt.bulk+rt.other}else t1Out+=(st.filter?0:rt.bulk)+rt.other;
+    if(back){offBack++;const e=back.path.length>1?back.path[back.path.length-2]:a;viaIn[e]=(viaIn[e]||0)+rt.bulk+rt.other}else t1In+=rt.bulk+rt.other;
+    if(wh!=='mate'){if(L.m[0][0]<=TARGET.trading)tradeOn++;if(B.m[0][0]<=TARGET.trading)tradeOn++}
+    rows.push({as:a,name:W.name[a],where:wh,out,back,L:L.m,B:B.m,fbOut:L.fb,fbBack:B.fb})}
+  const bills=buys.map(r=>{const t=r.terms||{},mb=ROUND_S*((R[me].get(r.as).has('prov')?(viaOut[r.as]||0):0)+(viaIn[r.as]||0));
+    return {as:r.as,mb,cost:t.price==null?null:Math.min(t.cap==null?Infinity:t.cap,t.price*mb)}});
+  const townMs=st.passDown?(backupAs?MS.ixp+MS.cross+MS.ixp:2*MS.t1):MS.cross;
+  return {rows,R,backupAs,townMs,stats:{offOut,offBack,tradeOn,tradeAll:56,t1Out,t1In,fee:T1_FEE*ROUND_S*(t1Out+t1In),bills}}}
+globalThis.AD={DATA,MS,TARGET,sector,slot,sw,adjacent,meetAt,lat,routesTo,ourRows,defaultState,compute,where,samePass};
+})();
+</script>
+
+<script id="ui">
+(function(){
+const {DATA,MS,TARGET,sector,slot,sw,meetAt,ourRows,defaultState,compute,where}=AD;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=x=>'$'+Math.round(x).toLocaleString('en-US');
+const states={};DATA.forEach(W=>states[W.w]=defaultState(W));
+let cur=2;
+const hashW=()=>{const m=/^#w([1-4])$/.exec(location.hash);return m?+m[1]:null};
+const W=()=>DATA[cur-1], st=()=>states[cur];
+
+const KIND={peer:'peer',buy:'we buy transit',sell:'we sell transit',backup_buy:'backup transit, we buy',backup_sell:'backup transit, we sell'};
+function terms(r){const t=r.terms||r.recordedTerms;if(!t)return r.kind==='peer'?'settlement terms not shown in map':'price unknown';
+  const p=[];if(t.fee!=null)p.push(`$${t.fee} a round`);if(t.price!=null)p.push(`$${t.price.toFixed(2)}/Mb`);
+  if(t.cap!=null)p.push(`cap $${t.cap}`);if(t.refund!=null)p.push(`refund $${t.refund} under ${Math.round(t.minOn*100)}% on time`);
+  if(t.note)p.push(t.note);if(!r.terms)p.push('recorded at 00:01 CT; final terms unverified, excluded from bill');return p.join(' · ')}
+function place(a){const w=where(W().me,a),x=meetAt(W(),W().me,a).map(i=>'X'+i).join(', ');
+  const c=W().crossBy[a],far=c&&!([sector(a),(sector(a)+1)%8].some(i=>sw(W(),W().me).includes(i)));
+  return (w==='mate'?'same sector':w==='near'?'next door':'far side')+' · meets us at '+x+(far?` over its ${c.kind} link`:'')}
+function rowHtml(r){const s=st(),on=s.en.has(r.id),k=r.kind||s.kinds[r.id]||'peer';
+  const sel=r.kind?'':`<select id="k-${r.id}" data-kind="${r.id}" aria-label="Kind of agreement with AS ${r.as}">${['peer','buy','sell'].map(v=>`<option value="${v}"${v===k?' selected':''}>${KIND[v]}</option>`).join('')}</select>`;
+  return `<label class="row"><input type="checkbox" id="c-${r.id}" data-id="${r.id}"${on?' checked':''}><span class="sw ${k}"></span><span><span class="as">AS ${r.as}</span><b>${esc(W().name[r.as])}</b>${r.n>1?` ×${r.n}`:''}<small>${r.kind?KIND[r.kind]+(terms(r)?' · '+terms(r):''):''}${r.kind?'<br>':''}${place(r.as)}${r.offerId?` · offer #${r.offerId}`:''}</small>${sel}</span></label>`}
+function group(title,rows,hint){return `<div class="grp"><h2>${title}<span>${rows.length}</span></h2>${rows.length?rows.map(rowHtml).join(''):`<div class="empty">${hint||'None.'}</div>`}</div>`}
+function renderSide(){
+  const rows=ourRows(W()),s=st(),by=k=>rows.filter(r=>r.state===k);
+  const oth=W().others.map((o,i)=>{const id='x:'+i,nm=a=>`<span class="as">AS ${a}</span>${esc(W().name[a])}`;
+    const sel=o.kind==='transit'?`<select id="s-${i}" data-seller="${i}" aria-label="Hypothetical seller"><option value="0"${!(s.sellers[i]??o.seller)?' selected':''}>Unknown — excluded</option><option value="${o.a}"${(s.sellers[i]??o.seller)===o.a?' selected':''}>Assume AS ${o.a} sells</option><option value="${o.b}"${(s.sellers[i]??o.seller)===o.b?' selected':''}>Assume AS ${o.b} sells</option></select>`:'';
+    return `<label class="row"><input type="checkbox" id="c-${id}" data-id="${id}"${s.en.has(id)?' checked':''}><span class="sw ${o.kind==='peer'?'peer':'buy'}"></span><span>${nm(o.a)} ↔ ${nm(o.b)}<small>${o.kind==='peer'?'peer':`transit $${o.terms.price}/Mb, cap $${o.terms.cap} · ${o.guess}`}${o.uncertain?' · activity uncertain after cancellation; enable only as a hypothesis':''}</small>${sel}</span></label>`}).join('');
+  $('side').innerHTML=`
+    <div class="btns"><button id="b-reset">Signed only</button><button id="b-pend">Add every pending offer</button></div>
+    ${group('Signed for Round 2',by('signed'))}
+    ${group('Offers waiting for us',by('in'),'Nothing waiting in this world.')}
+    ${group('Offers we sent, not yet signed',by('out'),'Nothing outstanding.')}
+    ${group('No offer yet',by('none'),'Every reachable AS already has an agreement or an offer.')}
+    <div class="grp"><h2>What if</h2>
+      <label class="opt"><input type="checkbox" id="o-mesh"${s.mesh?' checked':''}><span>Every other pair of neighbours peers<small>Off: other teams have only the agreements listed below.</small></span></label>
+      <label class="opt"><input type="checkbox" id="o-pass"${s.passDown?' checked':''}><span>Our pass has a landslide<small>Our crossing and our pass-mate's are down.</small></span></label>
+      <label class="opt"><input type="checkbox" id="o-filter"${s.filter?' checked':''}><span>Our switch drops home Web and Video bound for the Tier-1<small>The Round 2 build's filter. Off: Round 1 behaviour.</small></span></label>
+    </div>
+    <details${s.openOthers?' open':''} id="d-oth"><summary>Other teams' agreements seen on the ledger (${W().others.length})</summary><div class="grp">${oth||'<div class="empty">None.</div>'}</div></details>`}
+
+function stChip(ms,t){const c=ms<=.85*t?'ok':ms<=t?'tight':'late';return `<span class="st ${c}">${c==='ok'?'on time':c}</span>`}
+function routeCell(r,rt,fb){if(!rt)return `<span class="chip">Tier-1</span>`;
+  const lab={peer:'peer',prov:'provider',cust:'customer'}[rt.rel];
+  const p=rt.path.length>1||rt.path[0]!==r.as&&rt.path[0]!==W().me?`<span class="path">→ ${rt.path.map(a=>a===W().me?'us':a).join(' → ')}</span>`:'';
+  return `<span class="chip ${rt.rel}">${lab}</span>${fb?' <span class="chip">part via Tier-1</span>':''}${p}`}
+const rng=(M,add)=>{const v=M.flat().map(x=>x+add),a=Math.min(...v),b=Math.max(...v);return a===b?`${a}`:`${a}–${b}`};
+function tight(r){
+  if(r.where==='mate'){const o=Math.max(...r.L[0])+MS.access,b=Math.max(...r.B[0])+MS.access;
+    return `<td class="n">${o} · ${b}</td><td>Calls, 80 ms<br>${stChip(Math.max(o,b),TARGET.calls)}</td>`}
+  const o=r.L[0][0],b=r.B[0][0];
+  return `<td class="n">${o} · ${b}</td><td>Trading, 30 ms<br>${o<=TARGET.trading&&b<=TARGET.trading?stChip(Math.max(o,b),TARGET.trading):o>TARGET.trading&&b>TARGET.trading?'<span class="st late">late both ways</span>':`<span class="st late">late ${o>TARGET.trading?'out':'back'}</span>`}</td>`}
+function renderTable(res){
+  const secs=[['mate','Same sector: our companies reach their homes, theirs reach ours'],['near','Next-door sectors'],['far','Far side of the ring']];
+  let h=`<thead><tr><th>AS</th><th>Out</th><th>Back</th><th class="n">Home to home, ms<br>out · back</th><th class="n">Tightest class, ms<br>out · back</th><th>Verdict</th></tr></thead><tbody>`;
+  for(const [k,t] of secs){h+=`<tr class="sec"><td colspan="6">${t}</td></tr>`;
+    for(const r of res.rows.filter(r=>r.where===k))
+      h+=`<tr><td><span class="as">${r.as}</span>${esc(r.name)}</td><td>${routeCell(r,r.out,r.fbOut)}</td><td>${routeCell(r,r.back,r.fbBack)}</td><td class="n">${rng(r.L,12)} · ${rng(r.B,12)}</td>${tight(r)}</tr>`}
+  $('tbl').innerHTML=h+'</tbody>'}
+
+function renderTiles(res,base){const s=res.stats,b=base.stats;
+  const d=(x,y,f,goodUp)=>{const v=x-y;if(Math.abs(v)<.5)return 'same as signed only';return `${v>0?'+':'−'}${f(Math.abs(v))} vs signed only`};
+  const pct=Math.round(100*s.tradeOn/s.tradeAll),t1=s.t1Out+s.t1In;
+  const bill=s.bills.reduce((a,x)=>a+(x.cost||0),0), unknown=s.bills.some(x=>x.cost==null), baseUnknown=b.bills.some(x=>x.cost==null);
+  const baseBill=b.bills.reduce((a,x)=>a+(x.cost||0),0), saved=b.fee+baseBill-s.fee-bill;
+  $('tiles').innerHTML=`
+   <div class="tile"><h2>Off the Tier-1</h2><div class="v">${s.offOut}<small> / 31 out</small></div>
+     <div class="bar"><i style="width:${100*s.offOut/31}%;background:var(--peer)"></i></div>
+     <div class="d">${s.offBack} of 31 also come back to us off the Tier-1</div><div class="delta">${d(s.offOut,b.offOut,x=>x+' ASes')}</div></div>
+   <div class="tile"><h2>Trading inside 30 ms</h2><div class="v">${pct}<small>%</small></div>
+     <div class="bar"><i style="width:${pct}%;background:var(--good)"></i></div>
+     <div class="d">${s.tradeOn} of 56 site-directions (28 Jane Street sites, each way)</div><div class="delta">${d(s.tradeOn,b.tradeOn,x=>x+'')}</div></div>
+   <div class="tile"><h2>Tier-1 fee, estimate</h2><div class="v">${money(s.fee)}<small> / round</small></div>
+     <div class="bar"><i style="width:${Math.min(100,100*t1/160)}%;background:var(--t1)"></i></div>
+     <div class="d">${s.t1Out.toFixed(1)} Mb/s out, ${s.t1In.toFixed(1)} in, of 80 each way</div><div class="delta">${d(s.fee,b.fee,money)}</div></div>
+   <div class="tile"><h2>Transit we would pay</h2><div class="v">${unknown?'Unknown':money(bill)}<small> / round</small></div>
+     <div class="d">${s.bills.length?s.bills.map(x=>`AS ${x.as}: ${Math.round(x.mb)} Mb${x.cost==null?', no price set':' → '+money(x.cost)}`).join('<br>'):'No transit bought in this scenario.'}</div>
+     <div class="delta">${unknown||baseUnknown?'Net cost comparison unavailable: unknown signed or hypothetical prices.':`Fee + transit saved vs signed only: ${saved>=0?'+':'−'}${money(Math.abs(saved))}`}</div></div>`}
+
+function renderMap(res){
+  const C=300,RR=205,rad=d=>d*Math.PI/180,pt=(deg,r)=>[C+r*Math.cos(rad(deg)),C+r*Math.sin(rad(deg))];
+  const ixp=j=>pt(-90+45*j,RR);
+  const pos=a=>{const s=sector(a),k=slot(a);return pt(-90+45*s+45*(k&1?.68:.32),RR+(k<2?30:-30))};
+  let g=`<circle cx="${C}" cy="${C}" r="${RR}" fill="none" stroke="var(--line)" stroke-width="2"/>`;
+  for(const c of W().cross){const [x1,y1]=ixp(c.ixp),[x2,y2]=ixp(c.far);
+    g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="5 5"/>`;
+    const lx=x1+(x2-x1)*.3,ly=y1+(y2-y1)*.3;
+    g+=`<rect x="${lx-46}" y="${ly-9}" width="92" height="18" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="${lx}" y="${ly+4}" font-size="10.5" text-anchor="middle">AS ${c.as} · ${c.ms} ms</text>`}
+  if(!st().mesh)W().others.forEach((o,i)=>{if(!st().en.has('x:'+i)||o.kind==='transit'&&!(st().sellers[i]??o.seller))return;const [x1,y1]=pos(o.a),[x2,y2]=pos(o.b);
+    g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--t1)" stroke-width="1" opacity=".7"/>`});
+  const [mx,my]=pos(W().me);
+  for(const [n,rels] of res.R[W().me]){const [x,y]=pos(n),k=rels.has('prov')?'prov':rels.has('cust')?'cust':'peer';
+    g+=`<line x1="${mx}" y1="${my}" x2="${x}" y2="${y}" stroke="var(--${k})" stroke-width="1.5" opacity=".75"/>`}
+  for(let j=0;j<8;j++){const [x,y]=ixp(j),[tx,ty]=pt(-90+45*j,RR+0);
+    g+=`<rect x="${x-13}" y="${y-9}" width="26" height="18" rx="4" fill="var(--sunk)" stroke="var(--line)"/><text x="${tx}" y="${ty+4}" font-size="10.5" text-anchor="middle">X${j}</text>`;
+    const [sx,sy]=pt(-90+45*j+22.5,RR+66);g+=`<text x="${sx}" y="${sy+4}" font-size="11" text-anchor="middle" style="fill:var(--muted)">sector ${j}</text>`}
+  const byAs={};res.rows.forEach(r=>byAs[r.as]=r);
+  for(let a=1;a<=32;a++){const [x,y]=pos(a);
+    if(a===W().me){g+=`<circle cx="${x}" cy="${y}" r="14" fill="var(--ink)"/><text x="${x}" y="${y+4}" font-size="11" font-weight="500" text-anchor="middle" style="fill:var(--bg)">${a}</text>`;continue}
+    const r=byAs[a],k=r.out?r.out.rel:'t1';
+    g+=`<g class="node" tabindex="0" data-as="${a}" role="img" aria-label="AS ${a} ${esc(r.name)}"><circle cx="${x}" cy="${y}" r="12.5" fill="var(--surface)" stroke="var(--${k})" stroke-width="${k==='t1'?1.5:3.5}"${k==='t1'?' stroke-dasharray="3 3"':''}/><text x="${x}" y="${y+4}" font-size="11" text-anchor="middle">${a}</text></g>`}
+  $('map').innerHTML=g;
+  const tip=$('tip'),show=(el,ev)=>{const r=byAs[el.dataset.as],via=rt=>rt?({peer:'peer',prov:'provider',cust:'customer'}[rt.rel])+(rt.path.length>1?' via '+rt.path.slice(0,-1).join(', '):''):'Tier-1';
+    tip.innerHTML=`<b>AS ${r.as} · ${esc(r.name)}</b><br>out: ${via(r.out)}, ${rng(r.L,0)} ms hub to hub<br>back: ${via(r.back)}, ${rng(r.B,0)} ms`;
+    tip.hidden=false;const b=el.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-270,b.left+b.width/2-60))+'px';tip.style.top=(b.bottom+8)+'px'};
+  $('map').querySelectorAll('.node').forEach(el=>{el.onmouseenter=el.onfocus=e=>show(el,e);el.onmouseleave=el.onblur=()=>tip.hidden=true})}
+
+function renderNotes(res){const w=W(),t=new Date(w.saved);
+  $('notes').innerHTML=`<h2>What this is built from, and what it leaves out</h2><ul>
+   <li>World ${w.w}: we are AS ${w.me}, sector ${sector(w.me)}${w.hw.length?`, with a ${w.hw.join(' and a ')}`:''}. Map saved ${t.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'America/Chicago'})} CT. Current map roles and signed status are separate from prices: matching signed ledger terms are used where available; older Agreements PDF quotes (Nov 12, 00:01 CT) are labelled and excluded from bills. The ledger copy ends Nov 12, 00:17 CT.</li>
+   <li>Routes follow the usual rule for every AS: customer over peer over provider, Tier-1 last, then the shortest AS path; peers pass on only their own and their customers' routes. This is a usual-policy scenario; it does not model our W2 AS19 export restriction or the proposed W1 route swap.</li>
+   <li>Milliseconds are one-way propagation along the fastest links that follow the chosen AS path: crossing 10, IXP handoff 1, Tier-1 link 32 (64 hub to hub), home access 6 at each end. Queueing and loss are not modelled, so "tight" (over 85% of the target) can turn late under load. Calls over the Tier-1 take 70 ms against 80.</li>
+   <li>Other teams' older agreements and policies are incompletely observed. Ledger transit with unknown direction is excluded until you choose a hypothetical seller; hardware ownership does not establish who buys transit. Links affected by an ambiguous cancellation are also off by default; enabling one assumes it survived, without claiming which agreement ended. Tick "Every other pair of neighbours peers" for the optimistic end.</li>
+   <li>The Tier-1 fee uses the average rates in rules.json over a 10 s round at $1.50/Mb; with the Round 1 agreements and no filter it gives 1,224 Mb for World 2 against 1,230 Mb billed. Transit estimates are before refunds; backup payments and transit we sell are not estimated.</li>
+   <li>Buying backup changes our failover only when "Our pass has a landslide" is ticked; selling backup does not protect our crossing in this model.${st().passDown?` Right now our two towns reach each other in ${res.townMs} ms${res.backupAs?` through AS ${res.backupAs}`:' over the Tier-1'}.`:''}</li>
+   <li>Signing, declining and offering happen on the game website, by hand (R34).</li></ul>`}
+
+function render(){
+  $('tabs').innerHTML=DATA.map(w=>`<button role="tab" id="t-${w.w}" data-w="${w.w}" aria-selected="${w.w===cur}">World ${w.w}<small>AS ${w.me}</small></button>`).join('');
+  renderSide();
+  const res=compute(W(),st()),bs=defaultState(W());bs.filter=st().filter;const base=compute(W(),bs);
+  renderTiles(res,base);renderMap(res);renderTable(res);renderNotes(res)}
+
+document.addEventListener('change',e=>{const t=e.target,s=st();
+  if(t.dataset.id){t.checked?s.en.add(t.dataset.id):s.en.delete(t.dataset.id)}
+  else if(t.dataset.kind){s.kinds[t.dataset.kind]=t.value;s.en.add(t.dataset.kind)}
+  else if(t.dataset.seller){s.sellers[t.dataset.seller]=+t.value}
+  else if(t.id==='o-mesh')s.mesh=t.checked;else if(t.id==='o-pass')s.passDown=t.checked;else if(t.id==='o-filter')s.filter=t.checked;else return;
+  render()});
+document.addEventListener('toggle',e=>{if(e.target.id==='d-oth')st().openOthers=e.target.open},true);
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.w){cur=+t.dataset.w;try{history.replaceState(null,'','#w'+cur)}catch(_){location.hash='w'+cur}render()}
+  else if(t.id==='b-reset'){const k=st();states[cur]=Object.assign(defaultState(W()),{filter:k.filter,openOthers:k.openOthers});render()}
+  else if(t.id==='b-pend'){ourRows(W()).forEach(r=>{if(r.state==='in'||r.state==='out')st().en.add(r.id)});render()}});
+addEventListener('hashchange',()=>{const w=hashW();if(w&&w!==cur){cur=w;render()}});
+cur=hashW()||2;render();
+})();
+</script>

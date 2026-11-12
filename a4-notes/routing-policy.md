@@ -17,7 +17,7 @@ homes and companies, excluding other ASes buying transit from us.
 | World / our seat | W2 / AS29 (JalebiStreet) |
 | Neighbour | AS19 (123455), team ID 1 |
 | Hardware in saved snapshot | Their ordinary cross-ring link, IXP4–IXP0, switches 191–195; our connection at hub 292 |
-| Agreement evidence | Offer 870, transit, YOU BUY, **pending** in the Nov 11 23:37 CT saved snapshot |
+| Agreement evidence | Transit, YOU BUY, **signed to start R2** in the Nov 12 02:21 CT map; ledger signed Nov 12 00:05, R2–2 |
 | Runtime selector | `as_id == 29`, neighbour `19` |
 | Ranking | Usual ranking; AS19 routes remain eligible for our own traffic |
 | Export of routes selected through AS19 | Deny to every neighbour, including transit customers |
@@ -44,10 +44,11 @@ We still announce our own AS29 destinations to 123455 for incoming traffic.
 We also withhold our transit customers' destinations from 123455: otherwise
 the usual policy would attract third-party traffic in the reverse direction.
 
-With the saved W2 agreement set (peers only, no transit customers), usual policy
+With the Nov 12 02:21 CT W2 agreement set (peers and transit providers AS19/AS14,
+no transit customers), usual policy
 already has this behavior once the provider agreement is active. The explicit
 exception preserves the intent if we later sell transit. It does not activate
-offer 870, force selection over a preferred peer/customer route, or guarantee
+an agreement, force selection over a preferred peer/customer route, or guarantee
 which remote destinations 123455 announces.
 
 ### Limits
@@ -108,9 +109,12 @@ the old-policy control, and `practice.log` the practice results. The directory
 also retains both tested WASMs and the practice summary. Reproduce with the
 commands above; the PR contains source and tests, not generated binaries.
 
-**Manual deployment: not confirmed.** No website was accessed, and the saved
-offer remains pending evidence. A person must confirm an active agreement,
-upload the intended WASM, and record its accepted dry run/version separately.
+**Manual deployment: not confirmed.** The Nov 12 02:21 CT saved map confirms
+the AS19 provider agreement is signed to start R2; the ledger records R2–2 at
+$0.85/Mb, cap $800, refund $10 below 70% on time. This supersedes the earlier
+pending-offer status and the chat quote of three rounds. Neither source proves
+that this policy WASM was uploaded. A person must upload the intended WASM and
+record its accepted dry run/version separately. No website was accessed.
 A local build or GitHub PR is not game deployment.
 
 ## Adding another decision
