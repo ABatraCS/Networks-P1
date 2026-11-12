@@ -1,4 +1,109 @@
 {
+  "runs/a4-r1/NetworkArena Grid \u00b7 Ledger.pdf": {
+    "bytes": 2693455,
+    "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+    "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html": {
+    "bytes": 46854,
+    "local_file_modified_at": "2026-11-11T23:37:47-06:00",
+    "sha256": "83ac293f7b97fe3fe8ed890e00c43e6f1ee926399beb60b028ba1b81466957d3"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1_files/css2_L-Aw.css": {
+    "bytes": 2611,
+    "local_file_modified_at": "2026-11-11T23:37:47-06:00",
+    "sha256": "77eb6f93b53342e748a8652f237a4818c0538f891a97c9a2b7591b65389ee4d3"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1_files/map_L-Aw.js": {
+    "bytes": 11998,
+    "local_file_modified_at": "2026-11-11T23:37:47-06:00",
+    "sha256": "ba9e2255a9b6b0951217deedb0549fdc605a12485720246ae40e7efb474313c6"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1_files/site_L-Aw.css": {
+    "bytes": 58272,
+    "local_file_modified_at": "2026-11-11T23:37:47-06:00",
+    "sha256": "894990a87c1256e571934daf1e98f7e2503154dcb5c6f707f78e2c63fb4d42fb"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1_files/site_L-Aw.js": {
+    "bytes": 9080,
+    "local_file_modified_at": "2026-11-11T23:37:47-06:00",
+    "sha256": "c28842030e99807743d0c9ea9ddec1e276598abdf5ca8f16c2c0dad2bdbf7413"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html": {
+    "bytes": 50595,
+    "local_file_modified_at": "2026-11-11T23:37:52-06:00",
+    "sha256": "ced995c8503537f4d223da2f57514c964c48f25fd274fe0f0b3a4cc28ea789e6"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2_files/css2_4Kkl.css": {
+    "bytes": 2611,
+    "local_file_modified_at": "2026-11-11T23:37:52-06:00",
+    "sha256": "77eb6f93b53342e748a8652f237a4818c0538f891a97c9a2b7591b65389ee4d3"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2_files/map_4Kkl.js": {
+    "bytes": 11998,
+    "local_file_modified_at": "2026-11-11T23:37:52-06:00",
+    "sha256": "ba9e2255a9b6b0951217deedb0549fdc605a12485720246ae40e7efb474313c6"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2_files/site_4Kkl.css": {
+    "bytes": 58272,
+    "local_file_modified_at": "2026-11-11T23:37:52-06:00",
+    "sha256": "894990a87c1256e571934daf1e98f7e2503154dcb5c6f707f78e2c63fb4d42fb"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2_files/site_4Kkl.js": {
+    "bytes": 9080,
+    "local_file_modified_at": "2026-11-11T23:37:52-06:00",
+    "sha256": "c28842030e99807743d0c9ea9ddec1e276598abdf5ca8f16c2c0dad2bdbf7413"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html": {
+    "bytes": 46504,
+    "local_file_modified_at": "2026-11-11T23:37:57-06:00",
+    "sha256": "91d23623caace3e3ce08b9ce7b654c161925d8bfac88dde49fd8903696059a2a"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3_files/css2_acaw.css": {
+    "bytes": 2611,
+    "local_file_modified_at": "2026-11-11T23:37:57-06:00",
+    "sha256": "77eb6f93b53342e748a8652f237a4818c0538f891a97c9a2b7591b65389ee4d3"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3_files/map_acaw.js": {
+    "bytes": 11998,
+    "local_file_modified_at": "2026-11-11T23:37:57-06:00",
+    "sha256": "ba9e2255a9b6b0951217deedb0549fdc605a12485720246ae40e7efb474313c6"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3_files/site_acaw.css": {
+    "bytes": 58272,
+    "local_file_modified_at": "2026-11-11T23:37:57-06:00",
+    "sha256": "894990a87c1256e571934daf1e98f7e2503154dcb5c6f707f78e2c63fb4d42fb"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3_files/site_acaw.js": {
+    "bytes": 9080,
+    "local_file_modified_at": "2026-11-11T23:37:57-06:00",
+    "sha256": "c28842030e99807743d0c9ea9ddec1e276598abdf5ca8f16c2c0dad2bdbf7413"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html": {
+    "bytes": 46784,
+    "local_file_modified_at": "2026-11-11T23:38:05-06:00",
+    "sha256": "85b146ca76427f93bc6de87143dc58167cc48dd27df43ec66b6f1207661600a7"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4_files/css2_SgyD.css": {
+    "bytes": 2611,
+    "local_file_modified_at": "2026-11-11T23:38:05-06:00",
+    "sha256": "77eb6f93b53342e748a8652f237a4818c0538f891a97c9a2b7591b65389ee4d3"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4_files/map_SgyD.js": {
+    "bytes": 11998,
+    "local_file_modified_at": "2026-11-11T23:38:05-06:00",
+    "sha256": "ba9e2255a9b6b0951217deedb0549fdc605a12485720246ae40e7efb474313c6"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4_files/site_SgyD.css": {
+    "bytes": 58272,
+    "local_file_modified_at": "2026-11-11T23:38:05-06:00",
+    "sha256": "894990a87c1256e571934daf1e98f7e2503154dcb5c6f707f78e2c63fb4d42fb"
+  },
+  "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4_files/site_SgyD.js": {
+    "bytes": 9080,
+    "local_file_modified_at": "2026-11-11T23:38:05-06:00",
+    "sha256": "c28842030e99807743d0c9ea9ddec1e276598abdf5ca8f16c2c0dad2bdbf7413"
+  },
   "runs/a4-r1/log-w1-r1.log": {
     "bytes": 76438,
     "sha256": "b650fadac1f0ee9054ae2861114f964f69ade2e99663772b2c55929cb7fd4309"
@@ -14,6 +119,16 @@
   "runs/a4-r1/log-w4-r1.log": {
     "bytes": 95931,
     "sha256": "b8effe74d35f797f489a54e8ec74c15d0bf3a2cc49329eccd3bfda800da01492"
+  },
+  "runs/a4-r1/readings-w4-r1.csv": {
+    "bytes": 8935,
+    "local_file_modified_at": "2026-11-11T23:31:33-06:00",
+    "sha256": "6c151c40df0724061f9dd1dbfc5fdef88aafe15d5b5690cbb4aa56b63034aab2"
+  },
+  "runs/a4-r1/replay-w4-r1.simlog": {
+    "bytes": 4840939,
+    "local_file_modified_at": "2026-11-11T23:31:29-06:00",
+    "sha256": "73774a2ea99c1eecb0f26c455f65bad125d1fa5cb4c05f248e4b12a73850fc8c"
   },
   "runs/a4-r1/statement-w1-r1.json": {
     "bytes": 966,

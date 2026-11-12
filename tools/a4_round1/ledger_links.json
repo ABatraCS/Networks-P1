@@ -1,0 +1,4548 @@
+{
+  "schema_version": 1,
+  "source": {
+    "local_file_modified_at": "2026-11-11T23:34:48-06:00",
+    "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+    "path": "runs/a4-r1/NetworkArena Grid \u00b7 Ledger.pdf",
+    "sha256": "2c95dd31289b570716ab5f0d5f160b27431d7bb5fc6c802831fd36bd97cb7e08",
+    "pages": 34,
+    "extraction": "visual transcription of every rendered page; raster body has no text layer"
+  },
+  "coverage": {
+    "pages_inspected": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+    ],
+    "earliest_visible_ct": "2026-11-11T20:00",
+    "latest_visible_ct": "2026-11-11T23:01",
+    "timezone": "America/Chicago",
+    "full_history": false,
+    "round1_events": 0,
+    "signed_count": 38,
+    "auction_result_count": 80,
+    "offers_visible": 0,
+    "installations_visible": 0,
+    "sales_visible": 0,
+    "omitted_event_kinds": [
+      "bid",
+      "outbid"
+    ],
+    "note": "PDF ends mid-history; no evidence about older or later events. All signed rows start Round 2. All auction-result rows are ownership, not installation."
+  },
+  "events": [
+    {
+      "page": 1,
+      "row": 1,
+      "world": 3,
+      "when_ct": "2026-11-11T23:01",
+      "event_kind": "signed",
+      "party_a": "123455",
+      "party_b": "Rapid Otters",
+      "party_a_as": 3,
+      "party_b_as": 30,
+      "template": "transit",
+      "terms": {
+        "price": 0.5,
+        "min_on_time": 0.7,
+        "refund": 20
+      },
+      "max_dollars": 300,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": "unresolved"
+    },
+    {
+      "page": 1,
+      "row": 2,
+      "world": 4,
+      "when_ct": "2026-11-11T23:01",
+      "event_kind": "signed",
+      "party_a": "RedBull",
+      "party_b": "Rapid Otters",
+      "party_a_as": 6,
+      "party_b_as": 18,
+      "template": "transit",
+      "terms": {
+        "price": 0.9
+      },
+      "max_dollars": 400,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": "unresolved"
+    },
+    {
+      "page": 1,
+      "row": 3,
+      "world": 2,
+      "when_ct": "2026-11-11T23:01",
+      "event_kind": "signed",
+      "party_a": "Rapid Otters",
+      "party_b": "RedBull",
+      "party_a_as": 26,
+      "party_b_as": 14,
+      "template": "transit",
+      "terms": {
+        "price": 0.9
+      },
+      "max_dollars": 400,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": "unresolved"
+    },
+    {
+      "page": 1,
+      "row": 4,
+      "world": 3,
+      "when_ct": "2026-11-11T22:56",
+      "event_kind": "signed",
+      "party_a": "Lucky Herons",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 21,
+      "party_b_as": 22,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 1,
+      "row": 5,
+      "world": 2,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "bevo_baddies",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 32,
+      "party_b_as": 2,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 1,
+      "row": 6,
+      "world": 1,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "bevo_baddies",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 28,
+      "party_b_as": 22,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 1,
+      "world": 4,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "Burst Lanterns",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 31,
+      "party_b_as": 26,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 2,
+      "world": 1,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "jknetwork",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 23,
+      "party_b_as": 22,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 3,
+      "world": 3,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "networkarena",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 20,
+      "party_b_as": 22,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 4,
+      "world": 4,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "networkarena",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 24,
+      "party_b_as": 26,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 5,
+      "world": 1,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "dinnyrob19",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 24,
+      "party_b_as": 22,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 6,
+      "world": 4,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "LAN Lords",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 30,
+      "party_b_as": 26,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 7,
+      "world": 1,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "spatulameow",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 19,
+      "party_b_as": 22,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 8,
+      "world": 2,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "spatulameow",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 3,
+      "party_b_as": 2,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 9,
+      "world": 3,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "spatulameow",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 19,
+      "party_b_as": 22,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 10,
+      "world": 4,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "jknetwork",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 23,
+      "party_b_as": 26,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 11,
+      "world": 4,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "Lossless Pilots",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 28,
+      "party_b_as": 26,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 2,
+      "row": 12,
+      "world": 2,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "Packet Lanterns",
+      "party_b": "123455",
+      "party_a_as": 2,
+      "party_b_as": 19,
+      "template": "transit",
+      "terms": {
+        "price": 0.85,
+        "min_on_time": 0.6,
+        "refund": 50
+      },
+      "max_dollars": 800,
+      "round_start": 2,
+      "round_end": 4,
+      "round1_applicable": false,
+      "transit_direction": "unresolved"
+    },
+    {
+      "page": 3,
+      "row": 1,
+      "world": 2,
+      "when_ct": "2026-11-11T22:55",
+      "event_kind": "signed",
+      "party_a": "JalebiStreet",
+      "party_b": "Packet Lanterns",
+      "party_a_as": 29,
+      "party_b_as": 2,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 3,
+      "row": 2,
+      "world": 1,
+      "when_ct": "2026-11-11T22:52",
+      "event_kind": "signed",
+      "party_a": "jknetwork",
+      "party_b": "RedBull",
+      "party_a_as": 23,
+      "party_b_as": 18,
+      "template": "transit",
+      "terms": {
+        "price": 0.8
+      },
+      "max_dollars": 400,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": "unresolved"
+    },
+    {
+      "page": 3,
+      "row": 3,
+      "world": 2,
+      "when_ct": "2026-11-11T22:41",
+      "event_kind": "signed",
+      "party_a": "123455",
+      "party_b": "RedBull",
+      "party_a_as": 19,
+      "party_b_as": 14,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 3,
+      "row": 4,
+      "world": 1,
+      "when_ct": "2026-11-11T22:15",
+      "event_kind": "signed",
+      "party_a": "Rapid Otters",
+      "party_b": "Network Champions",
+      "party_a_as": 14,
+      "party_b_as": 27,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 3,
+      "row": 5,
+      "world": 2,
+      "when_ct": "2026-11-11T22:14",
+      "event_kind": "signed",
+      "party_a": "Lossless Pilots",
+      "party_b": "123455",
+      "party_a_as": 20,
+      "party_b_as": 19,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 3,
+      "row": 6,
+      "world": 1,
+      "when_ct": "2026-11-11T22:14",
+      "event_kind": "signed",
+      "party_a": "bevo_baddies",
+      "party_b": "Rapid Otters",
+      "party_a_as": 28,
+      "party_b_as": 14,
+      "template": "transit",
+      "terms": {
+        "price": 0.5
+      },
+      "max_dollars": 300,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": "unresolved"
+    },
+    {
+      "page": 3,
+      "row": 7,
+      "world": 1,
+      "when_ct": "2026-11-11T21:14",
+      "event_kind": "signed",
+      "party_a": "Rapid Otters",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 14,
+      "party_b_as": 32,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 3,
+      "row": 8,
+      "world": 1,
+      "when_ct": "2026-11-11T21:11",
+      "event_kind": "signed",
+      "party_a": "Rapid Otters",
+      "party_b": "Burst Lanterns",
+      "party_a_as": 14,
+      "party_b_as": 31,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 3,
+      "row": 9,
+      "world": 4,
+      "when_ct": "2026-11-11T21:11",
+      "event_kind": "signed",
+      "party_a": "jknetwork",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 23,
+      "party_b_as": 28,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 3,
+      "row": 10,
+      "world": 4,
+      "when_ct": "2026-11-11T21:11",
+      "event_kind": "signed",
+      "party_a": "Burst Lanterns",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 31,
+      "party_b_as": 28,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 3,
+      "row": 11,
+      "world": 4,
+      "when_ct": "2026-11-11T21:11",
+      "event_kind": "signed",
+      "party_a": "networkarena",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 24,
+      "party_b_as": 28,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 3,
+      "row": 12,
+      "world": 3,
+      "when_ct": "2026-11-11T21:10",
+      "event_kind": "signed",
+      "party_a": "bevo_baddies",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 4,
+      "party_b_as": 32,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 4,
+      "row": 1,
+      "world": 3,
+      "when_ct": "2026-11-11T21:10",
+      "event_kind": "signed",
+      "party_a": "LAN Lords",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 2,
+      "party_b_as": 32,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 4,
+      "row": 2,
+      "world": 3,
+      "when_ct": "2026-11-11T21:07",
+      "event_kind": "signed",
+      "party_a": "Rapid Otters",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 30,
+      "party_b_as": 32,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 4,
+      "row": 3,
+      "world": 1,
+      "when_ct": "2026-11-11T20:42",
+      "event_kind": "signed",
+      "party_a": "Rapid Otters",
+      "party_b": "bevo_baddies",
+      "party_a_as": 14,
+      "party_b_as": 28,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 22,
+      "row": 2,
+      "world": 3,
+      "when_ct": "2026-11-11T20:06",
+      "event_kind": "signed",
+      "party_a": "Stray Lanterns",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 31,
+      "party_b_as": 32,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 22,
+      "row": 9,
+      "world": 3,
+      "when_ct": "2026-11-11T20:06",
+      "event_kind": "signed",
+      "party_a": "123455",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 3,
+      "party_b_as": 32,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 30,
+      "row": 7,
+      "world": 2,
+      "when_ct": "2026-11-11T20:01",
+      "event_kind": "signed",
+      "party_a": "networkarena",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 16,
+      "party_b_as": 20,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 31,
+      "row": 1,
+      "world": 2,
+      "when_ct": "2026-11-11T20:01",
+      "event_kind": "signed",
+      "party_a": "Lucky Herons",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 21,
+      "party_b_as": 20,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    },
+    {
+      "page": 34,
+      "row": 9,
+      "world": 2,
+      "when_ct": "2026-11-11T20:00",
+      "event_kind": "signed",
+      "party_a": "Bmobile",
+      "party_b": "Lossless Pilots",
+      "party_a_as": 18,
+      "party_b_as": 20,
+      "template": "peering",
+      "terms": {},
+      "max_dollars": 0,
+      "round_start": 2,
+      "round_end": 2,
+      "round1_applicable": false,
+      "transit_direction": null
+    }
+  ],
+  "hardware_awards": [
+    {
+      "page": 4,
+      "row": 4,
+      "world": 4,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "networkarena",
+      "owner_as": 24,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 89,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 4,
+      "row": 5,
+      "world": 4,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "bevo_baddies",
+      "owner_as": 8,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 92,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 4,
+      "row": 6,
+      "world": 4,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "Rapid Otters",
+      "owner_as": 18,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 92,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 4,
+      "row": 7,
+      "world": 4,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "Bmobile",
+      "owner_as": 10,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 94,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 4,
+      "row": 8,
+      "world": 3,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "networkarena",
+      "owner_as": 20,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 89,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 4,
+      "row": 9,
+      "world": 3,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "bevo_baddies",
+      "owner_as": 4,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 92,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 4,
+      "row": 10,
+      "world": 3,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "Bmobile",
+      "owner_as": 6,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 94,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 4,
+      "row": 11,
+      "world": 3,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "Rapid Otters",
+      "owner_as": 30,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 96,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 4,
+      "row": 12,
+      "world": 1,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "dinnyrob19",
+      "owner_as": 24,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 17,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 5,
+      "row": 1,
+      "world": 1,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "Toyotathon",
+      "owner_as": 13,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 17,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 5,
+      "row": 2,
+      "world": 1,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 2,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 18,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 5,
+      "row": 3,
+      "world": 1,
+      "when_ct": "2026-11-11T20:18",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 5,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 19,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 6,
+      "row": 4,
+      "world": 1,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 10,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 13,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 6,
+      "row": 5,
+      "world": 1,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 5,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 13,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 6,
+      "row": 6,
+      "world": 1,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 2,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 13,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 6,
+      "row": 7,
+      "world": 1,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "Toyotathon",
+      "owner_as": 13,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 13,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 6,
+      "row": 8,
+      "world": 2,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "Bmobile",
+      "owner_as": 18,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 89,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 6,
+      "row": 9,
+      "world": 2,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "Rapid Otters",
+      "owner_as": 26,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 92,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 6,
+      "row": 10,
+      "world": 2,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "bevo_baddies",
+      "owner_as": 32,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 94,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 6,
+      "row": 11,
+      "world": 2,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "networkarena",
+      "owner_as": 16,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 97,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 6,
+      "row": 12,
+      "world": 3,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 13,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 12,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 7,
+      "row": 1,
+      "world": 3,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "Stray Lanterns",
+      "owner_as": 31,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 12,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 7,
+      "row": 2,
+      "world": 3,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 2,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 12,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 7,
+      "row": 3,
+      "world": 3,
+      "when_ct": "2026-11-11T20:17",
+      "event_kind": "auction_result",
+      "owner": "dinnyrob19",
+      "owner_as": 8,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 12,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 9,
+      "row": 6,
+      "world": 4,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "networkarena",
+      "owner_as": 24,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 9,
+      "row": 7,
+      "world": 4,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "jknetwork",
+      "owner_as": 23,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 9,
+      "row": 8,
+      "world": 4,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 22,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 9,
+      "row": 9,
+      "world": 4,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 30,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 9,
+      "row": 10,
+      "world": 2,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 29,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 9,
+      "row": 11,
+      "world": 2,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "123455",
+      "owner_as": 19,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 9,
+      "row": 12,
+      "world": 2,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 30,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 10,
+      "row": 1,
+      "world": 2,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 6,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 5,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 10,
+      "row": 2,
+      "world": 1,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 2,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 5,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 10,
+      "row": 3,
+      "world": 1,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 5,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 5,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 10,
+      "row": 4,
+      "world": 1,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 10,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 6,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 10,
+      "row": 5,
+      "world": 1,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "123455",
+      "owner_as": 3,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 6,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 10,
+      "row": 6,
+      "world": 1,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "dinnyrob19",
+      "owner_as": 24,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 74,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 10,
+      "row": 7,
+      "world": 1,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "Bmobile",
+      "owner_as": 6,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 75,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 10,
+      "row": 8,
+      "world": 1,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "bevo_baddies",
+      "owner_as": 28,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 76,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 10,
+      "row": 9,
+      "world": 1,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "networkarena",
+      "owner_as": 12,
+      "item": "repair_crew",
+      "units": 1,
+      "cost_credits": 76,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 10,
+      "row": 10,
+      "world": 4,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 22,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 11,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 10,
+      "row": 11,
+      "world": 4,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 13,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 11,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 10,
+      "row": 12,
+      "world": 4,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "Stray Lanterns",
+      "owner_as": 7,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 12,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 11,
+      "row": 1,
+      "world": 4,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "dinnyrob19",
+      "owner_as": 20,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 12,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 11,
+      "row": 2,
+      "world": 2,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 29,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 12,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 11,
+      "row": 3,
+      "world": 2,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "dinnyrob19",
+      "owner_as": 12,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 13,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 11,
+      "row": 4,
+      "world": 2,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "Stray Lanterns",
+      "owner_as": 7,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 13,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 11,
+      "row": 5,
+      "world": 2,
+      "when_ct": "2026-11-11T20:15",
+      "event_kind": "auction_result",
+      "owner": "Toyotathon",
+      "owner_as": 5,
+      "item": "second_cable",
+      "units": 1,
+      "cost_credits": 13,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 16,
+      "row": 4,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "networkarena",
+      "owner_as": 20,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 16,
+      "row": 5,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 10,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 16,
+      "row": 6,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "boneless",
+      "owner_as": 28,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 16,
+      "row": 7,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 2,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 16,
+      "row": 8,
+      "world": 2,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 30,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 16,
+      "row": 9,
+      "world": 2,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "123455",
+      "owner_as": 19,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 16,
+      "row": 10,
+      "world": 2,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "boneless",
+      "owner_as": 8,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 16,
+      "row": 11,
+      "world": 2,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 6,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 17,
+      "row": 1,
+      "world": 1,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 5,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 17,
+      "row": 2,
+      "world": 1,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 10,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 5,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 17,
+      "row": 3,
+      "world": 1,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 2,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 6,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 17,
+      "row": 4,
+      "world": 1,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Network Champions",
+      "owner_as": 27,
+      "item": "upgrades.program_memory",
+      "units": 1,
+      "cost_credits": 13,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "page": 17,
+      "row": 5,
+      "world": 4,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Toyotathon",
+      "owner_as": 21,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 5,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 17,
+      "row": 6,
+      "world": 4,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 30,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 6,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 17,
+      "row": 7,
+      "world": 4,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 22,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 6,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 17,
+      "row": 8,
+      "world": 4,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Network Champions",
+      "owner_as": 11,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 6,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 17,
+      "row": 9,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Burst Lanterns",
+      "owner_as": 7,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 7,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 17,
+      "row": 10,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 2,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 7,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 17,
+      "row": 11,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 10,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 7,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 18,
+      "row": 1,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Toyotathon",
+      "owner_as": 5,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 7,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 18,
+      "row": 2,
+      "world": 2,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "boneless",
+      "owner_as": 8,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 6,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 18,
+      "row": 3,
+      "world": 2,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Network Champions",
+      "owner_as": 11,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 6,
+      "auction": 1,
+      "installed": true,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 18,
+      "row": 4,
+      "world": 2,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 6,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 7,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 18,
+      "row": 5,
+      "world": 2,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Toyotathon",
+      "owner_as": 5,
+      "item": "upgrades.buffer",
+      "units": 1,
+      "cost_credits": 7,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "page": 18,
+      "row": 6,
+      "world": 4,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 30,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 18,
+      "row": 7,
+      "world": 4,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 13,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 18,
+      "row": 8,
+      "world": 4,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "123455",
+      "owner_as": 19,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 18,
+      "row": 9,
+      "world": 4,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 22,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "page": 18,
+      "row": 10,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "LAN Lords",
+      "owner_as": 2,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 3,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 18,
+      "row": 11,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "JalebiStreet",
+      "owner_as": 13,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 18,
+      "row": 12,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "123455",
+      "owner_as": 3,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "page": 19,
+      "row": 1,
+      "world": 3,
+      "when_ct": "2026-11-11T20:10",
+      "event_kind": "auction_result",
+      "owner": "Anycast Badgers",
+      "owner_as": 10,
+      "item": "private_interconnect",
+      "units": 1,
+      "cost_credits": 4,
+      "auction": 1,
+      "installed": false,
+      "round1_applicable": false,
+      "installation_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    }
+  ],
+  "observed_links": [
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 3,
+      "peer_name": "123455",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 51,
+          "port": 3
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w1/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 4,
+      "peer_name": "boneless",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 51,
+          "port": 4
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w1/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 6,
+      "peer_name": "Bmobile",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 51,
+          "port": 5
+        },
+        {
+          "switch": 52,
+          "port": 3
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w1/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 7,
+      "peer_name": "Stray Lanterns",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 51,
+          "port": 6
+        },
+        {
+          "switch": 52,
+          "port": 4
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w1/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 8,
+      "peer_name": "network",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 51,
+          "port": 7
+        },
+        {
+          "switch": 52,
+          "port": 5
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w1/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 10,
+      "peer_name": "LAN Lords",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 52,
+          "port": 6
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w1/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 100,
+      "peer_name": "Tier-1",
+      "rel": "tier1",
+      "ports": [
+        {
+          "switch": 51,
+          "port": 2
+        },
+        {
+          "switch": 52,
+          "port": 2
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w1/ports.csv",
+      "route_prefix_count": 1
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 3,
+      "peer_name": "spatulameow",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 292,
+          "port": 3
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w2/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 4,
+      "peer_name": "Stray Otters",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 292,
+          "port": 4
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w2/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 26,
+      "peer_name": "Rapid Otters",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 291,
+          "port": 3
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w2/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 28,
+      "peer_name": "network",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 291,
+          "port": 4
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w2/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 30,
+      "peer_name": "Anycast Badgers",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 291,
+          "port": 5
+        },
+        {
+          "switch": 292,
+          "port": 5
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w2/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 31,
+      "peer_name": "Burst Lanterns",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 291,
+          "port": 6
+        },
+        {
+          "switch": 292,
+          "port": 6
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w2/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 32,
+      "peer_name": "bevo_baddies",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 291,
+          "port": 7
+        },
+        {
+          "switch": 292,
+          "port": 7
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w2/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 100,
+      "peer_name": "Tier-1",
+      "rel": "tier1",
+      "ports": [
+        {
+          "switch": 291,
+          "port": 2
+        },
+        {
+          "switch": 292,
+          "port": 2
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w2/ports.csv",
+      "route_prefix_count": 1
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 10,
+      "peer_name": "Anycast Badgers",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 3
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w3/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 11,
+      "peer_name": "Network Champions",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 4
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w3/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 12,
+      "peer_name": "fastnetworkteam",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 5
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w3/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 15,
+      "peer_name": "jknetwork",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 6
+        },
+        {
+          "switch": 132,
+          "port": 3
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w3/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 16,
+      "peer_name": "Stray Otters",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 7
+        },
+        {
+          "switch": 132,
+          "port": 4
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w3/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 18,
+      "peer_name": "Lucky Comets",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 132,
+          "port": 5
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w3/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 19,
+      "peer_name": "spatulameow",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 132,
+          "port": 6
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w3/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 100,
+      "peer_name": "Tier-1",
+      "rel": "tier1",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 2
+        },
+        {
+          "switch": 132,
+          "port": 2
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w3/ports.csv",
+      "route_prefix_count": 1
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 10,
+      "peer_name": "Bmobile",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 3
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 11,
+      "peer_name": "Network Champions",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 4
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 12,
+      "peer_name": "Stray Otters",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 5
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 14,
+      "peer_name": "Lucky Comets",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 6
+        },
+        {
+          "switch": 132,
+          "port": 3
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 15,
+      "peer_name": "Anycast Owls",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 7
+        },
+        {
+          "switch": 132,
+          "port": 4
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 16,
+      "peer_name": "boneless",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 8
+        },
+        {
+          "switch": 132,
+          "port": 5
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 18,
+      "peer_name": "Rapid Otters",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 132,
+          "port": 6
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 19,
+      "peer_name": "123455",
+      "rel": "customer",
+      "ports": [
+        {
+          "switch": 132,
+          "port": 7
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 20,
+      "peer_name": "dinnyrob19",
+      "rel": "peer",
+      "ports": [
+        {
+          "switch": 132,
+          "port": 8
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 2,
+      "identity_source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 100,
+      "peer_name": "Tier-1",
+      "rel": "tier1",
+      "ports": [
+        {
+          "switch": 131,
+          "port": 2
+        },
+        {
+          "switch": 132,
+          "port": 2
+        }
+      ],
+      "terms": null,
+      "max_dollars": null,
+      "round": 1,
+      "source": "target/round1-reconstruction/observed/w4/ports.csv",
+      "route_prefix_count": 1
+    }
+  ],
+  "identity_mapping": [
+    {
+      "world": 1,
+      "name": "AI \u00b7 1",
+      "as_id": 1,
+      "team_id": 29,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Anycast Badgers",
+      "as_id": 2,
+      "team_id": 27,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "123455",
+      "as_id": 3,
+      "team_id": 1,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "boneless",
+      "as_id": 4,
+      "team_id": 25,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "JalebiStreet",
+      "as_id": 5,
+      "team_id": 10,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Bmobile",
+      "as_id": 6,
+      "team_id": 3,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Stray Lanterns",
+      "as_id": 7,
+      "team_id": 8,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "network",
+      "as_id": 8,
+      "team_id": 4,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "AI \u00b7 2",
+      "as_id": 9,
+      "team_id": 30,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "LAN Lords",
+      "as_id": 10,
+      "team_id": 12,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Silent Falcons",
+      "as_id": 11,
+      "team_id": 6,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "networkarena",
+      "as_id": 12,
+      "team_id": 5,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Toyotathon",
+      "as_id": 13,
+      "team_id": 19,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Rapid Otters",
+      "as_id": 14,
+      "team_id": 13,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Anycast Owls",
+      "as_id": 15,
+      "team_id": 26,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Stray Otters",
+      "as_id": 16,
+      "team_id": 28,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "AI \u00b7 3",
+      "as_id": 17,
+      "team_id": 31,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "RedBull",
+      "as_id": 18,
+      "team_id": 22,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "spatulameow",
+      "as_id": 19,
+      "team_id": 11,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "fastnetworkteam",
+      "as_id": 20,
+      "team_id": 7,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Jumbo Comets",
+      "as_id": 21,
+      "team_id": 23,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Packet Lanterns",
+      "as_id": 22,
+      "team_id": 18,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "jknetwork",
+      "as_id": 23,
+      "team_id": 17,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "dinnyrob19",
+      "as_id": 24,
+      "team_id": 15,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "AI \u00b7 4",
+      "as_id": 25,
+      "team_id": 32,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Lucky Comets",
+      "as_id": 26,
+      "team_id": 20,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Network Champions",
+      "as_id": 27,
+      "team_id": 24,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "bevo_baddies",
+      "as_id": 28,
+      "team_id": 14,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Lucky Herons",
+      "as_id": 29,
+      "team_id": 9,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Net_doesnt_work",
+      "as_id": 30,
+      "team_id": 16,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Burst Lanterns",
+      "as_id": 31,
+      "team_id": 2,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 1,
+      "name": "Lossless Pilots",
+      "as_id": 32,
+      "team_id": 21,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html"
+    },
+    {
+      "world": 2,
+      "name": "AI \u00b7 4",
+      "as_id": 1,
+      "team_id": 32,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Packet Lanterns",
+      "as_id": 2,
+      "team_id": 18,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "spatulameow",
+      "as_id": 3,
+      "team_id": 11,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Stray Otters",
+      "as_id": 4,
+      "team_id": 28,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Toyotathon",
+      "as_id": 5,
+      "team_id": 19,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "LAN Lords",
+      "as_id": 6,
+      "team_id": 12,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Stray Lanterns",
+      "as_id": 7,
+      "team_id": 8,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "boneless",
+      "as_id": 8,
+      "team_id": 25,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "AI \u00b7 1",
+      "as_id": 9,
+      "team_id": 29,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Net_doesnt_work",
+      "as_id": 10,
+      "team_id": 16,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Network Champions",
+      "as_id": 11,
+      "team_id": 24,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "dinnyrob19",
+      "as_id": 12,
+      "team_id": 15,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Jumbo Comets",
+      "as_id": 13,
+      "team_id": 23,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "RedBull",
+      "as_id": 14,
+      "team_id": 22,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Anycast Owls",
+      "as_id": 15,
+      "team_id": 26,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "networkarena",
+      "as_id": 16,
+      "team_id": 5,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "AI \u00b7 2",
+      "as_id": 17,
+      "team_id": 30,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Bmobile",
+      "as_id": 18,
+      "team_id": 3,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "123455",
+      "as_id": 19,
+      "team_id": 1,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Lossless Pilots",
+      "as_id": 20,
+      "team_id": 21,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Lucky Herons",
+      "as_id": 21,
+      "team_id": 9,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Lucky Comets",
+      "as_id": 22,
+      "team_id": 20,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "jknetwork",
+      "as_id": 23,
+      "team_id": 17,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "fastnetworkteam",
+      "as_id": 24,
+      "team_id": 7,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "AI \u00b7 3",
+      "as_id": 25,
+      "team_id": 31,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Rapid Otters",
+      "as_id": 26,
+      "team_id": 13,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Silent Falcons",
+      "as_id": 27,
+      "team_id": 6,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "network",
+      "as_id": 28,
+      "team_id": 4,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "JalebiStreet",
+      "as_id": 29,
+      "team_id": 10,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Anycast Badgers",
+      "as_id": 30,
+      "team_id": 27,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "Burst Lanterns",
+      "as_id": 31,
+      "team_id": 2,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 2,
+      "name": "bevo_baddies",
+      "as_id": 32,
+      "team_id": 14,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html"
+    },
+    {
+      "world": 3,
+      "name": "AI \u00b7 3",
+      "as_id": 1,
+      "team_id": 31,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "LAN Lords",
+      "as_id": 2,
+      "team_id": 12,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "123455",
+      "as_id": 3,
+      "team_id": 1,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "bevo_baddies",
+      "as_id": 4,
+      "team_id": 14,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Toyotathon",
+      "as_id": 5,
+      "team_id": 19,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Bmobile",
+      "as_id": 6,
+      "team_id": 3,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Burst Lanterns",
+      "as_id": 7,
+      "team_id": 2,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "dinnyrob19",
+      "as_id": 8,
+      "team_id": 15,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "AI \u00b7 2",
+      "as_id": 9,
+      "team_id": 30,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Anycast Badgers",
+      "as_id": 10,
+      "team_id": 27,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Network Champions",
+      "as_id": 11,
+      "team_id": 24,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "fastnetworkteam",
+      "as_id": 12,
+      "team_id": 7,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "JalebiStreet",
+      "as_id": 13,
+      "team_id": 10,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Net_doesnt_work",
+      "as_id": 14,
+      "team_id": 16,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "jknetwork",
+      "as_id": 15,
+      "team_id": 17,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Stray Otters",
+      "as_id": 16,
+      "team_id": 28,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "AI \u00b7 1",
+      "as_id": 17,
+      "team_id": 29,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Lucky Comets",
+      "as_id": 18,
+      "team_id": 20,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "spatulameow",
+      "as_id": 19,
+      "team_id": 11,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "networkarena",
+      "as_id": 20,
+      "team_id": 5,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Lucky Herons",
+      "as_id": 21,
+      "team_id": 9,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Packet Lanterns",
+      "as_id": 22,
+      "team_id": 18,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Anycast Owls",
+      "as_id": 23,
+      "team_id": 26,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "network",
+      "as_id": 24,
+      "team_id": 4,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "AI \u00b7 4",
+      "as_id": 25,
+      "team_id": 32,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "RedBull",
+      "as_id": 26,
+      "team_id": 22,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Silent Falcons",
+      "as_id": 27,
+      "team_id": 6,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "boneless",
+      "as_id": 28,
+      "team_id": 25,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Jumbo Comets",
+      "as_id": 29,
+      "team_id": 23,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Rapid Otters",
+      "as_id": 30,
+      "team_id": 13,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Stray Lanterns",
+      "as_id": 31,
+      "team_id": 8,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 3,
+      "name": "Lossless Pilots",
+      "as_id": 32,
+      "team_id": 21,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html"
+    },
+    {
+      "world": 4,
+      "name": "AI \u00b7 2",
+      "as_id": 1,
+      "team_id": 30,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Net_doesnt_work",
+      "as_id": 2,
+      "team_id": 16,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "spatulameow",
+      "as_id": 3,
+      "team_id": 11,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "network",
+      "as_id": 4,
+      "team_id": 4,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Lucky Herons",
+      "as_id": 5,
+      "team_id": 9,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "RedBull",
+      "as_id": 6,
+      "team_id": 22,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Stray Lanterns",
+      "as_id": 7,
+      "team_id": 8,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "bevo_baddies",
+      "as_id": 8,
+      "team_id": 14,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "AI \u00b7 3",
+      "as_id": 9,
+      "team_id": 31,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Bmobile",
+      "as_id": 10,
+      "team_id": 3,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Network Champions",
+      "as_id": 11,
+      "team_id": 24,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Stray Otters",
+      "as_id": 12,
+      "team_id": 28,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "JalebiStreet",
+      "as_id": 13,
+      "team_id": 10,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Lucky Comets",
+      "as_id": 14,
+      "team_id": 20,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Anycast Owls",
+      "as_id": 15,
+      "team_id": 26,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "boneless",
+      "as_id": 16,
+      "team_id": 25,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "AI \u00b7 4",
+      "as_id": 17,
+      "team_id": 32,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Rapid Otters",
+      "as_id": 18,
+      "team_id": 13,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "123455",
+      "as_id": 19,
+      "team_id": 1,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "dinnyrob19",
+      "as_id": 20,
+      "team_id": 15,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Toyotathon",
+      "as_id": 21,
+      "team_id": 19,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Anycast Badgers",
+      "as_id": 22,
+      "team_id": 27,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "jknetwork",
+      "as_id": 23,
+      "team_id": 17,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "networkarena",
+      "as_id": 24,
+      "team_id": 5,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "AI \u00b7 1",
+      "as_id": 25,
+      "team_id": 29,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Packet Lanterns",
+      "as_id": 26,
+      "team_id": 18,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Silent Falcons",
+      "as_id": 27,
+      "team_id": 6,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Lossless Pilots",
+      "as_id": 28,
+      "team_id": 21,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Jumbo Comets",
+      "as_id": 29,
+      "team_id": 23,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "LAN Lords",
+      "as_id": 30,
+      "team_id": 12,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "Burst Lanterns",
+      "as_id": 31,
+      "team_id": 2,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    },
+    {
+      "world": 4,
+      "name": "fastnetworkteam",
+      "as_id": 32,
+      "team_id": 7,
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html"
+    }
+  ],
+  "limitations": [
+    "No Round 1 signed agreements in PDF. R2 saved world maps identify seats, our agreements and installed hardware, but not all remote preexisting agreements.",
+    "party_a/party_b preserve printed order, not payment direction.",
+    "No agreement hashes are printed; multiple agreements between the same pair must remain distinct.",
+    "R1 rel=peer does not distinguish free versus paid peering; absent payments do not establish a zero price.",
+    "Saved R2 maps identify installed hardware; buffer switch and private-interconnect endpoints remain unavailable. An award absent from map hardware is not shown installed at that snapshot.",
+    "Local rules.json is provisional; its schedule and defaults are not independently verified current."
+  ],
+  "map_sources": [
+    {
+      "world": 1,
+      "path": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "sha256": "83ac293f7b97fe3fe8ed890e00c43e6f1ee926399beb60b028ba1b81466957d3",
+      "location": "script#mapdata",
+      "round": 2
+    },
+    {
+      "world": 2,
+      "path": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "sha256": "ced995c8503537f4d223da2f57514c964c48f25fd274fe0f0b3a4cc28ea789e6",
+      "location": "script#mapdata",
+      "round": 2
+    },
+    {
+      "world": 3,
+      "path": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "sha256": "91d23623caace3e3ce08b9ce7b654c161925d8bfac88dde49fd8903696059a2a",
+      "location": "script#mapdata",
+      "round": 2
+    },
+    {
+      "world": 4,
+      "path": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "sha256": "85b146ca76427f93bc6de87143dc58167cc48dd27df43ec66b6f1207661600a7",
+      "location": "script#mapdata",
+      "round": 2
+    }
+  ],
+  "installed_hardware": [
+    {
+      "world": 1,
+      "owner": "Rapid Otters",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 14,
+      "key": "cross_ring.microwave",
+      "code": "X",
+      "name": "Link across the ring, microwave",
+      "since": 2,
+      "ixp": 3,
+      "far": 7
+    },
+    {
+      "world": 1,
+      "owner": "123455",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 3,
+      "key": "cross_ring.ordinary",
+      "code": "X",
+      "name": "Link across the ring, ordinary",
+      "since": 2,
+      "ixp": 0,
+      "far": 4
+    },
+    {
+      "world": 1,
+      "owner": "Network Champions",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 27,
+      "key": "upgrades.program_memory",
+      "code": "M",
+      "name": "Upgrade: program memory",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 10,
+      "key": "upgrades.program_memory",
+      "code": "M",
+      "name": "Upgrade: program memory",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "JalebiStreet",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 5,
+      "key": "upgrades.program_memory",
+      "code": "M",
+      "name": "Upgrade: program memory",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "networkarena",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 12,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "bevo_baddies",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 28,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "Bmobile",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 6,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "dinnyrob19",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 24,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "JalebiStreet",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 5,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 1,
+      "owner": "dinnyrob19",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "as_id": 24,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "RedBull",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 14,
+      "key": "cross_ring.microwave",
+      "code": "X",
+      "name": "Link across the ring, microwave",
+      "since": 2,
+      "ixp": 3,
+      "far": 7
+    },
+    {
+      "world": 2,
+      "owner": "123455",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 19,
+      "key": "cross_ring.ordinary",
+      "code": "X",
+      "name": "Link across the ring, ordinary",
+      "since": 2,
+      "ixp": 4,
+      "far": 0
+    },
+    {
+      "world": 2,
+      "owner": "Network Champions",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 11,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 6,
+      "key": "upgrades.program_memory",
+      "code": "M",
+      "name": "Upgrade: program memory",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "dinnyrob19",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 12,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "JalebiStreet",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 29,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "networkarena",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 16,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "bevo_baddies",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 32,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "Rapid Otters",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 26,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 2,
+      "owner": "Bmobile",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "as_id": 18,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 2,
+      "key": "upgrades.program_memory",
+      "code": "M",
+      "name": "Upgrade: program memory",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "networkarena",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 20,
+      "key": "upgrades.program_memory",
+      "code": "M",
+      "name": "Upgrade: program memory",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "dinnyrob19",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 8,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 2,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "JalebiStreet",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 13,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "Rapid Otters",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 30,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "Bmobile",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 6,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "bevo_baddies",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 4,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 3,
+      "owner": "networkarena",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "as_id": 20,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "RedBull",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 6,
+      "key": "cross_ring.microwave",
+      "code": "X",
+      "name": "Link across the ring, microwave",
+      "since": 2,
+      "ixp": 1,
+      "far": 5
+    },
+    {
+      "world": 4,
+      "owner": "Network Champions",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 11,
+      "key": "upgrades.buffer",
+      "code": "B",
+      "name": "Upgrade: buffer",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "dinnyrob19",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 20,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "JalebiStreet",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 13,
+      "key": "second_cable",
+      "code": "C",
+      "name": "Second cable",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 30,
+      "key": "upgrades.program_memory",
+      "code": "M",
+      "name": "Upgrade: program memory",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "jknetwork",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 23,
+      "key": "upgrades.program_memory",
+      "code": "M",
+      "name": "Upgrade: program memory",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "networkarena",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 24,
+      "key": "upgrades.program_memory",
+      "code": "M",
+      "name": "Upgrade: program memory",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "Bmobile",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 10,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "Rapid Otters",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 18,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "bevo_baddies",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 8,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    },
+    {
+      "world": 4,
+      "owner": "networkarena",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "as_id": 24,
+      "key": "repair_crew",
+      "code": "R",
+      "name": "Repair crew",
+      "since": 2
+    }
+  ],
+  "own_round2_agreements": [
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 3,
+      "peer_name": "123455",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "team": 1,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 10,
+      "peer_name": "LAN Lords",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "team": 12,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 6,
+      "peer_name": "Bmobile",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "team": 3,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 7,
+      "peer_name": "Stray Lanterns",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "team": 8,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 8,
+      "peer_name": "network",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "team": 4,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 4,
+      "peer_name": "boneless",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "team": 25,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 1,
+      "our_as": 5,
+      "peer_as": 12,
+      "peer_name": "networkarena",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds1.html",
+      "team": 5,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 32,
+      "peer_name": "bevo_baddies",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 14,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 26,
+      "peer_name": "Rapid Otters",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 13,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 31,
+      "peer_name": "Burst Lanterns",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 2,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 3,
+      "peer_name": "spatulameow",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 11,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 4,
+      "peer_name": "Stray Otters",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 28,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 28,
+      "peer_name": "network",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 4,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 30,
+      "peer_name": "Anycast Badgers",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 27,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 31,
+      "peer_name": "Burst Lanterns",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 2,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 32,
+      "peer_name": "bevo_baddies",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 14,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 2,
+      "our_as": 29,
+      "peer_as": 2,
+      "peer_name": "Packet Lanterns",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds2.html",
+      "team": 18,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 15,
+      "peer_name": "jknetwork",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 17,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 11,
+      "peer_name": "Network Champions",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 24,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 18,
+      "peer_name": "Lucky Comets",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 20,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 19,
+      "peer_name": "spatulameow",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 11,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 16,
+      "peer_name": "Stray Otters",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 28,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 12,
+      "peer_name": "fastnetworkteam",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 7,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 10,
+      "peer_name": "Anycast Badgers",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 27,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 20,
+      "peer_name": "networkarena",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 5,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 3,
+      "our_as": 13,
+      "peer_as": 15,
+      "peer_name": "jknetwork",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds3.html",
+      "team": 17,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "starts",
+      "rounds": "from R2"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 18,
+      "peer_name": "Rapid Otters",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 13,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 15,
+      "peer_name": "Anycast Owls",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 26,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 11,
+      "peer_name": "Network Champions",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 24,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 20,
+      "peer_name": "dinnyrob19",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 15,
+      "kind": "peer",
+      "side": "peer",
+      "n": 2,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 14,
+      "peer_name": "Lucky Comets",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 20,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 10,
+      "peer_name": "Bmobile",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 3,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 12,
+      "peer_name": "Stray Otters",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 28,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 19,
+      "peer_name": "123455",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 1,
+      "kind": "transit",
+      "side": "YOU SELL",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    },
+    {
+      "world": 4,
+      "our_as": 13,
+      "peer_as": 16,
+      "peer_name": "boneless",
+      "source": "runs/a4-r1/NetworkArena Grid \u00b7 Worlds4.html",
+      "team": 25,
+      "kind": "peer",
+      "side": "peer",
+      "n": 1,
+      "state": "renews",
+      "rounds": "R2 \u00b7 renews"
+    }
+  ]
+}

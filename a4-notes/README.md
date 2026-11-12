@@ -4,6 +4,10 @@ Working notes for the A4 game (rules: the handouts in the repo root, numbers: `r
 
 | Note | What it is |
 |---|---|
+| [worlds/seat-index.md](worlds/seat-index.md) | All 128 team/AS assignments from the four saved Worlds HTMLs; links to each world's agreements, offers and hardware. |
+| [worlds/round2-links.md](worlds/round2-links.md) | Partial Round 2 agreement graph with inferred physical IXP/switch endpoints, including cross-ring links. |
+| [worlds/cost-comparisons.md](worlds/cost-comparisons.md) | Transit prices/caps/refunds, hardware award-price comparisons, and observed W4 Round 1 meter costs. |
+| [round-1-ledger-links.md](round-1-ledger-links.md) | Astra's complete signed-agreement/auction-award transcription of the local ledger PDF, joined to world seats. |
 | [round-1-simulation.md](round-1-simulation.md) | Reconstructed Round 1 worlds, measured fit, uncertainty, missing inputs, and local run instructions. |
 | [round-1-review.md](round-1-review.md) | Round 1 scores, agreements in force, failures and drops from the website statements and logs; Round 2 actions. |
 | [round-1-burndown-list.md](round-1-burndown-list.md) | Completed feature integration, remaining validation and submission tasks, and optional A2 adaptations. |

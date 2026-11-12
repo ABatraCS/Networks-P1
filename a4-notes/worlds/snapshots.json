@@ -1,0 +1,2207 @@
+{
+  "1": {
+    "world": 1,
+    "sectors": 8,
+    "me": 10,
+    "seats": [
+      {
+        "as_id": 1,
+        "sector": 0,
+        "slot": 0,
+        "team": 29,
+        "name": "AI · 1",
+        "code": "1",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": true
+      },
+      {
+        "as_id": 2,
+        "sector": 0,
+        "slot": 1,
+        "team": 27,
+        "name": "Anycast Badgers",
+        "code": "ABA",
+        "liv": "#b6babd",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 3,
+        "sector": 0,
+        "slot": 2,
+        "team": 1,
+        "name": "123455",
+        "code": "123",
+        "liv": "#3671c6",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 4,
+        "sector": 0,
+        "slot": 3,
+        "team": 25,
+        "name": "boneless",
+        "code": "BON",
+        "liv": "#00a19c",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 5,
+        "sector": 1,
+        "slot": 0,
+        "team": 10,
+        "name": "JalebiStreet",
+        "code": "JAL",
+        "liv": "#e10600",
+        "kind": "me",
+        "nb": false
+      },
+      {
+        "as_id": 6,
+        "sector": 1,
+        "slot": 1,
+        "team": 3,
+        "name": "Bmobile",
+        "code": "BMO",
+        "liv": "#229971",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 7,
+        "sector": 1,
+        "slot": 2,
+        "team": 8,
+        "name": "Stray Lanterns",
+        "code": "SLA",
+        "liv": "#c92d4b",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 8,
+        "sector": 1,
+        "slot": 3,
+        "team": 4,
+        "name": "network",
+        "code": "NET",
+        "liv": "#27f4d2",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 9,
+        "sector": 2,
+        "slot": 0,
+        "team": 30,
+        "name": "AI · 2",
+        "code": "2",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": true
+      },
+      {
+        "as_id": 10,
+        "sector": 2,
+        "slot": 1,
+        "team": 12,
+        "name": "LAN Lords",
+        "code": "LLO",
+        "liv": "#0090ff",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 11,
+        "sector": 2,
+        "slot": 2,
+        "team": 6,
+        "name": "Silent Falcons",
+        "code": "SFA",
+        "liv": "#52e252",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 12,
+        "sector": 2,
+        "slot": 3,
+        "team": 5,
+        "name": "networkarena",
+        "code": "NET",
+        "liv": "#64c4ff",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 13,
+        "sector": 3,
+        "slot": 0,
+        "team": 19,
+        "name": "Toyotathon",
+        "code": "TOY",
+        "liv": "#64c4ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 14,
+        "sector": 3,
+        "slot": 1,
+        "team": 13,
+        "name": "Rapid Otters",
+        "code": "ROT",
+        "liv": "#b6babd",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 15,
+        "sector": 3,
+        "slot": 2,
+        "team": 26,
+        "name": "Anycast Owls",
+        "code": "AOW",
+        "liv": "#0090ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 16,
+        "sector": 3,
+        "slot": 3,
+        "team": 28,
+        "name": "Stray Otters",
+        "code": "SOT",
+        "liv": "#e8e8ee",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 17,
+        "sector": 4,
+        "slot": 0,
+        "team": 31,
+        "name": "AI · 3",
+        "code": "3",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": false
+      },
+      {
+        "as_id": 18,
+        "sector": 4,
+        "slot": 1,
+        "team": 22,
+        "name": "RedBull",
+        "code": "RED",
+        "liv": "#c92d4b",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 19,
+        "sector": 4,
+        "slot": 2,
+        "team": 11,
+        "name": "spatulameow",
+        "code": "SPA",
+        "liv": "#00a19c",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 20,
+        "sector": 4,
+        "slot": 3,
+        "team": 7,
+        "name": "fastnetworkteam",
+        "code": "FAS",
+        "liv": "#6692ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 21,
+        "sector": 5,
+        "slot": 0,
+        "team": 23,
+        "name": "Jumbo Comets",
+        "code": "JCO",
+        "liv": "#ff8000",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 22,
+        "sector": 5,
+        "slot": 1,
+        "team": 18,
+        "name": "Packet Lanterns",
+        "code": "PLA",
+        "liv": "#27f4d2",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 23,
+        "sector": 5,
+        "slot": 2,
+        "team": 17,
+        "name": "jknetwork",
+        "code": "JKN",
+        "liv": "#229971",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 24,
+        "sector": 5,
+        "slot": 3,
+        "team": 15,
+        "name": "dinnyrob19",
+        "code": "DIN",
+        "liv": "#3671c6",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 25,
+        "sector": 6,
+        "slot": 0,
+        "team": 32,
+        "name": "AI · 4",
+        "code": "4",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": false
+      },
+      {
+        "as_id": 26,
+        "sector": 6,
+        "slot": 1,
+        "team": 20,
+        "name": "Lucky Comets",
+        "code": "LCO",
+        "liv": "#52e252",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 27,
+        "sector": 6,
+        "slot": 2,
+        "team": 24,
+        "name": "Network Champions",
+        "code": "NCH",
+        "liv": "#ffd800",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 28,
+        "sector": 6,
+        "slot": 3,
+        "team": 14,
+        "name": "bevo_baddies",
+        "code": "BEV",
+        "liv": "#e8e8ee",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 29,
+        "sector": 7,
+        "slot": 0,
+        "team": 9,
+        "name": "Lucky Herons",
+        "code": "LHE",
+        "liv": "#ff8000",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 30,
+        "sector": 7,
+        "slot": 1,
+        "team": 16,
+        "name": "Net_doesnt_work",
+        "code": "NET",
+        "liv": "#ff87bc",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 31,
+        "sector": 7,
+        "slot": 2,
+        "team": 2,
+        "name": "Burst Lanterns",
+        "code": "BLA",
+        "liv": "#ff87bc",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 32,
+        "sector": 7,
+        "slot": 3,
+        "team": 21,
+        "name": "Lossless Pilots",
+        "code": "LPI",
+        "liv": "#6692ff",
+        "kind": "them",
+        "nb": false
+      }
+    ],
+    "agreements": [
+      {
+        "team": 1,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 12,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 3,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 8,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 4,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 25,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 5,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      }
+    ],
+    "offers": [
+      {
+        "id": 755,
+        "team": 8,
+        "kind": "backup",
+        "dir": "in",
+        "held": true,
+        "side": "YOU BUY"
+      },
+      {
+        "id": 876,
+        "team": 27,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      },
+      {
+        "id": 877,
+        "team": 29,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      },
+      {
+        "id": 878,
+        "team": 30,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      },
+      {
+        "id": 879,
+        "team": 6,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      }
+    ],
+    "kc": {
+      "peer": "#00d46a",
+      "transit": "#ffffff",
+      "backup": "#ffd800"
+    },
+    "hardware": [
+      {
+        "as_id": 14,
+        "key": "cross_ring.microwave",
+        "code": "X",
+        "name": "Link across the ring, microwave",
+        "since": 2,
+        "ixp": 3,
+        "far": 7
+      },
+      {
+        "as_id": 3,
+        "key": "cross_ring.ordinary",
+        "code": "X",
+        "name": "Link across the ring, ordinary",
+        "since": 2,
+        "ixp": 0,
+        "far": 4
+      },
+      {
+        "as_id": 27,
+        "key": "upgrades.program_memory",
+        "code": "M",
+        "name": "Upgrade: program memory",
+        "since": 2
+      },
+      {
+        "as_id": 10,
+        "key": "upgrades.program_memory",
+        "code": "M",
+        "name": "Upgrade: program memory",
+        "since": 2
+      },
+      {
+        "as_id": 5,
+        "key": "upgrades.program_memory",
+        "code": "M",
+        "name": "Upgrade: program memory",
+        "since": 2
+      },
+      {
+        "as_id": 12,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 28,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 6,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 24,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 5,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 24,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      }
+    ],
+    "source": {
+      "path": "runs/a4-r1/NetworkArena Grid · Worlds1.html",
+      "sha256": "83ac293f7b97fe3fe8ed890e00c43e6f1ee926399beb60b028ba1b81466957d3",
+      "local_file_modified_at": "2026-11-11T23:37:47-06:00",
+      "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+      "extracted_from": "script#mapdata; local saved HTML only"
+    }
+  },
+  "2": {
+    "world": 2,
+    "sectors": 8,
+    "me": 10,
+    "seats": [
+      {
+        "as_id": 1,
+        "sector": 0,
+        "slot": 0,
+        "team": 32,
+        "name": "AI · 4",
+        "code": "4",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": true
+      },
+      {
+        "as_id": 2,
+        "sector": 0,
+        "slot": 1,
+        "team": 18,
+        "name": "Packet Lanterns",
+        "code": "PLA",
+        "liv": "#27f4d2",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 3,
+        "sector": 0,
+        "slot": 2,
+        "team": 11,
+        "name": "spatulameow",
+        "code": "SPA",
+        "liv": "#00a19c",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 4,
+        "sector": 0,
+        "slot": 3,
+        "team": 28,
+        "name": "Stray Otters",
+        "code": "SOT",
+        "liv": "#e8e8ee",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 5,
+        "sector": 1,
+        "slot": 0,
+        "team": 19,
+        "name": "Toyotathon",
+        "code": "TOY",
+        "liv": "#64c4ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 6,
+        "sector": 1,
+        "slot": 1,
+        "team": 12,
+        "name": "LAN Lords",
+        "code": "LLO",
+        "liv": "#0090ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 7,
+        "sector": 1,
+        "slot": 2,
+        "team": 8,
+        "name": "Stray Lanterns",
+        "code": "SLA",
+        "liv": "#c92d4b",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 8,
+        "sector": 1,
+        "slot": 3,
+        "team": 25,
+        "name": "boneless",
+        "code": "BON",
+        "liv": "#00a19c",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 9,
+        "sector": 2,
+        "slot": 0,
+        "team": 29,
+        "name": "AI · 1",
+        "code": "1",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": false
+      },
+      {
+        "as_id": 10,
+        "sector": 2,
+        "slot": 1,
+        "team": 16,
+        "name": "Net_doesnt_work",
+        "code": "NET",
+        "liv": "#ff87bc",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 11,
+        "sector": 2,
+        "slot": 2,
+        "team": 24,
+        "name": "Network Champions",
+        "code": "NCH",
+        "liv": "#ffd800",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 12,
+        "sector": 2,
+        "slot": 3,
+        "team": 15,
+        "name": "dinnyrob19",
+        "code": "DIN",
+        "liv": "#3671c6",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 13,
+        "sector": 3,
+        "slot": 0,
+        "team": 23,
+        "name": "Jumbo Comets",
+        "code": "JCO",
+        "liv": "#ff8000",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 14,
+        "sector": 3,
+        "slot": 1,
+        "team": 22,
+        "name": "RedBull",
+        "code": "RED",
+        "liv": "#c92d4b",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 15,
+        "sector": 3,
+        "slot": 2,
+        "team": 26,
+        "name": "Anycast Owls",
+        "code": "AOW",
+        "liv": "#0090ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 16,
+        "sector": 3,
+        "slot": 3,
+        "team": 5,
+        "name": "networkarena",
+        "code": "NET",
+        "liv": "#64c4ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 17,
+        "sector": 4,
+        "slot": 0,
+        "team": 30,
+        "name": "AI · 2",
+        "code": "2",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": false
+      },
+      {
+        "as_id": 18,
+        "sector": 4,
+        "slot": 1,
+        "team": 3,
+        "name": "Bmobile",
+        "code": "BMO",
+        "liv": "#229971",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 19,
+        "sector": 4,
+        "slot": 2,
+        "team": 1,
+        "name": "123455",
+        "code": "123",
+        "liv": "#3671c6",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 20,
+        "sector": 4,
+        "slot": 3,
+        "team": 21,
+        "name": "Lossless Pilots",
+        "code": "LPI",
+        "liv": "#6692ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 21,
+        "sector": 5,
+        "slot": 0,
+        "team": 9,
+        "name": "Lucky Herons",
+        "code": "LHE",
+        "liv": "#ff8000",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 22,
+        "sector": 5,
+        "slot": 1,
+        "team": 20,
+        "name": "Lucky Comets",
+        "code": "LCO",
+        "liv": "#52e252",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 23,
+        "sector": 5,
+        "slot": 2,
+        "team": 17,
+        "name": "jknetwork",
+        "code": "JKN",
+        "liv": "#229971",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 24,
+        "sector": 5,
+        "slot": 3,
+        "team": 7,
+        "name": "fastnetworkteam",
+        "code": "FAS",
+        "liv": "#6692ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 25,
+        "sector": 6,
+        "slot": 0,
+        "team": 31,
+        "name": "AI · 3",
+        "code": "3",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": true
+      },
+      {
+        "as_id": 26,
+        "sector": 6,
+        "slot": 1,
+        "team": 13,
+        "name": "Rapid Otters",
+        "code": "ROT",
+        "liv": "#b6babd",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 27,
+        "sector": 6,
+        "slot": 2,
+        "team": 6,
+        "name": "Silent Falcons",
+        "code": "SFA",
+        "liv": "#52e252",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 28,
+        "sector": 6,
+        "slot": 3,
+        "team": 4,
+        "name": "network",
+        "code": "NET",
+        "liv": "#27f4d2",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 29,
+        "sector": 7,
+        "slot": 0,
+        "team": 10,
+        "name": "JalebiStreet",
+        "code": "JAL",
+        "liv": "#e10600",
+        "kind": "me",
+        "nb": false
+      },
+      {
+        "as_id": 30,
+        "sector": 7,
+        "slot": 1,
+        "team": 27,
+        "name": "Anycast Badgers",
+        "code": "ABA",
+        "liv": "#b6babd",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 31,
+        "sector": 7,
+        "slot": 2,
+        "team": 2,
+        "name": "Burst Lanterns",
+        "code": "BLA",
+        "liv": "#ff87bc",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 32,
+        "sector": 7,
+        "slot": 3,
+        "team": 14,
+        "name": "bevo_baddies",
+        "code": "BEV",
+        "liv": "#e8e8ee",
+        "kind": "them",
+        "nb": true
+      }
+    ],
+    "agreements": [
+      {
+        "team": 14,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 13,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 2,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 11,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 28,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 4,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 27,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 2,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 14,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 18,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      }
+    ],
+    "offers": [
+      {
+        "id": 854,
+        "team": 22,
+        "kind": "transit",
+        "dir": "in",
+        "held": false,
+        "side": "YOU BUY"
+      },
+      {
+        "id": 870,
+        "team": 1,
+        "kind": "transit",
+        "dir": "in",
+        "held": false,
+        "side": "YOU BUY"
+      },
+      {
+        "id": 880,
+        "team": 32,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      },
+      {
+        "id": 882,
+        "team": 31,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      },
+      {
+        "id": 883,
+        "team": 6,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      }
+    ],
+    "kc": {
+      "peer": "#00d46a",
+      "transit": "#ffffff",
+      "backup": "#ffd800"
+    },
+    "hardware": [
+      {
+        "as_id": 14,
+        "key": "cross_ring.microwave",
+        "code": "X",
+        "name": "Link across the ring, microwave",
+        "since": 2,
+        "ixp": 3,
+        "far": 7
+      },
+      {
+        "as_id": 19,
+        "key": "cross_ring.ordinary",
+        "code": "X",
+        "name": "Link across the ring, ordinary",
+        "since": 2,
+        "ixp": 4,
+        "far": 0
+      },
+      {
+        "as_id": 11,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
+        "as_id": 6,
+        "key": "upgrades.program_memory",
+        "code": "M",
+        "name": "Upgrade: program memory",
+        "since": 2
+      },
+      {
+        "as_id": 12,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 29,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 16,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 32,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 26,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 18,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      }
+    ],
+    "source": {
+      "path": "runs/a4-r1/NetworkArena Grid · Worlds2.html",
+      "sha256": "ced995c8503537f4d223da2f57514c964c48f25fd274fe0f0b3a4cc28ea789e6",
+      "local_file_modified_at": "2026-11-11T23:37:52-06:00",
+      "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+      "extracted_from": "script#mapdata; local saved HTML only"
+    }
+  },
+  "3": {
+    "world": 3,
+    "sectors": 8,
+    "me": 10,
+    "seats": [
+      {
+        "as_id": 1,
+        "sector": 0,
+        "slot": 0,
+        "team": 31,
+        "name": "AI · 3",
+        "code": "3",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": false
+      },
+      {
+        "as_id": 2,
+        "sector": 0,
+        "slot": 1,
+        "team": 12,
+        "name": "LAN Lords",
+        "code": "LLO",
+        "liv": "#0090ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 3,
+        "sector": 0,
+        "slot": 2,
+        "team": 1,
+        "name": "123455",
+        "code": "123",
+        "liv": "#3671c6",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 4,
+        "sector": 0,
+        "slot": 3,
+        "team": 14,
+        "name": "bevo_baddies",
+        "code": "BEV",
+        "liv": "#e8e8ee",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 5,
+        "sector": 1,
+        "slot": 0,
+        "team": 19,
+        "name": "Toyotathon",
+        "code": "TOY",
+        "liv": "#64c4ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 6,
+        "sector": 1,
+        "slot": 1,
+        "team": 3,
+        "name": "Bmobile",
+        "code": "BMO",
+        "liv": "#229971",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 7,
+        "sector": 1,
+        "slot": 2,
+        "team": 2,
+        "name": "Burst Lanterns",
+        "code": "BLA",
+        "liv": "#ff87bc",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 8,
+        "sector": 1,
+        "slot": 3,
+        "team": 15,
+        "name": "dinnyrob19",
+        "code": "DIN",
+        "liv": "#3671c6",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 9,
+        "sector": 2,
+        "slot": 0,
+        "team": 30,
+        "name": "AI · 2",
+        "code": "2",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": true
+      },
+      {
+        "as_id": 10,
+        "sector": 2,
+        "slot": 1,
+        "team": 27,
+        "name": "Anycast Badgers",
+        "code": "ABA",
+        "liv": "#b6babd",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 11,
+        "sector": 2,
+        "slot": 2,
+        "team": 24,
+        "name": "Network Champions",
+        "code": "NCH",
+        "liv": "#ffd800",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 12,
+        "sector": 2,
+        "slot": 3,
+        "team": 7,
+        "name": "fastnetworkteam",
+        "code": "FAS",
+        "liv": "#6692ff",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 13,
+        "sector": 3,
+        "slot": 0,
+        "team": 10,
+        "name": "JalebiStreet",
+        "code": "JAL",
+        "liv": "#e10600",
+        "kind": "me",
+        "nb": false
+      },
+      {
+        "as_id": 14,
+        "sector": 3,
+        "slot": 1,
+        "team": 16,
+        "name": "Net_doesnt_work",
+        "code": "NET",
+        "liv": "#ff87bc",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 15,
+        "sector": 3,
+        "slot": 2,
+        "team": 17,
+        "name": "jknetwork",
+        "code": "JKN",
+        "liv": "#229971",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 16,
+        "sector": 3,
+        "slot": 3,
+        "team": 28,
+        "name": "Stray Otters",
+        "code": "SOT",
+        "liv": "#e8e8ee",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 17,
+        "sector": 4,
+        "slot": 0,
+        "team": 29,
+        "name": "AI · 1",
+        "code": "1",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": true
+      },
+      {
+        "as_id": 18,
+        "sector": 4,
+        "slot": 1,
+        "team": 20,
+        "name": "Lucky Comets",
+        "code": "LCO",
+        "liv": "#52e252",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 19,
+        "sector": 4,
+        "slot": 2,
+        "team": 11,
+        "name": "spatulameow",
+        "code": "SPA",
+        "liv": "#00a19c",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 20,
+        "sector": 4,
+        "slot": 3,
+        "team": 5,
+        "name": "networkarena",
+        "code": "NET",
+        "liv": "#64c4ff",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 21,
+        "sector": 5,
+        "slot": 0,
+        "team": 9,
+        "name": "Lucky Herons",
+        "code": "LHE",
+        "liv": "#ff8000",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 22,
+        "sector": 5,
+        "slot": 1,
+        "team": 18,
+        "name": "Packet Lanterns",
+        "code": "PLA",
+        "liv": "#27f4d2",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 23,
+        "sector": 5,
+        "slot": 2,
+        "team": 26,
+        "name": "Anycast Owls",
+        "code": "AOW",
+        "liv": "#0090ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 24,
+        "sector": 5,
+        "slot": 3,
+        "team": 4,
+        "name": "network",
+        "code": "NET",
+        "liv": "#27f4d2",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 25,
+        "sector": 6,
+        "slot": 0,
+        "team": 32,
+        "name": "AI · 4",
+        "code": "4",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": false
+      },
+      {
+        "as_id": 26,
+        "sector": 6,
+        "slot": 1,
+        "team": 22,
+        "name": "RedBull",
+        "code": "RED",
+        "liv": "#c92d4b",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 27,
+        "sector": 6,
+        "slot": 2,
+        "team": 6,
+        "name": "Silent Falcons",
+        "code": "SFA",
+        "liv": "#52e252",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 28,
+        "sector": 6,
+        "slot": 3,
+        "team": 25,
+        "name": "boneless",
+        "code": "BON",
+        "liv": "#00a19c",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 29,
+        "sector": 7,
+        "slot": 0,
+        "team": 23,
+        "name": "Jumbo Comets",
+        "code": "JCO",
+        "liv": "#ff8000",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 30,
+        "sector": 7,
+        "slot": 1,
+        "team": 13,
+        "name": "Rapid Otters",
+        "code": "ROT",
+        "liv": "#b6babd",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 31,
+        "sector": 7,
+        "slot": 2,
+        "team": 8,
+        "name": "Stray Lanterns",
+        "code": "SLA",
+        "liv": "#c92d4b",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 32,
+        "sector": 7,
+        "slot": 3,
+        "team": 21,
+        "name": "Lossless Pilots",
+        "code": "LPI",
+        "liv": "#6692ff",
+        "kind": "them",
+        "nb": false
+      }
+    ],
+    "agreements": [
+      {
+        "team": 17,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 24,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 20,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 11,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 28,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 7,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 27,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 5,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      },
+      {
+        "team": 17,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "starts",
+        "rounds": "from R2"
+      }
+    ],
+    "offers": [
+      {
+        "id": 884,
+        "team": 29,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      },
+      {
+        "id": 885,
+        "team": 16,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      },
+      {
+        "id": 886,
+        "team": 30,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      }
+    ],
+    "kc": {
+      "peer": "#00d46a",
+      "transit": "#ffffff",
+      "backup": "#ffd800"
+    },
+    "hardware": [
+      {
+        "as_id": 2,
+        "key": "upgrades.program_memory",
+        "code": "M",
+        "name": "Upgrade: program memory",
+        "since": 2
+      },
+      {
+        "as_id": 20,
+        "key": "upgrades.program_memory",
+        "code": "M",
+        "name": "Upgrade: program memory",
+        "since": 2
+      },
+      {
+        "as_id": 8,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 2,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 13,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 30,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 6,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 4,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 20,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      }
+    ],
+    "source": {
+      "path": "runs/a4-r1/NetworkArena Grid · Worlds3.html",
+      "sha256": "91d23623caace3e3ce08b9ce7b654c161925d8bfac88dde49fd8903696059a2a",
+      "local_file_modified_at": "2026-11-11T23:37:57-06:00",
+      "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+      "extracted_from": "script#mapdata; local saved HTML only"
+    }
+  },
+  "4": {
+    "world": 4,
+    "sectors": 8,
+    "me": 10,
+    "seats": [
+      {
+        "as_id": 1,
+        "sector": 0,
+        "slot": 0,
+        "team": 30,
+        "name": "AI · 2",
+        "code": "2",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": false
+      },
+      {
+        "as_id": 2,
+        "sector": 0,
+        "slot": 1,
+        "team": 16,
+        "name": "Net_doesnt_work",
+        "code": "NET",
+        "liv": "#ff87bc",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 3,
+        "sector": 0,
+        "slot": 2,
+        "team": 11,
+        "name": "spatulameow",
+        "code": "SPA",
+        "liv": "#00a19c",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 4,
+        "sector": 0,
+        "slot": 3,
+        "team": 4,
+        "name": "network",
+        "code": "NET",
+        "liv": "#27f4d2",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 5,
+        "sector": 1,
+        "slot": 0,
+        "team": 9,
+        "name": "Lucky Herons",
+        "code": "LHE",
+        "liv": "#ff8000",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 6,
+        "sector": 1,
+        "slot": 1,
+        "team": 22,
+        "name": "RedBull",
+        "code": "RED",
+        "liv": "#c92d4b",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 7,
+        "sector": 1,
+        "slot": 2,
+        "team": 8,
+        "name": "Stray Lanterns",
+        "code": "SLA",
+        "liv": "#c92d4b",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 8,
+        "sector": 1,
+        "slot": 3,
+        "team": 14,
+        "name": "bevo_baddies",
+        "code": "BEV",
+        "liv": "#e8e8ee",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 9,
+        "sector": 2,
+        "slot": 0,
+        "team": 31,
+        "name": "AI · 3",
+        "code": "3",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": true
+      },
+      {
+        "as_id": 10,
+        "sector": 2,
+        "slot": 1,
+        "team": 3,
+        "name": "Bmobile",
+        "code": "BMO",
+        "liv": "#229971",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 11,
+        "sector": 2,
+        "slot": 2,
+        "team": 24,
+        "name": "Network Champions",
+        "code": "NCH",
+        "liv": "#ffd800",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 12,
+        "sector": 2,
+        "slot": 3,
+        "team": 28,
+        "name": "Stray Otters",
+        "code": "SOT",
+        "liv": "#e8e8ee",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 13,
+        "sector": 3,
+        "slot": 0,
+        "team": 10,
+        "name": "JalebiStreet",
+        "code": "JAL",
+        "liv": "#e10600",
+        "kind": "me",
+        "nb": false
+      },
+      {
+        "as_id": 14,
+        "sector": 3,
+        "slot": 1,
+        "team": 20,
+        "name": "Lucky Comets",
+        "code": "LCO",
+        "liv": "#52e252",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 15,
+        "sector": 3,
+        "slot": 2,
+        "team": 26,
+        "name": "Anycast Owls",
+        "code": "AOW",
+        "liv": "#0090ff",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 16,
+        "sector": 3,
+        "slot": 3,
+        "team": 25,
+        "name": "boneless",
+        "code": "BON",
+        "liv": "#00a19c",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 17,
+        "sector": 4,
+        "slot": 0,
+        "team": 32,
+        "name": "AI · 4",
+        "code": "4",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": true
+      },
+      {
+        "as_id": 18,
+        "sector": 4,
+        "slot": 1,
+        "team": 13,
+        "name": "Rapid Otters",
+        "code": "ROT",
+        "liv": "#b6babd",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 19,
+        "sector": 4,
+        "slot": 2,
+        "team": 1,
+        "name": "123455",
+        "code": "123",
+        "liv": "#3671c6",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 20,
+        "sector": 4,
+        "slot": 3,
+        "team": 15,
+        "name": "dinnyrob19",
+        "code": "DIN",
+        "liv": "#3671c6",
+        "kind": "them",
+        "nb": true
+      },
+      {
+        "as_id": 21,
+        "sector": 5,
+        "slot": 0,
+        "team": 19,
+        "name": "Toyotathon",
+        "code": "TOY",
+        "liv": "#64c4ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 22,
+        "sector": 5,
+        "slot": 1,
+        "team": 27,
+        "name": "Anycast Badgers",
+        "code": "ABA",
+        "liv": "#b6babd",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 23,
+        "sector": 5,
+        "slot": 2,
+        "team": 17,
+        "name": "jknetwork",
+        "code": "JKN",
+        "liv": "#229971",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 24,
+        "sector": 5,
+        "slot": 3,
+        "team": 5,
+        "name": "networkarena",
+        "code": "NET",
+        "liv": "#64c4ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 25,
+        "sector": 6,
+        "slot": 0,
+        "team": 29,
+        "name": "AI · 1",
+        "code": "1",
+        "liv": "#4a4a58",
+        "kind": "ai",
+        "nb": false
+      },
+      {
+        "as_id": 26,
+        "sector": 6,
+        "slot": 1,
+        "team": 18,
+        "name": "Packet Lanterns",
+        "code": "PLA",
+        "liv": "#27f4d2",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 27,
+        "sector": 6,
+        "slot": 2,
+        "team": 6,
+        "name": "Silent Falcons",
+        "code": "SFA",
+        "liv": "#52e252",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 28,
+        "sector": 6,
+        "slot": 3,
+        "team": 21,
+        "name": "Lossless Pilots",
+        "code": "LPI",
+        "liv": "#6692ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 29,
+        "sector": 7,
+        "slot": 0,
+        "team": 23,
+        "name": "Jumbo Comets",
+        "code": "JCO",
+        "liv": "#ff8000",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 30,
+        "sector": 7,
+        "slot": 1,
+        "team": 12,
+        "name": "LAN Lords",
+        "code": "LLO",
+        "liv": "#0090ff",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 31,
+        "sector": 7,
+        "slot": 2,
+        "team": 2,
+        "name": "Burst Lanterns",
+        "code": "BLA",
+        "liv": "#ff87bc",
+        "kind": "them",
+        "nb": false
+      },
+      {
+        "as_id": 32,
+        "sector": 7,
+        "slot": 3,
+        "team": 7,
+        "name": "fastnetworkteam",
+        "code": "FAS",
+        "liv": "#6692ff",
+        "kind": "them",
+        "nb": false
+      }
+    ],
+    "agreements": [
+      {
+        "team": 13,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 26,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 24,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 15,
+        "kind": "peer",
+        "side": "peer",
+        "n": 2,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 20,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 3,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 28,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 1,
+        "kind": "transit",
+        "side": "YOU SELL",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      },
+      {
+        "team": 25,
+        "kind": "peer",
+        "side": "peer",
+        "n": 1,
+        "state": "renews",
+        "rounds": "R2 · renews"
+      }
+    ],
+    "offers": [
+      {
+        "id": 887,
+        "team": 31,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      },
+      {
+        "id": 888,
+        "team": 32,
+        "kind": "peer",
+        "dir": "out",
+        "held": false,
+        "side": "peer"
+      }
+    ],
+    "kc": {
+      "peer": "#00d46a",
+      "transit": "#ffffff",
+      "backup": "#ffd800"
+    },
+    "hardware": [
+      {
+        "as_id": 6,
+        "key": "cross_ring.microwave",
+        "code": "X",
+        "name": "Link across the ring, microwave",
+        "since": 2,
+        "ixp": 1,
+        "far": 5
+      },
+      {
+        "as_id": 11,
+        "key": "upgrades.buffer",
+        "code": "B",
+        "name": "Upgrade: buffer",
+        "since": 2
+      },
+      {
+        "as_id": 20,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 13,
+        "key": "second_cable",
+        "code": "C",
+        "name": "Second cable",
+        "since": 2
+      },
+      {
+        "as_id": 30,
+        "key": "upgrades.program_memory",
+        "code": "M",
+        "name": "Upgrade: program memory",
+        "since": 2
+      },
+      {
+        "as_id": 23,
+        "key": "upgrades.program_memory",
+        "code": "M",
+        "name": "Upgrade: program memory",
+        "since": 2
+      },
+      {
+        "as_id": 24,
+        "key": "upgrades.program_memory",
+        "code": "M",
+        "name": "Upgrade: program memory",
+        "since": 2
+      },
+      {
+        "as_id": 10,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 18,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 8,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      },
+      {
+        "as_id": 24,
+        "key": "repair_crew",
+        "code": "R",
+        "name": "Repair crew",
+        "since": 2
+      }
+    ],
+    "source": {
+      "path": "runs/a4-r1/NetworkArena Grid · Worlds4.html",
+      "sha256": "85b146ca76427f93bc6de87143dc58167cc48dd27df43ec66b6f1207661600a7",
+      "local_file_modified_at": "2026-11-11T23:38:05-06:00",
+      "timestamp_basis": "Local file mtime; capture-time proxy, not server timestamp",
+      "extracted_from": "script#mapdata; local saved HTML only"
+    }
+  }
+}

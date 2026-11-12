@@ -10,6 +10,31 @@ networks, and physical failure schedules remain approximations. These are
 experiments, not exact replays or predictions of graded score.** Findings and
 missing inputs: [Round 1 simulation report](../../a4-notes/round-1-simulation.md).
 
+## Saved world pages and ledger
+
+`python3 tools/a4_round1/world_snapshots.py` reads the four local `Worlds*.html`
+files in `runs/a4-r1/` without executing JavaScript or accessing a URL. It writes
+the [seat index and per-world Markdown](../../a4-notes/worlds/seat-index.md),
+[known link endpoints](../../a4-notes/worlds/round2-links.md), JSON equivalents,
+and [cost comparisons](../../a4-notes/worlds/cost-comparisons.md). Ledger rows
+come from the Astra-reviewed `ledger_links.json`; W4 observed costs use the
+local `readings-w4-r1.csv` and statement when present.
+
+Each `world-N-links.md` also preserves agreement roles and round status, ledger
+terms, pending offers, installed cross-ring links, and inferred IXP attachments.
+Pending offers and possible physical connections are not treated as signed links.
+Each generated Markdown file records source HTML modification times in
+America/Chicago as capture-time proxies, separately from its generation time.
+The JSON source metadata retains these times and content hashes. Regeneration
+does not refresh an observation; later placements require newly saved HTML.
+For archived sources, matching hashes in `runs/artifact-sha256.json` preserve
+the original timestamp across Git checkouts, which otherwise reset file mtimes.
+
+These saved maps and ledger entries describe **Round 2 preparation**. They
+resolve team identities and later hardware/agreements but do not fill in the
+missing Round 1 global agreement graph. The existing Round 1 simulator inputs
+are intentionally unchanged by this conversion.
+
 ## Run
 
 From the repository root, with Rust/WASM dependencies already cached and Python
