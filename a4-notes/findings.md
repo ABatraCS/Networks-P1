@@ -124,6 +124,37 @@ To do:
   bulk separately on a microwave provider's link. Check that it is feasible and does not look like a sham deal (R33).
 - [ ] **Optional: Trading-reach colour mode on the microwave map**, shading destinations by on time or late, ring versus link.
 
+### TODOs: backup transit, to keep Calls on time through failures (added 2026-11-11)
+
+Logged by Claude from the discussion with Karmanyaah Malhotra. Calls stay inside our sector, so once every sector-mate is
+peered they fail only when a crossing does. Round 1: W1's crossing was down 1.6 s and Calls fell to 96%; W4 had no failures
+and 100%. The Zoom contract ($1,600 per sector) is split by q², so keeping our Calls on time while others' crossings fail
+is how we win contract share. Slowing rivals loses money: see [slowing-neighbours.md](slowing-neighbours.md). Backup was
+worth +$203 per landslide in the practice world ([hardware-strategy.md](hardware-strategy.md); measurement below under
+"Backup transit in a landslide").
+
+We are in the **N pass in every world**, so our pass-mate (the other N-pass AS in our sector) can never be our backup.
+Sellers must come from the S pass (from the saved world pages, `a4-notes/worlds/world-*.md`):
+
+| World | Our AS | Pass-mate (never a backup) | Possible backup sellers (S pass) |
+|---|---|---|---|
+| W1 | 5 | 6 Bmobile | 7 Stray Lanterns, 8 network |
+| W2 | 29 | 30 Anycast Badgers | 31 Burst Lanterns, 32 bevo_baddies |
+| W3 | 13 | 14 Net_doesnt_work | 15 jknetwork, 16 Stray Otters |
+| W4 | 13 | 14 Lucky Comets | 15 Anycast Owls, 16 boneless |
+
+- [ ] **Offer to buy backup transit from one S-pass AS in each world.** Low fixed fee plus a per-Mb price, so we pay mostly
+  when it is used ([findings.md](findings.md) recommendation). Check that a backup can coexist with our peering with the
+  same AS.
+- [ ] **Offer to sell backup transit to the S-pass pair.** We are their only good backup, as their pass-mate fails with
+  them. It uses our ports and crossing for 1–2 s per event, which we have room for.
+- [ ] **Swap backups.** Each N/S pair sells to the other. That makes for an easy deal with the same sector-mates we peer with.
+- [ ] **Verify Calls during a landslide in simulation.** Run the full ring with our crossing down and a backup in place,
+  and confirm our failover routes east-town Calls through the backup seller rather than the Tier-1 (the Tier-1 path,
+  32 + 32 ms plus access links, misses the 80 ms target). Measure Zoom q with and without the backup.
+- [ ] **Keep transit off the Tier-1 in failover.** When our crossing is down, drop customers' transit traffic instead of
+  carrying it over our Tier-1 at $1.50/Mb.
+
 ## 2026-11-10 — Microwave value, transit vs peering, backup transit
 
 Logged by Claude from the discussion with Karmanyaah Malhotra. Numbers come from local models and practice-world runs, not
