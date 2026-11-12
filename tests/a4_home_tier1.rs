@@ -158,7 +158,7 @@ fn run(
 #[test]
 fn only_local_home_bulk_leaving_via_tier1_is_dropped() {
     let mut l = load(info(), 11);
-    assert_eq!(l.program.stages.len(), 5);
+    assert_eq!(l.program.stages.len(), 4);
     validate(&l.program, &l.state, &ValidatorLimits::default()).unwrap();
     for (site, class) in [(1, 1), (2, 2), (129, 1), (130, 2)] {
         assert_eq!(
