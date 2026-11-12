@@ -4,6 +4,7 @@ Working notes for the A4 game (rules: the handouts in the repo root, numbers: `r
 
 | Note | What it is |
 |---|---|
+| [routing-policy.md](routing-policy.md) | Policy decision register: executable exceptions, evidence, validation, artifact and manual deployment status. |
 | [worlds/seat-index.md](worlds/seat-index.md) | All 128 team/AS assignments from the four saved Worlds HTMLs; links to each world's agreements, offers and hardware. |
 | [worlds/round2-links.md](worlds/round2-links.md) | Partial Round 2 agreement graph with inferred physical IXP/switch endpoints, including cross-ring links. |
 | [worlds/cost-comparisons.md](worlds/cost-comparisons.md) | Transit prices/caps/refunds, hardware award-price comparisons, and observed W4 Round 1 meter costs. |

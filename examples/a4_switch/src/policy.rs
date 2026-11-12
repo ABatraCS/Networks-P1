@@ -1,7 +1,7 @@
-//! Copied from the supplied A4 starter; maintain our policy here.
-//! Your routing policy, which lives in this switch program: the usual
-//! rule. A switch program that leaves out `policy_program!` gets exactly
-//! this.
+//! Based on the supplied A4 starter, with explicit local-only export rules.
+//! Ranking follows the usual rule; export restrictions are in policy_rules.
+//! A switch program that leaves out `policy_program!` gets the usual rule
+//! without those restrictions.
 //!
 //! Before a round, the platform works out every AS's routes together. Over
 //! and over, until nothing changes, it asks each AS:
@@ -39,6 +39,15 @@ pub fn rank(input: &RankInputW) -> usize {
 /// (carrying traffic to them earns money); tell your customers about
 /// everything; never pass a peer's or provider's route to another peer or
 /// provider, or you carry traffic between two other networks for free.
+/// Local-only neighbours further restrict exports in both directions.
 pub fn announce(input: &AnnounceInputW) -> bool {
+    if input.route.rel != wire::A4_OWN
+        && crate::policy_rules::LOCAL_ONLY_NEIGHBOURS.iter().any(|rule| {
+            input.as_id == rule.our_as
+                && (input.route.neighbour == rule.neighbour || input.to == rule.neighbour)
+        })
+    {
+        return false;
+    }
     matches!(input.route.rel, wire::A4_OWN | wire::A4_CUSTOMER) || input.to_rel == wire::A4_CUSTOMER
 }
