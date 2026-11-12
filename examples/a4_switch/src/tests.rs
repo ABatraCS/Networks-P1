@@ -401,6 +401,123 @@ fn local_only_exception_does_not_change_other_seats_neighbours_or_ranking() {
     assert_eq!(policy::rank(&input), 2, "do not force the provider over a peer");
 }
 
+/// A route we use to `dest`, learned from `neighbour` as `rel` along `path`,
+/// announced by `as_id` to `to` (who is `to_rel` to us).
+fn swap_input(as_id: u32, dest: u32, neighbour: u32, rel: u8, path: &[u32], to: u32, to_rel: u8) -> AnnounceInputW {
+    AnnounceInputW {
+        as_id,
+        dest,
+        route: PolicyRouteW { neighbour, rel, as_path: path.to_vec() },
+        to,
+        to_rel,
+    }
+}
+
+#[test]
+fn w1_route_swap_forward_exports_sector_0_peer_routes_to_as10() {
+    // W1-EXPORT-001: our direct sector-0 peer routes to AS10.
+    for dest in [1, 2, 3, 4] {
+        let input = swap_input(5, dest, dest, A4_PEER, &[dest], 10, A4_PEER);
+        assert!(!usual_announce(&input), "usual rule would withhold {input:?}");
+        assert!(policy::announce(&input), "{input:?}");
+    }
+}
+
+/// Delete this test with the W1-EXPORT-002 entry if AS10 declines it.
+#[test]
+fn w1_route_swap_return_exports_as10_peer_route_to_sector_0() {
+    // W1-EXPORT-002: our direct AS10 peer route to sector-0 peers.
+    for to in [1, 2, 3, 4] {
+        let input = swap_input(5, 10, 10, A4_PEER, &[10], to, A4_PEER);
+        assert!(!usual_announce(&input), "usual rule would withhold {input:?}");
+        assert!(policy::announce(&input), "{input:?}");
+    }
+}
+
+#[test]
+fn w1_route_swap_near_misses_follow_the_usual_rule() {
+    let mut cases = Vec::new();
+    for (dest, to) in [(3, 10), (10, 3)] {
+        // Other seats: AS13 (W3/W4), AS29 (W2), and an unrelated seat.
+        for as_id in [13, 29, 6] {
+            cases.push(swap_input(as_id, dest, dest, A4_PEER, &[dest], to, A4_PEER));
+        }
+        // Not a peer on either side: a customer is the usual rule's business,
+        // a provider or the Tier-1 must never be leaked.
+        for rel in [A4_PROVIDER, A4_TIER1] {
+            cases.push(swap_input(5, dest, dest, rel, &[dest], to, A4_PEER));
+        }
+        cases.push(swap_input(5, dest, dest, A4_PEER, &[dest], to, A4_PROVIDER));
+        // Learned from someone else, or along a longer path.
+        let other = if dest == 10 { 9 } else { 4 };
+        cases.push(swap_input(5, dest, other, A4_PEER, &[other, dest], to, A4_PEER));
+        cases.push(swap_input(5, dest, dest, A4_PEER, &[dest, other], to, A4_PEER));
+        // Towards neighbours not named in the rule (same sector or far).
+        for to in [6, 9, 11, 13] {
+            cases.push(swap_input(5, dest, dest, A4_PEER, &[dest], to, A4_PEER));
+        }
+    }
+    // Destinations outside the rule, towards AS10 and towards sector 0.
+    for dest in [6, 9, 13] {
+        cases.push(swap_input(5, dest, dest, A4_PEER, &[dest], 10, A4_PEER));
+        cases.push(swap_input(5, dest, dest, A4_PEER, &[dest], 3, A4_PEER));
+    }
+    // Sector-3 routes AS10 gives us are not passed on to peers or providers.
+    for dest in [13, 14, 15, 16] {
+        for to in [1, 2, 3, 4, 6, 9] {
+            cases.push(swap_input(5, dest, 10, A4_PEER, &[10, dest], to, A4_PEER));
+            cases.push(swap_input(5, dest, 10, A4_PEER, &[10, dest], to, A4_PROVIDER));
+        }
+    }
+    // The Tier-1 route to a sector-0 AS is never offered to AS10.
+    cases.push(swap_input(5, 3, 100, A4_TIER1, &[100, 3], 10, A4_PEER));
+    for input in &cases {
+        assert!(!policy::announce(input), "{input:?}");
+        assert_eq!(policy::announce(input), usual_announce(input), "{input:?}");
+    }
+    // A customer on either side is the usual rule's business, unchanged.
+    for input in [
+        swap_input(5, 3, 3, A4_CUSTOMER, &[3], 10, A4_PEER),
+        swap_input(5, 10, 10, A4_PEER, &[10], 3, A4_CUSTOMER),
+    ] {
+        assert!(policy::announce(&input), "{input:?}");
+        assert_eq!(policy::announce(&input), usual_announce(&input), "{input:?}");
+    }
+}
+
+#[test]
+fn w1_route_swap_keeps_usual_exports_and_local_only_precedence() {
+    // Own, customer and to-customer exports are unchanged in our W1 seat.
+    for input in [
+        swap_input(5, 5, 5, A4_OWN, &[], 10, A4_PEER),
+        swap_input(5, 7, 7, A4_CUSTOMER, &[7], 10, A4_PEER),
+        swap_input(5, 13, 10, A4_PEER, &[10, 13], 7, A4_CUSTOMER),
+    ] {
+        assert!(policy::announce(&input), "{input:?}");
+        assert_eq!(policy::announce(&input), usual_announce(&input));
+    }
+    // The W2 local-only rule (AS29 with AS19) is unaffected.
+    assert!(!policy::announce(&swap_input(29, 19, 19, A4_PEER, &[19], 30, A4_CUSTOMER)));
+    assert!(!policy::announce(&swap_input(29, 30, 30, A4_CUSTOMER, &[30], 19, A4_PEER)));
+    // Ranking needs no change: a two-hop peer route through AS10 beats the
+    // Tier-1, and a direct peer route beats a peer route through AS10.
+    let mut rank = RankInputW {
+        as_id: 5,
+        dest: 13,
+        routes: vec![
+            PolicyRouteW { neighbour: 100, rel: A4_TIER1, as_path: vec![100, 13] },
+            PolicyRouteW { neighbour: 10, rel: A4_PEER, as_path: vec![10, 13] },
+        ],
+    };
+    assert_eq!(policy::rank(&rank), 1);
+    rank.dest = 3;
+    rank.routes = vec![
+        PolicyRouteW { neighbour: 10, rel: A4_PEER, as_path: vec![10, 3] },
+        PolicyRouteW { neighbour: 3, rel: A4_PEER, as_path: vec![3] },
+        PolicyRouteW { neighbour: 100, rel: A4_TIER1, as_path: vec![100, 3] },
+    ];
+    assert_eq!(policy::rank(&rank), 1);
+}
 
 #[test]
 fn a_hello_carries_the_sender_and_its_clock() {

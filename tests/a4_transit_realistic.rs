@@ -405,6 +405,55 @@ fn candidate_sells_transit_with_a_mix_of_customer_peer_and_unsigned_neighbours()
 }
 
 #[test]
+fn w1_route_swap_carries_as10_and_sector_0_through_our_crossing() {
+    // W1-EXPORT-001/002 in the practice world, which has W1's seat layout:
+    // our hub 51 meets AS3/AS4 at IXP1, hub 52 meets AS10 at IXP2, and the
+    // only way between them inside our AS is the crossing. AS13 buys transit
+    // from AS10, so AS10 gives us its route; we must not pass it on. AS6 is
+    // an ordinary peer that must see no change.
+    let run = prepare(
+        "w1-route-swap",
+        &[(5, "candidate")],
+        vec![
+            agreement("peer", 5, 3),
+            agreement("peer", 5, 4),
+            agreement("peer", 5, 10),
+            agreement("peer", 5, 6),
+            agreement("transit", 13, 10),
+        ],
+        1.0,
+    );
+    let tier1 = run.world.a4.as_ref().unwrap().tier1_as;
+    for sector0 in [3, 4] {
+        assert!(path_offered(&run, 10, sector0, &[5, sector0]), "W1-EXPORT-001");
+        // W1-EXPORT-002 (return): delete with its rule if AS10 declines.
+        assert!(path_offered(&run, sector0, 10, &[5, 10]), "W1-EXPORT-002");
+        assert!(!path_offered(&run, 6, sector0, &[5, sector0]));
+    }
+    assert!(!path_offered(&run, 6, 10, &[5, 10]));
+    // Usable by us, never re-exported: AS10's sector-3 route.
+    assert!(path_offered(&run, 5, 13, &[10, 13]));
+    for other in [3, 4, 6] {
+        assert!(!path_offered(&run, other, 13, &[5, 10, 13]));
+    }
+    // No agreement with AS1: nothing to swap.
+    assert!(!path_offered(&run, 10, 1, &[5, 1]));
+    let (run, _, _) = finish(run);
+    for sector0 in [3, 4] {
+        let forward = delivered_path_count(&run, &[10, 5, sector0]);
+        eprintln!("delivered AS10 -> AS5 -> AS{sector0}: {forward}");
+        assert!(forward >= 5, "AS10 -> AS{sector0} via us");
+        assert_eq!(delivered_path_count(&run, &[10, tier1, sector0]), 0);
+        // W1-EXPORT-002 (return): delete with its rule if AS10 declines.
+        let back = delivered_path_count(&run, &[sector0, 5, 10]);
+        eprintln!("delivered AS{sector0} -> AS5 -> AS10: {back}");
+        assert!(back >= 5, "AS{sector0} -> AS10 via us");
+        assert_eq!(delivered_path_count(&run, &[sector0, tier1, 10]), 0);
+    }
+    assert_eq!(delivered_path_count(&run, &[3, 5, 10, 13]), 0);
+}
+
+#[test]
 fn selective_provider_withholds_its_peer_and_buyer_uses_tier1() {
     let run = prepare(
         "selective-provider",
