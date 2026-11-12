@@ -79,6 +79,51 @@ zero-payment peerings and the local provisional numbers:
 - [ ] **Karmanyaah Malhotra — first: detect and respond to poorly performing peers.** Determine which observations can identify poor service: border meters, end-to-end on-time/late/lost readings after a round, and any valid in-round signals. Separate a peer's fault from our congestion, downstream problems, and traffic-mix changes; missing traffic alone is not proof of poor service. Define what we should do and when: change exit/queueing, use another permitted route if available, revise the next round's policy, or decline renewal. Test the utility impact, detection delay and recovery behavior, with current agreement and routing constraints.
 - [ ] **Karmanyaah Malhotra — then: free peering versus charging above a traffic ratio.** Investigate whether ordinary peering should remain free or use paid peering when one side sends more than an agreed multiple of what it receives. Verify the template's exact measurement and charging semantics, then sweep ratios and excess-Mb prices. Compare both parties' utility, Tier-1 alternatives, traffic classes, congestion and company-contract effects; byte imbalance alone need not mean unequal benefit. Include scarce cross-ring connectivity and avoid charging multiple times for the same promised service. Record when either party would rationally decline or not renew. This remains an investigation, not a decision to charge every peer.
 
+### TODOs: far-sector transit, microwave versus the cheaper route (added 2026-11-11)
+
+Logged by Claude from the discussion with Karmanyaah Malhotra. We own no cross-ring link. The question is whether to buy
+transit over another AS's microwave (dearer) or over the ring or an ordinary 22 ms cross-ring link (cheaper), given that
+`rank` picks one neighbour per destination AS and so cannot send Trading and bulk Web/Video to different neighbours.
+Every number below is back-of-envelope arithmetic from `rules.json` and the microwave map's latency model (10 s round,
+propagation only, all agreements assumed). **None is simulated; each item is to replace an estimate with a measurement.**
+
+Estimates to check:
+
+- Trading is late on the ring only to the 12 ASes three or four sectors away (33-44 ms). Per round those 12 take about
+  360 Mb of our home Web/Video (both ways) and about 12 Mb of Trading.
+- Choosing the cheaper route gives up Trading to those 12 (43% of our Trading traffic): roughly $90-200 a round per world,
+  depending on sector-mates' q. Break-even microwave premium: roughly $0.25-0.55/Mb.
+- Far Trading destinations a provider's link makes on time, of 12: microwave leaving from our west IXP 8 (12 if the owner
+  has transit on the far side); microwave from our east IXP, or one IXP further west, 4; ordinary link from our west IXP 4;
+  ordinary link elsewhere 0.
+
+To do:
+
+- [ ] **Simulate both routes at the prices actually on offer.** Per world, AS utility with far-sector transit over the
+  microwave owner versus over the ring or ordinary-link provider, at each offer's price, cap and refund terms. Report the
+  bulk fee difference and the Trading contract difference separately.
+- [ ] **Measure what far Trading is worth.** Jane Street q and contract share with and without the 12 far destinations
+  on time, against sector-mates' q from the Round 1 and Round 2 statements, not against the starter.
+- [ ] **Check the landing-point table per world.** For each installed cross-ring link on the saved world maps: owner,
+  which hub it leaves from, and how many of our 12 far Trading destinations it brings under 30 ms. Confirm in the
+  simulator, with queueing.
+- [ ] **Test a per-destination split in `rank`.** With both agreements signed, send over the microwave only the ASes it
+  brings under 30 ms and everything else over the cheaper route. Measure against all-microwave and all-cheap, and check
+  the routes settle.
+- [ ] **Compare whole bills, not per-Mb prices.** Count the Mb the transit template bills with each provider, including
+  traffic to the provider's own homes and inbound traffic the far side chooses to send. Find out whether a peering and a
+  transit agreement with the same AS can coexist, and which one meters what.
+- [ ] **Load the microwave.** 50 Mb/s, shared with the owner and its other customers; our bulk to the three far sectors
+  alone is about 18 Mb/s each way. Find the load at which Trading goes late or bulk drops.
+- [ ] **Drop outbound Trading at a Tier-1 exit.** It is always late there (64 ms) and costs $1.50/Mb; the saving is at
+  most about $21 a round. Measure, and confirm q does not fall (those packets already count as late).
+- [ ] **Explain the free Trading we are missing.** The ring allows q up to 0.57 (16 of 28 destinations within 22 ms);
+  Round 1 gave 0.09-0.20. Find from the replays whether the cause is missing agreements along the path, the far side's
+  return route, or queueing.
+- [ ] **Per-class settlement program (R18).** Meter readings are per class, so a custom program could price Trading and
+  bulk separately on a microwave provider's link. Check that it is feasible and does not look like a sham deal (R33).
+- [ ] **Optional: Trading-reach colour mode on the microwave map**, shading destinations by on time or late, ring versus link.
+
 ## 2026-11-10 — Microwave value, transit vs peering, backup transit
 
 Logged by Claude from the discussion with Karmanyaah Malhotra. Numbers come from local models and practice-world runs, not
