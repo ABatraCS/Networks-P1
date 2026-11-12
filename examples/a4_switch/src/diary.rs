@@ -29,6 +29,8 @@
 //!  19 border_rtt n v, then n x (switch v, port v, sent v, replied v,
 //!              sum us v, max us v); same cumulative and max rules
 //!  20 coverage n v, then n x (kind byte, records omitted v); cumulative
+//!  21 tier1_drop DSCP mask v (bit d: DSCP d is dropped at a Tier-1 exit,
+//!              tier1.rs); written once, after the header
 //! Kinds 9, 10, 13 and 92 are unused: tab, LF, CR and backslash.
 //! Records 3, 5 and 6 are periodic and share one write per period (`next_period_after`), after
 //! the selfcheck and before the coverage when those have changed. Records
@@ -76,6 +78,7 @@ const KIND_ESCAPE_PROBE: u8 = 8;
 const KIND_FILL: u8 = 11;
 const KIND_SELFCHECK: u8 = 12;
 const KIND_COVERAGE: u8 = 20;
+const KIND_TIER1_DROP: u8 = 21;
 
 /// Why the controller changed its belief about a link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -225,6 +228,12 @@ impl Diary {
         varint(&mut b, build as u64);
         varint(&mut b, window_ms);
         every.iter().for_each(|&n| varint(&mut b, n));
+        self.write(vec![b], false)
+    }
+
+    pub fn tier1_drop(&mut self, mask: u64) -> Vec<Action> {
+        let mut b = vec![KIND_TIER1_DROP];
+        varint(&mut b, mask);
         self.write(vec![b], false)
     }
 

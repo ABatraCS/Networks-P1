@@ -123,9 +123,11 @@ fn the_cli_writes_both_tables_as_csv() {
     let ledger = std::fs::read_to_string(out.join("border_ledger.csv")).expect("ledger written");
     let tier1 = std::fs::read_to_string(out.join("tier1_map.csv")).expect("Tier-1 map written");
     assert!(ledger.starts_with("neighbour_as,direction,epoch,class,"));
+    // Our switch keeps outbound traffic off the Tier-1, so check the
+    // content that arrives over it.
     assert!(
-        ledger.contains("\n100,out,0,Web,"),
-        "AS 1 sends Web to Tier-1 in the first epoch"
+        ledger.contains("\n100,in,0,Web,"),
+        "AS 1 receives Web from the Tier-1 in the first epoch"
     );
     assert!(tier1.starts_with("remote_as,direction,class,real_mb,fee\n"));
     assert!(

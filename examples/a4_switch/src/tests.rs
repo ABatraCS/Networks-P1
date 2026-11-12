@@ -289,7 +289,7 @@ fn queues_use_hardware_budget_and_are_configured_only_once() {
 
 #[test]
 fn every_dscp_explicitly_selects_a_queue_without_inheriting_metadata() {
-    let setup = router::setup(&[]).into_wire();
+    let setup = router::setup(&[], &BTreeSet::new()).into_wire();
     let table = setup
         .tables
         .iter()
@@ -549,4 +549,48 @@ fn an_id_only_hello_or_one_from_the_wrong_sender_does_not_keep_a_link_alive() {
     let actions = s.on_timer(timer(control::DEAD_NS + 1));
     let down: Vec<_> = actions.iter().filter_map(|a| match a { Action::DeclareLink { port, up: false } => Some(port.0), _ => None }).collect();
     assert_eq!(down, vec![1]);
+}
+
+#[test]
+fn only_routes_through_the_tier1_carry_the_drop_flag() {
+    let mut i = info();
+    i.routes.push(route(0x0a000500, 11, 4, A4_PEER, 0));
+    for me in [11, 12, 13, 14] {
+        let s = switch_in(i.clone(), me);
+        for &(id, addr, _, _) in &s.installed {
+            let tier1 = addr == 0;
+            assert_eq!(id & tier1::FLAG != 0, tier1, "switch {me} prefix {addr:#x}");
+        }
+    }
+}
+
+#[test]
+fn a_lost_peer_link_moves_its_prefix_onto_the_flagged_default() {
+    let mut i = info();
+    i.routes.push(route(0x0a000500, 11, 4, A4_PEER, 0));
+    let mut s = switch_in(i, 11);
+    assert_eq!(port_for(&s, 0x0a000500), Some(4));
+    let tier1 = s.tier1.clone();
+    let routes = router::table(&s.info, 11, &BTreeSet::from([(11, 4)]), exit_rank);
+    router::reinstall(&mut s.installed, &routes, &mut s.next_id, &tier1);
+    assert_eq!(port_for(&s, 0x0a000500), None, "falls back to 0.0.0.0/0");
+    let default = s.installed.iter().find(|r| r.1 == 0 && r.2 == 0).unwrap();
+    assert_ne!(default.0 & tier1::FLAG, 0);
+    assert_eq!(s.installed.iter().filter(|r| r.0 & tier1::FLAG != 0).count(), 1);
+}
+
+#[test]
+fn the_drop_entries_sit_in_the_probe_table_and_the_pipeline_keeps_four_stages() {
+    let s = switch_in(info(), 11);
+    let setup = router::setup(&[], &s.tier1).into_wire();
+    assert_eq!(setup.program.stages.len(), 4);
+    let probe = setup.tables.iter().find(|t| t.id.0 == border::T_PROBE).unwrap();
+    let drops: Vec<_> = probe
+        .initial_entries
+        .iter()
+        .filter(|e| matches!(e.action, TableActionW::Drop))
+        .map(|e| e.key)
+        .collect();
+    let want: Vec<u64> = (0..64).filter(|d| tier1::DROP & (1 << d) != 0).map(|d| tier1::KEY | d).collect();
+    assert_eq!(drops, want);
 }

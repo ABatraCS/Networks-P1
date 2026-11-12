@@ -12,11 +12,12 @@ pub const T_PROTO: u32 = 3;
 pub const PROTO_HELLO: u8 = 89;
 pub const CTRL_IP: u32 = 0xe000_0005;
 
-/// Register array of per-class sampling counters, indexed by DSCP.
-pub const A_SAMPLE: u32 = 1;
-
 /// Control packets are punted by protocol, then a route by destination, a
-/// queue by class, and at last a probe is sent or a sample entry looked up.
+/// queue by class, and at last a sample entry is looked up (a hit marks the
+/// packet for a trace) or a probe is sent. Sampling shares the fourth stage
+/// so the pipeline stays at four stages. So does the Tier-1 drop
+/// (`tier1.rs`): after the mark, a packet whose route entry carries
+/// `tier1::FLAG` looks up `tier1::KEY | dscp`, and a hit drops it.
 const PIPELINE: &str = "
             stage alu=12 mem=1
                 const   r3, 0
@@ -44,44 +45,15 @@ const PIPELINE: &str = "
                 load    r1, ip_dst
                 table   t1, r1 -> m1
                 noop
-            stage alu=16 mem=4
+            stage alu=4 mem=1
                 loadm   r0, m10
-                bif     r0 -> 33
+                bif     r0 -> 4
                 load    r2, ip_dscp
                 table   t2, r2 -> m2
-                const   r3, 1
-                eq      r4, r2, r3
-                const   r3, 2
-                eq      r5, r2, r3
-                or      r4, r4, r5
-                const   r6, 0
-                eq      r4, r4, r6
-                bif     r4 -> 33
-                storem  m14, r6
-                load    r0, ingress_port
-                const   r3, 17179869184
-                or      r0, r0, r3
-                table   t2, r0 -> m14
-                loadm   r0, m14
-                bif     r0 -> 33
-                storem  m14, r6
-                load    r0, ip_src
-                const   r3, 4294967040
-                and     r0, r0, r3
-                const   r3, 4294967296
-                or      r0, r0, r3
-                table   t2, r0 -> m14
-                loadm   r0, m14
-                eq      r0, r0, r6
-                bif     r0 -> 33
-                loadm   r0, m1
-                const   r3, 8589934592
-                or      r0, r0, r3
-                table   t2, r0 -> m14
                 noop
-            stage alu=18 mem=2
+            stage alu=22 mem=3
                 loadm   r0, m10
-                bif     r0 -> 18
+                bif     r0 -> 31
                 load    r1, ingress_port
                 add     r1, r1, r1
                 add     r1, r1, r1
@@ -96,8 +68,21 @@ const PIPELINE: &str = "
                 const   r3, 4294967296
                 or      r1, r1, r3
                 table   t4, r1 -> m12
+                loadm   r9, m12
+                const   r10, 0
+                eq      r11, r9, r10
+                bif     r11 -> 21
+                mark_trace
+                loadm   r5, m1
+                and     r5, r5, r3
+                eq      r7, r5, r10
+                bif     r7 -> 29
+                add     r5, r5, r5
+                or      r5, r5, r2
+                table   t4, r5 -> m13
+                noop
                 const   r4, 1
-                bif     r4 -> 31
+                bif     r4 -> 44
                 load    r3, ingress_port
                 load    r4, ip_src
                 const   r8, 4294901760
@@ -105,34 +90,12 @@ const PIPELINE: &str = "
                 or      r5, r3, r4
                 table   t4, r5 -> m11
                 loadm   r6, m11
-                bif     r6 -> 27
+                bif     r6 -> 40
                 drop
                 const   r7, 0
                 store   ttl, r7
                 queue   0
                 mark_trace
-                noop
-";
-
-/// Counts packets the previous stage flagged and marks every Nth for a
-/// trace, N being set by the sample entry (metadata 13). The experimental
-/// fairness build has no free stage for it.
-const SAMPLE_STAGE: &str = "
-            stage alu=6 mem=2
-                loadm   r0, m12
-                const   r1, 0
-                eq      r2, r0, r1
-                bif     r2 -> 14
-                load    r3, ip_dscp
-                rread   a1[r3] -> r4
-                const   r5, 1
-                add     r4, r4, r5
-                loadm   r6, m13
-                lt      r7, r4, r6
-                bif     r7 -> 13
-                const   r4, 0
-                mark_trace
-                rwrite  a1[r3], r4
                 noop
 ";
 
@@ -252,17 +215,19 @@ pub fn table(
 
 /// The usual pipeline: control packets punted by protocol, then a route by
 /// destination, then a queue by class.
-pub fn setup(routes: &[(u32, u8, u16)]) -> ProgramSetup {
+pub fn setup(routes: &[(u32, u8, u16)], tier1: &BTreeSet<(u32, u8)>) -> ProgramSetup {
     let mut setup = ProgramSetup::new();
     setup.declare_table(T_PROTO, MatchKind::Exact, 65536);
     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
-    setup.declare_table(T_CLASS, MatchKind::Exact, 8192);
+    setup.declare_table(T_CLASS, MatchKind::Exact, 64);
     setup.declare_table(crate::border::T_PROBE, MatchKind::Exact, 4096);
-    setup.declare_register_array(A_SAMPLE, 256);
-    let sampling = if cfg!(feature = "source-fairness") { "" } else { SAMPLE_STAGE };
-    setup.set_program(text::parse_tiny_program(&format!("{PIPELINE}{sampling}")).unwrap());
+    setup.set_program(text::parse_tiny_program(PIPELINE).unwrap());
     for (i, &(addr, len, port)) in routes.iter().enumerate() {
-        setup.add_entry(T_ROUTE, route_entry(1000 + i as u64, addr, len, port));
+        let id = crate::tier1::route_id(1000 + i as u64, tier1, addr, len);
+        setup.add_entry(T_ROUTE, route_entry(id, addr, len, port));
+    }
+    for entry in crate::tier1::entries(crate::tier1::DROP) {
+        setup.add_entry(crate::border::T_PROBE, entry);
     }
     // Always set the queue: packet metadata can survive another switch.
     // Control packets are punted above; locally injected control uses q0.
@@ -301,6 +266,7 @@ pub fn reinstall(
     old: &mut Vec<(u64, u32, u8, u16)>,
     new: &[(u32, u8, u16)],
     next_id: &mut u64,
+    tier1: &BTreeSet<(u32, u8)>,
 ) -> Vec<Action> {
     let mut out = Vec::new();
     let want: BTreeMap<(u32, u8), u16> = new.iter().map(|&(a, l, p)| ((a, l), p)).collect();
@@ -315,11 +281,9 @@ pub fn reinstall(
     for (&(a, l), &p) in &want {
         if !keep.iter().any(|&(_, ka, kl, _)| ka == a && kl == l) {
             *next_id += 1;
-            out.push(actions::install_entry(
-                T_ROUTE,
-                route_entry(*next_id, a, l, p),
-            ));
-            keep.push((*next_id, a, l, p));
+            let id = crate::tier1::route_id(*next_id, tier1, a, l);
+            out.push(actions::install_entry(T_ROUTE, route_entry(id, a, l, p)));
+            keep.push((id, a, l, p));
         }
     }
     *old = keep;

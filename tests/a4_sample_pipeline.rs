@@ -1,6 +1,6 @@
-//! The sampling stage of the candidate WASM's data plane: one packet in N of
-//! the sampled class is marked for a trace at the first switch it enters,
-//! and forwarding is unchanged. A4_SWITCH_WASM overrides submission/switch.wasm.
+//! Trace sampling in the candidate WASM's data plane: every packet of the
+//! sampled class is marked for a trace at the first switch it enters, inside
+//! the fourth pipeline stage, and forwarding is unchanged. A4_SWITCH_WASM overrides submission/switch.wasm.
 #![cfg(feature = "wasm")]
 
 use competitive_net_sim::{
@@ -94,37 +94,27 @@ fn marks(loaded: &mut LoadedProgram, count: usize, make: impl Fn() -> Packet) ->
         .collect()
 }
 
-/// The marks must be evenly spaced; returns the spacing (N).
-fn spacing(marked: &[usize]) -> usize {
-    assert!(marked.len() >= 3, "too few marks: {marked:?}");
-    let n = marked[0];
-    assert!((2..=64).contains(&n), "first mark at {n}");
-    assert!(marked.windows(2).all(|w| w[1] - w[0] == n), "uneven marks {marked:?}");
-    n
-}
-
 #[test]
-fn the_program_has_five_stages_that_pass_the_validator() {
+fn the_program_has_four_stages_that_pass_the_validator() {
     let loaded = load(11);
-    assert_eq!(loaded.program.stages.len(), 5, "fairness build excepted");
+    assert_eq!(loaded.program.stages.len(), 4, "sampling must not add a stage");
     validate(&loaded.program, &loaded.state, &ValidatorLimits::default()).unwrap();
 }
 
 #[test]
-fn the_sampled_class_arriving_on_a_border_is_marked_one_in_n() {
+fn the_sampled_class_arriving_on_a_border_is_always_marked() {
     let mut loaded = load(11);
-    let marked = marks(&mut loaded, 400, || customer(WEB, 0, 0x0a02_0001));
-    let n = spacing(&marked);
-    assert_eq!(marked.len(), 400 / n);
-    let tier1 = marks(&mut loaded, 400, || customer(WEB, 4, 0x0a09_0001));
-    assert_eq!(spacing(&tier1), n, "the Tier-1 link is an entry port");
+    assert_eq!(marks(&mut loaded, 400, || customer(WEB, 0, 0x0a02_0001)).len(), 400);
+    // What the Tier-1 hands us is for our own blocks (anything else would
+    // leave over the Tier-1 again and is dropped, tier1.rs).
+    let tier1 = marks(&mut loaded, 400, || customer(WEB, 4, 0x0a01_0001));
+    assert_eq!(tier1.len(), 400, "the Tier-1 link is an entry port");
 }
 
 #[test]
 fn a_host_facing_port_marks_outbound_packets() {
     let mut loaded = load(13);
-    let marked = marks(&mut loaded, 400, || customer(WEB, 3, 0x0a02_0001));
-    spacing(&marked);
+    assert_eq!(marks(&mut loaded, 400, || customer(WEB, 3, 0x0a02_0001)).len(), 400);
 }
 
 #[test]
@@ -142,14 +132,12 @@ fn packets_from_inside_the_as_are_never_marked() {
 #[test]
 fn marking_does_not_change_the_egress_or_queue() {
     let mut loaded = load(11);
-    let outcomes: Vec<_> = (0..40)
-        .map(|_| {
-            let (_, result) = run(&mut loaded, &mut customer(WEB, 0, 0x0a02_0001));
-            (result.egress_port, result.queue.map(|q| q.raw()), result.trace_marked)
-        })
-        .collect();
-    assert!(outcomes.iter().any(|o| o.2) && outcomes.iter().any(|o| !o.2));
-    assert!(outcomes.iter().all(|o| o.0 == outcomes[0].0 && o.1 == outcomes[0].1));
+    let (_, marked) = run(&mut loaded, &mut customer(WEB, 0, 0x0a02_0001));
+    // The same packet from inside the AS is not sampled.
+    let (_, unmarked) = run(&mut loaded, &mut customer(WEB, 1, 0x0a02_0001));
+    assert!(marked.trace_marked && !unmarked.trace_marked);
+    assert_eq!(marked.egress_port, unmarked.egress_port);
+    assert_eq!(marked.queue.map(|q| q.raw()), unmarked.queue.map(|q| q.raw()));
 }
 
 #[test]

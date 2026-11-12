@@ -12,7 +12,6 @@ mod diary_tests;
 mod control;
 #[cfg(feature = "source-fairness")]
 mod fairness;
-mod home_tier1;
 mod link_delay;
 mod lsa;
 mod offered;
@@ -27,8 +26,9 @@ mod sampler;
 mod selfcheck;
 #[cfg(test)]
 mod tests;
+mod tier1;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use switch_program_sdk::*;
 
 pub struct A4Switch {
@@ -44,12 +44,17 @@ pub struct A4Switch {
     counts_due: u64,
     drops: diary::Drops,
     observed: selfcheck::Tracker,
-    home_tier1: home_tier1::HomeTier1,
     #[cfg(feature = "source-fairness")]
     fairness: fairness::Fairness,
     installed: Vec<(u64, u32, u8, u16)>,
     next_id: u64,
+    /// Prefixes whose route leaves through the Tier-1 (`tier1.rs`).
+    tier1: BTreeSet<(u32, u8)>,
     configured: bool,
+    /// Runtime queue sizing, one per port (default build only: the
+    /// fairness build keeps its own static seven-queue layout).
+    #[cfg(not(feature = "source-fairness"))]
+    sizers: BTreeMap<u16, queues::QueueSizer>,
 }
 
 /// Only rank exits offered by the platform. MED keeps backup sellers from
@@ -59,14 +64,37 @@ fn exit_rank(r: &wire::A4RouteW, inside: u32) -> Option<u64> {
 }
 
 impl A4Switch {
+    /// Feed this timer's drops to each port's sizer and reconfigure the
+    /// ports whose caps changed. The first timer is skipped: its drops were
+    /// counted against the single FIFO queue a port has before
+    /// `set_queues`, not against our five.
+    #[cfg(not(feature = "source-fairness"))]
+    fn size_queues(&mut self, drops: &[PortDrops]) -> Vec<Action> {
+        for d in drops {
+            if let Some(sizer) = self.sizers.get_mut(&d.port) {
+                sizer.observe(d);
+            }
+        }
+        self.sizers
+            .iter_mut()
+            .filter_map(|(&port, sizer)| {
+                sizer
+                    .tick()
+                    .map(|caps| actions::set_queues(port, Discipline::Drr, queues::specs_for(&caps)))
+            })
+            .collect()
+    }
+
+    #[cfg(feature = "source-fairness")]
+    fn size_queues(&mut self, _drops: &[PortDrops]) -> Vec<Action> {
+        Vec::new()
+    }
+
     fn reconcile(&mut self) -> Vec<Action> {
         let mut down = self.control.down(&self.info, self.me);
         down.extend(self.border.down(self.me));
         let routes = router::table(&self.info, self.me, &down, exit_rank);
-        let updates = router::reinstall(&mut self.installed, &routes, &mut self.next_id);
-        let (mut out, retire) = self.home_tier1.sync(&self.installed);
-        out.extend(updates);
-        out.extend(retire);
+        let mut out = router::reinstall(&mut self.installed, &routes, &mut self.next_id, &self.tier1);
         out.extend(self.log_routes(&out));
         #[cfg(feature = "source-fairness")]
         let out = {
@@ -142,19 +170,27 @@ impl SwitchProgram for A4Switch {
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
         let info = input.a4.expect("a4_switch requires an A4 world");
         let routes = router::table(&info, input.switch_id, &BTreeSet::new(), exit_rank);
-        let mut setup = router::setup(&routes);
+        let tier1 = tier1::prefixes(&info);
+        let mut setup = router::setup(&routes, &tier1);
         border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
         let sampler = sampler::Sampler::new(&info, input.switch_id);
-        sampler.initial_entries().into_iter().for_each(|entry| {
-            setup.add_entry(border::T_PROBE, entry);
-        });
+        if !cfg!(feature = "source-fairness") {
+            sampler.initial_entries().into_iter().for_each(|entry| {
+                setup.add_entry(border::T_PROBE, entry);
+            });
+        }
         let installed: Vec<_> = routes
             .iter()
             .enumerate()
-            .map(|(i, &(a, l, p))| (1000 + i as u64, a, l, p))
+            .map(|(i, &(a, l, p))| (tier1::route_id(1000 + i as u64, &tier1, a, l), a, l, p))
             .collect();
         let next_id = 1000 + routes.len() as u64;
-        let home_tier1 = home_tier1::HomeTier1::configure(&mut setup, &info, input.switch_id, &installed);
+        #[cfg(not(feature = "source-fairness"))]
+        let sizers = input
+            .local_ports
+            .iter()
+            .map(|&port| (port, queues::QueueSizer::new(info.queue_bytes)))
+            .collect();
         let control = control::Control::new(&info, input.switch_id);
         let border = border::Border::new(&info, input.switch_id);
         let diary = diary::Diary::new(&info, input.switch_id);
@@ -180,12 +216,14 @@ impl SwitchProgram for A4Switch {
                 counts_due: diary::next_period_after(0),
                 drops: diary::Drops::new(),
                 observed: selfcheck::Tracker::default(),
-                home_tier1,
                 #[cfg(feature = "source-fairness")]
                 fairness,
                 installed,
                 next_id,
+                tier1,
                 configured: false,
+                #[cfg(not(feature = "source-fairness"))]
+                sizers,
             },
             setup,
         )
@@ -207,11 +245,14 @@ impl SwitchProgram for A4Switch {
             // Every switch claims; harmless if the website keeps all switches' logs.
             out.push(actions::name_logging_switch());
             out.extend(self.diary.header(diary::BUILD, sampler::WINDOW_NS / 1_000_000, &sampler::EVERY));
+            out.extend(self.diary.tier1_drop(tier1::DROP));
             out.extend(self.diary.offered(&self.info));
             if diary::PROBE && self.info.switches.iter().max() == Some(&self.me) {
                 out.extend(diary::probes());
             }
             self.configured = true;
+        } else {
+            out.extend(self.size_queues(&ev.port_drops));
         }
         let (actions, changed) = self.control.tick(&self.info, self.me, ev.now_ns);
         out.extend(actions);
@@ -233,7 +274,9 @@ impl SwitchProgram for A4Switch {
         }
         #[cfg(feature = "source-fairness")]
         out.extend(self.fairness.tick(ev.now_ns));
-        out.extend(self.sampler.tick(ev.now_ns));
+        if !cfg!(feature = "source-fairness") {
+            out.extend(self.sampler.tick(ev.now_ns));
+        }
         out.extend(self.log_changes(before));
         out.extend(self.log_period(ev.now_ns));
         out.push(actions::schedule_timer(control::TICK_NS));

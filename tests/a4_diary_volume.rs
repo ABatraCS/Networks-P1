@@ -267,7 +267,7 @@ fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
     let headers = decode_headers(&text_path);
     assert_eq!(headers.len(), ours.len(), "one decoded header per switch: {headers:?}");
     assert!(headers.iter().all(|h| h.contains("version=6")), "format 6: {headers:?}");
-    assert!(headers.iter().all(|h| h.contains("every=2/4/1/1")), "packets per sample for web, video, calls, trading: {headers:?}");
+    assert!(headers.iter().all(|h| h.contains("every=1/1/1/1")), "packets per sample for web, video, calls, trading: {headers:?}");
     let share = website_log::CAP_BYTES / ours.len();
     eprintln!("switch writes raw   esc    B/s   header link border period routes offer selfck cover full  (share {share} B, {RUN_S} s)");
     for &id in &ours {
@@ -473,8 +473,10 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
         );
     }
     eprintln!("samples by class [out, in, transit]: {:?}", names.iter().zip(count).collect::<Vec<_>>());
+    // Outbound packets are marked before any drop, so every class has
+    // outbound samples (the Tier-1 drop's included).
     for (class, name) in names.iter().enumerate() {
-        assert!(count[class][0] > 0 && count[class][1] > 0, "{name} needs samples both ways: {:?}", count[class]);
+        assert!(count[class][0] > 0, "{name} needs outbound samples: {:?}", count[class]);
     }
     let truth_class = |from: Option<u32>, to: Option<u32>, class: u8| {
         // Only the epochs in which this class was the sampled one.
@@ -489,6 +491,16 @@ fn sampled_delivery_and_volume_agree_with_the_simulators_meter() {
             a
         })
     };
+    // Inbound samples wherever the meter saw the class arrive in volume.
+    // Every AS here runs our program, which keeps its traffic off the
+    // Tier-1, so Trading (from Jane Street sites outside the sector) now
+    // arrives only from peers, a few dozen packets a run: too few to be
+    // sure of a sample.
+    for (class, name) in names.iter().enumerate() {
+        if truth_class(None, Some(OUR_AS), classes[class]).bytes >= 100_000 {
+            assert!(count[class][1] > 0, "{name} arrived but has no inbound samples: {:?}", count[class]);
+        }
+    }
     for (i, name) in names.iter().enumerate() {
         eprintln!(
             "{name:>8} meter bytes out {:.0} in {:.0}",

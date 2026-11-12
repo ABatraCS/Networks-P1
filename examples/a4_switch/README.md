@@ -23,12 +23,13 @@ No website actions are automated. Local `rules.json` remains provisional.
 | Peering / ordinary transit | `policy.rs`: customer > peer > provider > Tier-1; usual exports with explicit `policy_rules.rs` exceptions ([decision register](../../a4-notes/routing-policy.md)) |
 | W1 route swap with AS10 | `policy_rules.rs` `PEER_SWAP_EXPORTS`: as AS5, give peer AS10 our direct peer routes to sector 0 (ASes 1-4), and (proposed, separately removable) give sector-0 peers our direct route to AS10; see below |
 | Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED, route diffs and backup routes during partitions |
-| Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps follow hardware byte budget |
-| Home bulk at Tier-1 | `home_tier1.rs`: drop recognized own-home Web/Video at a local Tier-1 exit; retain peer, company, transit, incoming, and urgent traffic |
+| Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps start on the static split and a per-port `QueueSizer` moves packet slots toward the queue whose drops cost most, always within the port's byte budget |
 | Internal failures | `control.rs`: known internal links only, hello timeout, sequence-numbered LSA flooding and recovery |
 | Border / IXP failures | `border.rs`: one-hop TTL-expiry diagnostics via our internal helpers, internal status flooding, route withdrawal and restoration |
 | Injection budget | `budget.rs`: 8,000 B/s with 8,000-byte burst, hello/control reserves and fair admission among probes; route/timer actions always retained |
 | Input isolation | `router.rs`: actual-ingress control allowlist, exact probe-egress allowlist, metadata reset and masked probe key |
+| Trace sampling | `sampler.rs` rotates the sampled class; the fourth pipeline stage marks every packet of that class entering at a border or host port, so the diary's delivery records stay on without a fifth stage (a fifth stage cost about $30 a run in timing-jittered practice runs) |
+| Tier-1 drop | `tier1.rs`: a packet whose route leaves through the Tier-1 is dropped at the first of our switches that sees it, for the classes in `A4_TIER1_DROP` (default Web, Video and Trading, which lose money there; Calls are kept, since at real Tier-1 rates some arrive within their 80 ms target, though none do on the 1/10-scale practice world; `all` drops every class). Route entries for the Tier-1's prefix carry a flag in their id; the fourth stage drops flagged packets of those classes after the trace mark, so sampled drops show in the diary's drop causes. Diary record 21 logs the classes. Covers transit and our own two towns when a peer link or the crossing fails. Not in the fairness build |
 | Optional prefix fairness | `fairness.rs`, behind `source-fairness`; separate experimental WASM, off in default |
 
 Normal-degree switches send hellos every 50 ms, declare silence beyond 200 ms
@@ -58,8 +59,20 @@ also needs a seller that actually forwards between the buyer's towns; signing
 an agreement does not give the unmodified starter that behavior. Transit tests
 check forwarding paths and bills, including paying a provider that drops traffic.
 
-DRR weights are not strict preemptive priority. Queue tuning did not justify
-changing existing caps/weights; the switch does not beat FIFO in every workload.
+DRR weights are not strict preemptive priority. The weights are unchanged; the
+caps now move at runtime. Every 50 ms timer the sizer reads each port's
+per-queue drops, gives the spare slot (if any) to the queue whose drops cost
+most at once, and shrinks donor queues by one slot each, handing those slots
+over on the next timer so the shrunk queue has drained. Web and Video never
+take the Calls and Trading reserve; a queue whose drops do not fall after two
+grows stops asking; a port quiet for ten timers walks back to the static split.
+The caps never sum past `queue_bytes / 1000`, even though the local simulator
+does not enforce the per-port limit. Across 54 practice runs (three seeds; 1x,
+1.5x and 2x load; with and without the landslide; the practice world, with
+peering, and with peering plus the buffer upgrade) it gained about $3 a run
+over the static split: about +$6 a run on the plain practice world (14 runs
+better, 3 worse), roughly even with peering or the upgrade. The switch does not beat
+FIFO in every workload.
 See [queue benchmark measurements](queue_bench.md) and
 [final validation](VALIDATION.md) for results and artifact identity.
 
@@ -89,40 +102,6 @@ Unit tests in `src/tests.rs` (`w1_route_swap_*`) and the actual-WASM test
 check the exports, settled routes and delivered AS paths `[10, 5, 3]` and
 `[3, 5, 10]`. The decision register entry under `a4-notes/` is left for a
 person to write.
-
-## Outbound home Web/Video at Tier-1
-
-The default submission drops a packet only when its source is a recognized
-own-home bulk prefix, its DSCP is Web or Video, its ingress is not a border,
-and its selected route leaves this switch directly through Tier-1. Internal
-forwarding continues until the final hub makes that exit decision. Peer routes,
-company sources, other ASes' sources, Calls, Trading and incoming traffic retain
-their normal handling. A peer route withdrawn during a failure falls back to
-the guarded Tier-1 default. New route guards are installed before their route
-entries, and old guards retired after the old routes are removed.
-
-The motivation uses the local provisional prices: home bulk earns at most
-$1/Mb while Tier-1 charges $1.50/Mb. The filter acts before transmission; dropping
-incoming traffic after its Tier-1 crossing cannot recover the charge. A4's
-independent traffic generators do not stop incoming content when we drop an
-outgoing packet. This is an economic policy, not a promise of home connectivity.
-
-**Conservative identity check:** the API has no home/company labels. Enable
-filtering only when `info.own` exactly matches the supplied worlds' ten `/24`
-prefixes under `10.<AS>.0.0/16`: homes `.1/.2/.3` and `.129/.130/.131` with
-Web/Video/Calls respectively; companies `.17/.18/.19/.32` with
-Web/Video/Calls/Trading respectively. Only the four home Web/Video prefixes are
-filtered. Any extra, missing, duplicate, differently sized or differently
-classified prefix disables filtering. The live layout is unverified; an
-unfamiliar live layout keeps forwarding. Prefixes are not authenticated, so
-this is not an anti-spoofing boundary.
-
-Namespaced entries share the existing class table; the default remains five
-stages and the fairness variant eight. The actual-WASM tests in
-`tests/a4_home_tier1.rs` check the packet exclusions, peer-route withdrawal,
-unknown-layout fallback and classification against role labels for all 48 ASes
-across both supplied worlds. These tests establish filtering behavior; they do
-not establish a utility improvement in the live worlds.
 
 ## Experimental source-prefix policing
 

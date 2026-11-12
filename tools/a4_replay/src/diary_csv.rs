@@ -61,6 +61,15 @@ fn rows(record: &Record) -> Vec<Row> {
             let detail = omitted.iter().map(|(k, n)| format!("{}={n}", kind_label(*k))).collect::<Vec<_>>().join(" ");
             vec![row("coverage", "", detail)]
         }
+        Record::Tier1Drop { dscp_mask } => {
+            let names = ["", "web", "video", "calls", "trading"];
+            let classes: Vec<String> = (0..64)
+                .filter(|d| dscp_mask & (1u64 << d) != 0)
+                .map(|d| names.get(d).filter(|n| !n.is_empty()).map_or(format!("dscp{d}"), |n| n.to_string()))
+                .collect();
+            let detail = if *dscp_mask == u64::MAX { "all".to_string() } else { classes.join("/") };
+            vec![row("tier1_drop", "", format!("classes={detail}"))]
+        }
         Record::Delivery(rows) => vec![row("delivery", "", format!("count={}", rows.len()))],
         Record::DropCauses(causes) => vec![row("drop_causes", "", format!("count={}", causes.len()))],
         Record::LinkDelay(ports) => vec![row("link_delay", "", format!("count={}", ports.len()))],
