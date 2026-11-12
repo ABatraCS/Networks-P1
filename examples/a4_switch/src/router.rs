@@ -45,40 +45,11 @@ const PIPELINE: &str = "
                 load    r1, ip_dst
                 table   t1, r1 -> m1
                 noop
-            stage alu=16 mem=4
+            stage alu=4 mem=1
                 loadm   r0, m10
-                bif     r0 -> 33
+                bif     r0 -> 4
                 load    r2, ip_dscp
                 table   t2, r2 -> m2
-                const   r3, 1
-                eq      r4, r2, r3
-                const   r3, 2
-                eq      r5, r2, r3
-                or      r4, r4, r5
-                const   r6, 0
-                eq      r4, r4, r6
-                bif     r4 -> 33
-                storem  m14, r6
-                load    r0, ingress_port
-                const   r3, 17179869184
-                or      r0, r0, r3
-                table   t2, r0 -> m14
-                loadm   r0, m14
-                bif     r0 -> 33
-                storem  m14, r6
-                load    r0, ip_src
-                const   r3, 4294967040
-                and     r0, r0, r3
-                const   r3, 4294967296
-                or      r0, r0, r3
-                table   t2, r0 -> m14
-                loadm   r0, m14
-                eq      r0, r0, r6
-                bif     r0 -> 33
-                loadm   r0, m1
-                const   r3, 8589934592
-                or      r0, r0, r3
-                table   t2, r0 -> m14
                 noop
             stage alu=22 mem=3
                 loadm   r0, m10
@@ -248,7 +219,7 @@ pub fn setup(routes: &[(u32, u8, u16)], tier1: &BTreeSet<(u32, u8)>) -> ProgramS
     let mut setup = ProgramSetup::new();
     setup.declare_table(T_PROTO, MatchKind::Exact, 65536);
     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
-    setup.declare_table(T_CLASS, MatchKind::Exact, 8192);
+    setup.declare_table(T_CLASS, MatchKind::Exact, 64);
     setup.declare_table(crate::border::T_PROBE, MatchKind::Exact, 4096);
     setup.set_program(text::parse_tiny_program(PIPELINE).unwrap());
     for (i, &(addr, len, port)) in routes.iter().enumerate() {

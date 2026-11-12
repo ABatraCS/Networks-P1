@@ -21,7 +21,7 @@ practice: practice-programs
 	python3 examples/a4_switch/practice.py
 
 test-realistic: practice-programs
-	A4_TEST_PROGRAM=$(CURDIR)/submission/switch.wasm cargo test --locked --release --test a4_policy_exports --test a4_transit_realistic --test a4_home_tier1 --test a4_failures_realistic --test a4_probe_guard --test a4_border_stress --test a4_hardware --test a4_settle
+	A4_TEST_PROGRAM=$(CURDIR)/submission/switch.wasm cargo test --locked --release --test a4_policy_exports --test a4_transit_realistic --test a4_failures_realistic --test a4_probe_guard --test a4_border_stress --test a4_hardware --test a4_settle
 	A4_TEST_PROGRAM=$(CURDIR)/submission/switch.wasm A4_SWITCH_WASM=$(CURDIR)/submission/switch.wasm cargo test --locked --release --test a4_sample_pipeline --test a4_diary_volume
 
 queue-bench: practice-programs

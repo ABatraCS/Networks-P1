@@ -24,7 +24,6 @@ No website actions are automated. Local `rules.json` remains provisional.
 | W1 route swap with AS10 | `policy_rules.rs` `PEER_SWAP_EXPORTS`: as AS5, give peer AS10 our direct peer routes to sector 0 (ASes 1-4), and (proposed, separately removable) give sector-0 peers our direct route to AS10; see below |
 | Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED, route diffs and backup routes during partitions |
 | Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps start on the static split and a per-port `QueueSizer` moves packet slots toward the queue whose drops cost most, always within the port's byte budget |
-| Home bulk at Tier-1 | `home_tier1.rs`: drop recognized own-home Web/Video at a local Tier-1 exit; retain peer, company, transit, incoming, and urgent traffic |
 | Internal failures | `control.rs`: known internal links only, hello timeout, sequence-numbered LSA flooding and recovery |
 | Border / IXP failures | `border.rs`: one-hop TTL-expiry diagnostics via our internal helpers, internal status flooding, route withdrawal and restoration |
 | Injection budget | `budget.rs`: 8,000 B/s with 8,000-byte burst, hello/control reserves and fair admission among probes; route/timer actions always retained |
@@ -103,40 +102,6 @@ Unit tests in `src/tests.rs` (`w1_route_swap_*`) and the actual-WASM test
 check the exports, settled routes and delivered AS paths `[10, 5, 3]` and
 `[3, 5, 10]`. The decision register entry under `a4-notes/` is left for a
 person to write.
-
-## Outbound home Web/Video at Tier-1
-
-The default submission drops a packet only when its source is a recognized
-own-home bulk prefix, its DSCP is Web or Video, its ingress is not a border,
-and its selected route leaves this switch directly through Tier-1. Internal
-forwarding continues until the final hub makes that exit decision. Peer routes,
-company sources, other ASes' sources, Calls, Trading and incoming traffic retain
-their normal handling. A peer route withdrawn during a failure falls back to
-the guarded Tier-1 default. New route guards are installed before their route
-entries, and old guards retired after the old routes are removed.
-
-The motivation uses the local provisional prices: home bulk earns at most
-$1/Mb while Tier-1 charges $1.50/Mb. The filter acts before transmission; dropping
-incoming traffic after its Tier-1 crossing cannot recover the charge. A4's
-independent traffic generators do not stop incoming content when we drop an
-outgoing packet. This is an economic policy, not a promise of home connectivity.
-
-**Conservative identity check:** the API has no home/company labels. Enable
-filtering only when `info.own` exactly matches the supplied worlds' ten `/24`
-prefixes under `10.<AS>.0.0/16`: homes `.1/.2/.3` and `.129/.130/.131` with
-Web/Video/Calls respectively; companies `.17/.18/.19/.32` with
-Web/Video/Calls/Trading respectively. Only the four home Web/Video prefixes are
-filtered. Any extra, missing, duplicate, differently sized or differently
-classified prefix disables filtering. The live layout is unverified; an
-unfamiliar live layout keeps forwarding. Prefixes are not authenticated, so
-this is not an anti-spoofing boundary.
-
-Namespaced entries share the existing class table; the default remains five
-stages and the fairness variant eight. The actual-WASM tests in
-`tests/a4_home_tier1.rs` check the packet exclusions, peer-route withdrawal,
-unknown-layout fallback and classification against role labels for all 48 ASes
-across both supplied worlds. These tests establish filtering behavior; they do
-not establish a utility improvement in the live worlds.
 
 ## Experimental source-prefix policing
 

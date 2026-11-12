@@ -12,7 +12,6 @@ mod diary_tests;
 mod control;
 #[cfg(feature = "source-fairness")]
 mod fairness;
-mod home_tier1;
 mod link_delay;
 mod lsa;
 mod offered;
@@ -45,7 +44,6 @@ pub struct A4Switch {
     counts_due: u64,
     drops: diary::Drops,
     observed: selfcheck::Tracker,
-    home_tier1: home_tier1::HomeTier1,
     #[cfg(feature = "source-fairness")]
     fairness: fairness::Fairness,
     installed: Vec<(u64, u32, u8, u16)>,
@@ -187,7 +185,6 @@ impl SwitchProgram for A4Switch {
             .map(|(i, &(a, l, p))| (tier1::route_id(1000 + i as u64, &tier1, a, l), a, l, p))
             .collect();
         let next_id = 1000 + routes.len() as u64;
-        let home_tier1 = home_tier1::HomeTier1::configure(&mut setup, &info, input.switch_id, &installed);
         #[cfg(not(feature = "source-fairness"))]
         let sizers = input
             .local_ports
@@ -219,7 +216,6 @@ impl SwitchProgram for A4Switch {
                 counts_due: diary::next_period_after(0),
                 drops: diary::Drops::new(),
                 observed: selfcheck::Tracker::default(),
-                home_tier1,
                 #[cfg(feature = "source-fairness")]
                 fairness,
                 installed,
