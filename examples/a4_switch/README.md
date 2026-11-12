@@ -30,6 +30,7 @@ No website actions are automated. Local `rules.json` remains provisional.
 | Injection budget | `budget.rs`: 8,000 B/s with 8,000-byte burst, hello/control reserves and fair admission among probes; route/timer actions always retained |
 | Input isolation | `router.rs`: actual-ingress control allowlist, exact probe-egress allowlist, metadata reset and masked probe key |
 | Trace sampling | `sampler.rs` rotates the sampled class; the fourth pipeline stage marks every packet of that class entering at a border or host port, so the diary's delivery records stay on without a fifth stage (a fifth stage cost about $30 a run in timing-jittered practice runs) |
+| Tier-1 drop | `tier1.rs`: a packet whose route leaves through the Tier-1 is dropped at the first of our switches that sees it, for the classes in `A4_TIER1_DROP` (default all four: each lost money there, about $1,150 a practice run on PR 42). Route entries for the Tier-1's prefix carry a flag in their id; the fourth stage drops flagged packets of those classes after the trace mark, so sampled drops show in the diary's drop causes. Diary record 21 logs the classes. Covers transit and our own two towns when a peer link or the crossing fails. Not in the fairness build |
 | Optional prefix fairness | `fairness.rs`, behind `source-fairness`; separate experimental WASM, off in default |
 
 Normal-degree switches send hellos every 50 ms, declare silence beyond 200 ms

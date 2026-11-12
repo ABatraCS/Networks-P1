@@ -32,6 +32,8 @@ pub enum Record {
     SelfCheck { counters_seen: bool, first_trace_ms: u64, rejected_replies: u64, inject_refusals: u64, memory_pages: Option<u64> },
     /// Cumulative records omitted, as (record kind, count).
     Coverage(Vec<(u8, u64)>),
+    /// DSCPs the switch drops at a Tier-1 exit, one bit each.
+    Tier1Drop { dscp_mask: u64 },
     /// Every route a neighbour offered our AS (cut at the end if too long).
     RoutesOffered(Vec<OfferedRoute>),
     /// Cumulative sampled traces by class, direction, our port and remote switch.
@@ -238,6 +240,7 @@ pub fn kind_label(kind: u8) -> String {
         18 => "link_delay",
         19 => "border_rtt",
         20 => "coverage",
+        21 => "tier1_drop",
         other => return other.to_string(),
     }
     .to_string()
@@ -606,6 +609,7 @@ impl Reader<'_> {
                     .map(|_| Ok((self.byte()?, self.varint()?)))
                     .collect::<Result<_, Stop>>()?,
             ),
+            21 => Record::Tier1Drop { dscp_mask: self.varint()? },
             _ => return self.bad(at, format!("unknown record kind {kind}")),
         })
     }
@@ -733,6 +737,12 @@ pub(crate) mod tests {
                 at(9_000, 12, Record::Coverage(vec![])),
             ]
         );
+    }
+
+    #[test]
+    fn the_tier1_drop_record_decodes_to_its_dscp_mask() {
+        let text = line(0, 11, &[21, 0b10110]);
+        assert_eq!(decode(&text).unwrap(), vec![at(0, 11, Record::Tier1Drop { dscp_mask: 0b10110 })]);
     }
 
     #[test]

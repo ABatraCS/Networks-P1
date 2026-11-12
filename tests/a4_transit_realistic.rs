@@ -454,7 +454,7 @@ fn w1_route_swap_carries_as10_and_sector_0_through_our_crossing() {
 }
 
 #[test]
-fn selective_provider_withholds_its_peer_and_buyer_uses_tier1() {
+fn selective_provider_withholds_its_peer_and_buyer_keeps_losing_classes_off_tier1() {
     let run = prepare(
         "selective-provider",
         &[(1, "candidate"), (3, "peer")],
@@ -469,8 +469,34 @@ fn selective_provider_withholds_its_peer_and_buyer_uses_tier1() {
     let tier1 = run.world.a4.as_ref().unwrap().tier1_as;
     let (run, settled, inputs) = finish(run);
     assert_eq!(delivered_path_count(&run, &[1, 3, 5]), 0);
-    assert!(delivered_path_count(&run, &[1, tier1, 5]) >= 5);
+    // AS 1's traffic to AS 5 could only leave over the Tier-1. All of it is
+    // Web, Video or Trading, which lose money there, so our switch drops it
+    // at the first switch instead of paying the fee (tier1.rs).
+    assert_eq!(delivered_path_count(&run, &[1, tier1, 5]), 0);
+    assert!(policy_drops(&run, 1, 5) >= 5);
     assert_transit_payment(&settled, &inputs, 1, 3, 1000.0);
+}
+
+/// Packets from AS `from` to AS `to` that a switch of AS `from` dropped on
+/// purpose. Addresses are 10.<as>.x.x.
+fn policy_drops(run: &Run, from: u32, to: u32) -> u64 {
+    use competitive_net_sim::sim_log::{DropReasonW, NodeRefW};
+    let owner: BTreeMap<_, _> = run.world.switches.iter().map(|s| (s.id, s.as_id)).collect();
+    let mut ends: BTreeMap<u64, (u32, u32)> = BTreeMap::new();
+    let mut count = 0;
+    for_each_frame(&run.dir.join("run.simlog"), |frame| match frame.event {
+        LogEvent::PacketIngress { packet, .. } => {
+            ends.entry(packet.id).or_insert(((packet.ip_src >> 16) & 0xff, (packet.ip_dst >> 16) & 0xff));
+        }
+        LogEvent::PacketDropped { at: NodeRefW::Switch(s), reason: DropReasonW::Policy, packet_id } => {
+            if owner.get(&s) == Some(&from) && ends.get(&packet_id) == Some(&(from, to)) {
+                count += 1;
+            }
+        }
+        _ => {}
+    })
+    .unwrap();
+    count
 }
 
 #[test]

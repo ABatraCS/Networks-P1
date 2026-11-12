@@ -15,7 +15,9 @@ pub const CTRL_IP: u32 = 0xe000_0005;
 /// Control packets are punted by protocol, then a route by destination, a
 /// queue by class, and at last a sample entry is looked up (a hit marks the
 /// packet for a trace) or a probe is sent. Sampling shares the fourth stage
-/// so the pipeline stays at four stages.
+/// so the pipeline stays at four stages. So does the Tier-1 drop
+/// (`tier1.rs`): after the mark, a packet whose route entry carries
+/// `tier1::FLAG` looks up `tier1::KEY | dscp`, and a hit drops it.
 const PIPELINE: &str = "
             stage alu=12 mem=1
                 const   r3, 0
@@ -78,9 +80,9 @@ const PIPELINE: &str = "
                 or      r0, r0, r3
                 table   t2, r0 -> m14
                 noop
-            stage alu=20 mem=2
+            stage alu=22 mem=3
                 loadm   r0, m10
-                bif     r0 -> 23
+                bif     r0 -> 31
                 load    r1, ingress_port
                 add     r1, r1, r1
                 add     r1, r1, r1
@@ -100,8 +102,16 @@ const PIPELINE: &str = "
                 eq      r11, r9, r10
                 bif     r11 -> 21
                 mark_trace
+                loadm   r5, m1
+                and     r5, r5, r3
+                eq      r7, r5, r10
+                bif     r7 -> 29
+                add     r5, r5, r5
+                or      r5, r5, r2
+                table   t4, r5 -> m13
+                noop
                 const   r4, 1
-                bif     r4 -> 36
+                bif     r4 -> 44
                 load    r3, ingress_port
                 load    r4, ip_src
                 const   r8, 4294901760
@@ -109,7 +119,7 @@ const PIPELINE: &str = "
                 or      r5, r3, r4
                 table   t4, r5 -> m11
                 loadm   r6, m11
-                bif     r6 -> 32
+                bif     r6 -> 40
                 drop
                 const   r7, 0
                 store   ttl, r7
@@ -234,7 +244,7 @@ pub fn table(
 
 /// The usual pipeline: control packets punted by protocol, then a route by
 /// destination, then a queue by class.
-pub fn setup(routes: &[(u32, u8, u16)]) -> ProgramSetup {
+pub fn setup(routes: &[(u32, u8, u16)], tier1: &BTreeSet<(u32, u8)>) -> ProgramSetup {
     let mut setup = ProgramSetup::new();
     setup.declare_table(T_PROTO, MatchKind::Exact, 65536);
     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
@@ -242,7 +252,11 @@ pub fn setup(routes: &[(u32, u8, u16)]) -> ProgramSetup {
     setup.declare_table(crate::border::T_PROBE, MatchKind::Exact, 4096);
     setup.set_program(text::parse_tiny_program(PIPELINE).unwrap());
     for (i, &(addr, len, port)) in routes.iter().enumerate() {
-        setup.add_entry(T_ROUTE, route_entry(1000 + i as u64, addr, len, port));
+        let id = crate::tier1::route_id(1000 + i as u64, tier1, addr, len);
+        setup.add_entry(T_ROUTE, route_entry(id, addr, len, port));
+    }
+    for entry in crate::tier1::entries(crate::tier1::DROP) {
+        setup.add_entry(crate::border::T_PROBE, entry);
     }
     // Always set the queue: packet metadata can survive another switch.
     // Control packets are punted above; locally injected control uses q0.
@@ -281,6 +295,7 @@ pub fn reinstall(
     old: &mut Vec<(u64, u32, u8, u16)>,
     new: &[(u32, u8, u16)],
     next_id: &mut u64,
+    tier1: &BTreeSet<(u32, u8)>,
 ) -> Vec<Action> {
     let mut out = Vec::new();
     let want: BTreeMap<(u32, u8), u16> = new.iter().map(|&(a, l, p)| ((a, l), p)).collect();
@@ -295,11 +310,9 @@ pub fn reinstall(
     for (&(a, l), &p) in &want {
         if !keep.iter().any(|&(_, ka, kl, _)| ka == a && kl == l) {
             *next_id += 1;
-            out.push(actions::install_entry(
-                T_ROUTE,
-                route_entry(*next_id, a, l, p),
-            ));
-            keep.push((*next_id, a, l, p));
+            let id = crate::tier1::route_id(*next_id, tier1, a, l);
+            out.push(actions::install_entry(T_ROUTE, route_entry(id, a, l, p)));
+            keep.push((id, a, l, p));
         }
     }
     *old = keep;

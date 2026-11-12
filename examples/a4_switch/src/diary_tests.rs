@@ -93,7 +93,12 @@ fn the_first_timer_claims_logging_and_writes_one_diary_header() {
     let mut s = switch(13);
     let first = s.on_timer(timer(0));
     assert_eq!((names(&first), headers(&first)), (1, 1));
-    assert!(records(&first).iter().all(|(kind, _)| *kind < 8), "probes only in A4_PROBE builds");
+    assert!(records(&first).iter().all(|(kind, _)| !matches!(kind, 8 | 11)), "probes only in A4_PROBE builds");
+    assert_eq!(
+        records(&first).iter().filter(|(kind, _)| *kind == 21).count(),
+        1,
+        "the Tier-1 drop classes are logged once"
+    );
     let later = s.on_timer(timer(control::TICK_NS));
     assert_eq!((names(&later), headers(&later)), (0, 0));
 }

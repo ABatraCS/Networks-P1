@@ -105,7 +105,9 @@ fn the_program_has_four_stages_that_pass_the_validator() {
 fn the_sampled_class_arriving_on_a_border_is_always_marked() {
     let mut loaded = load(11);
     assert_eq!(marks(&mut loaded, 400, || customer(WEB, 0, 0x0a02_0001)).len(), 400);
-    let tier1 = marks(&mut loaded, 400, || customer(WEB, 4, 0x0a09_0001));
+    // What the Tier-1 hands us is for our own blocks (anything else would
+    // leave over the Tier-1 again and is dropped, tier1.rs).
+    let tier1 = marks(&mut loaded, 400, || customer(WEB, 4, 0x0a01_0001));
     assert_eq!(tier1.len(), 400, "the Tier-1 link is an entry port");
 }
 

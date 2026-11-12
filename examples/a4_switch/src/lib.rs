@@ -27,6 +27,7 @@ mod sampler;
 mod selfcheck;
 #[cfg(test)]
 mod tests;
+mod tier1;
 
 use std::collections::{BTreeMap, BTreeSet};
 use switch_program_sdk::*;
@@ -49,6 +50,8 @@ pub struct A4Switch {
     fairness: fairness::Fairness,
     installed: Vec<(u64, u32, u8, u16)>,
     next_id: u64,
+    /// Prefixes whose route leaves through the Tier-1 (`tier1.rs`).
+    tier1: BTreeSet<(u32, u8)>,
     configured: bool,
     /// Runtime queue sizing, one per port (default build only: the
     /// fairness build keeps its own static seven-queue layout).
@@ -93,10 +96,7 @@ impl A4Switch {
         let mut down = self.control.down(&self.info, self.me);
         down.extend(self.border.down(self.me));
         let routes = router::table(&self.info, self.me, &down, exit_rank);
-        let updates = router::reinstall(&mut self.installed, &routes, &mut self.next_id);
-        let (mut out, retire) = self.home_tier1.sync(&self.installed);
-        out.extend(updates);
-        out.extend(retire);
+        let mut out = router::reinstall(&mut self.installed, &routes, &mut self.next_id, &self.tier1);
         out.extend(self.log_routes(&out));
         #[cfg(feature = "source-fairness")]
         let out = {
@@ -172,7 +172,8 @@ impl SwitchProgram for A4Switch {
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
         let info = input.a4.expect("a4_switch requires an A4 world");
         let routes = router::table(&info, input.switch_id, &BTreeSet::new(), exit_rank);
-        let mut setup = router::setup(&routes);
+        let tier1 = tier1::prefixes(&info);
+        let mut setup = router::setup(&routes, &tier1);
         border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
         let sampler = sampler::Sampler::new(&info, input.switch_id);
         if !cfg!(feature = "source-fairness") {
@@ -183,7 +184,7 @@ impl SwitchProgram for A4Switch {
         let installed: Vec<_> = routes
             .iter()
             .enumerate()
-            .map(|(i, &(a, l, p))| (1000 + i as u64, a, l, p))
+            .map(|(i, &(a, l, p))| (tier1::route_id(1000 + i as u64, &tier1, a, l), a, l, p))
             .collect();
         let next_id = 1000 + routes.len() as u64;
         let home_tier1 = home_tier1::HomeTier1::configure(&mut setup, &info, input.switch_id, &installed);
@@ -223,6 +224,7 @@ impl SwitchProgram for A4Switch {
                 fairness,
                 installed,
                 next_id,
+                tier1,
                 configured: false,
                 #[cfg(not(feature = "source-fairness"))]
                 sizers,
@@ -247,6 +249,7 @@ impl SwitchProgram for A4Switch {
             // Every switch claims; harmless if the website keeps all switches' logs.
             out.push(actions::name_logging_switch());
             out.extend(self.diary.header(diary::BUILD, sampler::WINDOW_NS / 1_000_000, &sampler::EVERY));
+            out.extend(self.diary.tier1_drop(tier1::DROP));
             out.extend(self.diary.offered(&self.info));
             if diary::PROBE && self.info.switches.iter().max() == Some(&self.me) {
                 out.extend(diary::probes());
