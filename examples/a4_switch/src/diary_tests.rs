@@ -202,7 +202,7 @@ fn the_selfcheck_reports_counters_seen_and_the_first_trace_reply_in_milliseconds
     s.on_punt(trace_reply(4, 200_000_000));
     let mut due = timer(FIRST_PERIOD_NS);
     due.counters = vec![CounterSnapshotW { id: CounterArrayIdW(1), values: vec![3] }];
-    assert_eq!(of_kind(&s.on_timer(due), 12), vec![(12, vec![1, 102, 0, 0])]);
+    assert_eq!(of_kind(&s.on_timer(due), 12), vec![(12, vec![1, 102, 0, 0, 0])]);
 }
 
 #[test]
@@ -211,10 +211,10 @@ fn the_selfcheck_counts_rejected_trace_replies_cumulatively_and_is_written_on_ch
     s.on_timer(timer(0));
     s.on_punt(reply_punt(vec![0xff], 7_000_000));
     let first = of_kind(&s.on_timer(timer(FIRST_PERIOD_NS)), 12);
-    assert_eq!(first, vec![(12, vec![0, 7, 1, 0])]);
+    assert_eq!(first, vec![(12, vec![0, 7, 1, 0, 0])]);
     s.on_punt(reply_punt(vec![0xff], 8_000_000));
     let second = of_kind(&s.on_timer(timer(SECOND_PERIOD_NS)), 12);
-    assert_eq!(second, vec![(12, vec![0, 7, 2, 0])]);
+    assert_eq!(second, vec![(12, vec![0, 7, 2, 0, 0])]);
     assert!(of_kind(&s.on_timer(timer(THIRD_PERIOD_NS)), 12).is_empty(), "unchanged");
 }
 
@@ -234,7 +234,7 @@ fn a_sampled_trace_reply_is_aggregated_and_not_counted_as_rejected() {
     };
     s.on_punt(reply_punt(postcard::to_allocvec(&reply).unwrap(), 7_000_000));
     assert_eq!(s.samples.delivery.len(), 1);
-    assert_eq!(of_kind(&s.on_timer(timer(FIRST_PERIOD_NS)), 12), vec![(12, vec![0, 7, 0, 0])]);
+    assert_eq!(of_kind(&s.on_timer(timer(FIRST_PERIOD_NS)), 12), vec![(12, vec![0, 7, 0, 0, 0])]);
 }
 
 fn sampled_reply(delivered: bool, now: u64) -> PuntEvent {
@@ -269,7 +269,7 @@ fn samples_are_written_ahead_of_the_period_and_only_when_they_changed() {
 fn only_the_lowest_numbered_switch_writes_the_offered_routes_and_ports_once() {
     let mut lowest = switch(11);
     let first = lowest.on_timer(timer(0));
-    let route = |switch: u8| vec![switch, 3, 5, 1, 99];
+    let route = |switch: u8| vec![switch, 3, 5, 0, 1, 99];
     let mut routes = vec![2];
     routes.extend([0, 0]);
     routes.extend(route(11));

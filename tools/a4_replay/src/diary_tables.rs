@@ -1,6 +1,6 @@
 //! Per-kind CSV tables for the cumulative records. Each row is one record;
 //! `d_` columns give the change since that switch's previous row.
-use crate::diary::{Entry, Record, kind_label, rel_label};
+use crate::diary::{Entry, Record, WASM_PAGE_BYTES, kind_label, rel_label};
 use std::collections::BTreeMap;
 
 fn by_time_then_switch(entries: &[Entry]) -> Vec<&Entry> {
@@ -180,19 +180,22 @@ pub fn border_rtt_csv(entries: &[Entry]) -> String {
 
 pub fn selfcheck_csv(entries: &[Entry]) -> String {
     let mut previous: BTreeMap<u32, (u64, u64)> = BTreeMap::new();
-    let mut csv = "t_ms,switch,counters_seen,first_trace_ms,rejected_replies,d_rejected_replies,inject_refusals,d_inject_refusals\n".to_string();
+    let mut csv =
+        "t_ms,switch,counters_seen,first_trace_ms,rejected_replies,d_rejected_replies,inject_refusals,d_inject_refusals,memory_bytes\n".to_string();
     for e in by_time_then_switch(entries) {
-        let Record::SelfCheck { counters_seen, first_trace_ms, rejected_replies, inject_refusals } = e.record else {
+        let Record::SelfCheck { counters_seen, first_trace_ms, rejected_replies, inject_refusals, memory_pages } = e.record else {
             continue;
         };
         let (was_rejected, was_refused) = previous.insert(e.switch, (rejected_replies, inject_refusals)).unwrap_or((0, 0));
         csv.push_str(&format!(
-            "{},{},{},{first_trace_ms},{rejected_replies},{},{inject_refusals},{}\n",
+            "{},{},{},{first_trace_ms},{rejected_replies},{},{inject_refusals},{},{}\n",
             e.t_ms,
             e.switch,
             counters_seen as u8,
             rejected_replies.saturating_sub(was_rejected),
-            inject_refusals.saturating_sub(was_refused)
+            inject_refusals.saturating_sub(was_refused),
+            // Empty before format 6, which did not record it.
+            memory_pages.map(|pages| (pages * WASM_PAGE_BYTES).to_string()).unwrap_or_default()
         ));
     }
     csv
@@ -214,20 +217,22 @@ pub fn coverage_csv(entries: &[Entry]) -> String {
 }
 
 pub fn routes_offered_csv(entries: &[Entry]) -> String {
-    let mut csv = "t_ms,switch,prefix,border_switch,port,rel,as_path\n".to_string();
+    let mut csv = "t_ms,switch,prefix,border_switch,port,rel,med,as_path\n".to_string();
     for e in by_time_then_switch(entries) {
         let Record::RoutesOffered(routes) = &e.record else { continue };
         for r in routes {
             let [a, b, c, d] = r.addr.to_be_bytes();
             let path: Vec<String> = r.as_path.iter().map(u32::to_string).collect();
             csv.push_str(&format!(
-                "{},{},{a}.{b}.{c}.{d}/{},{},{},{},{}\n",
+                "{},{},{a}.{b}.{c}.{d}/{},{},{},{},{},{}\n",
                 e.t_ms,
                 e.switch,
                 r.len,
                 r.switch,
                 r.port,
                 rel_label(r.rel),
+                // Empty before format 6, which did not record it.
+                r.med.map(|med| med.to_string()).unwrap_or_default(),
                 path.join(" ")
             ));
         }
@@ -264,7 +269,7 @@ mod tests {
     }
 
     fn selfcheck(first_trace_ms: u64, rejected_replies: u64, inject_refusals: u64) -> Record {
-        Record::SelfCheck { counters_seen: false, first_trace_ms, rejected_replies, inject_refusals }
+        Record::SelfCheck { counters_seen: false, first_trace_ms, rejected_replies, inject_refusals, memory_pages: (first_trace_ms > 0).then_some(17) }
     }
 
     #[test]
@@ -276,10 +281,10 @@ mod tests {
         ];
         assert_eq!(
             selfcheck_csv(&entries),
-            "t_ms,switch,counters_seen,first_trace_ms,rejected_replies,d_rejected_replies,inject_refusals,d_inject_refusals\n\
-             5000,11,0,0,2,2,70,70\n\
-             5000,12,0,0,1,1,0,0\n\
-             10000,11,0,102,5,3,70,0\n"
+            "t_ms,switch,counters_seen,first_trace_ms,rejected_replies,d_rejected_replies,inject_refusals,d_inject_refusals,memory_bytes\n\
+             5000,11,0,0,2,2,70,70,\n\
+             5000,12,0,0,1,1,0,0,\n\
+             10000,11,0,102,5,3,70,0,1114112\n"
         );
     }
 
@@ -303,13 +308,13 @@ mod tests {
 
     #[test]
     fn offered_routes_get_a_row_each_with_dotted_prefix_and_relationship() {
-        let route = |addr, len, rel, as_path| OfferedRoute { addr, len, switch: 11, port: 3, rel, as_path };
+        let route = |addr, len, rel, as_path| OfferedRoute { addr, len, switch: 11, port: 3, rel, med: (rel == 2).then_some(4), as_path };
         let entries = vec![at(0, 11, Record::RoutesOffered(vec![route(0x0a02_0100, 24, 2, vec![2, 7]), route(0, 0, 5, vec![99])]))];
         assert_eq!(
             routes_offered_csv(&entries),
-            "t_ms,switch,prefix,border_switch,port,rel,as_path\n\
-             0,11,10.2.1.0/24,11,3,peer,2 7\n\
-             0,11,0.0.0.0/0,11,3,tier1,99\n"
+            "t_ms,switch,prefix,border_switch,port,rel,med,as_path\n\
+             0,11,10.2.1.0/24,11,3,peer,4,2 7\n\
+             0,11,0.0.0.0/0,11,3,tier1,,99\n"
         );
     }
 

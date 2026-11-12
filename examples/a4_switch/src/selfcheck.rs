@@ -8,6 +8,18 @@ use switch_program_sdk::*;
 const TRACE_REPLY_REASON: u32 = 0xffff_fffe;
 const TRACE_REPLY_PROTO: u8 = 254;
 
+/// The program's linear memory, in 64 KiB pages. Compare with
+/// `switch_program.memory_bytes` to see whether the memory upgrade is needed.
+#[cfg(target_arch = "wasm32")]
+fn memory_pages() -> u64 {
+    core::arch::wasm32::memory_size(0) as u64
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn memory_pages() -> u64 {
+    0
+}
+
 #[derive(Default)]
 pub struct Tracker {
     observed: SelfCheck,
@@ -16,6 +28,7 @@ pub struct Tracker {
 impl Tracker {
     pub fn on_timer(&mut self, ev: &TimerEvent) {
         self.observed.counters_seen |= !ev.counters.is_empty();
+        self.observed.memory_pages = memory_pages();
     }
 
     pub fn on_punt(&mut self, ev: &PuntEvent) {

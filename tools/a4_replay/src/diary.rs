@@ -8,7 +8,9 @@
 use crate::website_log;
 
 /// The newest diary format; formats 3 and 4 also decode.
-pub const VERSION: u8 = 5;
+pub const VERSION: u8 = 6;
+/// One wasm memory page, the unit of the selfcheck's memory reading.
+pub const WASM_PAGE_BYTES: u64 = 65_536;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Record {
@@ -26,7 +28,8 @@ pub enum Record {
     EscapeProbe { rendered: Vec<u8> },
     Fill { seq: u64 },
     /// Cumulative; `first_trace_ms` 0 means no trace reply came back.
-    SelfCheck { counters_seen: bool, first_trace_ms: u64, rejected_replies: u64, inject_refusals: u64 },
+    /// `memory_pages`: the program's wasm memory in 64 KiB pages; `None` before format 6.
+    SelfCheck { counters_seen: bool, first_trace_ms: u64, rejected_replies: u64, inject_refusals: u64, memory_pages: Option<u64> },
     /// Cumulative records omitted, as (record kind, count).
     Coverage(Vec<(u8, u64)>),
     /// Every route a neighbour offered our AS (cut at the end if too long).
@@ -101,6 +104,8 @@ pub struct OfferedRoute {
     pub switch: u32,
     pub port: u16,
     pub rel: u8,
+    /// The neighbour's entry-point hint (lower: nearer this link); `None` before format 6.
+    pub med: Option<u32>,
     pub as_path: Vec<u32>,
 }
 
@@ -312,6 +317,8 @@ struct Reader<'a> {
     doubled_backslashes: bool,
     /// Format 5 varints carry 7 data bits per byte, earlier ones 6; set by the header.
     seven_bit_varints: bool,
+    /// Format 6 added the selfcheck's memory pages and each route's MED; set by the header.
+    memory_and_med: bool,
 }
 
 fn fit<T: TryFrom<u64>>(n: u64, what: &str) -> Result<T, Stop> {
@@ -439,6 +446,7 @@ impl Reader<'_> {
                 }
                 self.doubled_backslashes = version == 3;
                 self.seven_bit_varints = version >= 5;
+                self.memory_and_med = version >= 6;
                 let build = fit(self.varint()?, "build")?;
                 let window_ms = self.varint()?;
                 let mut every = [0; 4];
@@ -508,6 +516,7 @@ impl Reader<'_> {
                 first_trace_ms: self.varint()?,
                 rejected_replies: self.varint()?,
                 inject_refusals: self.varint()?,
+                memory_pages: if self.memory_and_med { Some(self.varint()?) } else { None },
             },
             14 => Record::RoutesOffered(
                 (0..self.count()?)
@@ -518,6 +527,7 @@ impl Reader<'_> {
                             switch: fit(self.varint()?, "switch")?,
                             port: fit(self.varint()?, "port")?,
                             rel: fit(self.varint()?, "rel")?,
+                            med: if self.memory_and_med { Some(fit(self.varint()?, "med")?) } else { None },
                             as_path: (0..self.count()?).map(|_| fit(self.varint()?, "AS")).collect::<Result<_, Stop>>()?,
                         })
                     })
@@ -618,7 +628,7 @@ impl Reader<'_> {
 }
 
 pub fn decode(text: &[u8]) -> Result<Vec<Entry>, String> {
-    let mut reader = Reader { text, at: 0, doubled_backslashes: false, seven_bit_varints: true };
+    let mut reader = Reader { text, at: 0, doubled_backslashes: false, seven_bit_varints: true, memory_and_med: true };
     let mut entries: Vec<Entry> = Vec::new();
     while reader.at < text.len() {
         let start = reader.at;
@@ -706,7 +716,7 @@ pub(crate) mod tests {
     #[test]
     fn selfcheck_and_coverage_records_decode_to_their_cumulative_values() {
         let text = [
-            line(5_000, 11, &[12, 1, 102, 2, 70]),
+            line(5_000, 11, &[12, 1, 102, 2, 70, 17]),
             line(5_000, 11, &[20, 2, 5, 3, 6, 64]),
             line(9_000, 12, &[20, 0]),
         ]
@@ -717,7 +727,7 @@ pub(crate) mod tests {
                 at(
                     5_000,
                     11,
-                    Record::SelfCheck { counters_seen: true, first_trace_ms: 102, rejected_replies: 2, inject_refusals: 70 }
+                    Record::SelfCheck { counters_seen: true, first_trace_ms: 102, rejected_replies: 2, inject_refusals: 70, memory_pages: Some(17) }
                 ),
                 at(5_000, 11, Record::Coverage(vec![(5, 3), (6, 64)])),
                 at(9_000, 12, Record::Coverage(vec![])),
@@ -785,15 +795,36 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_format_5_log_has_no_memory_reading_and_no_med() {
+        let text = [
+            line(0, 11, &[0, 5, 0xed, 0xc9, 0xa5, 5, 0xe8, 7, 8, 8, 8, 8]),
+            line(0, 11, &[12, 1, 102, 2, 70]),
+            line(0, 11, &[14, 1, 0, 0, 12, 3, 5, 1, 99]),
+        ]
+        .concat();
+        assert_eq!(
+            decode(&text).unwrap()[1..],
+            [
+                at(
+                    0,
+                    11,
+                    Record::SelfCheck { counters_seen: true, first_trace_ms: 102, rejected_replies: 2, inject_refusals: 70, memory_pages: None }
+                ),
+                at(0, 11, Record::RoutesOffered(vec![OfferedRoute { addr: 0, len: 0, switch: 12, port: 3, rel: 5, med: None, as_path: vec![99] }])),
+            ]
+        );
+    }
+
+    #[test]
     fn offered_routes_and_ports_records_decode_with_their_switches() {
         let text = [
-            line(0, 11, &[14, 2, 0xc0, 0x20, 24, 11, 3, 2, 2, 99, 100, 0, 0, 12, 3, 5, 1, 99]),
+            line(0, 11, &[14, 2, 0xc0, 0x20, 24, 11, 3, 2, 4, 2, 99, 100, 0, 0, 12, 3, 5, 0, 1, 99]),
             line(0, 11, &[15, 0xd4, 97, 1, 11, 3, 99, 5]),
         ]
         .concat();
         let routes = vec![
-            OfferedRoute { addr: 0x1040, len: 24, switch: 11, port: 3, rel: 2, as_path: vec![99, 100] },
-            OfferedRoute { addr: 0, len: 0, switch: 12, port: 3, rel: 5, as_path: vec![99] },
+            OfferedRoute { addr: 0x1040, len: 24, switch: 11, port: 3, rel: 2, med: Some(4), as_path: vec![99, 100] },
+            OfferedRoute { addr: 0, len: 0, switch: 12, port: 3, rel: 5, med: Some(0), as_path: vec![99] },
         ];
         assert_eq!(
             decode(&text).unwrap(),

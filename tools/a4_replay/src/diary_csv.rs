@@ -1,6 +1,6 @@
 //! The decoded diary as one CSV table, by time then switch; drops get one
 //! row per port.
-use crate::diary::{Entry, Record, kind_label, probe_intact};
+use crate::diary::{Entry, Record, WASM_PAGE_BYTES, kind_label, probe_intact};
 
 /// record, port, state, cause, origin, detail
 type Row = (&'static str, String, &'static str, &'static str, String, String);
@@ -48,12 +48,13 @@ fn rows(record: &Record) -> Vec<Row> {
             let hex: String = rendered.iter().map(|b| format!("{b:02x}")).collect();
             vec![row("escape_probe", "changed", format!("rendered={hex}"))]
         }
-        Record::SelfCheck { counters_seen, first_trace_ms, rejected_replies, inject_refusals } => vec![row(
+        Record::SelfCheck { counters_seen, first_trace_ms, rejected_replies, inject_refusals, memory_pages } => vec![row(
             "selfcheck",
             "",
             format!(
-                "counters_seen={} first_trace_ms={first_trace_ms} rejected_replies={rejected_replies} inject_refusals={inject_refusals}",
-                *counters_seen as u8
+                "counters_seen={} first_trace_ms={first_trace_ms} rejected_replies={rejected_replies} inject_refusals={inject_refusals}{}",
+                *counters_seen as u8,
+                memory_pages.map(|pages| format!(" memory_bytes={}", pages * WASM_PAGE_BYTES)).unwrap_or_default()
             ),
         )],
         Record::Coverage(omitted) => {
@@ -144,7 +145,7 @@ mod tests {
             at(
                 901,
                 12,
-                Record::SelfCheck { counters_seen: false, first_trace_ms: 102, rejected_replies: 2, inject_refusals: 0 },
+                Record::SelfCheck { counters_seen: false, first_trace_ms: 102, rejected_replies: 2, inject_refusals: 0, memory_pages: Some(17) },
             ),
             at(902, 12, Record::Coverage(vec![(5, 3), (14, 1)])),
             at(990, 0, Record::LogFull { dropped: 7 }),
@@ -177,7 +178,7 @@ mod tests {
              900,12,drops,2,,,,dropped=5 policy=1 queues=0/4/1\n\
              900,12,drops,3,,,,dropped=1 policy=0 queues=1\n\
              900,12,inject,,,,,refused hello=900 lsa=40\n\
-             901,12,selfcheck,,,,,counters_seen=0 first_trace_ms=102 rejected_replies=2 inject_refusals=0\n\
+             901,12,selfcheck,,,,,counters_seen=0 first_trace_ms=102 rejected_replies=2 inject_refusals=0 memory_bytes=1114112\n\
              902,12,coverage,,,,,drops=3 routes_offered=1\n\
              950,14,border,,unknown,,,\n\
              960,11,routes,,,,,added=2 removed=1 default=3\n\

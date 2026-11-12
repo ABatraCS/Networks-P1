@@ -93,7 +93,7 @@ fn selfcheck_and_coverage_records_get_their_own_tables() {
     let out = run(&dir, &text);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let read = |name: &str| std::fs::read_to_string(dir.join("out").join(name)).unwrap();
-    assert!(read("selfcheck.csv").contains("5000,12,1,102,0,0,0,0\n"));
+    assert!(read("selfcheck.csv").contains("5000,12,1,102,0,0,0,0,\n"));
     assert!(read("coverage.csv").ends_with("5000,12,drops,3,3\n"));
 }
 
@@ -105,7 +105,7 @@ fn offered_routes_and_ports_records_get_their_own_tables() {
     let out = run(&dir, &text);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let read = |name: &str| std::fs::read_to_string(dir.join("out").join(name)).unwrap();
-    assert!(read("routes_offered.csv").ends_with("0,11,0.0.0.0/0,11,3,tier1,99\n"));
+    assert!(read("routes_offered.csv").ends_with("0,11,0.0.0.0/0,11,3,tier1,,99\n"));
     assert!(read("ports.csv").ends_with("0,11,12500,11,3,99,tier1\n"));
 }
 

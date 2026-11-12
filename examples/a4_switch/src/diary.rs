@@ -21,7 +21,8 @@
 //!   8 escape probe: bytes 0x00..=0xff (A4_PROBE builds only)
 //!  11 fill     seq in decimal digits, '.' padding to 64 bytes (A4_PROBE only)
 //!  12 selfcheck counters seen byte, first trace reply ms v (0: none),
-//!              rejected replies v, inject refusals v; all cumulative
+//!              rejected replies v, inject refusals v; all cumulative; then
+//!              program memory in 64 KiB wasm pages v (format 6)
 //!  16 delivery, 17 drop_causes: see sample_log.rs
 //!  18 link_delay n v, then n x (port v, hellos v, sum us v, max us v);
 //!              hellos and sum cumulative, max since the last snapshot
@@ -37,7 +38,7 @@ use crate::snapshot::{Entry, Pending, Snapshots};
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
-pub const VERSION: u8 = 5;
+pub const VERSION: u8 = 6;
 /// Set by `A4_BUILD=<n> make program` to tie a log to a build; 0 if unset.
 pub const BUILD: u32 = match option_env!("A4_BUILD") {
     Some(s) => match u32::from_str_radix(s, 10) {
@@ -165,6 +166,9 @@ pub struct SelfCheck {
     pub first_trace_ms: u64,
     pub rejected_replies: u64,
     pub inject_refusals: u64,
+    /// The program's wasm memory now, in 64 KiB pages; it only grows, so
+    /// the last record is the round's peak. 0 off wasm.
+    pub memory_pages: u64,
 }
 
 /// The escape probe and fill writes; they bypass the share on purpose.
@@ -313,7 +317,7 @@ impl Diary {
             return vec![];
         }
         let mut b = vec![KIND_SELFCHECK, check.counters_seen as u8];
-        [check.first_trace_ms, check.rejected_replies, check.inject_refusals]
+        [check.first_trace_ms, check.rejected_replies, check.inject_refusals, check.memory_pages]
             .into_iter()
             .for_each(|n| varint(&mut b, n));
         let out = self.write(vec![b], true);
@@ -551,8 +555,8 @@ mod tests {
     #[test]
     fn a_selfcheck_record_carries_what_the_switch_could_observe_and_repeats_only_on_change() {
         let mut diary = Diary::new(&info(4), 11);
-        let seen = SelfCheck { counters_seen: true, first_trace_ms: 5_001, rejected_replies: 2, inject_refusals: 70 };
-        assert_eq!(written(diary.selfcheck(&seen)), vec![vec![12, 1, 0x89, 0x27, 2, 70]]);
+        let seen = SelfCheck { counters_seen: true, first_trace_ms: 5_001, rejected_replies: 2, inject_refusals: 70, memory_pages: 17 };
+        assert_eq!(written(diary.selfcheck(&seen)), vec![vec![12, 1, 0x89, 0x27, 2, 70, 17]]);
         assert!(diary.selfcheck(&seen).is_empty(), "unchanged");
         assert_eq!(written(diary.selfcheck(&SelfCheck { inject_refusals: 71, ..seen })).len(), 1);
     }
