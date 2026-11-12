@@ -51,7 +51,7 @@ pub fn records(info: &A4InfoW, budget: usize) -> [(Vec<u8>, u64); 2] {
         .iter()
         .map(|r| {
             entry(
-                [r.addr as u64, r.len as u64, r.switch as u64, r.port as u64, r.rel as u64, r.as_path.len() as u64]
+                [r.addr as u64, r.len as u64, r.switch as u64, r.port as u64, r.rel as u64, r.med as u64, r.as_path.len() as u64]
                     .into_iter()
                     .chain(r.as_path.iter().map(|&asn| asn as u64)),
             )
