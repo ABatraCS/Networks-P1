@@ -21,6 +21,7 @@ No website actions are automated. Local `rules.json` remains provisional.
 | Feature | Implementation |
 |---|---|
 | Peering / ordinary transit | `policy.rs`: customer > peer > provider > Tier-1; usual exports with explicit `policy_rules.rs` exceptions ([decision register](../../a4-notes/routing-policy.md)) |
+| W1 route swap with AS10 | `policy_rules.rs` `PEER_SWAP_EXPORTS`: as AS5, give peer AS10 our direct peer routes to sector 0 (ASes 1-4), and (proposed, separately removable) give sector-0 peers our direct route to AS10; see below |
 | Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED, route diffs and backup routes during partitions |
 | Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps follow hardware byte budget |
 | Home bulk at Tier-1 | `home_tier1.rs`: drop recognized own-home Web/Video at a local Tier-1 exit; retain peer, company, transit, incoming, and urgent traffic |
@@ -61,6 +62,33 @@ DRR weights are not strict preemptive priority. Queue tuning did not justify
 changing existing caps/weights; the switch does not beat FIFO in every workload.
 See [queue benchmark measurements](queue_bench.md) and
 [final validation](VALIDATION.md) for results and artifact identity.
+
+## W1 route swap with AS10
+
+- [user] The deal: in W1 we (AS5) and AS10 (LAN Lords) swap routes under the
+  ordinary paid-peering template (label "peer"). We announce our sector-0
+  peer routes to AS10 and carry its traffic for them.
+- [claude] Encoded as two entries in `PEER_SWAP_EXPORTS`, matched on our AS
+  number (AS5 is our seat only in W1; policy calls carry no world ID).
+  W1-EXPORT-001 (forward, agreed) exports a route to AS 1-4 to AS10;
+  W1-EXPORT-002 (return, proposed, not confirmed) exports the route to AS10
+  to sector-0 peers. Delete the W1-EXPORT-002 entry, and the tests marked
+  with it, if AS10 declines.
+- [claude] Both rules fire only when the route was learned directly from
+  the destination (`as_path == [dest]`) and both the route and the
+  neighbour we announce to are peers. Routes AS10 gives us for third
+  parties (e.g. sector 3) are never passed on; Tier-1 and provider routes
+  never leave; customers keep the usual rule. `LOCAL_ONLY_NEIGHBOURS` is
+  checked first and keeps precedence.
+- [claude] `rank` is unchanged: its first sort key is "is the Tier-1", so
+  any peer route, including `[10, 13]`, beats the Tier-1.
+
+Unit tests in `src/tests.rs` (`w1_route_swap_*`) and the actual-WASM test
+`w1_route_swap_carries_as10_and_sector_0_through_our_crossing` in
+`tests/a4_transit_realistic.rs` (practice world, which has W1's seat layout)
+check the exports, settled routes and delivered AS paths `[10, 5, 3]` and
+`[3, 5, 10]`. The decision register entry under `a4-notes/` is left for a
+person to write.
 
 ## Outbound home Web/Video at Tier-1
 

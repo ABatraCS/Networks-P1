@@ -1,4 +1,5 @@
-//! Based on the supplied A4 starter, with explicit local-only export rules.
+//! Based on the supplied A4 starter, with explicit local-only and route-swap
+//! export rules.
 //! Ranking follows the usual rule; export restrictions are in policy_rules.
 //! A switch program that leaves out `policy_program!` gets the usual rule
 //! without those restrictions.
@@ -39,7 +40,8 @@ pub fn rank(input: &RankInputW) -> usize {
 /// (carrying traffic to them earns money); tell your customers about
 /// everything; never pass a peer's or provider's route to another peer or
 /// provider, or you carry traffic between two other networks for free.
-/// Local-only neighbours further restrict exports in both directions.
+/// Local-only neighbours further restrict exports in both directions; then
+/// agreed peer route swaps add a few peer-to-peer exports.
 pub fn announce(input: &AnnounceInputW) -> bool {
     if input.route.rel != wire::A4_OWN
         && crate::policy_rules::LOCAL_ONLY_NEIGHBOURS.iter().any(|rule| {
@@ -49,5 +51,20 @@ pub fn announce(input: &AnnounceInputW) -> bool {
     {
         return false;
     }
-    matches!(input.route.rel, wire::A4_OWN | wire::A4_CUSTOMER) || input.to_rel == wire::A4_CUSTOMER
+    matches!(input.route.rel, wire::A4_OWN | wire::A4_CUSTOMER)
+        || input.to_rel == wire::A4_CUSTOMER
+        || peer_swap(input)
+}
+
+/// A route swap from `PEER_SWAP_EXPORTS`: a peer's own route, learned
+/// directly from it, passed to another peer we agreed to give it to.
+fn peer_swap(input: &AnnounceInputW) -> bool {
+    let r = &input.route;
+    input.to_rel == wire::A4_PEER
+        && r.rel == wire::A4_PEER
+        && r.neighbour == input.dest
+        && r.as_path == [input.dest]
+        && crate::policy_rules::PEER_SWAP_EXPORTS.iter().any(|rule| {
+            input.as_id == rule.our_as && rule.to.contains(&input.to) && rule.dests.contains(&input.dest)
+        })
 }
