@@ -1,12 +1,18 @@
 //! Keep money-losing classes off the Tier-1.
 //!
 //! Every Mb on a Tier-1 link costs `tier1_fee_per_mb` ($1.50) in each
-//! direction. Measured on PR 42 (18 timing-jittered runs per world), every
-//! class we sent out over it lost money: Web and Video earn at most $1/Mb
-//! from a home and arrive late about 40% of the time, Calls and Trading
-//! were never on time. So a packet of a class in `DROP` whose route leaves
-//! the AS through the Tier-1 is dropped at the first of our switches that
-//! sees it, instead of being carried to a hub and paid for.
+//! direction. Web and Video earn at most $1/Mb from a home and arrive late
+//! about 40% of the time (PR 42, 18 timing-jittered runs per world), and
+//! Trading over it was never on time. So a packet of a class in `DROP` whose
+//! route leaves the AS through the Tier-1 is dropped at the first of our
+//! switches that sees it, instead of being carried to a hub and paid for.
+//!
+//! Calls are kept by default. The Tier-1 path is 6+32+32+6 = 76 ms against
+//! their 80 ms target. The practice world runs the Tier-1 at 1/10 rate
+//! (4 Mb/s) with the same 12,500-byte buffer, so a full queue adds up to
+//! 25 ms a hop and no Call over it is on time there; at the real 40 Mb/s it
+//! is 2.5 ms, and the handout says Calls arrive over the Tier-1 "only
+//! sometimes". Calls pay homes $35/Mb and Zoom is the largest contract.
 //!
 //! This covers our homes' and companies' traffic, and also anything a
 //! neighbour hands us that would only leave over the Tier-1 (transit during
@@ -37,12 +43,15 @@ pub const TRADING: u8 = 4;
 
 /// DSCP values dropped at a Tier-1 exit, as a bit mask (bit d for DSCP d).
 /// `A4_TIER1_DROP=web,video,trading make program` picks the classes; `all`
-/// is every DSCP, `none` turns the rule off. Unset: all four classes, the
-/// best of the variants benched (keeping Calls on the Tier-1 cost about $60
-/// a practice run more than dropping them).
+/// is every DSCP, `none` turns the rule off. Unset: Web, Video and Trading.
+/// On a local copy of the practice world at real rates (every rate and
+/// capacity ×10, same buffers; one run, AS 1, no agreements) this delivered
+/// 16.7 of 30 Mb of Calls on time for $1,108, against 7.8 Mb and $581 when
+/// Calls are dropped too. On the stock 1/10-scale practice world it is about
+/// $33 a run worse, since no Call over the Tier-1 is on time there.
 pub const DROP: u64 = match option_env!("A4_TIER1_DROP") {
     Some(s) => parse(s.as_bytes()),
-    None => bit(WEB) | bit(VIDEO) | bit(CALLS) | bit(TRADING),
+    None => bit(WEB) | bit(VIDEO) | bit(TRADING),
 };
 
 const fn bit(dscp: u8) -> u64 {
@@ -139,9 +148,9 @@ mod tests {
     }
 
     #[test]
-    fn default_drops_all_four_classes() {
+    fn default_keeps_calls_and_drops_the_other_classes() {
         if option_env!("A4_TIER1_DROP").is_none() {
-            assert_eq!(DROP, 0b11110);
+            assert_eq!(DROP, 0b10110);
         }
     }
 
