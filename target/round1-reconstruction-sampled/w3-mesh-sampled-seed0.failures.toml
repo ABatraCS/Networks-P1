@@ -1,0 +1,45 @@
+[[failure]]
+link = [ 92, 161,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 102, 161,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 112, 161,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 122, 161,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 131, 161,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 141, 161,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 151, 161,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 181, 182,]
+down_ms = 3000
+up_ms = 3500
+
+[schedule]
+world = "round1-as13-mesh"
+seed = 0
+recovery_budget_ms = 1000
+duration_ms = 10000

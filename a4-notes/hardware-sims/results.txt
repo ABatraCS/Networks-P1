@@ -1,0 +1,70 @@
+mesh                     util     2373 homes   2501 comp    798 T1    925 in     0 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+mesh_mw_farpeer          util     2942 homes   2625 comp   1052 T1    735 in     0 out     0 q Amaz=1.00 Jane=0.58 Netf=1.00 Zoom=1.00
+mesh_pass                util     1734 homes   2234 comp    700 T1   1200 in     0 out     0 q Amaz=0.93 Jane=0.22 Netf=0.94 Zoom=0.85
+ref_floor (all starter, no agreements)  AS1 1  mean 46
+ref_par (all starter, full peering)     AS1 2228  mean 2220
+mesh_cable               util     2374 homes   2502 comp    798 T1    925 in     0 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+mesh_buf11               util     2382 homes   2502 comp    805 T1    925 in     0 out     0 q Amaz=1.00 Jane=0.30 Netf=1.00 Zoom=1.00
+mesh_buf12               util     2378 homes   2501 comp    802 T1    925 in     0 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+mesh_pass_crew           util     2083 homes   2366 comp    771 T1   1054 in     0 out     0 q Amaz=0.94 Jane=0.26 Netf=0.94 Zoom=0.91
+mesh_pass_backup         util     1937 homes   2175 comp    688 T1    926 in     0 out     0 q Amaz=0.88 Jane=0.22 Netf=0.85 Zoom=0.85
+mesh_pass_crew_backup    util     2180 homes   2338 comp    767 T1    925 in     0 out     0 q Amaz=0.91 Jane=0.26 Netf=0.90 Zoom=0.92
+mesh_port                util     1924 homes   2132 comp    718 T1    926 in     0 out     0 q Amaz=0.95 Jane=0.22 Netf=0.95 Zoom=0.91
+mesh_port_crew           util     2134 homes   2304 comp    755 T1    925 in     0 out     0 q Amaz=0.95 Jane=0.26 Netf=0.95 Zoom=0.95
+mesh_cross               util     1726 homes   2262 comp    664 T1   1200 in     0 out     0 q Amaz=0.98 Jane=0.22 Netf=0.99 Zoom=0.87
+mesh_cross_crew          util     2056 homes   2377 comp    733 T1   1054 in     0 out     0 q Amaz=0.99 Jane=0.26 Netf=0.99 Zoom=0.93
+mesh_ord_farpeer         util     2829 homes   2627 comp    937 T1    735 in     0 out     0 q Amaz=1.00 Jane=0.44 Netf=1.00 Zoom=1.00
+mesh_sell2               util     2449 homes   2501 comp    798 T1    925 in    75 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+mesh_sell2_cable         util     2450 homes   2502 comp    798 T1    925 in    75 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+mesh_sell2_buf           util     2462 homes   2502 comp    809 T1    925 in    75 out     0 q Amaz=1.00 Jane=0.30 Netf=1.00 Zoom=1.01
+mesh_mw_far_t1           util     3092 homes   2682 comp   1130 T1    641 in     0 out    78 q Amaz=1.00 Jane=0.72 Netf=1.00 Zoom=1.00
+mesh_mw_far_sell         util     3059 homes   2605 comp   1010 T1    735 in   180 out     0 q Amaz=1.00 Jane=0.58 Netf=1.00 Zoom=1.00
+passive                  util     3580 homes   2463 comp   1982 T1    864 in     0 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+passive_cable            util     3581 homes   2464 comp   1982 T1    864 in     0 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+passive_buf              util     3586 homes   2464 comp   1986 T1    864 in     0 out     0 q Amaz=1.00 Jane=0.30 Netf=1.00 Zoom=1.01
+passive_mw_farpeer       util     3886 homes   2602 comp   1982 T1    699 in     0 out     0 q Amaz=1.00 Jane=0.58 Netf=1.00 Zoom=1.00
+passive_pass             util     2974 homes   2206 comp   1922 T1   1155 in     0 out     0 q Amaz=0.94 Jane=0.22 Netf=0.94 Zoom=0.85
+passive_pass_crew        util     3281 homes   2332 comp   1949 T1   1000 in     0 out     0 q Amaz=0.94 Jane=0.26 Netf=0.94 Zoom=0.91
+tier1only                util      374 homes   1097 comp    821 T1   1544 in     0 out     0 q Amaz=0.83 Jane=0.00 Netf=0.83 Zoom=0.24
+tier1only_pass           util      210 homes   1032 comp    742 T1   1564 in     0 out     0 q Amaz=0.82 Jane=0.00 Netf=0.81 Zoom=0.20
+tier1only_pass_crew      util      306 homes   1062 comp    798 T1   1554 in     0 out     0 q Amaz=0.83 Jane=0.00 Netf=0.82 Zoom=0.22
+peer_none                util     -179 homes   1097 comp    273 T1   1548 in     0 out     0 q Amaz=0.99 Jane=0.00 Netf=0.98 Zoom=0.24 | AS2-4 util 1953 1949 1931 | far17 2279
+peer_nosector            util      597 homes   1670 comp    447 T1   1520 in     0 out     0 q Amaz=0.99 Jane=0.29 Netf=0.98 Zoom=0.24 | AS2-4 util 1893 1892 1874 | far17 2283
+peer_onlysector          util     1496 homes   2077 comp    608 T1   1188 in     0 out     0 q Amaz=1.00 Jane=0.00 Netf=1.00 Zoom=1.01 | AS2-4 util 2343 2339 2329 | far17 2282
+peer_noW                 util     1880 homes   2330 comp    668 T1   1119 in     0 out     0 q Amaz=1.00 Jane=0.15 Netf=1.00 Zoom=1.00 | AS2-4 util 2321 2319 2306 | far17 2285
+peer_noE                 util     1876 homes   2329 comp    664 T1   1117 in     0 out     0 q Amaz=1.00 Jane=0.14 Netf=1.00 Zoom=1.00 | AS2-4 util 2323 2320 2308 | far17 2285
+peer_drop2               util     1762 homes   2225 comp    685 T1   1148 in     0 out     0 q Amaz=0.99 Jane=0.29 Netf=1.00 Zoom=0.75 | AS2-4 util 1666 2388 2376 | far17 2285
+peer_drop3               util     1784 homes   2247 comp    683 T1   1147 in     0 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=0.75 | AS2-4 util 2388 1668 2376 | far17 2285
+peer_drop4               util     1776 homes   2242 comp    681 T1   1148 in     0 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=0.75 | AS2-4 util 2388 2387 1654 | far17 2285
+peer_drop5               util     2242 homes   2462 comp    760 T1    980 in     0 out     0 q Amaz=1.00 Jane=0.25 Netf=1.00 Zoom=1.00 | AS2-4 util 2290 2289 2273 | far17 2285
+peer_drop6               util     2247 homes   2462 comp    763 T1    978 in     0 out     0 q Amaz=1.00 Jane=0.26 Netf=1.00 Zoom=1.00 | AS2-4 util 2288 2288 2273 | far17 2286
+peer_drop7               util     2244 homes   2462 comp    763 T1    981 in     0 out     0 q Amaz=1.00 Jane=0.26 Netf=1.00 Zoom=1.00 | AS2-4 util 2288 2288 2273 | far17 2286
+peer_drop8               util     2247 homes   2462 comp    763 T1    978 in     0 out     0 q Amaz=1.00 Jane=0.26 Netf=1.00 Zoom=1.00 | AS2-4 util 2289 2288 2273 | far17 2286
+peer_drop29              util     2243 homes   2463 comp    760 T1    980 in     0 out     0 q Amaz=1.00 Jane=0.25 Netf=1.00 Zoom=1.00 | AS2-4 util 2290 2289 2273 | far17 2286
+peer_drop30              util     2249 homes   2463 comp    766 T1    980 in     0 out     0 q Amaz=1.00 Jane=0.26 Netf=1.00 Zoom=1.00 | AS2-4 util 2287 2287 2272 | far17 2286
+peer_drop31              util     2246 homes   2463 comp    763 T1    980 in     0 out     0 q Amaz=1.00 Jane=0.26 Netf=1.00 Zoom=1.00 | AS2-4 util 2289 2288 2272 | far17 2286
+peer_drop32              util     2248 homes   2462 comp    766 T1    981 in     0 out     0 q Amaz=1.00 Jane=0.26 Netf=1.00 Zoom=1.00 | AS2-4 util 2288 2287 2272 | far17 2286
+peer_nosector_pass       util      259 homes   1489 comp    392 T1   1623 in     0 out     0 q Amaz=0.97 Jane=0.22 Netf=0.94 Zoom=0.20 | AS2-4 util 1504 1962 1931 | far17 2282
+# rerun after fixing the east-hub far IXP (IXP 5, AS 17-24) and adding single-transit cases
+mesh_mw_east_farpeer     util     2821 homes   2623 comp    934 T1    736 in     0 out     0 q Amaz=1.00 Jane=0.43 Netf=1.00 Zoom=1.00 | AS2-4 util 2229 2233 2217 | far17 2326
+mesh_mw_t1only           util     2978 homes   2682 comp   1126 T1    641 in     0 out   189 q Amaz=1.00 Jane=0.71 Netf=1.00 Zoom=1.00 | AS2-4 util 2162 2170 2154 | far17 2509
+mesh_ord_t1only          util     2798 homes   2691 comp    939 T1    641 in     0 out   191 q Amaz=1.00 Jane=0.44 Netf=1.00 Zoom=1.00 | AS2-4 util 2227 2231 2215 | far17 2512
+# buffer follow-up
+mesh_mw_t1only_buf15     util     2982  (microwave far switch 15 buffer 25000)
+mesh_mw_t1only_buf11     util     2986  (hub 11 buffer 25000)
+tier1only_buf            util      374  (hubs 11 and 12 buffer 25000, no agreements)
+mesh_pass_buf            util     1747  (hubs 11 and 12 buffer 25000, landslide)
+tp_solo                  util     7397 homes   2425 comp    800 T1    864 in  5037 out     0 q Amaz=1.00 Jane=0.29 Netf=0.99 Zoom=1.00
+tp_solo_cable            util     7504 homes   2461 comp    799 T1    864 in  5109 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+tp_solo_buf              util     7458 homes   2444 comp    810 T1    864 in  5069 out     0 q Amaz=1.00 Jane=0.30 Netf=1.00 Zoom=1.01
+tp_solo_cable_buf        util     7522 homes   2464 comp    809 T1    864 in  5113 out     0 q Amaz=1.00 Jane=0.30 Netf=1.00 Zoom=1.01
+tp_solo_pass             util     6344 homes   2172 comp    724 T1   1393 in  4841 out     0 q Amaz=0.93 Jane=0.22 Netf=0.92 Zoom=0.86
+tp_solo_pass_crew        util     6895 homes   2297 comp    774 T1   1114 in  4938 out     0 q Amaz=0.94 Jane=0.26 Netf=0.92 Zoom=0.92
+tp_mesh                  util     3386 homes   2495 comp    798 T1    925 in  1018 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+tp_mesh_cable            util     3402 homes   2502 comp    798 T1    925 in  1027 out     0 q Amaz=1.00 Jane=0.29 Netf=1.00 Zoom=1.00
+tp_mesh_buf              util     3410 homes   2501 comp    809 T1    925 in  1025 out     0 q Amaz=1.00 Jane=0.30 Netf=1.00 Zoom=1.01
+tp_mesh_cable_buf        util     3414 homes   2502 comp    809 T1    925 in  1028 out     0 q Amaz=1.00 Jane=0.30 Netf=1.00 Zoom=1.01
+tp_mesh_pass             util     2435 homes   2227 comp    701 T1   1383 in   890 out     0 q Amaz=0.93 Jane=0.22 Netf=0.93 Zoom=0.85
+tp_mesh_pass_crew        util     2941 homes   2360 comp    772 T1   1144 in   953 out     0 q Amaz=0.94 Jane=0.26 Netf=0.94 Zoom=0.91
+tp_solo_mw               util     8293 homes   2348 comp    818 T1    699 in  5825 out     0 q Amaz=1.00 Jane=0.58 Netf=0.98 Zoom=1.00
+tp_solo_mw_cable_buf     util     8586 homes   2441 comp    828 T1    699 in  6017 out     0 q Amaz=1.00 Jane=0.59 Netf=1.00 Zoom=1.01

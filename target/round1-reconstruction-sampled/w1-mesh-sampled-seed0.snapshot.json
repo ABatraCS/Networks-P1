@@ -1,0 +1,396 @@
+{
+  "info": {
+    "as_id": 5,
+    "borders": [
+      {
+        "peer_as": 100,
+        "port": 2,
+        "rel": 5,
+        "switch": 51
+      },
+      {
+        "peer_as": 100,
+        "port": 2,
+        "rel": 5,
+        "switch": 52
+      },
+      {
+        "peer_as": 3,
+        "port": 3,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "peer_as": 4,
+        "port": 4,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "peer_as": 6,
+        "port": 5,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "peer_as": 6,
+        "port": 3,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "peer_as": 7,
+        "port": 6,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "peer_as": 7,
+        "port": 4,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "peer_as": 8,
+        "port": 7,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "peer_as": 8,
+        "port": 5,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "peer_as": 10,
+        "port": 6,
+        "rel": 2,
+        "switch": 52
+      }
+    ],
+    "internal": [
+      {
+        "a": 51,
+        "a_port": 0,
+        "b": 53,
+        "b_port": 0
+      },
+      {
+        "a": 52,
+        "a_port": 0,
+        "b": 54,
+        "b_port": 0
+      },
+      {
+        "a": 51,
+        "a_port": 1,
+        "b": 52,
+        "b_port": 1
+      }
+    ],
+    "own": [
+      {
+        "addr": 168100096,
+        "class": 1,
+        "len": 24,
+        "port": 100,
+        "switch": 53
+      },
+      {
+        "addr": 168100352,
+        "class": 2,
+        "len": 24,
+        "port": 101,
+        "switch": 53
+      },
+      {
+        "addr": 168100608,
+        "class": 3,
+        "len": 24,
+        "port": 102,
+        "switch": 53
+      },
+      {
+        "addr": 168132864,
+        "class": 1,
+        "len": 24,
+        "port": 100,
+        "switch": 54
+      },
+      {
+        "addr": 168133120,
+        "class": 2,
+        "len": 24,
+        "port": 101,
+        "switch": 54
+      },
+      {
+        "addr": 168133376,
+        "class": 3,
+        "len": 24,
+        "port": 102,
+        "switch": 54
+      },
+      {
+        "addr": 168104192,
+        "class": 1,
+        "len": 24,
+        "port": 103,
+        "switch": 53
+      },
+      {
+        "addr": 168104448,
+        "class": 2,
+        "len": 24,
+        "port": 104,
+        "switch": 53
+      },
+      {
+        "addr": 168104704,
+        "class": 3,
+        "len": 24,
+        "port": 105,
+        "switch": 53
+      },
+      {
+        "addr": 168108032,
+        "class": 4,
+        "len": 24,
+        "port": 100,
+        "switch": 51
+      }
+    ],
+    "queue_bytes": 12500,
+    "routes": [
+      {
+        "addr": 0,
+        "as_path": [
+          100
+        ],
+        "len": 0,
+        "med": 0,
+        "port": 2,
+        "rel": 5,
+        "switch": 51
+      },
+      {
+        "addr": 0,
+        "as_path": [
+          100
+        ],
+        "len": 0,
+        "med": 0,
+        "port": 2,
+        "rel": 5,
+        "switch": 52
+      },
+      {
+        "addr": 167968768,
+        "as_path": [
+          3
+        ],
+        "len": 17,
+        "med": 1,
+        "port": 3,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168001536,
+        "as_path": [
+          3
+        ],
+        "len": 17,
+        "med": 0,
+        "port": 3,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168034304,
+        "as_path": [
+          4
+        ],
+        "len": 17,
+        "med": 1,
+        "port": 4,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168067072,
+        "as_path": [
+          4
+        ],
+        "len": 17,
+        "med": 0,
+        "port": 4,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168165376,
+        "as_path": [
+          6
+        ],
+        "len": 17,
+        "med": 0,
+        "port": 5,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168198144,
+        "as_path": [
+          6
+        ],
+        "len": 17,
+        "med": 1,
+        "port": 5,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168165376,
+        "as_path": [
+          6
+        ],
+        "len": 17,
+        "med": 1,
+        "port": 3,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "addr": 168198144,
+        "as_path": [
+          6
+        ],
+        "len": 17,
+        "med": 0,
+        "port": 3,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "addr": 168230912,
+        "as_path": [
+          7
+        ],
+        "len": 17,
+        "med": 0,
+        "port": 6,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168263680,
+        "as_path": [
+          7
+        ],
+        "len": 17,
+        "med": 1,
+        "port": 6,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168230912,
+        "as_path": [
+          7
+        ],
+        "len": 17,
+        "med": 1,
+        "port": 4,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "addr": 168263680,
+        "as_path": [
+          7
+        ],
+        "len": 17,
+        "med": 0,
+        "port": 4,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "addr": 168296448,
+        "as_path": [
+          8
+        ],
+        "len": 17,
+        "med": 0,
+        "port": 7,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168329216,
+        "as_path": [
+          8
+        ],
+        "len": 17,
+        "med": 1,
+        "port": 7,
+        "rel": 2,
+        "switch": 51
+      },
+      {
+        "addr": 168296448,
+        "as_path": [
+          8
+        ],
+        "len": 17,
+        "med": 1,
+        "port": 5,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "addr": 168329216,
+        "as_path": [
+          8
+        ],
+        "len": 17,
+        "med": 0,
+        "port": 5,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "addr": 168427520,
+        "as_path": [
+          10
+        ],
+        "len": 17,
+        "med": 0,
+        "port": 6,
+        "rel": 2,
+        "switch": 52
+      },
+      {
+        "addr": 168460288,
+        "as_path": [
+          10
+        ],
+        "len": 17,
+        "med": 1,
+        "port": 6,
+        "rel": 2,
+        "switch": 52
+      }
+    ],
+    "switches": [
+      51,
+      52,
+      53,
+      54
+    ]
+  },
+  "policy_failures": {},
+  "routes_settled": true
+}

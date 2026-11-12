@@ -1,0 +1,35 @@
+A4 world 'round1-as29-sparse': 129 switches, 32 ASes, ran 10000 ms in 19.9 s (load 16.0 s); 0 programs stopped
+  AS   1  utility $   -198  value $  2045 (homes  1493, companies  552)  in    -0  out    -0  Tier-1  2244  home traffic on time  68.3%
+  AS   2  utility $    -93  value $  2155 (homes  1550, companies  604)  in    -0  out    -0  Tier-1  2247  home traffic on time  70.6%
+  AS   3  utility $    406  value $  2619 (homes  1565, companies 1054)  in    -0  out    -0  Tier-1  2213  home traffic on time  72.7%
+  AS   4  utility $    342  value $  2574 (homes  1584, companies  990)  in    -0  out    -0  Tier-1  2232  home traffic on time  73.0%
+  AS   5  utility $     30  value $  2294 (homes  1502, companies  792)  in    -0  out    -0  Tier-1  2264  home traffic on time  68.4%
+  AS   6  utility $    111  value $  2355 (homes  1514, companies  841)  in    -0  out    -0  Tier-1  2244  home traffic on time  70.3%
+  AS   7  utility $     54  value $  2319 (homes  1525, companies  794)  in    -0  out    -0  Tier-1  2265  home traffic on time  70.2%
+  AS   8  utility $     -7  value $  2244 (homes  1471, companies  773)  in    -0  out    -0  Tier-1  2251  home traffic on time  69.2%
+  AS   9  utility $     82  value $  2339 (homes  1526, companies  814)  in    -0  out    -0  Tier-1  2258  home traffic on time  70.3%
+  AS  10  utility $     42  value $  2278 (homes  1491, companies  788)  in    -0  out    -0  Tier-1  2236  home traffic on time  70.2%
+  AS  11  utility $     62  value $  2312 (homes  1505, companies  807)  in    -0  out    -0  Tier-1  2251  home traffic on time  69.4%
+  AS  12  utility $     55  value $  2305 (homes  1514, companies  792)  in    -0  out    -0  Tier-1  2250  home traffic on time  70.1%
+  AS  13  utility $     -3  value $  2246 (homes  1472, companies  774)  in    -0  out    -0  Tier-1  2249  home traffic on time  68.2%
+  AS  14  utility $     55  value $  2305 (homes  1498, companies  807)  in    -0  out    -0  Tier-1  2250  home traffic on time  69.9%
+  AS  15  utility $     50  value $  2302 (homes  1503, companies  799)  in    -0  out    -0  Tier-1  2252  home traffic on time  69.2%
+  AS  16  utility $     86  value $  2340 (homes  1520, companies  820)  in    -0  out    -0  Tier-1  2255  home traffic on time  69.7%
+  AS  17  utility $     66  value $  2321 (homes  1500, companies  821)  in    -0  out    -0  Tier-1  2255  home traffic on time  69.3%
+  AS  18  utility $    -17  value $  2235 (homes  1490, companies  744)  in    -0  out    -0  Tier-1  2252  home traffic on time  69.1%
+  AS  19  utility $     73  value $  2319 (homes  1516, companies  803)  in    -0  out    -0  Tier-1  2246  home traffic on time  69.1%
+  AS  20  utility $    122  value $  2377 (homes  1545, companies  832)  in    -0  out    -0  Tier-1  2254  home traffic on time  69.1%
+  AS  21  utility $     22  value $  2269 (homes  1487, companies  782)  in    -0  out    -0  Tier-1  2247  home traffic on time  68.2%
+  AS  22  utility $    110  value $  2356 (homes  1508, companies  847)  in    -0  out    -0  Tier-1  2246  home traffic on time  68.6%
+  AS  23  utility $      8  value $  2247 (homes  1477, companies  770)  in    -0  out    -0  Tier-1  2239  home traffic on time  68.6%
+  AS  24  utility $     47  value $  2300 (homes  1499, companies  801)  in    -0  out    -0  Tier-1  2253  home traffic on time  69.1%
+  AS  25  utility $   -121  value $  2133 (homes  1490, companies  643)  in    -0  out    -0  Tier-1  2254  home traffic on time  67.7%
+  AS  26  utility $    313  value $  2544 (homes  1537, companies 1008)  in    -0  out    -0  Tier-1  2232  home traffic on time  71.7%
+  AS  27  utility $   -157  value $  2094 (homes  1489, companies  605)  in    -0  out    -0  Tier-1  2251  home traffic on time  68.9%
+  AS  28  utility $    231  value $  2446 (homes  1502, companies  944)  in    -0  out    -0  Tier-1  2215  home traffic on time  71.1%
+  AS  29  utility $   2694  value $  4479 (homes  2538, companies 1940)  in    -0  out    -0  Tier-1  1785  home traffic on time  86.0%
+  AS  30  utility $    -15  value $  2228 (homes  1811, companies  417)  in    -0  out    -0  Tier-1  2243  home traffic on time  72.7%
+  AS  31  utility $     33  value $  2271 (homes  1837, companies  434)  in    -0  out    -0  Tier-1  2237  home traffic on time  73.2%
+  AS  32  utility $    -11  value $  2239 (homes  1829, companies  409)  in    -0  out    -0  Tier-1  2250  home traffic on time  73.3%
+  routes settled after 2 passes
+  drops by link: {"crossing": 0, "inside": 0, "ixp": 0, "tier1_in": 80374, "tier1_out": 48568}

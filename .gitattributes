@@ -1,0 +1,9 @@
+# Archived measurements and generated inputs must retain their original bytes.
+# Whitespace in encoded logs may be payload, and CSV/TOML formatting is emitted
+# by the original tools. Do not normalize these evidence snapshots on checkout.
+runs/a4-r1/** -text -whitespace
+runs/a4-starting-point/** -text -whitespace
+target/round1-reconstruction/** -text -whitespace
+target/round1-reconstruction-sampled/** -text -whitespace
+log-v1-plain.log -text -whitespace
+submission/*.wasm binary

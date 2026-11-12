@@ -1,0 +1,60 @@
+[[failure]]
+link = [ 12, 42,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 22, 42,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 32, 42,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 42, 51,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 42, 61,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 42, 71,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 42, 81,]
+down_ms = 2000
+up_ms = 4000
+
+[[failure]]
+link = [ 51, 52,]
+down_ms = 3200
+up_ms = 5000
+
+[[failure]]
+link = [ 61, 62,]
+down_ms = 3200
+up_ms = 5000
+
+[[failure]]
+link = [ 31, 32,]
+down_ms = 1000
+up_ms = 1500
+
+[[failure]]
+link = [ 41, 42,]
+down_ms = 1000
+up_ms = 1500
+
+[schedule]
+world = "round1-as5-mesh"
+seed = 0
+recovery_budget_ms = 1000
+duration_ms = 10000

@@ -1,0 +1,338 @@
+t_ms,switch,record,port,state,cause,origin,detail
+0,51,header,,,,,version=5 build=11101941 window_ms=250 every=2/4/1/1
+0,51,ports,,,,,queue_bytes=12500 count=11
+0,51,routes_offered,,,,,count=20
+0,52,header,,,,,version=5 build=11101941 window_ms=250 every=2/4/1/1
+0,53,header,,,,,version=5 build=11101941 window_ms=250 every=2/4/1/1
+0,54,header,,,,,version=5 build=11101941 window_ms=250 every=2/4/1/1
+500,51,selfcheck,,,,,counters_seen=0 first_trace_ms=8 rejected_replies=0 inject_refusals=0
+500,51,delivery,,,,,count=36
+500,51,drops,0,,,,dropped=3 policy=0 queues=0/0/3/0/0
+500,51,drops,2,,,,dropped=1 policy=0 queues=0/0/0/0/1
+500,51,link_delay,,,,,count=2
+500,51,border_rtt,,,,,count=9
+500,51,coverage,,,,,
+500,52,selfcheck,,,,,counters_seen=0 first_trace_ms=8 rejected_replies=0 inject_refusals=0
+500,52,delivery,,,,,count=38
+500,52,drops,2,,,,dropped=3 policy=0 queues=0/0/0/0/3
+500,52,link_delay,,,,,count=2
+500,52,border_rtt,,,,,count=9
+500,52,coverage,,,,,
+500,53,selfcheck,,,,,counters_seen=0 first_trace_ms=1 rejected_replies=0 inject_refusals=0
+500,53,delivery,,,,,count=15
+500,53,drop_causes,,,,,count=2
+500,53,link_delay,,,,,count=1
+500,53,border_rtt,,,,,count=5
+500,53,coverage,,,,,
+500,54,selfcheck,,,,,counters_seen=0 first_trace_ms=52 rejected_replies=0 inject_refusals=0
+500,54,delivery,,,,,count=8
+500,54,drop_causes,,,,,count=3
+500,54,link_delay,,,,,count=1
+500,54,border_rtt,,,,,count=4
+500,54,coverage,,,,,
+1000,51,delivery,,,,,count=7
+1000,51,drop_causes,,,,,count=1
+1000,51,drops,2,,,,dropped=4 policy=0 queues=0/0/0/2/2
+1000,51,link_delay,,,,,count=2
+1000,51,border_rtt,,,,,count=9
+1000,52,delivery,,,,,count=2
+1000,52,drops,2,,,,dropped=2 policy=0 queues=0/0/0/0/2
+1000,52,link_delay,,,,,count=2
+1000,52,border_rtt,,,,,count=9
+1000,53,delivery,,,,,count=4
+1000,53,link_delay,,,,,count=1
+1000,53,border_rtt,,,,,count=5
+1000,54,delivery,,,,,count=2
+1000,54,link_delay,,,,,count=1
+1000,54,border_rtt,,,,,count=4
+1500,51,delivery,,,,,count=29
+1500,51,drop_causes,,,,,count=1
+1500,51,drops,2,,,,dropped=3 policy=0 queues=0/0/0/0/3
+1500,51,link_delay,,,,,count=2
+1500,51,border_rtt,,,,,count=9
+1500,52,delivery,,,,,count=26
+1500,52,drops,2,,,,dropped=1 policy=0 queues=0/0/0/0/1
+1500,52,link_delay,,,,,count=2
+1500,52,border_rtt,,,,,count=9
+1500,53,delivery,,,,,count=17
+1500,53,drop_causes,,,,,count=6
+1500,53,link_delay,,,,,count=1
+1500,53,border_rtt,,,,,count=5
+1500,54,delivery,,,,,count=6
+1500,54,drop_causes,,,,,count=3
+1500,54,link_delay,,,,,count=1
+1500,54,border_rtt,,,,,count=4
+2000,51,delivery,,,,,count=11
+2000,51,drop_causes,,,,,count=1
+2000,51,drops,2,,,,dropped=2 policy=0 queues=0/0/0/0/2
+2000,51,link_delay,,,,,count=2
+2000,51,border_rtt,,,,,count=9
+2000,52,delivery,,,,,count=4
+2000,52,drops,2,,,,dropped=1 policy=0 queues=0/0/0/0/1
+2000,52,link_delay,,,,,count=2
+2000,52,border_rtt,,,,,count=9
+2000,53,delivery,,,,,count=6
+2000,53,link_delay,,,,,count=1
+2000,53,border_rtt,,,,,count=5
+2000,54,delivery,,,,,count=5
+2000,54,link_delay,,,,,count=1
+2000,54,border_rtt,,,,,count=4
+2500,51,delivery,,,,,count=34
+2500,51,drops,2,,,,dropped=5 policy=0 queues=0/0/0/0/5
+2500,51,link_delay,,,,,count=2
+2500,51,border_rtt,,,,,count=8
+2500,52,delivery,,,,,count=31
+2500,52,drops,2,,,,dropped=11 policy=0 queues=0/0/0/0/11
+2500,52,link_delay,,,,,count=2
+2500,52,border_rtt,,,,,count=9
+2500,53,delivery,,,,,count=13
+2500,53,drop_causes,,,,,count=2
+2500,53,link_delay,,,,,count=1
+2500,53,border_rtt,,,,,count=5
+2500,54,delivery,,,,,count=4
+2500,54,drop_causes,,,,,count=4
+2500,54,link_delay,,,,,count=1
+2500,54,border_rtt,,,,,count=4
+2700,51,routes,,,,,added=0 removed=2 default=2
+2700,51,link,4,down,probe_silence,,
+2706,53,routes,,,,,added=0 removed=2 default=0
+2706,53,link,4,down,status,51,
+2710,52,routes,,,,,added=0 removed=2 default=2
+2710,52,link,4,down,status,51,
+2716,54,routes,,,,,added=0 removed=2 default=0
+2716,54,link,4,down,status,51,
+3000,51,delivery,,,,,count=11
+3000,51,drops,2,,,,dropped=6 policy=0 queues=0/0/0/0/6
+3000,51,link_delay,,,,,count=2
+3000,51,border_rtt,,,,,count=8
+3000,52,delivery,,,,,count=6
+3000,52,drops,2,,,,dropped=1 policy=0 queues=0/0/0/0/1
+3000,52,link_delay,,,,,count=2
+3000,52,border_rtt,,,,,count=9
+3000,53,delivery,,,,,count=3
+3000,53,link_delay,,,,,count=1
+3000,53,border_rtt,,,,,count=5
+3000,54,delivery,,,,,count=4
+3000,54,drop_causes,,,,,count=1
+3000,54,link_delay,,,,,count=1
+3000,54,border_rtt,,,,,count=4
+3400,51,routes,,,,,added=0 removed=5 default=2
+3400,51,link,1,down,hello,,
+3400,52,routes,,,,,added=3 removed=12 default=2
+3400,52,link,1,down,hello,,
+3406,54,routes,,,,,added=0 removed=9 default=0
+3407,53,routes,,,,,added=0 removed=5 default=0
+3500,52,delivery,,,,,count=29
+3500,52,drops,2,,,,dropped=11 policy=0 queues=0/0/0/1/10
+3500,52,link_delay,,,,,count=2
+3500,52,border_rtt,,,,,count=9
+3500,53,delivery,,,,,count=13
+3500,53,drop_causes,,,,,count=3
+3500,53,link_delay,,,,,count=1
+3500,53,border_rtt,,,,,count=5
+3500,54,delivery,,,,,count=4
+3500,54,drop_causes,,,,,count=1
+3500,54,link_delay,,,,,count=1
+3500,54,border_rtt,,,,,count=4
+3501,51,delivery,,,,,count=24
+3501,51,drops,2,,,,dropped=5 policy=0 queues=0/0/0/0/5
+3501,51,link_delay,,,,,count=2
+3501,51,border_rtt,,,,,count=8
+4000,54,delivery,,,,,count=3
+4000,54,link_delay,,,,,count=1
+4000,54,border_rtt,,,,,count=4
+4001,51,delivery,,,,,count=8
+4001,51,drop_causes,,,,,count=1
+4001,51,drops,2,,,,dropped=19 policy=0 queues=0/0/0/1/18
+4001,51,link_delay,,,,,count=1
+4001,51,border_rtt,,,,,count=4
+4001,52,delivery,,,,,count=4
+4001,52,drops,2,,,,dropped=15 policy=0 queues=0/0/0/0/15
+4001,52,link_delay,,,,,count=1
+4001,52,border_rtt,,,,,count=4
+4001,53,delivery,,,,,count=8
+4001,53,drop_causes,,,,,count=1
+4001,53,link_delay,,,,,count=1
+4001,53,border_rtt,,,,,count=5
+4009,51,routes,,,,,added=2 removed=0 default=2
+4009,51,link,4,up,probe_reply,,
+4015,53,routes,,,,,added=2 removed=0 default=0
+4015,53,link,4,up,status,51,
+4501,51,delivery,,,,,count=37
+4501,51,drop_causes,,,,,count=1
+4501,51,drops,2,,,,dropped=22 policy=0 queues=0/0/0/3/19
+4501,51,link_delay,,,,,count=1
+4501,51,border_rtt,,,,,count=5
+4501,52,delivery,,,,,count=28
+4501,52,drops,2,,,,dropped=8 policy=0 queues=0/0/0/0/8
+4501,52,link_delay,,,,,count=1
+4501,52,border_rtt,,,,,count=4
+4501,53,delivery,,,,,count=15
+4501,53,drop_causes,,,,,count=4
+4501,53,link_delay,,,,,count=1
+4501,53,border_rtt,,,,,count=5
+4501,54,delivery,,,,,count=3
+4501,54,drop_causes,,,,,count=1
+4501,54,link_delay,,,,,count=1
+4501,54,border_rtt,,,,,count=4
+5001,51,delivery,,,,,count=10
+5001,51,drop_causes,,,,,count=1
+5001,51,drops,2,,,,dropped=45 policy=0 queues=0/0/0/1/44
+5001,51,link_delay,,,,,count=1
+5001,51,border_rtt,,,,,count=5
+5001,52,delivery,,,,,count=4
+5001,52,drops,2,,,,dropped=2 policy=0 queues=0/0/0/0/2
+5001,52,link_delay,,,,,count=1
+5001,52,border_rtt,,,,,count=4
+5001,53,delivery,,,,,count=8
+5001,53,link_delay,,,,,count=1
+5001,53,border_rtt,,,,,count=5
+5001,54,delivery,,,,,count=5
+5001,54,link_delay,,,,,count=1
+5001,54,border_rtt,,,,,count=4
+5011,51,routes,,,,,added=5 removed=0 default=2
+5011,51,link,1,up,hello,,
+5011,52,routes,,,,,added=12 removed=3 default=2
+5011,52,link,1,up,hello,,
+5017,53,routes,,,,,added=5 removed=0 default=0
+5017,54,routes,,,,,added=9 removed=0 default=0
+5061,52,routes,,,,,added=2 removed=0 default=2
+5061,52,link,4,up,status,51,
+5067,54,routes,,,,,added=2 removed=0 default=0
+5067,54,link,4,up,status,51,
+5501,51,delivery,,,,,count=115
+5501,51,drops,2,,,,dropped=1 policy=0 queues=0/0/0/0/1
+5501,51,link_delay,,,,,count=2
+5501,51,border_rtt,,,,,count=9
+5501,52,delivery,,,,,count=94
+5501,52,drops,2,,,,dropped=5 policy=0 queues=0/0/0/0/5
+5501,52,link_delay,,,,,count=2
+5501,52,border_rtt,,,,,count=9
+5501,53,delivery,,,,,count=24
+5501,53,drop_causes,,,,,count=1
+5501,53,link_delay,,,,,count=1
+5501,53,border_rtt,,,,,count=5
+5501,54,delivery,,,,,count=17
+5501,54,drop_causes,,,,,count=1
+5501,54,link_delay,,,,,count=1
+5501,54,border_rtt,,,,,count=4
+6001,51,delivery,,,,,count=11
+6001,51,drops,2,,,,dropped=2 policy=0 queues=0/0/0/0/2
+6001,51,link_delay,,,,,count=2
+6001,51,border_rtt,,,,,count=9
+6001,52,delivery,,,,,count=3
+6001,52,drops,2,,,,dropped=4 policy=0 queues=0/0/0/0/4
+6001,52,link_delay,,,,,count=2
+6001,52,border_rtt,,,,,count=9
+6001,53,delivery,,,,,count=8
+6001,53,link_delay,,,,,count=1
+6001,53,border_rtt,,,,,count=5
+6001,54,delivery,,,,,count=1
+6001,54,link_delay,,,,,count=1
+6001,54,border_rtt,,,,,count=4
+6501,51,delivery,,,,,count=35
+6501,51,drop_causes,,,,,count=1
+6501,51,link_delay,,,,,count=2
+6501,51,border_rtt,,,,,count=9
+6501,52,delivery,,,,,count=23
+6501,52,drops,2,,,,dropped=8 policy=0 queues=0/0/0/1/7
+6501,52,link_delay,,,,,count=2
+6501,52,border_rtt,,,,,count=9
+6501,53,delivery,,,,,count=11
+6501,53,drop_causes,,,,,count=1
+6501,53,link_delay,,,,,count=1
+6501,53,border_rtt,,,,,count=5
+6501,54,delivery,,,,,count=8
+6501,54,drop_causes,,,,,count=2
+6501,54,link_delay,,,,,count=1
+6501,54,border_rtt,,,,,count=4
+7001,52,delivery,,,,,count=4
+7001,52,link_delay,,,,,count=2
+7001,52,border_rtt,,,,,count=9
+7001,53,delivery,,,,,count=4
+7001,53,link_delay,,,,,count=1
+7001,53,border_rtt,,,,,count=5
+7001,54,delivery,,,,,count=1
+7001,54,drop_causes,,,,,count=1
+7001,54,link_delay,,,,,count=1
+7001,54,border_rtt,,,,,count=4
+7002,51,delivery,,,,,count=10
+7002,51,link_delay,,,,,count=2
+7002,51,border_rtt,,,,,count=9
+7501,53,delivery,,,,,count=14
+7501,53,drop_causes,,,,,count=2
+7501,53,link_delay,,,,,count=1
+7501,53,border_rtt,,,,,count=5
+7501,54,delivery,,,,,count=4
+7501,54,drop_causes,,,,,count=1
+7501,54,link_delay,,,,,count=1
+7501,54,border_rtt,,,,,count=4
+7502,51,delivery,,,,,count=31
+7502,51,link_delay,,,,,count=2
+7502,51,border_rtt,,,,,count=9
+7502,52,delivery,,,,,count=26
+7502,52,drops,2,,,,dropped=2 policy=0 queues=0/0/0/0/2
+7502,52,link_delay,,,,,count=2
+7502,52,border_rtt,,,,,count=9
+8001,54,delivery,,,,,count=3
+8001,54,drop_causes,,,,,count=4
+8001,54,link_delay,,,,,count=1
+8001,54,border_rtt,,,,,count=4
+8002,51,delivery,,,,,count=6
+8002,51,drops,2,,,,dropped=7 policy=0 queues=0/0/0/1/6
+8002,51,link_delay,,,,,count=2
+8002,51,border_rtt,,,,,count=9
+8002,52,delivery,,,,,count=2
+8002,52,drops,2,,,,dropped=4 policy=0 queues=0/0/0/0/4
+8002,52,link_delay,,,,,count=2
+8002,52,border_rtt,,,,,count=9
+8002,53,delivery,,,,,count=8
+8002,53,link_delay,,,,,count=1
+8002,53,border_rtt,,,,,count=5
+8502,51,delivery,,,,,count=27
+8502,51,drops,2,,,,dropped=6 policy=0 queues=0/0/0/0/6
+8502,51,link_delay,,,,,count=2
+8502,51,border_rtt,,,,,count=9
+8502,52,delivery,,,,,count=27
+8502,52,drops,2,,,,dropped=1 policy=0 queues=0/0/0/0/1
+8502,52,link_delay,,,,,count=2
+8502,52,border_rtt,,,,,count=9
+8502,53,delivery,,,,,count=15
+8502,53,drop_causes,,,,,count=3
+8502,53,link_delay,,,,,count=1
+8502,53,border_rtt,,,,,count=5
+8502,54,delivery,,,,,count=6
+8502,54,drop_causes,,,,,count=1
+8502,54,link_delay,,,,,count=1
+8502,54,border_rtt,,,,,count=4
+9002,51,delivery,,,,,count=11
+9002,51,drops,2,,,,dropped=3 policy=0 queues=0/0/0/0/3
+9002,51,link_delay,,,,,count=2
+9002,51,border_rtt,,,,,count=9
+9002,52,delivery,,,,,count=4
+9002,52,drops,2,,,,dropped=1 policy=0 queues=0/0/0/0/1
+9002,52,link_delay,,,,,count=2
+9002,52,border_rtt,,,,,count=9
+9002,53,delivery,,,,,count=6
+9002,53,drop_causes,,,,,count=9
+9002,53,link_delay,,,,,count=1
+9002,53,border_rtt,,,,,count=5
+9002,54,delivery,,,,,count=2
+9002,54,link_delay,,,,,count=1
+9002,54,border_rtt,,,,,count=4
+9502,51,delivery,,,,,count=35
+9502,51,drops,2,,,,dropped=1 policy=0 queues=0/0/0/0/1
+9502,51,link_delay,,,,,count=2
+9502,51,border_rtt,,,,,count=9
+9502,52,delivery,,,,,count=21
+9502,52,drops,2,,,,dropped=1 policy=0 queues=0/0/0/1/0
+9502,52,link_delay,,,,,count=2
+9502,52,border_rtt,,,,,count=9
+9502,53,delivery,,,,,count=11
+9502,53,drop_causes,,,,,count=2
+9502,53,link_delay,,,,,count=1
+9502,53,border_rtt,,,,,count=5
+9502,54,delivery,,,,,count=4
+9502,54,drop_causes,,,,,count=2
+9502,54,link_delay,,,,,count=1
+9502,54,border_rtt,,,,,count=4

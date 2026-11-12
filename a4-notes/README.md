@@ -4,6 +4,8 @@ Working notes for the A4 game (rules: the handouts in the repo root, numbers: `r
 
 | Note | What it is |
 |---|---|
+| [round-1-simulation.md](round-1-simulation.md) | Reconstructed Round 1 worlds, measured fit, uncertainty, missing inputs, and local run instructions. |
+| [round-1-review.md](round-1-review.md) | Round 1 scores, agreements in force, failures and drops from the website statements and logs; Round 2 actions. |
 | [round-1-burndown-list.md](round-1-burndown-list.md) | Completed feature integration, remaining validation and submission tasks, and optional A2 adaptations. |
 | [findings.md](findings.md) | Karmanyaah's findings on routing, packet tags, injection limits, traffic economics, and Tier-1 costs. |
 | [logging.md](logging.md) | What A4 replays record by default, and how to write our own records into them. |
@@ -11,4 +13,5 @@ Working notes for the A4 game (rules: the handouts in the repo root, numbers: `r
 | [log-v3-spec.md](log-v3-spec.md) | Implementation spec for diary format 3 and the ranked list of what to log next. |
 | [diary-dry-run.md](diary-dry-run.md) | Manual website checklist: confirm our switch diary downloads and decodes. |
 | [log-plan.md](log-plan.md) | Plan for turning each round's replay, log and statements into business and switch decisions. |
+| [hardware-strategy.md](hardware-strategy.md) | Measured value of each Auction 1 item, credit timeline, joint bids, specializations, and peering everyone vs selectively. Sims: [hardware-sims/](hardware-sims/). Page: https://claude.ai/artifact/1BKik6Q5XnXAewgdg8aW2j (private; source [hardware-strategy.html](hardware-strategy.html)) |
 | [microwave-map/](microwave-map/README.md) | Interactive map: for any origin and destination, is a fixed microwave link faster than going around the ring? Live page: https://claude.ai/artifact/7aeasxNvKAFwkRHqbzhphK (private; share from the page's Share menu) |

@@ -23,6 +23,7 @@ No website actions are automated. Local `rules.json` remains provisional.
 | Peering / ordinary transit | `policy.rs`: customer > peer > provider > Tier-1; own/customer exports broadly, other eligible routes only to customers |
 | Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED, route diffs and backup routes during partitions |
 | Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps follow hardware byte budget |
+| Home bulk at Tier-1 | `home_tier1.rs`: drop recognized own-home Web/Video at a local Tier-1 exit; retain peer, company, transit, incoming, and urgent traffic |
 | Internal failures | `control.rs`: known internal links only, hello timeout, sequence-numbered LSA flooding and recovery |
 | Border / IXP failures | `border.rs`: one-hop TTL-expiry diagnostics via our internal helpers, internal status flooding, route withdrawal and restoration |
 | Injection budget | `budget.rs`: 8,000 B/s with 8,000-byte burst, hello/control reserves and fair admission among probes; route/timer actions always retained |
@@ -42,7 +43,7 @@ switch **before its pipeline executes**. The reply confirms physical adjacency,
 not the peer's willingness to forward customer traffic. Only the one-hop shape
 is consumed; probes do not explore foreign internal paths. Tier-1 and links
 without platform-advertised routes are excluded. The default pipeline stays
-within four stages.
+within five stages, including customer-packet sampling.
 
 Normal border timeout is 750 ms; large probe sets get longer sweep-aware
 timeouts. Without a live internal helper, absence of replies is unknown rather
@@ -60,6 +61,40 @@ DRR weights are not strict preemptive priority. Queue tuning did not justify
 changing existing caps/weights; the switch does not beat FIFO in every workload.
 See [queue benchmark measurements](queue_bench.md) and
 [final validation](VALIDATION.md) for results and artifact identity.
+
+## Outbound home Web/Video at Tier-1
+
+The default submission drops a packet only when its source is a recognized
+own-home bulk prefix, its DSCP is Web or Video, its ingress is not a border,
+and its selected route leaves this switch directly through Tier-1. Internal
+forwarding continues until the final hub makes that exit decision. Peer routes,
+company sources, other ASes' sources, Calls, Trading and incoming traffic retain
+their normal handling. A peer route withdrawn during a failure falls back to
+the guarded Tier-1 default. New route guards are installed before their route
+entries, and old guards retired after the old routes are removed.
+
+The motivation uses the local provisional prices: home bulk earns at most
+$1/Mb while Tier-1 charges $1.50/Mb. The filter acts before transmission; dropping
+incoming traffic after its Tier-1 crossing cannot recover the charge. A4's
+independent traffic generators do not stop incoming content when we drop an
+outgoing packet. This is an economic policy, not a promise of home connectivity.
+
+**Conservative identity check:** the API has no home/company labels. Enable
+filtering only when `info.own` exactly matches the supplied worlds' ten `/24`
+prefixes under `10.<AS>.0.0/16`: homes `.1/.2/.3` and `.129/.130/.131` with
+Web/Video/Calls respectively; companies `.17/.18/.19/.32` with
+Web/Video/Calls/Trading respectively. Only the four home Web/Video prefixes are
+filtered. Any extra, missing, duplicate, differently sized or differently
+classified prefix disables filtering. The live layout is unverified; an
+unfamiliar live layout keeps forwarding. Prefixes are not authenticated, so
+this is not an anti-spoofing boundary.
+
+Namespaced entries share the existing class table; the default remains five
+stages and the fairness variant eight. The actual-WASM tests in
+`tests/a4_home_tier1.rs` check the packet exclusions, peer-route withdrawal,
+unknown-layout fallback and classification against role labels for all 48 ASes
+across both supplied worlds. These tests establish filtering behavior; they do
+not establish a utility improvement in the live worlds.
 
 ## Experimental source-prefix policing
 

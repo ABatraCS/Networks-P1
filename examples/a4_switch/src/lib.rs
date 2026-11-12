@@ -12,6 +12,7 @@ mod diary_tests;
 mod control;
 #[cfg(feature = "source-fairness")]
 mod fairness;
+mod home_tier1;
 mod link_delay;
 mod lsa;
 mod offered;
@@ -42,6 +43,7 @@ pub struct A4Switch {
     counts_due: u64,
     drops: diary::Drops,
     observed: selfcheck::Tracker,
+    home_tier1: home_tier1::HomeTier1,
     #[cfg(feature = "source-fairness")]
     fairness: fairness::Fairness,
     installed: Vec<(u64, u32, u8, u16)>,
@@ -60,7 +62,10 @@ impl A4Switch {
         let mut down = self.control.down(&self.info, self.me);
         down.extend(self.border.down(self.me));
         let routes = router::table(&self.info, self.me, &down, exit_rank);
-        let mut out = router::reinstall(&mut self.installed, &routes, &mut self.next_id);
+        let updates = router::reinstall(&mut self.installed, &routes, &mut self.next_id);
+        let (mut out, retire) = self.home_tier1.sync(&self.installed);
+        out.extend(updates);
+        out.extend(retire);
         out.extend(self.log_routes(&out));
         #[cfg(feature = "source-fairness")]
         let out = {
@@ -148,6 +153,7 @@ impl SwitchProgram for A4Switch {
             .map(|(i, &(a, l, p))| (1000 + i as u64, a, l, p))
             .collect();
         let next_id = 1000 + routes.len() as u64;
+        let home_tier1 = home_tier1::HomeTier1::configure(&mut setup, &info, input.switch_id, &installed);
         let control = control::Control::new(&info, input.switch_id);
         let border = border::Border::new(&info, input.switch_id);
         let diary = diary::Diary::new(&info, input.switch_id);
@@ -173,6 +179,7 @@ impl SwitchProgram for A4Switch {
                 counts_due: diary::next_period_after(0),
                 drops: diary::Drops::new(),
                 observed: selfcheck::Tracker::default(),
+                home_tier1,
                 #[cfg(feature = "source-fairness")]
                 fairness,
                 installed,

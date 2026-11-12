@@ -1,0 +1,566 @@
+{
+  "base_sha256": "b6437063330f6edc95c6b135695f9674e36f93b6ff8c4633cc604539cd0e5e52",
+  "binary_sha256": {
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/a4_starter/target/wasm32-unknown-unknown/release/a4_starter.wasm": "6c903c0fdaeb5ad36ee6492ca19ebfef9f5bd798bfc144ca5a93370b61d63191",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/a4_tier1/target/wasm32-unknown-unknown/release/a4_tier1.wasm": "9e0a2934f0fab7c2a04a4802dcd84aaff5af5c47dc38b06423b61d5dcf6874f8",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/settlements/peering/target/wasm32-unknown-unknown/release/settle_peering.wasm": "7f0336d969a9591152a2e45cad67fed41acfaf0bf25e71c41260d90a9381768f",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/examples/settlements/transit/target/wasm32-unknown-unknown/release/settle_transit.wasm": "e17a6372d5fc887d594b894a43c23a8194a986c5737df4c1d93f1a96e07e91b3",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/release/competitive_net_sim": "281ae83b5173657b8a6d52f6f9574bdcfdbadcb4236ea791c5d6a8ec34cba780",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/release/examples/a4_round1_snapshot": "62ff09ef88f7ec958b01d3e3066331843faa90ab0a4d34d7f7093762180bb390",
+    "/media/karmanyaahm/code/code/school/networks/Networks-P1/tools/a4_replay/target/release/a4_diary": "284221233c3b73f0bc178de6de8cf16021e5c8c555a51b3570b6cca818cf21e4"
+  },
+  "duration_ms": 10000,
+  "mb_scale": 0.1,
+  "program": {
+    "build_tag": 11101941,
+    "kind": "rebuilt committed Round 1 source; uploaded binary hash unavailable",
+    "revision": "e69c860d722a9a4be24cd0de77ea9be447fc7c0f",
+    "sha256": "383b98dc786fa8c7862bde6edcc5c8c8c3a8463f5dee3f7bbd361ae769474859"
+  },
+  "program_path": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/historical-build/wasm32-unknown-unknown/release/a4_switch.wasm",
+  "rules_provisional": true,
+  "rules_sha256": "818cc2558f319dc8a3d158dfb5d0d6d60f2da262f78410f1cbbf2e047703b2cb",
+  "scenarios": [
+    {
+      "background": "mesh",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "probe_silence",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 2700,
+          "detected_up_ms": 4009,
+          "estimated_down_ms": 2000,
+          "estimated_up_ms": 4000,
+          "link": [
+            42,
+            51
+          ]
+        },
+        {
+          "cause": "hello",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 3400,
+          "detected_up_ms": 5011,
+          "estimated_down_ms": 3200,
+          "estimated_up_ms": 5000,
+          "link": [
+            51,
+            52
+          ]
+        }
+      ],
+      "failure_mode": "isolated",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w1-mesh-isolated-seed0.failures.toml",
+      "failures_sha256": "0c4190504f9d4259fc68f316ca1844737fa6eb20d371fc24c046f44e5e85b4ab",
+      "name": "w1-mesh-isolated-seed0",
+      "seat": 5,
+      "seed": 0,
+      "world": 1,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w1-mesh-isolated-seed0.toml",
+      "world_sha256": "f04cb94c2dbfeaa6827376cc04f5e9f878104c82577d58f155577272faa86605"
+    },
+    {
+      "background": "mesh",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "probe_silence",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 2700,
+          "detected_up_ms": 4009,
+          "estimated_down_ms": 2000,
+          "estimated_up_ms": 4000,
+          "link": [
+            42,
+            51
+          ]
+        },
+        {
+          "cause": "hello",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 3400,
+          "detected_up_ms": 5011,
+          "estimated_down_ms": 3200,
+          "estimated_up_ms": 5000,
+          "link": [
+            51,
+            52
+          ]
+        }
+      ],
+      "failure_mode": "grouped",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w1-mesh-grouped-seed0.failures.toml",
+      "failures_sha256": "00a8a7bd725eb1a4128d8c86d70822e71ceea181940a1b7d1c2404a21e47e78a",
+      "name": "w1-mesh-grouped-seed0",
+      "seat": 5,
+      "seed": 0,
+      "world": 1,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w1-mesh-grouped-seed0.toml",
+      "world_sha256": "f04cb94c2dbfeaa6827376cc04f5e9f878104c82577d58f155577272faa86605"
+    },
+    {
+      "background": "sparse",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "probe_silence",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 2700,
+          "detected_up_ms": 4009,
+          "estimated_down_ms": 2000,
+          "estimated_up_ms": 4000,
+          "link": [
+            42,
+            51
+          ]
+        },
+        {
+          "cause": "hello",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 3400,
+          "detected_up_ms": 5011,
+          "estimated_down_ms": 3200,
+          "estimated_up_ms": 5000,
+          "link": [
+            51,
+            52
+          ]
+        }
+      ],
+      "failure_mode": "isolated",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w1-sparse-isolated-seed0.failures.toml",
+      "failures_sha256": "843645db04f4610957b13be1024e4f09766867e3198bd4eba6ce95276b3ad33c",
+      "name": "w1-sparse-isolated-seed0",
+      "seat": 5,
+      "seed": 0,
+      "world": 1,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w1-sparse-isolated-seed0.toml",
+      "world_sha256": "28b1ad5a57b307129910c619ef13bb1c4aafe6b33a6a2bea2312a86ef70eaec7"
+    },
+    {
+      "background": "sparse",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "probe_silence",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 2700,
+          "detected_up_ms": 4009,
+          "estimated_down_ms": 2000,
+          "estimated_up_ms": 4000,
+          "link": [
+            42,
+            51
+          ]
+        },
+        {
+          "cause": "hello",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 3400,
+          "detected_up_ms": 5011,
+          "estimated_down_ms": 3200,
+          "estimated_up_ms": 5000,
+          "link": [
+            51,
+            52
+          ]
+        }
+      ],
+      "failure_mode": "grouped",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w1-sparse-grouped-seed0.failures.toml",
+      "failures_sha256": "82367f49da0fbfb927ea70d861b942d64041ebc6f4f11b5b1c9e610510093f7d",
+      "name": "w1-sparse-grouped-seed0",
+      "seat": 5,
+      "seed": 0,
+      "world": 1,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w1-sparse-grouped-seed0.toml",
+      "world_sha256": "28b1ad5a57b307129910c619ef13bb1c4aafe6b33a6a2bea2312a86ef70eaec7"
+    },
+    {
+      "background": "mesh",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "hello",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 7802,
+          "detected_up_ms": 9412,
+          "estimated_down_ms": 7600,
+          "estimated_up_ms": 9400,
+          "link": [
+            291,
+            292
+          ]
+        }
+      ],
+      "failure_mode": "isolated",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w2-mesh-isolated-seed0.failures.toml",
+      "failures_sha256": "7c20c25a69691436ce6dd2bb3e8557372d72aecf329fffe2531fff6d417efdc0",
+      "name": "w2-mesh-isolated-seed0",
+      "seat": 29,
+      "seed": 0,
+      "world": 2,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w2-mesh-isolated-seed0.toml",
+      "world_sha256": "714f88927901761280f67217ef84d3624d3f2a9d9bee4dd9e260ff1d60167c7b"
+    },
+    {
+      "background": "mesh",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "hello",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 7802,
+          "detected_up_ms": 9412,
+          "estimated_down_ms": 7600,
+          "estimated_up_ms": 9400,
+          "link": [
+            291,
+            292
+          ]
+        }
+      ],
+      "failure_mode": "grouped",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w2-mesh-grouped-seed0.failures.toml",
+      "failures_sha256": "6373d23bd9846345226a95bcd280d47fc69b55b4ce0f3ca74486d6ee9a07b46e",
+      "name": "w2-mesh-grouped-seed0",
+      "seat": 29,
+      "seed": 0,
+      "world": 2,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w2-mesh-grouped-seed0.toml",
+      "world_sha256": "714f88927901761280f67217ef84d3624d3f2a9d9bee4dd9e260ff1d60167c7b"
+    },
+    {
+      "background": "sparse",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "hello",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 7802,
+          "detected_up_ms": 9412,
+          "estimated_down_ms": 7600,
+          "estimated_up_ms": 9400,
+          "link": [
+            291,
+            292
+          ]
+        }
+      ],
+      "failure_mode": "isolated",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w2-sparse-isolated-seed0.failures.toml",
+      "failures_sha256": "b5681cbb9a00f9603c246e112fcb1d15ca7a862a671b73a8983f1070b44978e2",
+      "name": "w2-sparse-isolated-seed0",
+      "seat": 29,
+      "seed": 0,
+      "world": 2,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w2-sparse-isolated-seed0.toml",
+      "world_sha256": "27a24904bfb89423e8ab1c5c519ba623ea043ea21ffa8b793eb2bf9f6bb5c5a9"
+    },
+    {
+      "background": "sparse",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "hello",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 7802,
+          "detected_up_ms": 9412,
+          "estimated_down_ms": 7600,
+          "estimated_up_ms": 9400,
+          "link": [
+            291,
+            292
+          ]
+        }
+      ],
+      "failure_mode": "grouped",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w2-sparse-grouped-seed0.failures.toml",
+      "failures_sha256": "f42e992b89fc907d9222807c9aa26f3a8d444c86ac82e0f6afc0f237496bf9c1",
+      "name": "w2-sparse-grouped-seed0",
+      "seat": 29,
+      "seed": 0,
+      "world": 2,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w2-sparse-grouped-seed0.toml",
+      "world_sha256": "27a24904bfb89423e8ab1c5c519ba623ea043ea21ffa8b793eb2bf9f6bb5c5a9"
+    },
+    {
+      "background": "mesh",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "probe_silence",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 2700,
+          "detected_up_ms": 4009,
+          "estimated_down_ms": 2000,
+          "estimated_up_ms": 4000,
+          "link": [
+            131,
+            161
+          ]
+        }
+      ],
+      "failure_mode": "isolated",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w3-mesh-isolated-seed0.failures.toml",
+      "failures_sha256": "35e2638cc270b9d0db1efccd5efde610dac92909c0f88286769eb5db3fe2c7a5",
+      "name": "w3-mesh-isolated-seed0",
+      "seat": 13,
+      "seed": 0,
+      "world": 3,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w3-mesh-isolated-seed0.toml",
+      "world_sha256": "28e430c493fc0d12c8362833b5c614273cf3c50b7e65055973636cd97b65ef7b"
+    },
+    {
+      "background": "mesh",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "probe_silence",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 2700,
+          "detected_up_ms": 4009,
+          "estimated_down_ms": 2000,
+          "estimated_up_ms": 4000,
+          "link": [
+            131,
+            161
+          ]
+        }
+      ],
+      "failure_mode": "grouped",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w3-mesh-grouped-seed0.failures.toml",
+      "failures_sha256": "eea15bb44571a675a990317ae4116f0c48c33ce583e0051c0caa224df174099c",
+      "name": "w3-mesh-grouped-seed0",
+      "seat": 13,
+      "seed": 0,
+      "world": 3,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w3-mesh-grouped-seed0.toml",
+      "world_sha256": "28e430c493fc0d12c8362833b5c614273cf3c50b7e65055973636cd97b65ef7b"
+    },
+    {
+      "background": "sparse",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "probe_silence",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 2700,
+          "detected_up_ms": 4009,
+          "estimated_down_ms": 2000,
+          "estimated_up_ms": 4000,
+          "link": [
+            131,
+            161
+          ]
+        }
+      ],
+      "failure_mode": "isolated",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w3-sparse-isolated-seed0.failures.toml",
+      "failures_sha256": "5ca4d6ac51462789dc2fbe5dd230dcad218ac726c7e87d72d255646f48da5f67",
+      "name": "w3-sparse-isolated-seed0",
+      "seat": 13,
+      "seed": 0,
+      "world": 3,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w3-sparse-isolated-seed0.toml",
+      "world_sha256": "862d66db36e2a5bccc06610156dd43c574a7b562f174d729b4615a7c3b1310e0"
+    },
+    {
+      "background": "sparse",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [
+        {
+          "cause": "probe_silence",
+          "confidence": "inferred; congestion can also cause probe silence",
+          "detected_down_ms": 2700,
+          "detected_up_ms": 4009,
+          "estimated_down_ms": 2000,
+          "estimated_up_ms": 4000,
+          "link": [
+            131,
+            161
+          ]
+        }
+      ],
+      "failure_mode": "grouped",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w3-sparse-grouped-seed0.failures.toml",
+      "failures_sha256": "5ca4d6ac51462789dc2fbe5dd230dcad218ac726c7e87d72d255646f48da5f67",
+      "name": "w3-sparse-grouped-seed0",
+      "seat": 13,
+      "seed": 0,
+      "world": 3,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w3-sparse-grouped-seed0.toml",
+      "world_sha256": "862d66db36e2a5bccc06610156dd43c574a7b562f174d729b4615a7c3b1310e0"
+    },
+    {
+      "background": "mesh",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [],
+      "failure_mode": "isolated",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w4-mesh-isolated-seed0.failures.toml",
+      "failures_sha256": "7b71538374150c2e71cd618d10bd2e3e5b329414f93c02bed02cc6c0fbdcbaab",
+      "name": "w4-mesh-isolated-seed0",
+      "seat": 13,
+      "seed": 0,
+      "world": 4,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w4-mesh-isolated-seed0.toml",
+      "world_sha256": "b2b163e455ca715d51cea7caa5c5f9c8fd56639248fd2f98bdd6d5873ffce546"
+    },
+    {
+      "background": "mesh",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [],
+      "failure_mode": "grouped",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w4-mesh-grouped-seed0.failures.toml",
+      "failures_sha256": "7b71538374150c2e71cd618d10bd2e3e5b329414f93c02bed02cc6c0fbdcbaab",
+      "name": "w4-mesh-grouped-seed0",
+      "seat": 13,
+      "seed": 0,
+      "world": 4,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w4-mesh-grouped-seed0.toml",
+      "world_sha256": "b2b163e455ca715d51cea7caa5c5f9c8fd56639248fd2f98bdd6d5873ffce546"
+    },
+    {
+      "background": "sparse",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [],
+      "failure_mode": "isolated",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w4-sparse-isolated-seed0.failures.toml",
+      "failures_sha256": "4a4cd576c671fa03dd59e287c2d2738bd761cf30b1d4f3a1c4fa565567833ddd",
+      "name": "w4-sparse-isolated-seed0",
+      "seat": 13,
+      "seed": 0,
+      "world": 4,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w4-sparse-isolated-seed0.toml",
+      "world_sha256": "9fced90d2207cefec39a4b4ec492f8909074b23d611f4c4d0dc914499ac8a231"
+    },
+    {
+      "background": "sparse",
+      "checks": {
+        "borders": true,
+        "policies_ok": true,
+        "queue_bytes": true,
+        "routes": true,
+        "settled": true,
+        "switches": true
+      },
+      "estimated_failures": [],
+      "failure_mode": "grouped",
+      "failures_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w4-sparse-grouped-seed0.failures.toml",
+      "failures_sha256": "4a4cd576c671fa03dd59e287c2d2738bd761cf30b1d4f3a1c4fa565567833ddd",
+      "name": "w4-sparse-grouped-seed0",
+      "seat": 13,
+      "seed": 0,
+      "world": 4,
+      "world_file": "/media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/w4-sparse-grouped-seed0.toml",
+      "world_sha256": "9fced90d2207cefec39a4b4ec492f8909074b23d611f4c4d0dc914499ac8a231"
+    }
+  ],
+  "transit_price_assumption": 0
+}

@@ -1,0 +1,415 @@
+<title>A4 Hardware Playbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600&display=swap">
+<style>
+/* Layout: one reading column (~70ch) with wider figure blocks; summary first, evidence after. */
+:root {
+  --bg: #f7f8fa;
+  --panel: #ffffff;
+  --ink: #14171c;
+  --ink-2: #4a505b;
+  --ink-3: #6f7683;
+  --rule: #dfe3ea;
+  --accent: #1f5fae;
+  --s1: #2a78d6;     /* every-round value */
+  --s2: #eb6834;     /* per-failure value */
+  --good: #0c7a2f;
+  --bad: #b3261e;
+  --chip: #eef2f8;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151a; --panel: #1a1e25; --ink: #eef0f3; --ink-2: #c0c5ce; --ink-3: #959cab;
+    --rule: #2c323c; --accent: #79a9ea; --s1: #3987e5; --s2: #d95926; --good: #4cc274; --bad: #f2867e; --chip: #222833;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151a; --panel: #1a1e25; --ink: #eef0f3; --ink-2: #c0c5ce; --ink-3: #959cab;
+  --rule: #2c323c; --accent: #79a9ea; --s1: #3987e5; --s2: #d95926; --good: #4cc274; --bad: #f2867e; --chip: #222833;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 32px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px; }
+.prose { max-width: 70ch; }
+header { display: grid; gap: 10px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+h1 { font-family: var(--display); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.2; margin: 0 0 4px; text-wrap: balance; }
+h3 { font-size: 15px; margin: 0; }
+p { margin: 0; }
+section { display: grid; gap: 14px; min-width: 0; }
+.lede { font-size: 17px; color: var(--ink-2); max-width: 66ch; }
+.num, td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.verdict { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.tag { justify-self: start; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--ink-2); }
+.tag.buy { color: var(--good); } .tag.skip { color: var(--bad); }
+.verdict strong { font-size: 16px; }
+.verdict .num { font-size: 22px; }
+.verdict p { color: var(--ink-2); font-size: 14px; }
+.figure { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 16px 12px; display: grid; gap: 10px; min-width: 0; }
+.figure .cap { color: var(--ink-2); font-size: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-family: var(--body); font-size: 12px; }
+.chart text.val { fill: var(--ink); font-family: var(--mono); font-size: 12px; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .base { stroke: var(--ink-3); stroke-width: 1; }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.4; padding: 6px 9px; border-radius: 6px; max-width: 260px; z-index: 2; }
+.tablebox { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-weight: 600; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.n { text-align: right; white-space: nowrap; }
+.pc { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
+.card .lab { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.card .lab.pro { color: var(--good); } .card .lab.con { color: var(--bad); }
+.timeline { display: grid; gap: 0; }
+.tl-row { display: grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+.tl-row:last-child { border-bottom: 0; }
+.tl-date { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+.tl-row.auction .tl-date { color: var(--accent); font-weight: 500; }
+.tl-body { display: grid; gap: 4px; min-width: 0; }
+.uses { display: flex; gap: 2px; flex-wrap: wrap; }
+.uses i { width: 18px; height: 8px; border-radius: 2px; background: var(--s1); display: inline-block; }
+.uses i.off { background: var(--rule); }
+.note { font-size: 13px; color: var(--ink-3); }
+.callout { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; color: var(--ink-2); max-width: 70ch; }
+code { font-family: var(--mono); font-size: 13px; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 520px) { .tl-row { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">CS 356 · A4 · Auction 1 closes Wed Nov 11, 20:00 CT</div>
+    <h1>What to bid on, who to bid with, and who to peer with</h1>
+    <p class="lede">Each item's value, measured in the local simulator on the full 32-AS ring. Every figure is our AS's dollars per 10-second round, with every AS peering with all 11 of its neighbours unless a row says otherwise.</p>
+  </header>
+
+  <section>
+    <h2>The short answer</h2>
+    <div class="verdicts">
+      <div class="verdict"><span class="tag buy">Bid</span><strong>Microwave, at the west hub</strong><span class="num">+$569 to +$719</span><p>Every round. One far-IXP AS selling us transit is enough (+$605). It's worth nothing until someone at the far IXP signs.</p></div>
+      <div class="verdict"><span class="tag buy">Bid</span><strong>Repair crew</strong><span class="num">+$210 to +$349</span><p>Only when a failure hits us. Reserve is 8 cr. Keep it near 10–15 cr wherever we're also bidding on a cross-ring link.</p></div>
+      <div class="verdict"><span class="tag">Fallback</span><strong>Ordinary cross-ring link</strong><span class="num">+$425 to +$456</span><p>About 80% of the microwave's value, at a 20 cr reserve.</p></div>
+      <div class="verdict"><span class="tag">Depends</span><strong>Cable and buffer</strong><span class="num">+$1 → +$107</span><p>Near zero if we just peer. If we sell transit, our crossing fills: cable +$16 to +$107, buffers +$24 to +$61. Memory is $0 either way.</p></div>
+      <div class="verdict"><span class="tag buy">Do</span><strong>Peer with all 11 neighbours</strong><span class="num">−$611</span><p>is what dropping a single sector-mate cost us. Refusing to peer to hurt a rival backfires.</p></div>
+      <div class="verdict"><span class="tag">Plan</span><strong>Spend everything by Auction 2</strong><span class="num">200 cr</span><p>Saving from tonight to Auction 2 costs no credits. Anything left after Auction 2 is wiped by the cap.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What each item is worth</h2>
+    <p class="prose">Each bar is the gain against the same run without the item. Blue items pay every round. Orange items pay only when a failure hits our AS: a 4-second outage in this test.</p>
+    <div class="figure">
+      <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Every round</span><span><i class="sw" style="background:var(--s2)"></i>Per failure that hits us</span></div>
+      <div class="chart" id="items" role="img" aria-label="Gain per round by item; the table below lists every value"></div>
+      <p class="note">Full ring, AS 1 (sector 0, N pass) on our switch, every other AS on the starter. Seed 0, one traffic draw.</p>
+    </div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Item (reserve, units per world)</th><th>Scenario</th><th style="text-align:right">Gain</th></tr></thead>
+        <tbody>
+          <tr><td>Microwave (25 cr, 1)</td><td>West hub, 8 far peers, plus transit from far AS 17</td><td class="n">+$719</td></tr>
+          <tr><td>Microwave</td><td>West hub, transit from far AS 17 only ($0.50/Mb, we paid $189)</td><td class="n">+$605</td></tr>
+          <tr><td>Microwave</td><td>West hub, peer with all 8 far-IXP ASes</td><td class="n">+$569</td></tr>
+          <tr><td>Ordinary link (20 cr, 1)</td><td>West hub, 8 far peers</td><td class="n">+$456</td></tr>
+          <tr><td>Microwave</td><td>East hub (link to IXP 5), 8 far peers</td><td class="n">+$448</td></tr>
+          <tr><td>Ordinary link</td><td>West hub, transit from far AS 17 only</td><td class="n">+$425</td></tr>
+          <tr><td>Repair crew (8 cr, 4)</td><td>Landslide in our pass (it cost us $639)</td><td class="n">+$349</td></tr>
+          <tr><td>Repair crew</td><td>Our crossing alone fails (−$647)</td><td class="n">+$330</td></tr>
+          <tr><td>Repair crew</td><td>Our IXP port fails (−$449)</td><td class="n">+$210</td></tr>
+          <tr><td>Backup transit (agreement)</td><td>Landslide, bought from the other pass; +$446 with a crew</td><td class="n">+$203</td></tr>
+          <tr><td>Buffer upgrade (5 cr, 4)</td><td>West hub / east hub, healthy round</td><td class="n">+$9 / +$5</td></tr>
+          <tr><td>Buffer upgrade</td><td>With a microwave: west hub / the microwave's far switch</td><td class="n">+$8 / +$4</td></tr>
+          <tr><td>Buffer upgrade</td><td>Both hubs: landslide / Tier-1 only</td><td class="n">+$13 / $0</td></tr>
+          <tr><td>Second cable (10 cr, 4)</td><td>Healthy round, and again while selling transit to 2 ASes</td><td class="n">+$1</td></tr>
+          <tr><td>Private interconnect (3 cr, 4)</td><td>Not simulated. No 200 Mb/s IXP port filled in any run</td><td class="n">~$0</td></tr>
+          <tr><td>Program memory (3 cr, 4)</td><td>The program must pass its dry run at 128 MiB anyway</td><td class="n">$0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="callout">Scale: if the course's reference runs behave like our starter with full peering, floor is about $50 and par about $2,220 a round. Then <strong>$100 a round is about 4.5 score points</strong> per world, and the microwave adds about 26 points every round. The reference agreements haven't been published, so treat this as a rough scale.</p>
+  </section>
+
+  <section>
+    <h2>Credits: when to spend, when to save</h2>
+    <p class="prose">Credits are separate in each world, buy only hardware, and are capped at 200 when the Monday top-up lands. Later auctions buy fewer rounds of use.</p>
+    <div class="figure">
+      <div class="timeline">
+        <div class="tl-row"><span class="tl-date">Mon Nov 9</span><div class="tl-body"><span>Game opens: 100 cr per world</span></div></div>
+        <div class="tl-row auction"><span class="tl-date">Wed Nov 11</span><div class="tl-body"><strong>Auction 1</strong><span class="uses" aria-label="8 of 8 remaining rounds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="note">Install before the Round 2 cutoff (Thu 10:00). Used in Rounds 2–9: 8 rounds. Most a team can bid: 100 cr (no joint bids in Auction 1).</span></div></div>
+        <div class="tl-row"><span class="tl-date">Mon Nov 16</span><div class="tl-body"><span>+100 cr. Leftover + 100 is at most 200, so <strong>nothing saved tonight is lost</strong>.</span></div></div>
+        <div class="tl-row auction"><span class="tl-date">Wed Nov 18</span><div class="tl-body"><strong>Auction 2</strong><span class="uses" aria-label="6 of 8 rounds"><i class="off"></i><i class="off"></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="note">Used in Rounds 4–9: 6 rounds. Auctions 1 and 2 share one 200 cr pool.</span></div></div>
+        <div class="tl-row"><span class="tl-date">Nov 23, Nov 30</span><div class="tl-body"><span>+100 each, capped at 200. Two top-ups fill you to the cap anyway, so <strong>anything left after Auction 2 is lost</strong>.</span></div></div>
+        <div class="tl-row auction"><span class="tl-date">Thu Dec 3</span><div class="tl-body"><strong>Auction 3</strong><span class="uses" aria-label="3 of 8 rounds"><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i></i><i></i><i></i></span><span class="note">Used in Rounds 7–9: 3 rounds. Everyone arrives with 200 cr, so expect high prices.</span></div></div>
+      </div>
+    </div>
+    <div class="pc">
+      <div class="card"><h3>Save in a world when…</h3><ul>
+        <li>no far-IXP team or AI seat will sign with us, so a cross-ring link would sit idle;</li>
+        <li>prices have gone above what the item is worth;</li>
+        <li>you'd rather arrive at Auction 2 with 200 cr against rivals who spent theirs. The lots are posted Mon Nov 16, and the link-capacity and faster-port upgrades weren't on sale tonight.</li>
+      </ul></div>
+      <div class="card"><h3>Don't save when…</h3><ul>
+        <li>a cross-ring link is winnable and someone at the far IXP will sign: Rounds 2 and 3 alone are worth about $1,100, and there's one unit per world;</li>
+        <li>the only thing you'd buy is cable, buffer or memory just to use credits up. Saving them is better;</li>
+        <li>it's after Auction 2. Credits left then are gone.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Each item, pros and cons</h2>
+    <div class="pc">
+      <div class="card"><h3>Link across the ring</h3><span class="lab pro">For</span><ul>
+        <li>The only item that pays a lot every round: Trading q 0.29 → 0.58–0.72, Tier-1 fee $925 → $641–735</li>
+        <li>Never fails in the failure schedule; opens up 8 new partners</li>
+        <li>Lets us sell transit to the far side</li></ul>
+        <span class="lab con">Against</span><ul>
+        <li>One unit per world; a team bidding alone can go no higher than 100 cr tonight</li>
+        <li>Worth $0 until a far-IXP AS signs. Agreements start at the next cutoff</li>
+        <li>Our link to a far AS fails when that AS's IXP port fails</li>
+        <li>Install at the west hub (+$569), not the east hub (+$448)</li></ul></div>
+      <div class="card"><h3>Repair crew</h3><span class="lab pro">For</span><ul>
+        <li>Cheap, with 4 units per world</li>
+        <li>Halves every outage of our crossing, second cable and IXP ports for the rest of the game</li>
+        <li>No partner needed; adds to backup transit (+$446 together)</li></ul>
+        <span class="lab con">Against</span><ul>
+        <li>Pays only when a failure hits us, and nobody has published how often that is</li>
+        <li>Worth less if we're poorly peered (+$96 with Tier-1 only)</li>
+        <li>A second crew adds nothing</li></ul></div>
+      <div class="card"><h3>Second cable, buffer, interconnect</h3><span class="lab pro">For</span><ul>
+        <li>Cheap reserves (3–10 cr)</li>
+        <li>Buffer: +$4 to $13 a round wherever measured. Worth it at about its 5 cr reserve once the microwave and crew bids are covered; install on the west hub</li></ul>
+        <span class="lab con">Against</span><ul>
+        <li>Capacity we never used: the bottlenecks are the 40 Mb/s Tier-1 links and Trading's 30 ms target</li>
+        <li>The second cable fails along with the crossing</li>
+        <li>An interconnect needs the neighbour's consent before installation</li></ul></div>
+    </div>
+    <p class="note">Repair-crew value per round = (chance a failure hits our AS that round) × about $300. If one hits us every 4 rounds, that's about $75 a round. Round 1's failure list on the website, checked by hand, gives the rate.</p>
+  </section>
+
+  <section>
+    <h2>Joint bids</h2>
+    <p class="callout"><strong>Not allowed in Auction 1</strong>, per the course's Ed announcement. Everything here applies from Auction 2 (Nov 18).</p>
+    <p class="prose">The lead places the whole bid and names each partner's share in credits. The lead holds the full amount until each partner confirms, and the lead installs the item on its own AS. Hardware changes hands only for credits, never for dollars or through an agreement.</p>
+    <div class="pc">
+      <div class="card"><span class="lab pro">For</span><ul>
+        <li><strong>Higher ceiling:</strong> from Auction 2, two teams can together bid past what either has alone</li>
+        <li><strong>The partner is the far side:</strong> a far-IXP AS has to sign with us anyway. Selling us transit gained AS 17 about $226 a round; buying transit from us gained it about $640</li>
+        <li>Each side pays only its share</li>
+        <li>The far side is never in our sector, so the partner doesn't compete with us for company contracts</li></ul></div>
+      <div class="card"><span class="lab con">Against</span><ul>
+        <li>The lead needs the whole bid free until partners confirm, and pays any share that is never confirmed</li>
+        <li>Chat binds no one. The partner can refuse the agreement later, though the link still reaches 7 other far-IXP ASes</li>
+        <li>Only the lead owns the link; the partner's benefit depends on continuing agreements</li>
+        <li>Keep the agreement at normal prices (transit around $0.25–0.75/Mb). A discount that really pays for hardware can be flagged and reversed as a sham deal (R33)</li></ul></div>
+    </div>
+    <p class="callout">AI seats act 8:00–9:00 CT each morning, before the Round 2 cutoff at 10:00. Offers sent to far-side AI seats tonight can be signed before the link's first round.</p>
+  </section>
+
+  <section>
+    <h2>Approaches</h2>
+    <p class="prose">These aren't exclusive. Pick per world, based on our seat and neighbours there.</p>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Approach</th><th>What it is</th><th>For</th><th>Against</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Cross-ring gateway</strong></td><td>Cross-ring link, far peers, buy transit from one far AS and sell to another</td><td>Biggest measured gain (+$569 to +$719); scarce</td><td>Uses most of the 200 cr pool; needs far-side ASes that actually sign; helps them too</td></tr>
+          <tr><td><strong>Reliability</strong></td><td>Repair crew, backup transit from the other pass, good failover</td><td>Cheap; protects Zoom ($1,600 contract) and Calls ($35/Mb), which drop most in failures</td><td>Pays only in rounds with a failure; how often is unknown</td></tr>
+          <tr><td><strong>Peering hub, little hardware</strong></td><td>All 11 peerings, crew only</td><td>Peering alone is worth about $2,550 a round</td><td>Credits not spent by Auction 2 are lost</td></tr>
+          <tr><td><strong>Transit seller near home</strong></td><td>Sell transit to adjacent-sector ASes</td><td>+$75 a round from two buyers at $0.50/Mb</td><td>Buyers that already peer gain nothing, so they won't renew; only sells to ASes surrounded by AI or empty seats</td></tr>
+          <tr><td><strong>Backup seller</strong></td><td>Sell backup to the pair in the other pass</td><td>We're their only good backup; cheap to carry</td><td>Small income; uses our crossing during their outage</td></tr>
+          <tr><td><strong>Spoiler</strong></td><td>Buy the link so a sector-mate can't</td><td>A sector-mate's microwave costs us about $85 a round</td><td>Only a side benefit of being the gateway, not a reason on its own</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Peer with everyone, or only some?</h2>
+    <p class="prose">Every other AS peers with all its neighbours; we drop some. Each bar is what we lost against peering with all 11.</p>
+    <div class="figure">
+      <div class="chart" id="peer" role="img" aria-label="Utility lost by dropping peers; the table below lists every value"></div>
+    </div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>We peer with</th><th style="text-align:right">Our utility</th><th style="text-align:right">Change</th><th>Sector-mates AS 2 / 3 / 4</th></tr></thead>
+        <tbody>
+          <tr><td>All 11</td><td class="n">$2,373</td><td class="n">—</td><td class="num">$2,276 / 2,277 / 2,261</td></tr>
+          <tr><td>All but sector-mate AS 2 (AS 3, AS 4 alike)</td><td class="n">$1,762</td><td class="n">−$611</td><td class="num">$1,666 / 2,388 / 2,376</td></tr>
+          <tr><td>All but one adjacent-sector AS (each of 8)</td><td class="n">$2,242–2,249</td><td class="n">−$124 to −$131</td><td class="num">about the same</td></tr>
+          <tr><td>All but the west sector (4 ASes)</td><td class="n">$1,880</td><td class="n">−$493</td><td></td></tr>
+          <tr><td>All but the east sector (4 ASes)</td><td class="n">$1,876</td><td class="n">−$497</td><td></td></tr>
+          <tr><td>Only the 3 sector-mates</td><td class="n">$1,496</td><td class="n">−$877</td><td></td></tr>
+          <tr><td>All but the 3 sector-mates</td><td class="n">$597</td><td class="n">−$1,776</td><td></td></tr>
+          <tr><td>Nobody</td><td class="n">−$179</td><td class="n">−$2,552</td><td class="num">$1,953 / 1,949 / 1,931</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pc">
+      <div class="card"><h3>What it shows</h3><ul>
+        <li>Every peering pays, and the losses add up: 4 adjacent ASes at about $125 each ≈ $497.</li>
+        <li>Sector-mates matter most even though they're rivals. Three quarters of Zoom's traffic to our homes comes in through them; without peering it goes over the Tier-1 and misses the 80 ms Calls target. Dropping AS 2 cost us $272 in Calls revenue and $111 of the Zoom contract.</li>
+        <li>Refusing a rival backfires: AS 2 loses $610, we lose $611, and the other two sector-mates each gain about $110.</li>
+      </ul></div>
+      <div class="card"><h3>When to be selective anyway</h3><ul>
+        <li>A peer that drops or delays our traffic: decline the renewal.</li>
+        <li>Very lopsided traffic: paid peering may earn more. Check Round 1's meter readings first.</li>
+        <li>Seats with no team never sign. AI seats deal only through offers. Offers cost nothing, so send them anyway.</li>
+        <li>Buy transit from adjacent-sector ASes, not sector-mates, and only for destinations peering doesn't reach.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>If we're a big transit provider</h2>
+    <p class="prose">We sell transit to all 11 neighbours at $0.50/Mb. <strong>Solo</strong>: our customers have no other agreements. <strong>Mesh</strong>: every other AS peers with its neighbours. Customers' traffic now crosses our AS, so capacity starts to matter.</p>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Scenario</th><th style="text-align:right">Solo</th><th style="text-align:right">Gain</th><th style="text-align:right">Mesh</th><th style="text-align:right">Gain</th></tr></thead>
+        <tbody>
+          <tr><td>Transit to all 11 (our transit income)</td><td class="n">$7,397 ($5,037)</td><td class="n"></td><td class="n">$3,386 ($1,018)</td><td class="n"></td></tr>
+          <tr><td>+ second cable</td><td class="n">$7,504</td><td class="n">+$107</td><td class="n">$3,402</td><td class="n">+$16</td></tr>
+          <tr><td>+ buffer on both hubs</td><td class="n">$7,458</td><td class="n">+$61</td><td class="n">$3,410</td><td class="n">+$24</td></tr>
+          <tr><td>+ cable and both buffers</td><td class="n">$7,522</td><td class="n">+$125</td><td class="n">$3,414</td><td class="n">+$28</td></tr>
+          <tr><td>Landslide in our pass</td><td class="n">$6,344</td><td class="n">−$1,053</td><td class="n">$2,435</td><td class="n">−$951</td></tr>
+          <tr><td>Landslide + repair crew</td><td class="n">$6,895</td><td class="n">+$551</td><td class="n">$2,941</td><td class="n">+$506</td></tr>
+          <tr><td>+ microwave, 8 far peers</td><td class="n">$8,293</td><td class="n">+$896</td><td class="n">—</td><td class="n"></td></tr>
+          <tr><td>+ microwave, cable, buffers (incl. far switch)</td><td class="n">$8,586</td><td class="n">+$293 more</td><td class="n">—</td><td class="n"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pc">
+      <div class="card"><h3>Do customers come out ahead?</h3><ul>
+        <li><strong>Solo:</strong> each gains $1,330–1,580 a round after paying us $430–530. An easy sale, but only while they have no peers of their own.</li>
+        <li><strong>Mesh:</strong> the 8 adjacent-sector ASes gain about $80 each after paying about $100, because they reach the sector on our other side through us. The 3 sector-mates lose $76 each, since transit replaced free peering.</li>
+        <li>So: <strong>peer with sector-mates and sell transit to the 8 adjacent-sector ASes.</strong> That's about +$785 a round over plain peering.</li>
+      </ul></div>
+      <div class="card"><h3>What changes for hardware</h3><ul>
+        <li><strong>Second cable is now worth buying</strong>: +$16 to +$107 a round, because our crossing joins our two sides' customers.</li>
+        <li><strong>Buffers are now worth buying</strong>: +$24 to +$61 on both hubs. The limit is one per team per lot, so one hub per world in this auction.</li>
+        <li><strong>Repair crew is worth about 60% more</strong>: +$506 to +$551 per landslide.</li>
+        <li><strong>Microwave is worth more</strong>: +$896, because we can resell far-side reach.</li>
+        <li>Memory is still $0.</li>
+      </ul></div>
+    </div>
+    <p class="note">Risks: announcing a route promises to carry the traffic (R23); a failure in our pass hits our customers too, and they may ask for a refund clause (R17). In a mesh, customers compare us with their own peers, not the Tier-1's $1.50/Mb. Not measured: prices other than $0.50, or customers running better switches than the starter.</p>
+  </section>
+
+  <section>
+    <h2>Limits of this evidence</h2>
+    <ul class="prose" style="margin:0;padding-left:18px;display:grid;gap:4px;color:var(--ink-2)">
+      <li>Local simulator only, one traffic draw, 10-second rounds, the local <code>rules.json</code> (still marked provisional). Every other AS runs the starter; real teams will do better and choose their own peerings.</li>
+      <li>Each failure was modelled alone, 4 s long, with the crew ending it 2 s early. Real schedules and outage lengths will differ.</li>
+      <li>Our switch build includes the home-Tier-1 filter, which isn't committed or tested yet. Peered traffic doesn't use the Tier-1, so the differences above should change little.</li>
+      <li>The floor and par figures are a guess at the course's unpublished reference runs.</li>
+    </ul>
+    <p class="note">Source: <code>a4-notes/hardware-strategy.md</code>. Scenarios and raw output: <code>a4-notes/hardware-sims/</code>. All website actions are made by a person (R34).</p>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const ITEMS = [
+  ["Microwave + far peers + far transit", 719, 0, "West hub, 8 far peers, plus transit from AS 17"],
+  ["Microwave + 1 far transit", 605, 0, "West hub, transit from far AS 17 only; paid $189"],
+  ["Microwave + 8 far peers", 569, 0, "West hub"],
+  ["Ordinary link + 8 far peers", 456, 0, "West hub"],
+  ["Microwave at east hub", 448, 0, "Link to IXP 5, 8 far peers"],
+  ["Ordinary link + 1 far transit", 425, 0, "West hub, transit from AS 17 only"],
+  ["Repair crew: landslide", 349, 1, "Landslide in our pass cost $639"],
+  ["Repair crew: crossing fails", 330, 1, "Our crossing alone fails, cost $647"],
+  ["Repair crew: IXP port fails", 210, 1, "Our IXP-0 port fails, cost $449"],
+  ["Backup transit: landslide", 203, 1, "From the other pass; +$446 with a repair crew"],
+  ["Buffer upgrade (west hub)", 9, 0, "Healthy round"],
+  ["Second cable", 1, 0, "Healthy round, and while selling transit"],
+];
+const PEER = [
+  ["Nobody", 2552, "Utility −$179"],
+  ["All but the 3 sector-mates", 1776, "Utility $597"],
+  ["Only the 3 sector-mates", 877, "Utility $1,496"],
+  ["One sector-mate dropped", 611, "AS 2 dropped; AS 3 −$589, AS 4 −$597"],
+  ["East sector dropped (4)", 497, "Utility $1,876"],
+  ["West sector dropped (4)", 493, "Utility $1,880"],
+  ["One adjacent AS dropped", 128, "Range −$124 to −$131 over all 8"],
+];
+const tip = document.getElementById("tip");
+function money(v) { return "$" + v.toLocaleString("en-US"); }
+
+function hbar(el, rows, opts) {
+  const W = Math.max(300, el.clientWidth);
+  const narrow = W < 560;
+  const labelW = narrow ? 0 : Math.min(250, W * 0.36);
+  const rowH = narrow ? 44 : 28, barH = narrow ? 14 : 16;
+  const valW = 64, top = 4;
+  const plotX = labelW + 8, plotW = W - plotX - valW;
+  const H = top + rows.length * rowH + 22;
+  const max = opts.max;
+  const x = v => plotX + (v / max) * plotW;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const mk = (tag, a) => { const n = document.createElementNS(ns, tag); for (const k in a) n.setAttribute(k, a[k]); svg.appendChild(n); return n; };
+  for (const t of opts.ticks) {
+    mk("line", { x1: x(t), x2: x(t), y1: top, y2: H - 20, class: t === 0 ? "base" : "grid" });
+    const tx = mk("text", { x: x(t), y: H - 6, "text-anchor": "middle" }); tx.textContent = t === 0 ? "$0" : opts.prefix + money(t);
+  }
+  rows.forEach((r, i) => {
+    const y0 = top + i * rowH;
+    const by = narrow ? y0 + 22 : y0 + (rowH - barH) / 2;
+    const lab = mk("text", narrow ? { x: plotX, y: y0 + 14 } : { x: labelW, y: by + barH / 2 + 4, "text-anchor": "end" });
+    lab.textContent = r.label;
+    const w = Math.max(2, x(r.v) - plotX), rr = Math.min(4, w / 2);
+    const d = `M${plotX},${by} H${plotX + w - rr} Q${plotX + w},${by} ${plotX + w},${by + rr} V${by + barH - rr} Q${plotX + w},${by + barH} ${plotX + w - rr},${by + barH} H${plotX} Z`;
+    const hit = mk("rect", { x: 0, y: y0, width: W, height: rowH, class: "hit", tabindex: 0, "aria-label": `${r.label}: ${opts.prefix}${money(r.v)}` });
+    const bar = mk("path", { d, fill: r.color, class: "bar" });
+    const val = mk("text", { x: plotX + w + 6, y: by + barH / 2 + 4, class: "val" }); val.textContent = opts.prefix + money(r.v);
+    const show = ev => {
+      bar.classList.add("on");
+      tip.innerHTML = `<strong>${r.label}</strong><br>${opts.prefix}${money(r.v)} a round<br>${r.note}`;
+      tip.hidden = false;
+      const box = el.getBoundingClientRect(), wrap = el.offsetParent || document.body;
+      const px = (ev.clientX ?? (box.left + x(r.v) * box.width / W)) - box.left;
+      const py = by * box.height / H;
+      tip.style.left = Math.max(0, Math.min(box.left + window.scrollX + px + 12, document.documentElement.clientWidth - 270)) + "px";
+      tip.style.top = (el.getBoundingClientRect().top + window.scrollY + py - 48) + "px";
+    };
+    const hide = () => { bar.classList.remove("on"); tip.hidden = true; };
+    hit.addEventListener("mousemove", show); hit.addEventListener("mouseleave", hide);
+    hit.addEventListener("focus", e => show({ clientX: el.getBoundingClientRect().left + x(r.v) * el.getBoundingClientRect().width / W })); hit.addEventListener("blur", hide);
+  });
+  el.replaceChildren(svg);
+}
+tip.style.position = "absolute";
+document.body.appendChild(tip);
+function draw() {
+  const css = getComputedStyle(document.documentElement);
+  hbar(document.getElementById("items"),
+    ITEMS.map(([label, v, k, note]) => ({ label, v, note, color: k ? "var(--s2)" : "var(--s1)" })),
+    { max: 750, ticks: [0, 250, 500, 750], prefix: "+" });
+  hbar(document.getElementById("peer"),
+    PEER.map(([label, v, note]) => ({ label, v, note, color: "var(--s1)" })),
+    { max: 2600, ticks: [0, 1000, 2000], prefix: "−" });
+}
+draw();
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(draw, 120); });
+</script>

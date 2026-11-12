@@ -1,0 +1,1810 @@
+[
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 1.1993978116997113,
+        "observed": 49.39528773077737,
+        "simulated": 50.59468554247708
+      },
+      "companies.Jane Street": {
+        "delta": -169.85805104066986,
+        "observed": 196.47059868350127,
+        "simulated": 26.61254764283141
+      },
+      "companies.Netflix": {
+        "delta": 1.4487212265532605,
+        "observed": 148.6196075849645,
+        "simulated": 150.06832881151777
+      },
+      "companies.Zoom": {
+        "delta": -15.48513229452874,
+        "observed": 386.99686809758805,
+        "simulated": 371.5117358030593
+      },
+      "homes.Calls": {
+        "delta": -16.799999999999727,
+        "observed": 1007.9999999999999,
+        "simulated": 991.2000000000002
+      },
+      "homes.Video": {
+        "delta": 76.72000000000162,
+        "observed": 1107.6799999999987,
+        "simulated": 1184.4000000000003
+      },
+      "homes.Web": {
+        "delta": 32.07999999999936,
+        "observed": 455.0400000000007,
+        "simulated": 487.12000000000006
+      },
+      "offered_mb.Calls": {
+        "delta": 0.1600000000000037,
+        "observed": 29.92,
+        "simulated": 30.080000000000005
+      },
+      "offered_mb.Video": {
+        "delta": 6.826999999998179,
+        "observed": 1258.9680000000008,
+        "simulated": 1265.794999999999
+      },
+      "offered_mb.Web": {
+        "delta": 3.842499999999802,
+        "observed": 510.3820000000001,
+        "simulated": 514.2244999999999
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.4799999999999933,
+        "observed": 28.799999999999997,
+        "simulated": 28.320000000000004
+      },
+      "on_time_mb.Video": {
+        "delta": 76.72000000000162,
+        "observed": 1107.6799999999987,
+        "simulated": 1184.4000000000003
+      },
+      "on_time_mb.Web": {
+        "delta": 32.07999999999936,
+        "observed": 455.0400000000007,
+        "simulated": 487.12000000000006
+      },
+      "q.Amazon": {
+        "delta": 0.012827086946685773,
+        "observed": 0.9831460674157303,
+        "simulated": 0.9959731543624161
+      },
+      "q.Jane Street": {
+        "delta": 0.0037703487758777576,
+        "observed": 0.09427609427609426,
+        "simulated": 0.09804644305197202
+      },
+      "q.Netflix": {
+        "delta": 0.0037963452105315154,
+        "observed": 0.9848999622499056,
+        "simulated": 0.9886963074604371
+      },
+      "q.Zoom": {
+        "delta": -0.020474771793194124,
+        "observed": 0.9560229445506692,
+        "simulated": 0.935548172757475
+      },
+      "tier1_fee": {
+        "delta": 103.92047999999977,
+        "observed": 1849.323,
+        "simulated": 1953.2434799999999
+      },
+      "tier1_mb": {
+        "delta": 69.28031999999985,
+        "observed": 1232.882,
+        "simulated": 1302.16232
+      },
+      "utility": {
+        "delta": -194.61554429694434,
+        "observed": 1502.8793620968302,
+        "simulated": 1308.2638177998858
+      },
+      "value": {
+        "delta": -90.69506429694457,
+        "observed": 3352.2023620968303,
+        "simulated": 3261.5072977998857
+      }
+    },
+    "name": "w1-mesh-isolated-seed0",
+    "utility_at_observed_settlement": 1308.2638177998858,
+    "utility_at_observed_settlement_and_competitor_q": 1492.0852442793623,
+    "world": 1
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 1.2216927522241932,
+        "observed": 49.39528773077737,
+        "simulated": 50.61698048300156
+      },
+      "companies.Jane Street": {
+        "delta": -167.16058642370953,
+        "observed": 196.47059868350127,
+        "simulated": 29.310012259791723
+      },
+      "companies.Netflix": {
+        "delta": 1.4125834995070363,
+        "observed": 148.6196075849645,
+        "simulated": 150.03219108447155
+      },
+      "companies.Zoom": {
+        "delta": -2.531368389525312,
+        "observed": 386.99686809758805,
+        "simulated": 384.46549970806274
+      },
+      "homes.Calls": {
+        "delta": -30.79999999999984,
+        "observed": 1007.9999999999999,
+        "simulated": 977.2
+      },
+      "homes.Video": {
+        "delta": 76.72000000000162,
+        "observed": 1107.6799999999987,
+        "simulated": 1184.4000000000003
+      },
+      "homes.Web": {
+        "delta": 32.07999999999936,
+        "observed": 455.0400000000007,
+        "simulated": 487.12000000000006
+      },
+      "offered_mb.Calls": {
+        "delta": 0.1600000000000037,
+        "observed": 29.92,
+        "simulated": 30.080000000000005
+      },
+      "offered_mb.Video": {
+        "delta": 6.826999999998179,
+        "observed": 1258.9680000000008,
+        "simulated": 1265.794999999999
+      },
+      "offered_mb.Web": {
+        "delta": 3.842499999999802,
+        "observed": 510.3820000000001,
+        "simulated": 514.2244999999999
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.8799999999999919,
+        "observed": 28.799999999999997,
+        "simulated": 27.920000000000005
+      },
+      "on_time_mb.Video": {
+        "delta": 76.72000000000162,
+        "observed": 1107.6799999999987,
+        "simulated": 1184.4000000000003
+      },
+      "on_time_mb.Web": {
+        "delta": 32.07999999999936,
+        "observed": 455.0400000000007,
+        "simulated": 487.12000000000006
+      },
+      "q.Amazon": {
+        "delta": -0.008649423120428268,
+        "observed": 0.9831460674157303,
+        "simulated": 0.974496644295302
+      },
+      "q.Jane Street": {
+        "delta": 0.0037703487758777576,
+        "observed": 0.09427609427609426,
+        "simulated": 0.09804644305197202
+      },
+      "q.Netflix": {
+        "delta": -0.01843425011727562,
+        "observed": 0.9848999622499056,
+        "simulated": 0.96646571213263
+      },
+      "q.Zoom": {
+        "delta": -0.02844819372010443,
+        "observed": 0.9560229445506692,
+        "simulated": 0.9275747508305647
+      },
+      "tier1_fee": {
+        "delta": 103.92047999999977,
+        "observed": 1849.323,
+        "simulated": 1953.2434799999999
+      },
+      "tier1_mb": {
+        "delta": 69.28031999999985,
+        "observed": 1232.882,
+        "simulated": 1302.16232
+      },
+      "utility": {
+        "delta": -192.9781585615019,
+        "observed": 1502.8793620968302,
+        "simulated": 1309.9012035353282
+      },
+      "value": {
+        "delta": -89.05767856150214,
+        "observed": 3352.2023620968303,
+        "simulated": 3263.144683535328
+      }
+    },
+    "name": "w1-mesh-grouped-seed0",
+    "utility_at_observed_settlement": 1309.9012035353282,
+    "utility_at_observed_settlement_and_competitor_q": 1466.526266855669,
+    "world": 1
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 11.980783596264686,
+        "observed": 49.39528773077737,
+        "simulated": 61.376071327042055
+      },
+      "companies.Jane Street": {
+        "delta": 603.5294013164987,
+        "observed": 196.47059868350127,
+        "simulated": 800.0
+      },
+      "companies.Netflix": {
+        "delta": 32.75499553589046,
+        "observed": 148.6196075849645,
+        "simulated": 181.37460312085497
+      },
+      "companies.Zoom": {
+        "delta": 492.3212917299901,
+        "observed": 386.99686809758805,
+        "simulated": 879.3181598275781
+      },
+      "homes.Calls": {
+        "delta": -16.799999999999727,
+        "observed": 1007.9999999999999,
+        "simulated": 991.2000000000002
+      },
+      "homes.Video": {
+        "delta": -35.51999999999953,
+        "observed": 1107.6799999999987,
+        "simulated": 1072.1599999999992
+      },
+      "homes.Web": {
+        "delta": -14.240000000000691,
+        "observed": 455.0400000000007,
+        "simulated": 440.8
+      },
+      "offered_mb.Calls": {
+        "delta": 0.1600000000000037,
+        "observed": 29.92,
+        "simulated": 30.080000000000005
+      },
+      "offered_mb.Video": {
+        "delta": 6.826999999998179,
+        "observed": 1258.9680000000008,
+        "simulated": 1265.794999999999
+      },
+      "offered_mb.Web": {
+        "delta": 3.842499999999802,
+        "observed": 510.3820000000001,
+        "simulated": 514.2244999999999
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.4799999999999933,
+        "observed": 28.799999999999997,
+        "simulated": 28.320000000000004
+      },
+      "on_time_mb.Video": {
+        "delta": -35.51999999999953,
+        "observed": 1107.6799999999987,
+        "simulated": 1072.1599999999992
+      },
+      "on_time_mb.Web": {
+        "delta": -14.240000000000691,
+        "observed": 455.0400000000007,
+        "simulated": 440.8
+      },
+      "q.Amazon": {
+        "delta": 0.012827086946685773,
+        "observed": 0.9831460674157303,
+        "simulated": 0.9959731543624161
+      },
+      "q.Jane Street": {
+        "delta": 0.0037703487758777576,
+        "observed": 0.09427609427609426,
+        "simulated": 0.09804644305197202
+      },
+      "q.Netflix": {
+        "delta": 0.004549924713168951,
+        "observed": 0.9848999622499056,
+        "simulated": 0.9894498869630746
+      },
+      "q.Zoom": {
+        "delta": -0.020474771793194124,
+        "observed": 0.9560229445506692,
+        "simulated": 0.935548172757475
+      },
+      "tier1_fee": {
+        "delta": 46.13615999999979,
+        "observed": 1849.323,
+        "simulated": 1895.4591599999999
+      },
+      "tier1_mb": {
+        "delta": 30.75743999999986,
+        "observed": 1232.882,
+        "simulated": 1263.63944
+      },
+      "utility": {
+        "delta": 1027.8903121786445,
+        "observed": 1502.8793620968302,
+        "simulated": 2530.7696742754747
+      },
+      "value": {
+        "delta": 1074.0264721786443,
+        "observed": 3352.2023620968303,
+        "simulated": 4426.228834275475
+      }
+    },
+    "name": "w1-sparse-isolated-seed0",
+    "utility_at_observed_settlement": 2530.7696742754747,
+    "utility_at_observed_settlement_and_competitor_q": 1391.4806625377928,
+    "world": 1
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 10.896198375489917,
+        "observed": 49.39528773077737,
+        "simulated": 60.291486106267286
+      },
+      "companies.Jane Street": {
+        "delta": 603.5294013164987,
+        "observed": 196.47059868350127,
+        "simulated": 800.0
+      },
+      "companies.Netflix": {
+        "delta": 29.245132291239088,
+        "observed": 148.6196075849645,
+        "simulated": 177.8647398762036
+      },
+      "companies.Zoom": {
+        "delta": 508.29395250851167,
+        "observed": 386.99686809758805,
+        "simulated": 895.2908206060997
+      },
+      "homes.Calls": {
+        "delta": -30.79999999999984,
+        "observed": 1007.9999999999999,
+        "simulated": 977.2
+      },
+      "homes.Video": {
+        "delta": -35.51999999999953,
+        "observed": 1107.6799999999987,
+        "simulated": 1072.1599999999992
+      },
+      "homes.Web": {
+        "delta": -14.240000000000691,
+        "observed": 455.0400000000007,
+        "simulated": 440.8
+      },
+      "offered_mb.Calls": {
+        "delta": 0.1600000000000037,
+        "observed": 29.92,
+        "simulated": 30.080000000000005
+      },
+      "offered_mb.Video": {
+        "delta": 6.826999999998179,
+        "observed": 1258.9680000000008,
+        "simulated": 1265.794999999999
+      },
+      "offered_mb.Web": {
+        "delta": 3.842499999999802,
+        "observed": 510.3820000000001,
+        "simulated": 514.2244999999999
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.8799999999999919,
+        "observed": 28.799999999999997,
+        "simulated": 27.920000000000005
+      },
+      "on_time_mb.Video": {
+        "delta": -35.51999999999953,
+        "observed": 1107.6799999999987,
+        "simulated": 1072.1599999999992
+      },
+      "on_time_mb.Web": {
+        "delta": -14.240000000000691,
+        "observed": 455.0400000000007,
+        "simulated": 440.8
+      },
+      "q.Amazon": {
+        "delta": -0.008649423120428268,
+        "observed": 0.9831460674157303,
+        "simulated": 0.974496644295302
+      },
+      "q.Jane Street": {
+        "delta": 0.0037703487758777576,
+        "observed": 0.09427609427609426,
+        "simulated": 0.09804644305197202
+      },
+      "q.Netflix": {
+        "delta": -0.017680670614638072,
+        "observed": 0.9848999622499056,
+        "simulated": 0.9672192916352675
+      },
+      "q.Zoom": {
+        "delta": -0.02844819372010443,
+        "observed": 0.9560229445506692,
+        "simulated": 0.9275747508305647
+      },
+      "tier1_fee": {
+        "delta": 46.13615999999979,
+        "observed": 1849.323,
+        "simulated": 1895.4591599999999
+      },
+      "tier1_mb": {
+        "delta": 30.75743999999986,
+        "observed": 1232.882,
+        "simulated": 1263.63944
+      },
+      "utility": {
+        "delta": 1025.2685244917395,
+        "observed": 1502.8793620968302,
+        "simulated": 2528.1478865885697
+      },
+      "value": {
+        "delta": 1071.4046844917393,
+        "observed": 3352.2023620968303,
+        "simulated": 4423.60704658857
+      }
+    },
+    "name": "w1-sparse-grouped-seed0",
+    "utility_at_observed_settlement": 2528.1478865885697,
+    "utility_at_observed_settlement_and_competitor_q": 1365.921608223825,
+    "world": 1
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": -3.698415555263594,
+        "observed": 53.617923249593616,
+        "simulated": 49.91950769433002
+      },
+      "companies.Jane Street": {
+        "delta": -123.57809763174387,
+        "observed": 173.10709484880047,
+        "simulated": 49.52899721705659
+      },
+      "companies.Netflix": {
+        "delta": -10.826667023012703,
+        "observed": 160.79962336111663,
+        "simulated": 149.97295633810393
+      },
+      "companies.Zoom": {
+        "delta": -119.67711619598902,
+        "observed": 501.1306942808318,
+        "simulated": 381.4535780848428
+      },
+      "homes.Calls": {
+        "delta": 156.79999999999995,
+        "observed": 862.4,
+        "simulated": 1019.1999999999999
+      },
+      "homes.Video": {
+        "delta": 70.16000000000099,
+        "observed": 1122.0799999999992,
+        "simulated": 1192.2400000000002
+      },
+      "homes.Web": {
+        "delta": 37.68000000000052,
+        "observed": 447.6000000000001,
+        "simulated": 485.2800000000006
+      },
+      "offered_mb.Calls": {
+        "delta": 1.0399999999999991,
+        "observed": 29.540000000000003,
+        "simulated": 30.580000000000002
+      },
+      "offered_mb.Video": {
+        "delta": -8.334000000002334,
+        "observed": 1267.9430000000016,
+        "simulated": 1259.6089999999992
+      },
+      "offered_mb.Web": {
+        "delta": 5.986499999998841,
+        "observed": 503.65199999999993,
+        "simulated": 509.63849999999877
+      },
+      "on_time_mb.Calls": {
+        "delta": 4.479999999999997,
+        "observed": 24.64,
+        "simulated": 29.119999999999997
+      },
+      "on_time_mb.Video": {
+        "delta": 70.16000000000099,
+        "observed": 1122.0799999999992,
+        "simulated": 1192.2400000000002
+      },
+      "on_time_mb.Web": {
+        "delta": 37.68000000000052,
+        "observed": 447.6000000000001,
+        "simulated": 485.2800000000006
+      },
+      "q.Amazon": {
+        "delta": 0.02228168380191564,
+        "observed": 0.9699863574351978,
+        "simulated": 0.9922680412371134
+      },
+      "q.Jane Street": {
+        "delta": 0.0059620953674308225,
+        "observed": 0.11673962893475082,
+        "simulated": 0.12270172430218164
+      },
+      "q.Netflix": {
+        "delta": 0.020399487877829192,
+        "observed": 0.9684091763820986,
+        "simulated": 0.9888086642599277
+      },
+      "q.Zoom": {
+        "delta": 0.1228512872830938,
+        "observed": 0.8325292901447278,
+        "simulated": 0.9553805774278216
+      },
+      "tier1_fee": {
+        "delta": -4.0069200000000365,
+        "observed": 1845.42144,
+        "simulated": 1841.41452
+      },
+      "tier1_mb": {
+        "delta": -2.6712800000000243,
+        "observed": 1230.28096,
+        "simulated": 1227.60968
+      },
+      "utility": {
+        "delta": 10.866623593992472,
+        "observed": 1475.3138957403416,
+        "simulated": 1486.1805193343341
+      },
+      "value": {
+        "delta": 6.859703593992435,
+        "observed": 3320.7353357403417,
+        "simulated": 3327.595039334334
+      }
+    },
+    "name": "w2-mesh-isolated-seed0",
+    "utility_at_observed_settlement": 1486.1805193343341,
+    "utility_at_observed_settlement_and_competitor_q": 1863.8324185895683,
+    "world": 2
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": -3.845738406462914,
+        "observed": 53.617923249593616,
+        "simulated": 49.7721848431307
+      },
+      "companies.Jane Street": {
+        "delta": -120.6061166675276,
+        "observed": 173.10709484880047,
+        "simulated": 52.50097818127287
+      },
+      "companies.Netflix": {
+        "delta": -11.091537596943766,
+        "observed": 160.79962336111663,
+        "simulated": 149.70808576417286
+      },
+      "companies.Zoom": {
+        "delta": -114.7765612904193,
+        "observed": 501.1306942808318,
+        "simulated": 386.3541329904125
+      },
+      "homes.Calls": {
+        "delta": 142.79999999999995,
+        "observed": 862.4,
+        "simulated": 1005.1999999999999
+      },
+      "homes.Video": {
+        "delta": 70.16000000000099,
+        "observed": 1122.0799999999992,
+        "simulated": 1192.2400000000002
+      },
+      "homes.Web": {
+        "delta": 37.68000000000052,
+        "observed": 447.6000000000001,
+        "simulated": 485.2800000000006
+      },
+      "offered_mb.Calls": {
+        "delta": 1.0399999999999991,
+        "observed": 29.540000000000003,
+        "simulated": 30.580000000000002
+      },
+      "offered_mb.Video": {
+        "delta": -8.334000000002334,
+        "observed": 1267.9430000000016,
+        "simulated": 1259.6089999999992
+      },
+      "offered_mb.Web": {
+        "delta": 5.986499999998841,
+        "observed": 503.65199999999993,
+        "simulated": 509.63849999999877
+      },
+      "on_time_mb.Calls": {
+        "delta": 4.079999999999998,
+        "observed": 24.64,
+        "simulated": 28.72
+      },
+      "on_time_mb.Video": {
+        "delta": 70.16000000000099,
+        "observed": 1122.0799999999992,
+        "simulated": 1192.2400000000002
+      },
+      "on_time_mb.Web": {
+        "delta": 37.68000000000052,
+        "observed": 447.6000000000001,
+        "simulated": 485.2800000000006
+      },
+      "q.Amazon": {
+        "delta": 0.00037446730707024756,
+        "observed": 0.9699863574351978,
+        "simulated": 0.970360824742268
+      },
+      "q.Jane Street": {
+        "delta": 0.0059620953674308225,
+        "observed": 0.11673962893475082,
+        "simulated": 0.12270172430218164
+      },
+      "q.Netflix": {
+        "delta": -0.002344194432640112,
+        "observed": 0.9684091763820986,
+        "simulated": 0.9660649819494584
+      },
+      "q.Zoom": {
+        "delta": 0.1097279277030413,
+        "observed": 0.8325292901447278,
+        "simulated": 0.9422572178477691
+      },
+      "tier1_fee": {
+        "delta": -4.0069200000000365,
+        "observed": 1845.42144,
+        "simulated": 1841.41452
+      },
+      "tier1_mb": {
+        "delta": -2.6712800000000243,
+        "observed": 1230.28096,
+        "simulated": 1227.60968
+      },
+      "utility": {
+        "delta": 4.3269660386479245,
+        "observed": 1475.3138957403416,
+        "simulated": 1479.6408617789896
+      },
+      "value": {
+        "delta": 0.32004603864788805,
+        "observed": 3320.7353357403417,
+        "simulated": 3321.0553817789896
+      }
+    },
+    "name": "w2-mesh-grouped-seed0",
+    "utility_at_observed_settlement": 1479.6408617789896,
+    "utility_at_observed_settlement_and_competitor_q": 1832.1973076576512,
+    "world": 2
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 8.013597780482435,
+        "observed": 53.617923249593616,
+        "simulated": 61.63152103007605
+      },
+      "companies.Jane Street": {
+        "delta": 626.8929051511996,
+        "observed": 173.10709484880047,
+        "simulated": 800.0
+      },
+      "companies.Netflix": {
+        "delta": 24.436987898002002,
+        "observed": 160.79962336111663,
+        "simulated": 185.23661125911863
+      },
+      "companies.Zoom": {
+        "delta": 392.2549125664883,
+        "observed": 501.1306942808318,
+        "simulated": 893.3856068473201
+      },
+      "homes.Calls": {
+        "delta": 156.79999999999995,
+        "observed": 862.4,
+        "simulated": 1019.1999999999999
+      },
+      "homes.Video": {
+        "delta": -43.679999999999154,
+        "observed": 1122.0799999999992,
+        "simulated": 1078.4
+      },
+      "homes.Web": {
+        "delta": -6.71999999999997,
+        "observed": 447.6000000000001,
+        "simulated": 440.8800000000001
+      },
+      "offered_mb.Calls": {
+        "delta": 1.0399999999999991,
+        "observed": 29.540000000000003,
+        "simulated": 30.580000000000002
+      },
+      "offered_mb.Video": {
+        "delta": -8.334000000002334,
+        "observed": 1267.9430000000016,
+        "simulated": 1259.6089999999992
+      },
+      "offered_mb.Web": {
+        "delta": 5.986499999998841,
+        "observed": 503.65199999999993,
+        "simulated": 509.63849999999877
+      },
+      "on_time_mb.Calls": {
+        "delta": 4.479999999999997,
+        "observed": 24.64,
+        "simulated": 29.119999999999997
+      },
+      "on_time_mb.Video": {
+        "delta": -43.679999999999154,
+        "observed": 1122.0799999999992,
+        "simulated": 1078.4
+      },
+      "on_time_mb.Web": {
+        "delta": -6.71999999999997,
+        "observed": 447.6000000000001,
+        "simulated": 440.8800000000001
+      },
+      "q.Amazon": {
+        "delta": 0.02228168380191564,
+        "observed": 0.9699863574351978,
+        "simulated": 0.9922680412371134
+      },
+      "q.Jane Street": {
+        "delta": 0.0059620953674308225,
+        "observed": 0.11673962893475082,
+        "simulated": 0.12270172430218164
+      },
+      "q.Netflix": {
+        "delta": 0.01931645538685456,
+        "observed": 0.9684091763820986,
+        "simulated": 0.9877256317689531
+      },
+      "q.Zoom": {
+        "delta": 0.1228512872830938,
+        "observed": 0.8325292901447278,
+        "simulated": 0.9553805774278216
+      },
+      "tier1_fee": {
+        "delta": -60.446280000000115,
+        "observed": 1845.42144,
+        "simulated": 1784.97516
+      },
+      "tier1_mb": {
+        "delta": -40.29752000000008,
+        "observed": 1230.28096,
+        "simulated": 1189.98344
+      },
+      "utility": {
+        "delta": 1218.4446833961729,
+        "observed": 1475.3138957403416,
+        "simulated": 2693.7585791365145
+      },
+      "value": {
+        "delta": 1157.9984033961728,
+        "observed": 3320.7353357403417,
+        "simulated": 4478.7337391365145
+      }
+    },
+    "name": "w2-sparse-isolated-seed0",
+    "utility_at_observed_settlement": 2693.7585791365145,
+    "utility_at_observed_settlement_and_competitor_q": 1761.7689739366183,
+    "world": 2
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 6.7958600208655895,
+        "observed": 53.617923249593616,
+        "simulated": 60.413783270459206
+      },
+      "companies.Jane Street": {
+        "delta": 626.8929051511996,
+        "observed": 173.10709484880047,
+        "simulated": 800.0
+      },
+      "companies.Netflix": {
+        "delta": 20.761950607409972,
+        "observed": 160.79962336111663,
+        "simulated": 181.5615739685266
+      },
+      "companies.Zoom": {
+        "delta": 394.7051169633713,
+        "observed": 501.1306942808318,
+        "simulated": 895.8358112442031
+      },
+      "homes.Calls": {
+        "delta": 142.79999999999995,
+        "observed": 862.4,
+        "simulated": 1005.1999999999999
+      },
+      "homes.Video": {
+        "delta": -43.679999999999154,
+        "observed": 1122.0799999999992,
+        "simulated": 1078.4
+      },
+      "homes.Web": {
+        "delta": -6.71999999999997,
+        "observed": 447.6000000000001,
+        "simulated": 440.8800000000001
+      },
+      "offered_mb.Calls": {
+        "delta": 1.0399999999999991,
+        "observed": 29.540000000000003,
+        "simulated": 30.580000000000002
+      },
+      "offered_mb.Video": {
+        "delta": -8.334000000002334,
+        "observed": 1267.9430000000016,
+        "simulated": 1259.6089999999992
+      },
+      "offered_mb.Web": {
+        "delta": 5.986499999998841,
+        "observed": 503.65199999999993,
+        "simulated": 509.63849999999877
+      },
+      "on_time_mb.Calls": {
+        "delta": 4.079999999999998,
+        "observed": 24.64,
+        "simulated": 28.72
+      },
+      "on_time_mb.Video": {
+        "delta": -43.679999999999154,
+        "observed": 1122.0799999999992,
+        "simulated": 1078.4
+      },
+      "on_time_mb.Web": {
+        "delta": -6.71999999999997,
+        "observed": 447.6000000000001,
+        "simulated": 440.8800000000001
+      },
+      "q.Amazon": {
+        "delta": 0.00037446730707024756,
+        "observed": 0.9699863574351978,
+        "simulated": 0.970360824742268
+      },
+      "q.Jane Street": {
+        "delta": 0.0059620953674308225,
+        "observed": 0.11673962893475082,
+        "simulated": 0.12270172430218164
+      },
+      "q.Netflix": {
+        "delta": -0.0034272269236148567,
+        "observed": 0.9684091763820986,
+        "simulated": 0.9649819494584837
+      },
+      "q.Zoom": {
+        "delta": 0.1097279277030413,
+        "observed": 0.8325292901447278,
+        "simulated": 0.9422572178477691
+      },
+      "tier1_fee": {
+        "delta": -60.446280000000115,
+        "observed": 1845.42144,
+        "simulated": 1784.97516
+      },
+      "tier1_mb": {
+        "delta": -40.29752000000008,
+        "observed": 1230.28096,
+        "simulated": 1189.98344
+      },
+      "utility": {
+        "delta": 1202.0021127428472,
+        "observed": 1475.3138957403416,
+        "simulated": 2677.316008483189
+      },
+      "value": {
+        "delta": 1141.555832742847,
+        "observed": 3320.7353357403417,
+        "simulated": 4462.291168483189
+      }
+    },
+    "name": "w2-sparse-grouped-seed0",
+    "utility_at_observed_settlement": 2677.316008483189,
+    "utility_at_observed_settlement_and_competitor_q": 1730.1333382798903,
+    "world": 2
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": -7.173616552620743,
+        "observed": 57.439032794751995,
+        "simulated": 50.26541624213125
+      },
+      "companies.Jane Street": {
+        "delta": -262.14397277356886,
+        "observed": 360.7303094455041,
+        "simulated": 98.5863366719352
+      },
+      "companies.Netflix": {
+        "delta": -21.776613976517098,
+        "observed": 169.7367027215308,
+        "simulated": 147.9600887450137
+      },
+      "companies.Zoom": {
+        "delta": -260.39937373643664,
+        "observed": 553.6139598071585,
+        "simulated": 293.21458607072185
+      },
+      "homes.Calls": {
+        "delta": -30.800000000000182,
+        "observed": 739.2000000000002,
+        "simulated": 708.4
+      },
+      "homes.Video": {
+        "delta": 90.55999999999995,
+        "observed": 1121.3599999999997,
+        "simulated": 1211.9199999999996
+      },
+      "homes.Web": {
+        "delta": 36.24000000000018,
+        "observed": 456.16000000000037,
+        "simulated": 492.40000000000055
+      },
+      "offered_mb.Calls": {
+        "delta": -1.0200000000000102,
+        "observed": 29.220000000000006,
+        "simulated": 28.199999999999996
+      },
+      "offered_mb.Video": {
+        "delta": -1.3350000000007185,
+        "observed": 1266.7410000000011,
+        "simulated": 1265.4060000000004
+      },
+      "offered_mb.Web": {
+        "delta": -0.6554999999992788,
+        "observed": 509.0759999999995,
+        "simulated": 508.42050000000023
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.8799999999999955,
+        "observed": 21.119999999999997,
+        "simulated": 20.240000000000002
+      },
+      "on_time_mb.Video": {
+        "delta": 90.55999999999995,
+        "observed": 1121.3599999999997,
+        "simulated": 1211.9199999999996
+      },
+      "on_time_mb.Web": {
+        "delta": 36.24000000000018,
+        "observed": 456.16000000000037,
+        "simulated": 492.40000000000055
+      },
+      "q.Amazon": {
+        "delta": 0.03790052410385891,
+        "observed": 0.9428950863213812,
+        "simulated": 0.9807956104252401
+      },
+      "q.Jane Street": {
+        "delta": 0.03938236862532535,
+        "observed": 0.14405857326605329,
+        "simulated": 0.18344094189137863
+      },
+      "q.Netflix": {
+        "delta": 0.04021399808684789,
+        "observed": 0.9297397769516729,
+        "simulated": 0.9699537750385208
+      },
+      "q.Zoom": {
+        "delta": 0.01185755895894014,
+        "observed": 0.7329700272479565,
+        "simulated": 0.7448275862068966
+      },
+      "tier1_fee": {
+        "delta": 29.601719999999432,
+        "observed": 1862.133,
+        "simulated": 1891.7347199999995
+      },
+      "tier1_mb": {
+        "delta": 19.73447999999962,
+        "observed": 1241.422,
+        "simulated": 1261.1564799999996
+      },
+      "utility": {
+        "delta": -485.0952970391429,
+        "observed": 1596.1070047689457,
+        "simulated": 1111.0117077298028
+      },
+      "value": {
+        "delta": -455.4935770391435,
+        "observed": 3458.2400047689457,
+        "simulated": 3002.7464277298022
+      }
+    },
+    "name": "w3-mesh-isolated-seed0",
+    "utility_at_observed_settlement": 1111.0117077298028,
+    "utility_at_observed_settlement_and_competitor_q": 1784.111741329381,
+    "world": 3
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": -1.5911200234962664,
+        "observed": 57.439032794751995,
+        "simulated": 55.84791277125573
+      },
+      "companies.Jane Street": {
+        "delta": -257.02189289137834,
+        "observed": 360.7303094455041,
+        "simulated": 103.70841655412575
+      },
+      "companies.Netflix": {
+        "delta": -5.250831196875026,
+        "observed": 169.7367027215308,
+        "simulated": 164.48587152465578
+      },
+      "companies.Zoom": {
+        "delta": -228.50197886400736,
+        "observed": 553.6139598071585,
+        "simulated": 325.11198094315114
+      },
+      "homes.Calls": {
+        "delta": -30.800000000000182,
+        "observed": 739.2000000000002,
+        "simulated": 708.4
+      },
+      "homes.Video": {
+        "delta": 90.55999999999995,
+        "observed": 1121.3599999999997,
+        "simulated": 1211.9199999999996
+      },
+      "homes.Web": {
+        "delta": 36.24000000000018,
+        "observed": 456.16000000000037,
+        "simulated": 492.40000000000055
+      },
+      "offered_mb.Calls": {
+        "delta": -1.0200000000000102,
+        "observed": 29.220000000000006,
+        "simulated": 28.199999999999996
+      },
+      "offered_mb.Video": {
+        "delta": -1.3350000000007185,
+        "observed": 1266.7410000000011,
+        "simulated": 1265.4060000000004
+      },
+      "offered_mb.Web": {
+        "delta": -0.6554999999992788,
+        "observed": 509.0759999999995,
+        "simulated": 508.42050000000023
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.8799999999999955,
+        "observed": 21.119999999999997,
+        "simulated": 20.240000000000002
+      },
+      "on_time_mb.Video": {
+        "delta": 90.55999999999995,
+        "observed": 1121.3599999999997,
+        "simulated": 1211.9199999999996
+      },
+      "on_time_mb.Web": {
+        "delta": 36.24000000000018,
+        "observed": 456.16000000000037,
+        "simulated": 492.40000000000055
+      },
+      "q.Amazon": {
+        "delta": 0.03790052410385891,
+        "observed": 0.9428950863213812,
+        "simulated": 0.9807956104252401
+      },
+      "q.Jane Street": {
+        "delta": 0.03938236862532535,
+        "observed": 0.14405857326605329,
+        "simulated": 0.18344094189137863
+      },
+      "q.Netflix": {
+        "delta": 0.04021399808684789,
+        "observed": 0.9297397769516729,
+        "simulated": 0.9699537750385208
+      },
+      "q.Zoom": {
+        "delta": 0.01185755895894014,
+        "observed": 0.7329700272479565,
+        "simulated": 0.7448275862068966
+      },
+      "tier1_fee": {
+        "delta": 29.601719999999432,
+        "observed": 1862.133,
+        "simulated": 1891.7347199999995
+      },
+      "tier1_mb": {
+        "delta": 19.73447999999962,
+        "observed": 1241.422,
+        "simulated": 1261.1564799999996
+      },
+      "utility": {
+        "delta": -425.9675429757565,
+        "observed": 1596.1070047689457,
+        "simulated": 1170.1394617931892
+      },
+      "value": {
+        "delta": -396.36582297575706,
+        "observed": 3458.2400047689457,
+        "simulated": 3061.8741817931887
+      }
+    },
+    "name": "w3-mesh-grouped-seed0",
+    "utility_at_observed_settlement": 1170.1394617931892,
+    "utility_at_observed_settlement_and_competitor_q": 1784.111741329381,
+    "world": 3
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 1.9046084100345624,
+        "observed": 57.439032794751995,
+        "simulated": 59.34364120478656
+      },
+      "companies.Jane Street": {
+        "delta": 439.2696905544959,
+        "observed": 360.7303094455041,
+        "simulated": 800.0
+      },
+      "companies.Netflix": {
+        "delta": 10.223482783488379,
+        "observed": 169.7367027215308,
+        "simulated": 179.96018550501918
+      },
+      "companies.Zoom": {
+        "delta": 277.7078471582148,
+        "observed": 553.6139598071585,
+        "simulated": 831.3218069653733
+      },
+      "homes.Calls": {
+        "delta": -30.800000000000182,
+        "observed": 739.2000000000002,
+        "simulated": 708.4
+      },
+      "homes.Video": {
+        "delta": -21.4399999999996,
+        "observed": 1121.3599999999997,
+        "simulated": 1099.92
+      },
+      "homes.Web": {
+        "delta": -8.240000000000066,
+        "observed": 456.16000000000037,
+        "simulated": 447.9200000000003
+      },
+      "offered_mb.Calls": {
+        "delta": -1.0200000000000102,
+        "observed": 29.220000000000006,
+        "simulated": 28.199999999999996
+      },
+      "offered_mb.Video": {
+        "delta": -1.3350000000007185,
+        "observed": 1266.7410000000011,
+        "simulated": 1265.4060000000004
+      },
+      "offered_mb.Web": {
+        "delta": -0.6554999999992788,
+        "observed": 509.0759999999995,
+        "simulated": 508.42050000000023
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.8799999999999955,
+        "observed": 21.119999999999997,
+        "simulated": 20.240000000000002
+      },
+      "on_time_mb.Video": {
+        "delta": -21.4399999999996,
+        "observed": 1121.3599999999997,
+        "simulated": 1099.92
+      },
+      "on_time_mb.Web": {
+        "delta": -8.240000000000066,
+        "observed": 456.16000000000037,
+        "simulated": 447.9200000000003
+      },
+      "q.Amazon": {
+        "delta": -0.025199613070352345,
+        "observed": 0.9428950863213812,
+        "simulated": 0.9176954732510288
+      },
+      "q.Jane Street": {
+        "delta": 0.03938236862532535,
+        "observed": 0.14405857326605329,
+        "simulated": 0.18344094189137863
+      },
+      "q.Netflix": {
+        "delta": -0.007166587429330851,
+        "observed": 0.9297397769516729,
+        "simulated": 0.922573189522342
+      },
+      "q.Zoom": {
+        "delta": 0.01185755895894014,
+        "observed": 0.7329700272479565,
+        "simulated": 0.7448275862068966
+      },
+      "tier1_fee": {
+        "delta": -49.97220000000016,
+        "observed": 1862.133,
+        "simulated": 1812.1607999999999
+      },
+      "tier1_mb": {
+        "delta": -33.314800000000105,
+        "observed": 1241.422,
+        "simulated": 1208.1072
+      },
+      "utility": {
+        "delta": 718.5978289062339,
+        "observed": 1596.1070047689457,
+        "simulated": 2314.7048336751795
+      },
+      "value": {
+        "delta": 668.6256289062335,
+        "observed": 3458.2400047689457,
+        "simulated": 4126.865633675179
+      }
+    },
+    "name": "w3-sparse-isolated-seed0",
+    "utility_at_observed_settlement": 2314.7048336751795,
+    "utility_at_observed_settlement_and_competitor_q": 1689.3607383422802,
+    "world": 3
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 1.9046084100345624,
+        "observed": 57.439032794751995,
+        "simulated": 59.34364120478656
+      },
+      "companies.Jane Street": {
+        "delta": 439.2696905544959,
+        "observed": 360.7303094455041,
+        "simulated": 800.0
+      },
+      "companies.Netflix": {
+        "delta": 10.223482783488379,
+        "observed": 169.7367027215308,
+        "simulated": 179.96018550501918
+      },
+      "companies.Zoom": {
+        "delta": 277.7078471582148,
+        "observed": 553.6139598071585,
+        "simulated": 831.3218069653733
+      },
+      "homes.Calls": {
+        "delta": -30.800000000000182,
+        "observed": 739.2000000000002,
+        "simulated": 708.4
+      },
+      "homes.Video": {
+        "delta": -21.4399999999996,
+        "observed": 1121.3599999999997,
+        "simulated": 1099.92
+      },
+      "homes.Web": {
+        "delta": -8.240000000000066,
+        "observed": 456.16000000000037,
+        "simulated": 447.9200000000003
+      },
+      "offered_mb.Calls": {
+        "delta": -1.0200000000000102,
+        "observed": 29.220000000000006,
+        "simulated": 28.199999999999996
+      },
+      "offered_mb.Video": {
+        "delta": -1.3350000000007185,
+        "observed": 1266.7410000000011,
+        "simulated": 1265.4060000000004
+      },
+      "offered_mb.Web": {
+        "delta": -0.6554999999992788,
+        "observed": 509.0759999999995,
+        "simulated": 508.42050000000023
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.8799999999999955,
+        "observed": 21.119999999999997,
+        "simulated": 20.240000000000002
+      },
+      "on_time_mb.Video": {
+        "delta": -21.4399999999996,
+        "observed": 1121.3599999999997,
+        "simulated": 1099.92
+      },
+      "on_time_mb.Web": {
+        "delta": -8.240000000000066,
+        "observed": 456.16000000000037,
+        "simulated": 447.9200000000003
+      },
+      "q.Amazon": {
+        "delta": -0.025199613070352345,
+        "observed": 0.9428950863213812,
+        "simulated": 0.9176954732510288
+      },
+      "q.Jane Street": {
+        "delta": 0.03938236862532535,
+        "observed": 0.14405857326605329,
+        "simulated": 0.18344094189137863
+      },
+      "q.Netflix": {
+        "delta": -0.007166587429330851,
+        "observed": 0.9297397769516729,
+        "simulated": 0.922573189522342
+      },
+      "q.Zoom": {
+        "delta": 0.01185755895894014,
+        "observed": 0.7329700272479565,
+        "simulated": 0.7448275862068966
+      },
+      "tier1_fee": {
+        "delta": -49.97220000000016,
+        "observed": 1862.133,
+        "simulated": 1812.1607999999999
+      },
+      "tier1_mb": {
+        "delta": -33.314800000000105,
+        "observed": 1241.422,
+        "simulated": 1208.1072
+      },
+      "utility": {
+        "delta": 718.5978289062339,
+        "observed": 1596.1070047689457,
+        "simulated": 2314.7048336751795
+      },
+      "value": {
+        "delta": 668.6256289062335,
+        "observed": 3458.2400047689457,
+        "simulated": 4126.865633675179
+      }
+    },
+    "name": "w3-sparse-grouped-seed0",
+    "utility_at_observed_settlement": 2314.7048336751795,
+    "utility_at_observed_settlement_and_competitor_q": 1689.3607383422802,
+    "world": 3
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": -6.225552822372528,
+        "observed": 56.32546553523047,
+        "simulated": 50.09991271285794
+      },
+      "companies.Jane Street": {
+        "delta": -168.07727599279232,
+        "observed": 300.57916552529787,
+        "simulated": 132.50188953250554
+      },
+      "companies.Netflix": {
+        "delta": -18.38347462005507,
+        "observed": 168.2338768948647,
+        "simulated": 149.85040227480962
+      },
+      "companies.Zoom": {
+        "delta": -127.2876975077532,
+        "observed": 536.0713459693699,
+        "simulated": 408.7836484616167
+      },
+      "homes.Calls": {
+        "delta": -33.59999999999991,
+        "observed": 1024.8,
+        "simulated": 991.2
+      },
+      "homes.Video": {
+        "delta": 81.04000000000065,
+        "observed": 1164.559999999999,
+        "simulated": 1245.5999999999997
+      },
+      "homes.Web": {
+        "delta": 36.23999999999995,
+        "observed": 467.2800000000004,
+        "simulated": 503.5200000000004
+      },
+      "offered_mb.Calls": {
+        "delta": -1.0200000000000102,
+        "observed": 29.220000000000006,
+        "simulated": 28.199999999999996
+      },
+      "offered_mb.Video": {
+        "delta": -1.3350000000007185,
+        "observed": 1266.7410000000011,
+        "simulated": 1265.4060000000004
+      },
+      "offered_mb.Web": {
+        "delta": -0.6554999999992788,
+        "observed": 509.0759999999995,
+        "simulated": 508.42050000000023
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.9599999999999973,
+        "observed": 29.28,
+        "simulated": 28.320000000000004
+      },
+      "on_time_mb.Video": {
+        "delta": 81.04000000000065,
+        "observed": 1164.559999999999,
+        "simulated": 1245.5999999999997
+      },
+      "on_time_mb.Web": {
+        "delta": 36.23999999999995,
+        "observed": 467.2800000000004,
+        "simulated": 503.5200000000004
+      },
+      "q.Amazon": {
+        "delta": 0.02921646746347939,
+        "observed": 0.9707835325365206,
+        "simulated": 1.0
+      },
+      "q.Jane Street": {
+        "delta": 0.015766204761351238,
+        "observed": 0.20223607400811325,
+        "simulated": 0.21800227876946449
+      },
+      "q.Netflix": {
+        "delta": 0.028530309712969992,
+        "observed": 0.9687732342007435,
+        "simulated": 0.9973035439137135
+      },
+      "q.Zoom": {
+        "delta": 0.02872874189608199,
+        "observed": 0.9809264305177112,
+        "simulated": 1.0096551724137932
+      },
+      "tier1_fee": {
+        "delta": 83.1210000000001,
+        "observed": 1521.55764,
+        "simulated": 1604.67864
+      },
+      "tier1_mb": {
+        "delta": 55.41399999999999,
+        "observed": 1014.37176,
+        "simulated": 1069.78576
+      },
+      "utility": {
+        "delta": -398.53500094297215,
+        "observed": 2275.412213924762,
+        "simulated": 1876.8772129817899
+      },
+      "value": {
+        "delta": -236.29400094297216,
+        "observed": 3717.849853924762,
+        "simulated": 3481.55585298179
+      }
+    },
+    "name": "w4-mesh-isolated-seed0",
+    "utility_at_observed_settlement": 1955.9972129817897,
+    "utility_at_observed_settlement_and_competitor_q": 2334.9434603194277,
+    "world": 4
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": -6.225552822372528,
+        "observed": 56.32546553523047,
+        "simulated": 50.09991271285794
+      },
+      "companies.Jane Street": {
+        "delta": -168.07727599279232,
+        "observed": 300.57916552529787,
+        "simulated": 132.50188953250554
+      },
+      "companies.Netflix": {
+        "delta": -18.38347462005507,
+        "observed": 168.2338768948647,
+        "simulated": 149.85040227480962
+      },
+      "companies.Zoom": {
+        "delta": -127.2876975077532,
+        "observed": 536.0713459693699,
+        "simulated": 408.7836484616167
+      },
+      "homes.Calls": {
+        "delta": -33.59999999999991,
+        "observed": 1024.8,
+        "simulated": 991.2
+      },
+      "homes.Video": {
+        "delta": 81.04000000000065,
+        "observed": 1164.559999999999,
+        "simulated": 1245.5999999999997
+      },
+      "homes.Web": {
+        "delta": 36.23999999999995,
+        "observed": 467.2800000000004,
+        "simulated": 503.5200000000004
+      },
+      "offered_mb.Calls": {
+        "delta": -1.0200000000000102,
+        "observed": 29.220000000000006,
+        "simulated": 28.199999999999996
+      },
+      "offered_mb.Video": {
+        "delta": -1.3350000000007185,
+        "observed": 1266.7410000000011,
+        "simulated": 1265.4060000000004
+      },
+      "offered_mb.Web": {
+        "delta": -0.6554999999992788,
+        "observed": 509.0759999999995,
+        "simulated": 508.42050000000023
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.9599999999999973,
+        "observed": 29.28,
+        "simulated": 28.320000000000004
+      },
+      "on_time_mb.Video": {
+        "delta": 81.04000000000065,
+        "observed": 1164.559999999999,
+        "simulated": 1245.5999999999997
+      },
+      "on_time_mb.Web": {
+        "delta": 36.23999999999995,
+        "observed": 467.2800000000004,
+        "simulated": 503.5200000000004
+      },
+      "q.Amazon": {
+        "delta": 0.02921646746347939,
+        "observed": 0.9707835325365206,
+        "simulated": 1.0
+      },
+      "q.Jane Street": {
+        "delta": 0.015766204761351238,
+        "observed": 0.20223607400811325,
+        "simulated": 0.21800227876946449
+      },
+      "q.Netflix": {
+        "delta": 0.028530309712969992,
+        "observed": 0.9687732342007435,
+        "simulated": 0.9973035439137135
+      },
+      "q.Zoom": {
+        "delta": 0.02872874189608199,
+        "observed": 0.9809264305177112,
+        "simulated": 1.0096551724137932
+      },
+      "tier1_fee": {
+        "delta": 83.1210000000001,
+        "observed": 1521.55764,
+        "simulated": 1604.67864
+      },
+      "tier1_mb": {
+        "delta": 55.41399999999999,
+        "observed": 1014.37176,
+        "simulated": 1069.78576
+      },
+      "utility": {
+        "delta": -398.53500094297215,
+        "observed": 2275.412213924762,
+        "simulated": 1876.8772129817899
+      },
+      "value": {
+        "delta": -236.29400094297216,
+        "observed": 3717.849853924762,
+        "simulated": 3481.55585298179
+      }
+    },
+    "name": "w4-mesh-grouped-seed0",
+    "utility_at_observed_settlement": 1955.9972129817897,
+    "utility_at_observed_settlement_and_competitor_q": 2334.9434603194277,
+    "world": 4
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 4.97301396162495,
+        "observed": 56.32546553523047,
+        "simulated": 61.29847949685542
+      },
+      "companies.Jane Street": {
+        "delta": 435.6294713392406,
+        "observed": 300.57916552529787,
+        "simulated": 736.2086368645384
+      },
+      "companies.Netflix": {
+        "delta": 13.585687110780356,
+        "observed": 168.2338768948647,
+        "simulated": 181.81956400564505
+      },
+      "companies.Zoom": {
+        "delta": 398.26240151880756,
+        "observed": 536.0713459693699,
+        "simulated": 934.3337474881774
+      },
+      "homes.Calls": {
+        "delta": -33.59999999999991,
+        "observed": 1024.8,
+        "simulated": 991.2
+      },
+      "homes.Video": {
+        "delta": -18.7999999999995,
+        "observed": 1164.559999999999,
+        "simulated": 1145.7599999999995
+      },
+      "homes.Web": {
+        "delta": -5.200000000000159,
+        "observed": 467.2800000000004,
+        "simulated": 462.08000000000027
+      },
+      "offered_mb.Calls": {
+        "delta": -1.0200000000000102,
+        "observed": 29.220000000000006,
+        "simulated": 28.199999999999996
+      },
+      "offered_mb.Video": {
+        "delta": -1.3350000000007185,
+        "observed": 1266.7410000000011,
+        "simulated": 1265.4060000000004
+      },
+      "offered_mb.Web": {
+        "delta": -0.6554999999992788,
+        "observed": 509.0759999999995,
+        "simulated": 508.42050000000023
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.9599999999999973,
+        "observed": 29.28,
+        "simulated": 28.320000000000004
+      },
+      "on_time_mb.Video": {
+        "delta": -18.7999999999995,
+        "observed": 1164.559999999999,
+        "simulated": 1145.7599999999995
+      },
+      "on_time_mb.Web": {
+        "delta": -5.200000000000159,
+        "observed": 467.2800000000004,
+        "simulated": 462.08000000000027
+      },
+      "q.Amazon": {
+        "delta": 0.02921646746347939,
+        "observed": 0.9707835325365206,
+        "simulated": 1.0
+      },
+      "q.Jane Street": {
+        "delta": 0.015766204761351238,
+        "observed": 0.20223607400811325,
+        "simulated": 0.21800227876946449
+      },
+      "q.Netflix": {
+        "delta": 0.028530309712969992,
+        "observed": 0.9687732342007435,
+        "simulated": 0.9973035439137135
+      },
+      "q.Zoom": {
+        "delta": 0.02872874189608199,
+        "observed": 0.9809264305177112,
+        "simulated": 1.0096551724137932
+      },
+      "tier1_fee": {
+        "delta": 17.11272000000008,
+        "observed": 1521.55764,
+        "simulated": 1538.67036
+      },
+      "tier1_mb": {
+        "delta": 11.408480000000054,
+        "observed": 1014.37176,
+        "simulated": 1025.78024
+      },
+      "utility": {
+        "delta": 698.6178539304537,
+        "observed": 2275.412213924762,
+        "simulated": 2974.0300678552157
+      },
+      "value": {
+        "delta": 794.8505739304537,
+        "observed": 3717.849853924762,
+        "simulated": 4512.700427855216
+      }
+    },
+    "name": "w4-sparse-isolated-seed0",
+    "utility_at_observed_settlement": 3053.1500678552156,
+    "utility_at_observed_settlement_and_competitor_q": 2259.671740319427,
+    "world": 4
+  },
+  {
+    "metrics": {
+      "companies.Amazon": {
+        "delta": 4.97301396162495,
+        "observed": 56.32546553523047,
+        "simulated": 61.29847949685542
+      },
+      "companies.Jane Street": {
+        "delta": 435.6294713392406,
+        "observed": 300.57916552529787,
+        "simulated": 736.2086368645384
+      },
+      "companies.Netflix": {
+        "delta": 13.585687110780356,
+        "observed": 168.2338768948647,
+        "simulated": 181.81956400564505
+      },
+      "companies.Zoom": {
+        "delta": 398.26240151880756,
+        "observed": 536.0713459693699,
+        "simulated": 934.3337474881774
+      },
+      "homes.Calls": {
+        "delta": -33.59999999999991,
+        "observed": 1024.8,
+        "simulated": 991.2
+      },
+      "homes.Video": {
+        "delta": -18.7999999999995,
+        "observed": 1164.559999999999,
+        "simulated": 1145.7599999999995
+      },
+      "homes.Web": {
+        "delta": -5.200000000000159,
+        "observed": 467.2800000000004,
+        "simulated": 462.08000000000027
+      },
+      "offered_mb.Calls": {
+        "delta": -1.0200000000000102,
+        "observed": 29.220000000000006,
+        "simulated": 28.199999999999996
+      },
+      "offered_mb.Video": {
+        "delta": -1.3350000000007185,
+        "observed": 1266.7410000000011,
+        "simulated": 1265.4060000000004
+      },
+      "offered_mb.Web": {
+        "delta": -0.6554999999992788,
+        "observed": 509.0759999999995,
+        "simulated": 508.42050000000023
+      },
+      "on_time_mb.Calls": {
+        "delta": -0.9599999999999973,
+        "observed": 29.28,
+        "simulated": 28.320000000000004
+      },
+      "on_time_mb.Video": {
+        "delta": -18.7999999999995,
+        "observed": 1164.559999999999,
+        "simulated": 1145.7599999999995
+      },
+      "on_time_mb.Web": {
+        "delta": -5.200000000000159,
+        "observed": 467.2800000000004,
+        "simulated": 462.08000000000027
+      },
+      "q.Amazon": {
+        "delta": 0.02921646746347939,
+        "observed": 0.9707835325365206,
+        "simulated": 1.0
+      },
+      "q.Jane Street": {
+        "delta": 0.015766204761351238,
+        "observed": 0.20223607400811325,
+        "simulated": 0.21800227876946449
+      },
+      "q.Netflix": {
+        "delta": 0.028530309712969992,
+        "observed": 0.9687732342007435,
+        "simulated": 0.9973035439137135
+      },
+      "q.Zoom": {
+        "delta": 0.02872874189608199,
+        "observed": 0.9809264305177112,
+        "simulated": 1.0096551724137932
+      },
+      "tier1_fee": {
+        "delta": 17.11272000000008,
+        "observed": 1521.55764,
+        "simulated": 1538.67036
+      },
+      "tier1_mb": {
+        "delta": 11.408480000000054,
+        "observed": 1014.37176,
+        "simulated": 1025.78024
+      },
+      "utility": {
+        "delta": 698.6178539304537,
+        "observed": 2275.412213924762,
+        "simulated": 2974.0300678552157
+      },
+      "value": {
+        "delta": 794.8505739304537,
+        "observed": 3717.849853924762,
+        "simulated": 4512.700427855216
+      }
+    },
+    "name": "w4-sparse-grouped-seed0",
+    "utility_at_observed_settlement": 3053.1500678552156,
+    "utility_at_observed_settlement_and_competitor_q": 2259.671740319427,
+    "world": 4
+  }
+]
