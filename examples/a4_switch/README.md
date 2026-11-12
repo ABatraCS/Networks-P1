@@ -20,7 +20,7 @@ No website actions are automated. Local `rules.json` remains provisional.
 
 | Feature | Implementation |
 |---|---|
-| Peering / ordinary transit | `policy.rs`: customer > peer > provider > Tier-1; own/customer exports broadly, other eligible routes only to customers |
+| Peering / ordinary transit | `policy.rs`: customer > peer > provider > Tier-1; usual exports with explicit `policy_rules.rs` exceptions ([decision register](../../a4-notes/routing-policy.md)) |
 | Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED, route diffs and backup routes during partitions |
 | Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps follow hardware byte budget |
 | Home bulk at Tier-1 | `home_tier1.rs`: drop recognized own-home Web/Video at a local Tier-1 exit; retain peer, company, transit, incoming, and urgent traffic |
