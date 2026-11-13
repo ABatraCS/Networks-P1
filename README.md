@@ -98,6 +98,16 @@ make program
 
 Upload `submission/switch.wasm` manually and check the website's dry-run result.
 
+## Team tools site
+
+```sh
+make site
+```
+
+Serves the team tools on <http://127.0.0.1:8356> (localhost only). The Money
+tab reads the statements and readings under `a4-notes/RoundLogs` and
+`runs/a4-r1` and ranks where each world lost dollars. `make test-site` runs its tests.
+
 ## Watch a run
 
 Add `--log run.simlog` to any run, then serve the viewer over HTTP (opening
