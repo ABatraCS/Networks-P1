@@ -45,6 +45,7 @@ class LeaksTest(unittest.TestCase):
         control = next(leak for leak in leaks.fee_leaks(statement, readings, self.rules) if leak.category == "control")
         self.assertGreater(control.dollars, 3.0)
         self.assertLess(control.dollars, 5.0)
+        self.assertTrue(control.evidence.endswith(" (part of the Tier-1 fee)"))
 
     def test_fee_leaks_without_readings_skip_control(self):
         statement, _ = load(3)

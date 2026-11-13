@@ -50,6 +50,29 @@ class SummaryTest(unittest.TestCase):
             result = summary.round_summary(files_for(Path(tmp), 3, 2), self.rules)
         self.assertEqual(set(result), {"world", "round", "error"})
 
+    def test_missing_key_returns_error_for_that_round_only(self):
+        statement = json.loads((R2_LOGS / "statement-w3-r2.json").read_text())
+        del statement["tier1_mb"]
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "statement-w3-r2.json").write_text(json.dumps(statement))
+            (Path(tmp) / "statement-w1-r2.json").write_text((R2_LOGS / "statement-w1-r2.json").read_text())
+            with self.assertLogs("tools.money.summary", level="ERROR"):
+                result = summary.season(inputs.find_rounds([Path(tmp)]), self.rules)
+        by_world = {item["world"]: item for item in result["rounds"]}
+        self.assertEqual(set(by_world[3]), {"world", "round", "error"})
+        self.assertIn("KeyError", by_world[3]["error"])
+        self.assertIn("statement-w3-r2.json", by_world[3]["error"])
+        self.assertIn("score", by_world[1])
+
+    def test_rules_mismatch_returns_error(self):
+        statement = json.loads((R2_LOGS / "statement-w3-r2.json").read_text())
+        statement["homes"]["Video"] += 5.0
+        statement["utility"] += 5.0
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "statement-w3-r2.json").write_text(json.dumps(statement))
+            result = summary.round_summary(files_for(Path(tmp), 3, 2), self.rules)
+        self.assertTrue(result["error"].startswith("rules.json disagrees with statement"))
+
     def test_season_top_leaks_latest_round_only(self):
         result = summary.season(inputs.find_rounds([R1_LOGS, R2_LOGS]), self.rules)
         self.assertTrue(result["top_leaks"])

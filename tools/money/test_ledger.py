@@ -24,6 +24,24 @@ class LedgerTest(unittest.TestCase):
         self.assertAlmostEqual(lines[("settlement_out", "18")], -74.48, places=4)
         self.assertAlmostEqual(lines[("tier1", "Tier-1 fee")], -897.41808, places=4)
 
+    def test_r2_statements_match_rules(self):
+        loaded = rules.load_rules(ROOT / "rules.json")
+        for world in (1, 2, 3, 4):
+            ledger.check_rules(r2_statement(world), loaded)
+
+    def test_tampered_home_price_raises(self):
+        statement = copy.deepcopy(r2_statement(3))
+        statement["homes"]["Video"] += 5.0
+        with self.assertRaises(ledger.ReconcileError) as caught:
+            ledger.check_rules(statement, rules.load_rules(ROOT / "rules.json"))
+        self.assertTrue(str(caught.exception).startswith("rules.json disagrees with statement"))
+
+    def test_tampered_tier1_fee_raises(self):
+        statement = copy.deepcopy(r2_statement(3))
+        statement["tier1_fee"] += 5.0
+        with self.assertRaises(ledger.ReconcileError):
+            ledger.check_rules(statement, rules.load_rules(ROOT / "rules.json"))
+
     def test_reconcile_mismatch_raises(self):
         statement = copy.deepcopy(r2_statement(3))
         lines = ledger.utility_lines(statement)

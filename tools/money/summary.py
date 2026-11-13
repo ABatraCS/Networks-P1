@@ -1,8 +1,13 @@
 # Builds the JSON the Money tab shows: one summary per round and a season table of top leaks.
+import logging
 from dataclasses import asdict
 
 from tools.money import inputs, leaks, ledger, links
 from tools.money.rules import Rules
+
+
+log = logging.getLogger(__name__)
+UNEXPECTED_ERRORS = (KeyError, ValueError, TypeError, ZeroDivisionError)
 
 
 def _alerts(statement: dict) -> list[str]:
@@ -18,13 +23,22 @@ def _alerts(statement: dict) -> list[str]:
 
 
 def round_summary(files: inputs.RoundFiles, rules: Rules) -> dict:
+    try:
+        return _build_summary(files, rules)
+    except ledger.ReconcileError as error:
+        message = str(error)
+    except UNEXPECTED_ERRORS as error:
+        message = f"{type(error).__name__}: {error} (statement {files.statement})"
+    log.error("W%s round %s: %s", files.world, files.round, message)
+    return {"world": files.world, "round": files.round, "error": message}
+
+
+def _build_summary(files: inputs.RoundFiles, rules: Rules) -> dict:
     statement = inputs.load_statement(files.statement)
     readings = inputs.load_readings(files.readings)
     lines = ledger.utility_lines(statement)
-    try:
-        ledger.reconcile(lines, statement)
-    except ledger.ReconcileError as error:
-        return {"world": files.world, "round": files.round, "error": str(error)}
+    ledger.reconcile(lines, statement)
+    ledger.check_rules(statement, rules)
     found = (
         leaks.home_leaks(statement, rules)
         + leaks.company_leaks(statement, rules)

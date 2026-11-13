@@ -31,6 +31,22 @@ def reconcile(lines: list[Line], statement: dict, tolerance: float = 0.01) -> No
         )
 
 
+def check_rules(statement: dict, rules, tolerance: float = 0.01) -> None:
+    for class_name, dollars in statement["homes"].items():
+        expected = statement["on_time_mb"][class_name] * rules.classes[class_name].home_price_per_mb
+        if abs(dollars - expected) > tolerance:
+            raise ReconcileError(
+                f"rules.json disagrees with statement: homes[{class_name}] is {dollars:.4f} "
+                f"but on_time_mb x home_price_per_mb is {expected:.4f}"
+            )
+    expected_fee = statement["tier1_mb"] * rules.tier1_fee_per_mb
+    if abs(statement["tier1_fee"] - expected_fee) > tolerance:
+        raise ReconcileError(
+            f"rules.json disagrees with statement: tier1_fee is {statement['tier1_fee']:.4f} "
+            f"but tier1_mb x tier1_fee_per_mb is {expected_fee:.4f}"
+        )
+
+
 def score(statement: dict, rules) -> float:
     low, high = rules.score_clamp
     raw = 100 * (statement["utility"] - statement["floor"]) / (statement["par"] - statement["floor"])

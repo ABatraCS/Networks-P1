@@ -11,7 +11,7 @@ HEADER = "from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,o
 
 class InputsTest(unittest.TestCase):
     def test_finds_r2_worlds(self):
-        found = inputs.find_rounds([ROOT / "a4-notes/RoundLogs"])
+        found = [f for f in inputs.find_rounds([ROOT / "a4-notes/RoundLogs"]) if f.round == 2]
         self.assertEqual([f.world for f in found], [1, 2, 3, 4])
         self.assertTrue(all(f.round == 2 and f.readings is not None for f in found))
 

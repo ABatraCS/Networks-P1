@@ -60,5 +60,5 @@ def fee_leaks(statement: dict, readings: list[Reading] | None, rules: Rules) -> 
     if readings is not None:
         metered = sum(r.mb for r in readings if TIER1_AS in (r.src, r.dst))
         unmetered = statement["tier1_mb"] - metered
-        found.append(Leak("control", "Control traffic on Tier-1", unmetered * fee, f"tier1_mb {statement['tier1_mb']:.2f} - metered {metered:.2f} = {unmetered:.2f} Mb at ${fee}/Mb"))
+        found.append(Leak("control", "Control traffic on Tier-1", unmetered * fee, f"tier1_mb {statement['tier1_mb']:.2f} - metered {metered:.2f} = {unmetered:.2f} Mb at ${fee}/Mb (part of the Tier-1 fee)"))
     return found
