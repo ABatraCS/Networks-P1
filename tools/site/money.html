@@ -42,7 +42,7 @@
 <h1 style="font-size:18px;margin:0">Money</h1>
 
 <section id="season"><h2>Season scores</h2><div class="body">Loading...</div></section>
-<section id="top-leaks"><h2>Top leaks, latest round</h2><div class="body">Loading...</div></section>
+<section id="top-leaks"><h2>Costs and missed revenue</h2><div class="body">Loading...</div></section>
 <section id="drilldown"><h2>World drill-down</h2><div class="body muted">Click a world in the season table.</div></section>
 
 <script>
@@ -56,6 +56,8 @@
     node.append(...children);
     return node;
   };
+  const LEAK_CAPTION = "Total costs and missed revenue this round, not the shortfall against par, so they can sum to more than the gap.";
+  const leakCaption = () => el("p", { class: "muted" }, LEAK_CAPTION);
   const money = value => (value < 0 ? "-$" : "$") + Math.abs(value).toFixed(1);
   const body = id => document.querySelector(`#${id} .body`);
   const table = (headers, rows) => el("table", {},
@@ -87,7 +89,7 @@
       el("td", { class: "text" }, leak.item),
       el("td", {}, money(leak.dollars)),
       el("td", { class: "text evidence" }, leak.evidence)));
-    body("top-leaks").replaceChildren(rows.length
+    body("top-leaks").replaceChildren(leakCaption(), rows.length
       ? table(["World", el("th", { class: "text" }, "Category"), el("th", { class: "text" }, "Item"), "$", el("th", { class: "text" }, "Evidence")], rows)
       : el("span", { class: "muted" }, "No leaks in the latest round."));
   }
@@ -133,9 +135,12 @@
 
   function renderDrilldown() {
     const entry = state.data.rounds.find(item => item.world === state.world && item.round === state.round);
-    if (!entry) return;
     const container = body("drilldown");
     container.className = "body";
+    if (!entry) {
+      container.replaceChildren(el("div", { class: "alert" }, `no data for W${state.world} round ${state.round}`));
+      return;
+    }
     if (entry.error) {
       container.replaceChildren(el("h3", {}, `W${entry.world} round ${entry.round}`), el("div", { class: "alert" }, `reconcile failed: ${entry.error}`));
       return;
@@ -147,7 +152,7 @@
       el("h3", {}, `W${entry.world} round ${entry.round}`),
       ...(entry.alerts.length ? entry.alerts.map(alert => el("div", { class: "alert" }, alert)) : [el("div", { class: "muted" }, "No alerts.")]),
       el("h3", {}, "Utility lines"), waterfall(entry),
-      el("h3", {}, "Leaks"), leakRows.length ? table([el("th", { class: "text" }, "Category"), el("th", { class: "text" }, "Item"), "$", el("th", { class: "text" }, "Evidence")], leakRows) : el("span", { class: "muted" }, "none"),
+      el("h3", {}, "Leaks"), leakCaption(), leakRows.length ? table([el("th", { class: "text" }, "Category"), el("th", { class: "text" }, "Item"), "$", el("th", { class: "text" }, "Evidence")], leakRows) : el("span", { class: "muted" }, "none"),
       el("h3", {}, "Links"), linkTable(entry));
   }
 
@@ -159,7 +164,10 @@
   }
 
   fetch("/api/season")
-    .then(response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
+    .then(async response => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+      return response.json();
+    })
     .then(data => { state.data = data; renderSeason(); renderTopLeaks(); })
     .catch(error => { for (const id of ["season", "top-leaks"]) body(id).replaceChildren(el("div", { class: "alert" }, `failed to load season: ${error.message}`)); });
 </script>
