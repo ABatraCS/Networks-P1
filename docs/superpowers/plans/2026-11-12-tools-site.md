@@ -15,6 +15,7 @@
 - **Phase 1 (this plan):** site shell, existing pages as tabs, and the Money tab (Tier A: exact accounting from our own data, no inference).
 - **Phase 2 (separate plan, written after Phase 1 ships):** the boundary what-if simulator, which treats everything outside our AS as recorded inputs at our border links and shows each assumption next to its number. Its open questions are listed at the end of this plan.
 - **Inputs:** round directories holding files named `statement-w{W}-r{R}.json`, `readings-w{W}-r{R}.csv`, optionally `log-…`, `replay-…`. Today: `runs/a4-r1/` (W4 readings only) and `a4-notes/RoundLogs/r2/`.
+- **Where data lives:** everything stays on `tools/dashboard`, the tools and the data together. Each new round's downloads go into `a4-notes/RoundLogs/rN/` and are committed on this branch, so the default roots in `make site` pick them up without any other change.
 - **Facts verified on r2 data:**
   - `utility = value + Σ paid_by − Σ paid_to − tier1_fee` (`src/a4/mod.rs:756`). `paid_to` is what **we pay**.
   - `value = Σ homes + Σ companies`.
