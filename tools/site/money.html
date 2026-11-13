@@ -1,3 +1,167 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Money</title></head>
-<body><p>The Money tab arrives in a later task.</p></body></html>
+<!-- Money tab: season scores, top leaks across worlds, per-world drill-down. Reads /api/season. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Money</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
+    --gain: #2a78d6; --cost: #eb6834; --total: #52514e; --bad: #b3261e; --bad-bg: #fbe9e7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #34332f;
+      --gain: #3987e5; --cost: #d95926; --total: #c3c2b7; --bad: #ff8a80; --bad-bg: #3b1f1c;
+    }
+  }
+  body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
+  h2 { font-size: 15px; margin: 24px 0 8px; }
+  table { border-collapse: collapse; }
+  th, td { padding: 4px 10px; text-align: right; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink-2); font-weight: 600; }
+  th:first-child, td:first-child, td.text, th.text { text-align: left; }
+  td.evidence { color: var(--ink-2); max-width: 520px; }
+  tr.world-row { cursor: pointer; }
+  tr.world-row:hover td, tr.selected td { background: var(--grid); }
+  td.failed { background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+  th.sortable { cursor: pointer; text-decoration: underline dotted; }
+  .alert { color: var(--bad); margin: 2px 0; }
+  .muted { color: var(--ink-2); }
+  .waterfall { display: grid; grid-template-columns: 260px 1fr 90px; gap: 2px 10px; align-items: center; max-width: 900px; }
+  .track { position: relative; height: 14px; }
+  .bar { position: absolute; top: 0; height: 14px; border-radius: 0 4px 4px 0; }
+  .bar.gain { background: var(--gain); } .bar.cost { background: var(--cost); } .bar.total { background: var(--total); }
+  .marker { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  td, .amount { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<h1 style="font-size:18px;margin:0">Money</h1>
+
+<section id="season"><h2>Season scores</h2><div class="body">Loading...</div></section>
+<section id="top-leaks"><h2>Top leaks, latest round</h2><div class="body">Loading...</div></section>
+<section id="drilldown"><h2>World drill-down</h2><div class="body muted">Click a world in the season table.</div></section>
+
+<script>
+  const state = { data: null, world: null, round: null, sortLinksDesc: true };
+
+  const el = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "class") node.className = value; else node.setAttribute(key, value);
+    }
+    node.append(...children);
+    return node;
+  };
+  const money = value => (value < 0 ? "-$" : "$") + Math.abs(value).toFixed(1);
+  const body = id => document.querySelector(`#${id} .body`);
+  const table = (headers, rows) => el("table", {},
+    el("tr", {}, ...headers.map(header => header instanceof Node ? header : el("th", {}, header))),
+    ...rows);
+
+  function renderSeason() {
+    const { rounds } = state.data;
+    const worlds = [...new Set(rounds.map(entry => entry.world))].sort((a, b) => a - b);
+    const roundNumbers = [...new Set(rounds.map(entry => entry.round))].sort((a, b) => a - b);
+    const rows = worlds.map(world => {
+      const cells = roundNumbers.map(round => {
+        const entry = rounds.find(item => item.world === world && item.round === round);
+        if (!entry) return el("td", {}, "-");
+        if (entry.error) return el("td", { class: "failed", title: entry.error }, "reconcile failed");
+        return el("td", { title: `gap to par ${money(entry.gap_to_par)}` }, entry.score.toFixed(1));
+      });
+      const row = el("tr", { class: "world-row" + (state.world === world ? " selected" : "") }, el("td", {}, `W${world}`), ...cells);
+      row.addEventListener("click", () => selectWorld(world, roundNumbers[roundNumbers.length - 1]));
+      return row;
+    });
+    body("season").replaceChildren(table(["World", ...roundNumbers.map(round => `Round ${round}`)], rows));
+  }
+
+  function renderTopLeaks() {
+    const rows = state.data.top_leaks.slice(0, 15).map(leak => el("tr", {},
+      el("td", {}, `W${leak.world}`),
+      el("td", { class: "text" }, leak.category),
+      el("td", { class: "text" }, leak.item),
+      el("td", {}, money(leak.dollars)),
+      el("td", { class: "text evidence" }, leak.evidence)));
+    body("top-leaks").replaceChildren(rows.length
+      ? table(["World", el("th", { class: "text" }, "Category"), el("th", { class: "text" }, "Item"), "$", el("th", { class: "text" }, "Evidence")], rows)
+      : el("span", { class: "muted" }, "No leaks in the latest round."));
+  }
+
+  function waterfall(entry) {
+    const lines = entry.lines;
+    let running = 0;
+    const steps = lines.map(line => {
+      const start = running;
+      running += line.dollars;
+      return { label: `${line.category}: ${line.item}`, start, end: running, dollars: line.dollars, kind: line.dollars >= 0 ? "gain" : "cost" };
+    });
+    steps.push({ label: "utility", start: 0, end: entry.utility, dollars: entry.utility, kind: "total" });
+    const extent = [0, entry.par, entry.utility, ...steps.flatMap(step => [step.start, step.end])];
+    const low = Math.min(...extent), high = Math.max(...extent), span = (high - low) || 1;
+    const pct = value => ((value - low) / span) * 100;
+    const grid = el("div", { class: "waterfall" });
+    for (const step of steps) {
+      const left = pct(Math.min(step.start, step.end)), width = Math.max(Math.abs(pct(step.end) - pct(step.start)), 0.4);
+      const track = el("div", { class: "track" },
+        el("div", { class: `bar ${step.kind}`, style: `left:${left}%;width:${width}%` }),
+        el("div", { class: "marker", style: `left:${pct(entry.par)}%`, title: `par ${money(entry.par)}` }));
+      grid.append(el("div", { class: "text" }, step.label), track, el("div", { class: "amount" }, (step.dollars > 0 && step.kind !== "total" ? "+" : "") + money(step.dollars)));
+    }
+    return el("div", {},
+      el("p", {}, `par ${money(entry.par)} → utility ${money(entry.utility)}: gap to par ${money(entry.gap_to_par)}, score ${entry.score.toFixed(1)}. Black marker is par.`),
+      grid);
+  }
+
+  function linkTable(entry) {
+    if (!entry.links) return el("span", { class: "muted" }, "no meter readings");
+    const sorted = [...entry.links].sort((a, b) => (state.sortLinksDesc ? 1 : -1) * (b.missed_dollars - a.missed_dollars));
+    const missedHeader = el("th", { class: "sortable", title: "sort" }, `missed_dollars ${state.sortLinksDesc ? "▼" : "▲"}`);
+    missedHeader.addEventListener("click", () => { state.sortLinksDesc = !state.sortLinksDesc; renderDrilldown(); });
+    const rows = sorted.map(row => el("tr", {},
+      el("td", {}, String(row.neighbour)), el("td", { class: "text" }, row.team), el("td", { class: "text" }, row.direction),
+      el("td", { class: "text" }, row.class_name), el("td", {}, row.mb.toFixed(1)), el("td", {}, row.on_time_mb.toFixed(1)),
+      el("td", {}, row.late_mb.toFixed(1)), el("td", {}, row.lost_mb.toFixed(1)), el("td", {}, row.returned_mb.toFixed(1)),
+      el("td", {}, money(row.missed_dollars))));
+    return table(["Neighbour", el("th", { class: "text" }, "Team"), el("th", { class: "text" }, "Direction"), el("th", { class: "text" }, "Class"),
+      "Mb", "On time", "Late", "Lost", "Returned", missedHeader], rows);
+  }
+
+  function renderDrilldown() {
+    const entry = state.data.rounds.find(item => item.world === state.world && item.round === state.round);
+    if (!entry) return;
+    const container = body("drilldown");
+    container.className = "body";
+    if (entry.error) {
+      container.replaceChildren(el("h3", {}, `W${entry.world} round ${entry.round}`), el("div", { class: "alert" }, `reconcile failed: ${entry.error}`));
+      return;
+    }
+    const leakRows = entry.leaks.map(leak => el("tr", {},
+      el("td", { class: "text" }, leak.category), el("td", { class: "text" }, leak.item), el("td", {}, money(leak.dollars)),
+      el("td", { class: "text evidence" }, leak.evidence)));
+    container.replaceChildren(
+      el("h3", {}, `W${entry.world} round ${entry.round}`),
+      ...(entry.alerts.length ? entry.alerts.map(alert => el("div", { class: "alert" }, alert)) : [el("div", { class: "muted" }, "No alerts.")]),
+      el("h3", {}, "Utility lines"), waterfall(entry),
+      el("h3", {}, "Leaks"), leakRows.length ? table([el("th", { class: "text" }, "Category"), el("th", { class: "text" }, "Item"), "$", el("th", { class: "text" }, "Evidence")], leakRows) : el("span", { class: "muted" }, "none"),
+      el("h3", {}, "Links"), linkTable(entry));
+  }
+
+  function selectWorld(world, round) {
+    state.world = world;
+    state.round = round;
+    renderSeason();
+    renderDrilldown();
+  }
+
+  fetch("/api/season")
+    .then(response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
+    .then(data => { state.data = data; renderSeason(); renderTopLeaks(); })
+    .catch(error => { for (const id of ["season", "top-leaks"]) body(id).replaceChildren(el("div", { class: "alert" }, `failed to load season: ${error.message}`)); });
+</script>
+</body>
+</html>
