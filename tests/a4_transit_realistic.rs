@@ -134,6 +134,7 @@ fn agreement(kind: &str, a: u32, b: u32) -> Agreement {
             BTreeMap::new()
         },
         max: 1_000.0,
+        ..Default::default()
     }
 }
 
@@ -217,7 +218,7 @@ fn limits() -> WasmLimits {
     }
 }
 
-fn finish(mut run: Run) -> (Run, Vec<a4::Settled>, Vec<wire::SettleInputW>) {
+fn finish(mut run: Run) -> (Run, Vec<a4::Settled>, Vec<wire::SettleInput2W>) {
     run.sim
         .run_until(Duration::from_millis(run.world.params.duration_ms));
     run.sim.log = None;
@@ -311,14 +312,14 @@ fn delivered_path_count(run: &Run, wanted: &[u32]) -> u64 {
 
 fn assert_transit_payment(
     settled: &[a4::Settled],
-    inputs: &[wire::SettleInputW],
+    inputs: &[wire::SettleInput2W],
     customer: u32,
     provider: u32,
     cap: f64,
 ) {
     let i = inputs
         .iter()
-        .find(|i| (i.a, i.b) == (customer, provider))
+        .find(|i| i.parties == [customer, provider])
         .unwrap();
     let up: u64 = i
         .readings
@@ -339,9 +340,9 @@ fn assert_transit_payment(
     let expected = ((up + down) as f64 * 8.0 / 1e6 * 0.25).min(cap);
     let paid = settled
         .iter()
-        .find(|s| (s.a, s.b) == (customer, provider))
+        .find(|s| s.parties == [customer, provider])
         .unwrap()
-        .amount;
+        .pay[0];
     assert!(
         (paid - expected).abs() <= 1e-6,
         "paid {paid}, expected {expected}"
@@ -350,8 +351,8 @@ fn assert_transit_payment(
     assert!(
         settled
             .iter()
-            .filter(|s| (s.a, s.b) != (customer, provider))
-            .all(|s| s.amount == 0.0),
+            .filter(|s| s.parties != [customer, provider])
+            .all(|s| s.pay.iter().all(|p| *p == 0.0)),
         "free peers must not receive transit payments"
     );
 }
@@ -401,7 +402,7 @@ fn candidate_sells_transit_with_a_mix_of_customer_peer_and_unsigned_neighbours()
     assert!(delivered_path_count(&run, &[1, 3, 5]) >= 5);
     assert!(delivered_path_count(&run, &[5, 3, 1]) >= 5);
     assert_transit_payment(&settled, &inputs, 1, 3, 2.0);
-    assert_eq!(settled[0].amount, 2.0, "signed maximum caps the bill");
+    assert_eq!(settled[0].pay[0], 2.0, "signed maximum caps the bill");
 }
 
 #[test]
@@ -528,6 +529,6 @@ fn blackhole_provider_can_bill_accepted_traffic_without_delivering_it() {
     );
     assert_eq!(delivered_path_count(&run, &[1, 4, 5]), 0);
     let bytes: u64 = input.readings.iter().map(|r| r.bytes).sum();
-    assert!((settled[0].amount - bytes as f64 * 8.0 / 1e6 * 0.25).abs() <= 1e-6);
-    assert!(settled[0].amount > 0.0);
+    assert!((settled[0].pay[0] - bytes as f64 * 8.0 / 1e6 * 0.25).abs() <= 1e-6);
+    assert!(settled[0].pay[0] > 0.0);
 }

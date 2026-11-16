@@ -162,6 +162,7 @@ fn run_practice(candidate: &[u8]) -> (World, Writes, Truth) {
             program: String::new(),
             terms: BTreeMap::new(),
             max: 1000.0,
+            ..Default::default()
         });
     }
     let tier1 = build("examples/a4_tier1", "a4_tier1");

@@ -27,7 +27,7 @@ fn fixture() -> World {
     ].into_iter().map(|(kind, a, b)| Agreement {
         kind: kind.into(), a, b,
         // No settlement is executed by this route-convergence test.
-        program: String::new(), terms: BTreeMap::new(), max: 0.0,
+        program: String::new(), terms: BTreeMap::new(), max: 0.0, ..Default::default()
     }).collect();
     world
 }

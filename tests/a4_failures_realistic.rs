@@ -82,6 +82,7 @@ fn agreement(world: &mut World, kind: &str, a: u32, b: u32) {
         program: String::new(),
         terms: BTreeMap::new(),
         max: 1000.0,
+        ..Default::default()
     });
 }
 
