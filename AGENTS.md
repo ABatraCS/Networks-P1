@@ -37,7 +37,9 @@ of these files in full:
 1. `CS356-A4-Handout-2026-11-07.pdf` — assignment, grading, schedule, and the
    complete rule book in Section 12 (R1–R34), reproduced below.
 2. `CS356-A4-Hardware-Handout-2026-11-07.pdf` — hardware, auctions, credits,
-   installation, joint bids, and trading; supplements the rule book.
+   installation, joint bids, and trading; supplements the rule book. Its
+   joint-bid text describes Auction 1 only; from Auction 2 on, a joint bid
+   is an agreement file (see `Round-3-update-agent-pickup.md`, section 4).
 3. `a4-website-guide.pdf` — submissions, agreements, website workflow, and
    failure handling.
 4. `rules.json` — numerical parameters and schedules. Check its provisional
@@ -45,6 +47,11 @@ of these files in full:
 5. `docs/a4-api-guide.md` — switch and routing-policy interfaces, settlements,
    practice worlds, and hardware configuration.
 6. `README.md` — repository layout, build instructions, and simulation commands.
+7. `Round-3-update-agent-pickup.md` — Round 3 changes (heavier failures,
+   agreements as files, Auction 2) and how to test and value items.
+8. `docs/a4-auction-2-items.md` — what each Auction 2 item does.
+9. `network-coach-auction.md` — how to coach the team on auction decisions;
+   read it before discussing bids.
 
 Use the complete handouts as standing context, not just a summary. Extract PDFs
 with `pdftotext -layout <file.pdf> -`; read in page ranges if output is truncated,
