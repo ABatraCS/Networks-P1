@@ -29,6 +29,8 @@ examples/a4_switch/          our A4 default: template routing, class queues, int
 examples/our_switch/         our A2 switch from PR #12: class queues and fair-rate policing;
                              reference implementation, not yet adapted to A4 routing
 examples/settlements/        settlement templates: transit, peering, paid_peering, backup
+examples/agreements/         agreement files to start from (Round 3 on): transit, peering,
+                             paid_peering, backup, ramp, club
 examples/hello_switch/  examples/learning_switch/   the A1 examples
 worlds/practice/             the practice world (practice.toml, a small ring) and full.toml (the
                              full ring you play on); failures/landslide.toml fails two crossings
