@@ -16,6 +16,9 @@ td,th{text-align:left;border-bottom:1px solid var(--line);padding:10px 12px;vert
 th{color:var(--muted);font-size:12px}.scroll{overflow:auto}.badge{font-size:12px;border:1px solid currentColor;border-radius:12px;padding:2px 8px;white-space:nowrap}
 #freshness{padding:12px;background:var(--panel);border-radius:6px}#summary{font-size:17px}
 details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12px}
+.category-counts{width:auto;min-width:280px;font-size:11px;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.category-counts th,.category-counts td{font-size:11px;padding:3px 10px;text-align:right}
+.category-counts th:first-child,.category-counts td:first-child{text-align:left}
 </style>
 </head>
 <body>
@@ -64,7 +67,13 @@ details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12
     $("summary").textContent=`${missing} missing · ${pending} pending · ${covered.length} covered${responseData.live?"":" — saved data only"}`;
     $("priorities").replaceChildren(...[[1,"Peer with everyone in our sector"],[2,"Peer with other neighbours"],[3,"Buy at least one backup transit"]].map(([p,title])=>{
       const group=urgent.filter(g=>g.priority===p);
-      return el("section",{},el("h2",{},`Priority ${p} · ${title}`),group.length?el("div",{class:"scroll"},table(["World","Status","Target","Evidence / waiting on"],rows(group))):el("p",{class:responseData.live?"ok":"muted"},responseData.live?"Covered for the selected worlds.":"No gaps in this saved snapshot; live status is unverified."));
+      const category=all.filter(g=>g.priority===p && includes(g));
+      const counts=table(["World","Missing","Pending","Covered"],worlds.filter(w=>selectedWorld==="all"||String(w)===selectedWorld).map(w=>[
+        `W${w}`,...["missing","pending","covered"].map(status=>String(category.filter(g=>g.world===w && g.status===status).length))
+      ]));
+      counts.setAttribute("class","category-counts");
+      counts.setAttribute("aria-label",`${title}: targets by world and status`);
+      return el("section",{},el("h2",{},`Priority ${p} · ${title}`),counts,group.length?el("div",{class:"scroll"},table(["World","Status","Target","Evidence / waiting on"],rows(group))):el("p",{class:responseData.live?"ok":"muted"},responseData.live?"Covered for the selected worlds.":"No gaps in this saved snapshot; live status is unverified."));
     }));
     $("covered-title").textContent=`Covered targets (${covered.length})`;
     $("covered").replaceChildren(table(["World","Status","Target","Evidence"],rows(covered)));
