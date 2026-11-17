@@ -95,9 +95,12 @@ fn marks(loaded: &mut LoadedProgram, count: usize, make: impl Fn() -> Packet) ->
 }
 
 #[test]
-fn the_program_has_four_stages_that_pass_the_validator() {
+fn the_program_has_a_peer_gate_only_where_needed_and_passes_the_validator() {
     let loaded = load(11);
-    assert_eq!(loaded.program.stages.len(), 4, "sampling must not add a stage");
+    assert_eq!(loaded.program.stages.len(), 5);
+    let internal = load(12);
+    assert_eq!(internal.program.stages.len(), 4);
+    validate(&internal.program, &internal.state, &ValidatorLimits::default()).unwrap();
     validate(&loaded.program, &loaded.state, &ValidatorLimits::default()).unwrap();
 }
 

@@ -6,6 +6,7 @@ use crate::diary::{Cause, Diary};
 use std::collections::BTreeSet;
 use switch_program_sdk::*;
 
+#[derive(PartialEq, Eq)]
 pub struct Beliefs {
     hello_down: BTreeSet<u16>,
     probe_down: BTreeSet<u16>,

@@ -6,12 +6,13 @@ mod border_rtt;
 #[cfg(test)]
 mod border_tests;
 mod budget;
+mod control;
 mod diary;
 #[cfg(test)]
 mod diary_tests;
-mod control;
 #[cfg(feature = "source-fairness")]
 mod fairness;
+mod heartbeat;
 mod link_delay;
 mod lsa;
 mod offered;
@@ -21,9 +22,9 @@ mod queues;
 mod router;
 mod sample;
 mod sample_log;
-mod snapshot;
 mod sampler;
 mod selfcheck;
+mod snapshot;
 #[cfg(test)]
 mod tests;
 mod tier1;
@@ -38,6 +39,9 @@ pub struct A4Switch {
     control: control::Control,
     border: border::Border,
     budget: budget::Budget,
+    heartbeats: heartbeat::Heartbeats,
+    audit_due: u64,
+    audit_pending: bool,
     diary: diary::Diary,
     sampler: sampler::Sampler,
     samples: sample::Samples,
@@ -68,6 +72,34 @@ fn exit_rank(r: &wire::A4RouteW, inside: u32) -> Option<u64> {
 }
 
 impl A4Switch {
+    fn admit(&mut self, now: u64, out: Vec<Action>) -> Vec<Action> {
+        let mut out = self.budget.admit(now, out);
+        self.heartbeats.note_admitted(&out);
+        let receipts = self.border.admitted(&out, now);
+        out.extend(self.budget.admit(now, receipts));
+        // Snapshot after admission so this callback's attempted heartbeat cannot
+        // look like a refusal merely because the budget has not run yet.
+        if std::mem::take(&mut self.audit_pending) {
+            out.extend(self.diary.audit(vec![
+                (heartbeat::KIND, self.heartbeats.snapshot(now)),
+                (23, self.border.evidence(now)),
+            ]));
+        }
+        out
+    }
+
+    fn heartbeat_update(&mut self, now: u64) -> Vec<Action> {
+        let (mut out, changed) = self.border.heartbeat_update(&self.info, self.me, now, self.heartbeats.enrolled());
+        if changed {
+            out.extend(self.reconcile());
+        }
+        out
+    }
+
+    fn request_audit(&mut self) {
+        self.audit_pending = true;
+    }
+
     /// Feed this timer's drops to each port's sizer and reconfigure the
     /// ports whose caps changed. The first timer is skipped: its drops were
     /// counted against the single FIFO queue a port has before
@@ -115,7 +147,11 @@ impl A4Switch {
 
     fn log_changes(&mut self, before: beliefs::Beliefs) -> Vec<Action> {
         let after = self.beliefs();
-        before.record(&after, &mut self.diary)
+        let out = before.record(&after, &mut self.diary);
+        if before != after {
+            self.request_audit();
+        }
+        out
     }
 
     fn log_routes(&mut self, changes: &[Action]) -> Vec<Action> {
@@ -175,7 +211,7 @@ impl SwitchProgram for A4Switch {
         let info = input.a4.expect("a4_switch requires an A4 world");
         let routes = router::table(&info, input.switch_id, &BTreeSet::new(), exit_rank);
         let tier1 = tier1::prefixes(&info);
-        let mut setup = router::setup(&routes, &tier1);
+        let mut setup = router::setup(&routes, &tier1, !heartbeat::ports(&info, input.switch_id).is_empty());
         border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
         let sampler = sampler::Sampler::new(&info, input.switch_id);
         if !cfg!(feature = "source-fairness") {
@@ -198,6 +234,9 @@ impl SwitchProgram for A4Switch {
         let control = control::Control::new(&info, input.switch_id);
         let border = border::Border::new(&info, input.switch_id);
         let diary = diary::Diary::new(&info, input.switch_id);
+        let heartbeats = heartbeat::Heartbeats::new(&info, input.switch_id);
+        let mut budget = budget::Budget::new();
+        budget.set_peer_ports(heartbeat::ports(&info, input.switch_id).into_keys());
         #[cfg(feature = "source-fairness")]
         let fairness = fairness::Fairness::configure(
             &mut setup,
@@ -213,7 +252,10 @@ impl SwitchProgram for A4Switch {
                 ports: input.local_ports,
                 control,
                 border,
-                budget: budget::Budget::new(),
+                budget,
+                heartbeats,
+                audit_due: 1_000_000_000,
+                audit_pending: false,
                 diary,
                 sampler,
                 samples: sample::Samples::default(),
@@ -258,6 +300,8 @@ impl SwitchProgram for A4Switch {
         } else {
             out.extend(self.size_queues(&ev.port_drops));
         }
+        out.extend(self.heartbeats.tick(self.me, ev.now_ns));
+        out.extend(self.heartbeat_update(ev.now_ns));
         let (actions, changed) = self.control.tick(&self.info, self.me, ev.now_ns);
         out.extend(actions);
         let previous_border_down = self.border.down(self.me);
@@ -282,9 +326,14 @@ impl SwitchProgram for A4Switch {
             out.extend(self.sampler.tick(ev.now_ns));
         }
         out.extend(self.log_changes(before));
+        if ev.now_ns >= self.audit_due {
+            self.request_audit();
+            // Five snapshots in the ten-second game run, then one per ten seconds.
+            self.audit_due = ev.now_ns + if ev.now_ns < 9_000_000_000 { 2_000_000_000 } else { 10_000_000_000 };
+        }
         out.extend(self.log_period(ev.now_ns));
         out.push(actions::schedule_timer(control::TICK_NS));
-        self.budget.admit(ev.now_ns, out)
+        self.admit(ev.now_ns, out)
     }
 
     fn on_punt(&mut self, ev: PuntEvent) -> Vec<Action> {
@@ -294,6 +343,11 @@ impl SwitchProgram for A4Switch {
             return vec![];
         }
         let before = self.beliefs();
+        if self.heartbeats.receive(&ev) {
+            let mut out = self.heartbeat_update(ev.now_ns);
+            out.extend(self.log_changes(before));
+            return self.admit(ev.now_ns, out);
+        }
         let (mut out, changed) = self.control.receive(&self.info, self.me, &ev);
         let (actions, border_changed) = self.border.receive(&self.info, self.me, &ev);
         out.extend(actions);
@@ -301,7 +355,7 @@ impl SwitchProgram for A4Switch {
             out.extend(self.reconcile());
         }
         out.extend(self.log_changes(before));
-        self.budget.admit(ev.now_ns, out)
+        self.admit(ev.now_ns, out)
     }
 }
 

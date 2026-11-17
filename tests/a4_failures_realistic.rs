@@ -206,6 +206,12 @@ fn failed_peer_exit_is_replaced_and_restored_with_starter_or_our_peer() {
         sim.run_until(Duration::from_secs(2));
         assert_eq!(out_port(&sim, 11, dest), direct);
         sim.fail_link(h.links[&(11, 31)]);
+        sim.run_until(Duration::from_millis(2600));
+        assert_eq!(
+            out_port(&sim, 11, dest),
+            if peer_is_ours { other_exit } else { direct },
+            "enrolled peer accelerates; starter retains ordinary timeout"
+        );
         sim.run_until(Duration::from_secs(3));
         assert_eq!(
             out_port(&sim, 11, dest),

@@ -29,6 +29,8 @@ fn rows(record: &Record) -> Vec<Row> {
         )],
         Record::Border { known } => vec![row("border", if *known { "known" } else { "unknown" }, String::new())],
         Record::Counts(counts) => vec![row("counts", "", pairs(counts, |c| c.label()))],
+        Record::OrdinaryFull => vec![row("full", "ordinary", String::new())],
+        Record::AuditFull => vec![row("full", "evidence", String::new())],
         Record::Full { everything } => vec![row("full", if *everything { "all" } else { "periodic" }, String::new())],
         Record::Drops(ports) => ports
             .iter()
@@ -73,6 +75,8 @@ fn rows(record: &Record) -> Vec<Row> {
         Record::Delivery(rows) => vec![row("delivery", "", format!("count={}", rows.len()))],
         Record::DropCauses(causes) => vec![row("drop_causes", "", format!("count={}", causes.len()))],
         Record::LinkDelay(ports) => vec![row("link_delay", "", format!("count={}", ports.len()))],
+        Record::PeerHeartbeats(ports) => vec![row("peer_heartbeats", "", format!("count={}", ports.len()))],
+        Record::PeerEvidence(ports) => vec![row("peer_evidence", "", format!("count={}", ports.len()))],
         Record::BorderRtt(ports) => vec![row("border_rtt", "", format!("count={}", ports.len()))],
         Record::RoutesOffered(routes) => vec![row("routes_offered", "", format!("count={}", routes.len()))],
         Record::Ports { queue_bytes, borders } => {

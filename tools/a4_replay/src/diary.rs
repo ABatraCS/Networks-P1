@@ -8,7 +8,7 @@
 use crate::website_log;
 
 /// The newest diary format; formats 3 and 4 also decode.
-pub const VERSION: u8 = 6;
+pub const VERSION: u8 = 7;
 /// One wasm memory page, the unit of the selfcheck's memory reading.
 pub const WASM_PAGE_BYTES: u64 = 65_536;
 
@@ -21,6 +21,8 @@ pub enum Record {
     Counts(Vec<(Counter, u64)>),
     /// `everything: false` means only the periodic records stopped.
     Full { everything: bool },
+    OrdinaryFull,
+    AuditFull,
     Drops(Vec<PortDrop>),
     Inject { refused: Vec<(Proto, u64)> },
     Routes { added: u32, removed: u32, default: Option<u16> },
@@ -43,6 +45,8 @@ pub enum Record {
     /// Cumulative hellos and their one-way delay per internal port.
     LinkDelay(Vec<LinkDelayRow>),
     BorderRtt(Vec<BorderRttRow>),
+    PeerHeartbeats(Vec<PeerHeartbeatRow>),
+    PeerEvidence(Vec<PeerEvidenceRow>),
     /// Border ports and the per-port queue size in bytes.
     Ports { queue_bytes: u64, borders: Vec<OfferedBorder> },
     /// The website's end marker: the cap was hit and this many later writes
@@ -50,6 +54,30 @@ pub enum Record {
     LogFull { dropped: u64 },
     /// The text ended inside this line, after `bytes` of it.
     Cut { bytes: usize },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PeerHeartbeatRow {
+    pub port: u16,
+    pub peer_as: u32,
+    pub received: u64,
+    pub malformed: u64,
+    pub attempted: u64,
+    pub admitted: u64,
+    pub last_rx_ms_plus_one: u64,
+    pub max_gap_ms: u64,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PeerEvidenceRow {
+    pub port: u16,
+    pub probe_ms: u64,
+    pub previous_admission_ms: u64,
+    pub last_admission_ms: u64,
+    pub down: bool,
+    pub fast_down: bool,
+    pub helper_live: bool,
+    pub down_since_ms: u64,
+    pub probe_age_ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -241,6 +269,8 @@ pub fn kind_label(kind: u8) -> String {
         19 => "border_rtt",
         20 => "coverage",
         21 => "tier1_drop",
+        22 => "peer_heartbeats",
+        23 => "peer_evidence",
         other => return other.to_string(),
     }
     .to_string()
@@ -322,6 +352,7 @@ struct Reader<'a> {
     seven_bit_varints: bool,
     /// Format 6 added the selfcheck's memory pages and each route's MED; set by the header.
     memory_and_med: bool,
+    version: u8,
 }
 
 fn fit<T: TryFrom<u64>>(n: u64, what: &str) -> Result<T, Stop> {
@@ -450,6 +481,7 @@ impl Reader<'_> {
                 self.doubled_backslashes = version == 3;
                 self.seven_bit_varints = version >= 5;
                 self.memory_and_med = version >= 6;
+                self.version = version;
                 let build = fit(self.varint()?, "build")?;
                 let window_ms = self.varint()?;
                 let mut every = [0; 4];
@@ -479,6 +511,8 @@ impl Reader<'_> {
             4 => match self.byte()? {
                 0 => Record::Full { everything: false },
                 1 => Record::Full { everything: true },
+                2 if self.version >= 7 => Record::OrdinaryFull,
+                3 if self.version >= 7 => Record::AuditFull,
                 scope => return self.bad(at, format!("unknown full scope {scope}")),
             },
             5 => Record::Drops(
@@ -610,6 +644,39 @@ impl Reader<'_> {
                     .collect::<Result<_, Stop>>()?,
             ),
             21 => Record::Tier1Drop { dscp_mask: self.varint()? },
+            22 => Record::PeerHeartbeats(
+                (0..self.count()?)
+                    .map(|_| {
+                        Ok(PeerHeartbeatRow {
+                            port: fit(self.varint()?, "port")?,
+                            peer_as: fit(self.varint()?, "peer AS")?,
+                            received: self.varint()?,
+                            malformed: self.varint()?,
+                            attempted: self.varint()?,
+                            admitted: self.varint()?,
+                            last_rx_ms_plus_one: self.varint()?,
+                            max_gap_ms: self.varint()?,
+                        })
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            ),
+            23 => Record::PeerEvidence(
+                (0..self.count()?)
+                    .map(|_| {
+                        Ok(PeerEvidenceRow {
+                            port: fit(self.varint()?, "port")?,
+                            probe_ms: self.varint()?,
+                            previous_admission_ms: self.varint()?,
+                            last_admission_ms: self.varint()?,
+                            down: self.varint()? != 0,
+                            fast_down: self.varint()? != 0,
+                            helper_live: self.varint()? != 0,
+                            down_since_ms: self.varint()?,
+                            probe_age_ms: self.varint()?,
+                        })
+                    })
+                    .collect::<Result<_, Stop>>()?,
+            ),
             _ => return self.bad(at, format!("unknown record kind {kind}")),
         })
     }
@@ -632,7 +699,9 @@ impl Reader<'_> {
 }
 
 pub fn decode(text: &[u8]) -> Result<Vec<Entry>, String> {
-    let mut reader = Reader { text, at: 0, doubled_backslashes: false, seven_bit_varints: true, memory_and_med: true };
+    let mut reader = Reader { text, at: 0, doubled_backslashes: false, seven_bit_varints: true, memory_and_med: true,
+        version: VERSION,
+    };
     let mut entries: Vec<Entry> = Vec::new();
     while reader.at < text.len() {
         let start = reader.at;
@@ -982,7 +1051,7 @@ pub(crate) mod tests {
             line(1, 11, &[1, 3, 8, 0]),
             line(1, 11, &[3, 1, 6, 1]),
             line(1, 11, &[6, 1, 4, 1]),
-            line(1, 11, &[4, 2]),
+            line(1, 11, &[4, 4]),
             line(1, 11, &[0, 1, 0]),
             b"log full: x later writes dropped\n".to_vec(),
             b"x 11 \x02\x00\n".to_vec(),

@@ -183,9 +183,7 @@ fn fresh_trace_recovers_border_and_replay_does_not_extend_liveness() {
     let advertised: BTreeSet<_> = actions
         .iter()
         .filter_map(|a| match a {
-            Action::InjectPacket { port, ip_proto, .. } if *ip_proto == border::PROTO_STATUS => {
-                Some(port.0)
-            }
+            Action::InjectPacket { port, ip_proto, .. } if *ip_proto == border::PROTO_STATUS => Some(port.0),
             _ => None,
         })
         .collect();
@@ -218,12 +216,10 @@ fn border_rejects_malformed_stale_foreign_and_multihop_traces() {
         |r: &mut wire::TraceReplyW| {
             r.hops.pop();
         },
-        |r: &mut wire::TraceReplyW| {
-            r.hops.push(wire::TraceHopW {
+        |r: &mut wire::TraceReplyW| r.hops.push(wire::TraceHopW {
                 switch_id: 22,
                 arrived_at_ns: 1_001_000_001,
-            })
-        },
+            }),
     ] {
         let mut r = reply(marked);
         mutate(&mut r);
@@ -434,7 +430,9 @@ fn rtt_record(entries: &[[u64; 6]]) -> Vec<crate::snapshot::Entry> {
 fn probes_sent_and_accepted_replies_are_counted_per_border_port_with_the_max_since_last() {
     let i = info();
     let mut helper = Border::new(&i, 13);
-    helper.tick(&i, 13, 0, &BTreeSet::new());
+    let (actions, _) = helper.tick(&i, 13, 0, &BTreeSet::new());
+    assert!(helper.take_rtt().is_empty(), "an attempt is not an admission");
+    helper.admitted(&actions, 0);
     // The helper probes switch 11's port 3 and cannot see the reply.
     assert_eq!(helper.take_rtt(), rtt_record(&[[11, 3, 1, 0, 0, 0]]));
     let mut b = Border::new(&i, 11);
@@ -454,4 +452,100 @@ fn a_rejected_trace_reply_is_not_a_border_round_trip() {
     foreign.mark_switch = 12;
     b.receive(&i, 11, &trace(foreign, 1_002_000_000));
     assert_eq!(b.take_rtt(), vec![]);
+}
+
+
+fn admission(port: u16, sent: u64) -> PuntEvent {
+    let mut payload = vec![2];
+    payload.extend(port.to_le_bytes());
+    payload.extend(sent.to_le_bytes());
+    event(border::PROTO_STATUS, 2, sent + 1, payload)
+}
+
+#[test]
+fn corroborated_400ms_failure_requires_two_admissions_and_recovers_only_with_both_signals() {
+    let i = info();
+    let ms = 1_000_000;
+    for heartbeat_first in [false, true] {
+        let mut b = Border::new(&i, 11);
+        b.receive(&i, 11, &trace(reply(100 * ms), 102 * ms));
+        b.heartbeat_update(&i, 11, 100 * ms, [(3, 100 * ms)].into());
+        b.receive(&i, 11, &admission(3, 250 * ms));
+        b.receive(&i, 11, &admission(3, 350 * ms));
+        b.tick(&i, 11, 499 * ms, &BTreeSet::new());
+        assert!(b.down(11).is_empty());
+        b.tick(&i, 11, 500 * ms, &BTreeSet::new());
+        assert!(b.down(11).contains(&(11, 3)));
+        if heartbeat_first {
+            b.heartbeat_update(&i, 11, 600 * ms, [(3, 600 * ms)].into());
+            assert!(b.down(11).contains(&(11, 3)), "old probe cannot recover");
+            b.receive(&i, 11, &trace(reply(650 * ms), 652 * ms));
+        } else {
+            b.receive(&i, 11, &trace(reply(600 * ms), 602 * ms));
+            assert!(b.down(11).contains(&(11, 3)), "probe alone cannot recover enrolled peer");
+            b.heartbeat_update(&i, 11, 650 * ms, [(3, 650 * ms)].into());
+        }
+        assert!(!b.down(11).contains(&(11, 3)));
+    }
+}
+
+#[test]
+fn missing_measurement_or_participation_never_accelerates_failure() {
+    let i = info();
+    let ms = 1_000_000;
+    for missing in 0..5 {
+        let mut b = Border::new(&i, 11);
+        b.receive(&i, 11, &trace(reply(100 * ms), 102 * ms));
+        if missing != 0 {
+            b.heartbeat_update(&i, 11, 100 * ms, [(3, 100 * ms)].into());
+        }
+        if missing != 1 {
+            b.receive(&i, 11, &admission(3, 250 * ms));
+        }
+        if missing != 2 {
+            b.receive(&i, 11, &admission(3, 350 * ms));
+        }
+        if missing == 3 {
+            b.heartbeat_update(&i, 11, 450 * ms, [(3, 450 * ms)].into());
+        }
+        let down = if missing == 4 { BTreeSet::from([(11, 1), (11, 2)]) } else { BTreeSet::new() };
+        b.tick(&i, 11, 500 * ms, &down);
+        assert!(!b.down(11).contains(&(11, 3)), "case {missing}");
+    }
+}
+
+#[test]
+fn a_heartbeat_cannot_override_the_existing_probe_timeout() {
+    let i = info();
+    let ms = 1_000_000;
+    let mut b = Border::new(&i, 11);
+    b.receive(&i, 11, &trace(reply(100 * ms), 102 * ms));
+    b.heartbeat_update(&i, 11, 800 * ms, [(3, 800 * ms)].into());
+    b.tick(&i, 11, 851 * ms, &BTreeSet::new());
+    assert!(b.down(11).contains(&(11, 3)));
+}
+
+#[test]
+fn invalid_admission_receipts_cannot_supply_acceleration_evidence() {
+    let i = info();
+    let ms = 1_000_000;
+    for invalid in 0..4 {
+        let mut b = Border::new(&i, 11);
+        b.receive(&i, 11, &trace(reply(100 * ms), 102 * ms));
+        b.heartbeat_update(&i, 11, 100 * ms, [(3, 100 * ms)].into());
+        for sent in [250 * ms, 350 * ms] {
+            let mut receipt = admission(3, sent);
+            match invalid {
+                0 => receipt.ingress_port = 3, // foreign
+                1 => receipt.payload.pop().map(|_| ()).unwrap(),
+                2 => receipt.now_ns = sent - 1, // future
+                3 => receipt.now_ns = sent + crate::heartbeat::DEAD_NS, // stale
+                _ => unreachable!(),
+            }
+            b.receive(&i, 11, &receipt);
+        }
+        b.tick(&i, 11, 500 * ms, &BTreeSet::new());
+        assert!(!b.down(11).contains(&(11, 3)), "invalid receipt case {invalid}");
+        assert_eq!(b.take_rejected().1, 2);
+    }
 }

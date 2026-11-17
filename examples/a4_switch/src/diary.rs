@@ -13,7 +13,7 @@
 //!   1 link     port v, state byte (cause << 1 | up), origin switch v (0: local)
 //!   2 border   known byte (0: no live internal helper, borders unmeasured)
 //!   3 counts   n v, then n x (counter byte, value v), nonzero only
-//!   4 full     scope byte (0: periodic records stopped, 1: everything)
+//!   4 full     scope byte (0: periodic stopped, 1: all legacy, 2: ordinary, 3: evidence)
 //!   5 drops    n v, then n x (port v, dropped v, policy v, q v, q x count v)
 //!   6 inject   n v, then n x (proto byte, refused v), nonzero only, per period;
 //!              protos 0 hello, 1 LSA, 2 probe, 3 status
@@ -31,6 +31,8 @@
 //!  20 coverage n v, then n x (kind byte, records omitted v); cumulative
 //!  21 tier1_drop DSCP mask v (bit d: DSCP d is dropped at a Tier-1 exit,
 //!              tier1.rs); written once, after the header
+//!  22 peer_heartbeats: per-port participation and send evidence, heartbeat.rs
+//!  23 peer_evidence: per-port probe/admission/withdrawal state, border.rs
 //! Kinds 9, 10, 13 and 92 are unused: tab, LF, CR and backslash.
 //! Records 3, 5 and 6 are periodic and share one write per period (`next_period_after`), after
 //! the selfcheck and before the coverage when those have changed. Records
@@ -40,7 +42,7 @@ use crate::snapshot::{Entry, Pending, Snapshots};
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
-pub const VERSION: u8 = 6;
+pub const VERSION: u8 = 7;
 /// Set by `A4_BUILD=<n> make program` to tie a log to a build; 0 if unset.
 pub const BUILD: u32 = match option_env!("A4_BUILD") {
     Some(s) => match u32::from_str_radix(s, 10) {
@@ -155,7 +157,7 @@ pub fn stored(bytes: &[u8]) -> usize {
 }
 
 /// Bytes kept for the full marker (2 per marker, both scopes) at any time.
-const MARKER_RESERVE: usize = 4;
+const MARKER_RESERVE: usize = 8;
 /// Bytes kept, beside the marker, for one final coverage record: room for
 /// 14 kinds of up to 3 bytes each.
 const COVERAGE_RESERVE: usize = 48;
@@ -193,6 +195,10 @@ pub struct Diary {
     me: u32,
     share: usize,
     used: usize,
+    audit_used: usize,
+    audit_limit: usize,
+    periodic_limit: usize,
+    audit_stopped: bool,
     periodic_stopped: bool,
     full: bool,
     /// Records not written, by kind.
@@ -205,10 +211,16 @@ pub struct Diary {
 impl Diary {
     pub fn new(info: &wire::A4InfoW, me: u32) -> Self {
         let share = LOG_CAP_BYTES / info.switches.len().max(1);
+        let audit_limit =
+            if info.borders.iter().any(|b| b.switch == me && b.rel != wire::A4_TIER1) { share / 3 } else { 0 };
         Self {
             me,
             share,
+            audit_limit,
+            periodic_limit: if audit_limit > 0 { share / 2 } else { share * 3 / 4 },
             used: 0,
+            audit_used: 0,
+            audit_stopped: false,
             periodic_stopped: false,
             full: false,
             omitted: BTreeMap::new(),
@@ -221,6 +233,34 @@ impl Diary {
     #[cfg(test)]
     pub fn share(&self) -> usize {
         self.share
+    }
+
+    /// Separate evidence budget: ordinary periodic records cannot consume it.
+    /// Cumulative snapshots remain useful after detailed delivery logging stops.
+    pub fn audit(&mut self, measurements: Vec<(u8, Vec<Entry>)>) -> Vec<Action> {
+        let mut out = vec![];
+        for (kind, entries) in measurements {
+            let Some((bytes, pending)) = self.snapshots.record(kind, entries) else {
+                continue;
+            };
+            if self.audit_stopped {
+                *self.omitted.entry(kind).or_default() += 1;
+                continue;
+            }
+            if self.audit_used + bytes.len() > self.audit_limit
+                || self.used + bytes.len() + MARKER_RESERVE + COVERAGE_RESERVE > self.share
+            {
+                *self.omitted.entry(kind).or_default() += 1;
+                self.audit_stopped = true;
+                out.extend(self.marker(3));
+                continue;
+            }
+            self.audit_used += bytes.len();
+            self.used += bytes.len();
+            self.snapshots.commit(pending);
+            out.push(actions::log_write(bytes));
+        }
+        out
     }
 
     pub fn header(&mut self, build: u32, window_ms: u64, every: &[u64]) -> Vec<Action> {
@@ -388,10 +428,9 @@ impl Diary {
         }
     }
 
-    /// Periodic writes stop at 3/4 of the share (marker scope 0) so events
-    /// keep the rest; any write that would leave no room for the final
-    /// coverage and marker (scope 1) ends the diary. Each marker is
-    /// preceded by the coverage that says what was left out.
+    /// Periodic records stop at half the share (scope 0). Ordinary events
+    /// stop before consuming the evidence third (scope 2). Evidence has its
+    /// own stop marker (scope 3). Each stop is preceded by omission coverage.
     fn write(&mut self, records: Vec<Vec<u8>>, periodic: bool) -> Vec<Action> {
         self.write_checked(records, periodic).0
     }
@@ -404,15 +443,16 @@ impl Diary {
         }
         let bytes = records.concat();
         let cost = stored(&bytes);
-        if periodic && self.used + cost > self.share * 3 / 4 {
+        if periodic && self.used.saturating_sub(self.audit_used) + cost > self.periodic_limit {
             self.periodic_stopped = true;
             self.omit(&records);
             return (self.marker(0), false);
         }
-        if self.used + cost + MARKER_RESERVE + COVERAGE_RESERVE > self.share {
+        if self.used + cost + MARKER_RESERVE + COVERAGE_RESERVE + self.audit_limit.saturating_sub(self.audit_used)
+            > self.share {
             self.full = true;
             self.omit(&records);
-            return (self.marker(1), false);
+            return (self.marker(2), false);
         }
         self.used += cost;
         (vec![Action::LogWrite { bytes }], true)
@@ -434,6 +474,7 @@ mod tests {
     fn info(switches: usize) -> wire::A4InfoW {
         wire::A4InfoW {
             switches: (11..11 + switches as u32).collect(),
+            borders: vec![wire::A4BorderW { switch: 11, port: 3, peer_as: 2, rel: wire::A4_PEER }],
             ..Default::default()
         }
     }
@@ -600,7 +641,7 @@ mod tests {
         }
         let n = writes.len();
         assert_eq!(writes[n - 2], vec![20, 1, KIND_LINK, 1], "the link record that did not fit");
-        assert_eq!(writes[n - 1], vec![KIND_FULL, 1]);
+        assert_eq!(writes[n - 1], vec![KIND_FULL, 2]);
         assert!(diary.used <= diary.share);
     }
 
@@ -646,7 +687,7 @@ mod tests {
     }
 
     #[test]
-    fn periodic_writes_stop_at_three_quarters_leaving_room_for_events() {
+    fn periodic_writes_stop_at_half_leaving_room_for_events_and_evidence() {
         let mut diary = Diary::new(&info(4), 11);
         let counts = BTreeMap::from([(Counter::HelloRefused, 3)]);
         let mut writes = Vec::new();
@@ -656,7 +697,7 @@ mod tests {
         assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 0], "periodic stop marker");
         assert_eq!(writes.iter().filter(|w| w[0] == KIND_FULL).count(), 1);
         let final_records = stored(&[20, 2, KIND_COUNTS, 1, KIND_INJECT, 1]) + stored(&[KIND_FULL, 0]);
-        assert!(diary.used <= diary.share * 3 / 4 + final_records);
+        assert!(diary.used <= diary.share / 2 + final_records);
         assert!(!written(diary.link(1, false, Cause::Hello, 0)).is_empty(), "events still fit");
     }
 
@@ -668,9 +709,27 @@ mod tests {
             writes.extend(written(diary.link(1, i % 2 == 0, Cause::Hello, 0)));
         }
         assert!(diary.used <= diary.share, "stored {} of {}", diary.used, diary.share);
-        assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 1]);
+        assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 2]);
         assert_eq!(writes.iter().filter(|w| w[0] == KIND_FULL).count(), 1);
         assert!(diary.header(0, 1000, &[8, 8, 8, 8]).is_empty(), "nothing after the marker");
+    }
+
+    #[test]
+    fn evidence_survives_ordinary_exhaustion_and_has_its_own_cutoff() {
+        let mut diary = Diary::new(&info(4), 11);
+        for i in 0..6000 {
+            diary.link(1, i % 2 == 0, Cause::Hello, 0);
+        }
+        assert!(diary.full);
+        let entry = |n| Entry { key: vec![1], cumulative: vec![n], extra: vec![] };
+        assert!(!diary.audit(vec![(22, vec![entry(1)])]).is_empty());
+        let mut writes = vec![];
+        for i in 2..6000 {
+            writes.extend(written(diary.audit(vec![(22, vec![entry(i)])])));
+        }
+        assert!(writes.contains(&vec![KIND_FULL, 3]));
+        assert_eq!(writes.iter().filter(|w| **w == vec![KIND_FULL, 3]).count(), 1);
+        assert!(diary.used <= diary.share);
     }
 
     #[test]

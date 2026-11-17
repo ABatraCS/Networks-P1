@@ -1,11 +1,11 @@
 # Current A4 diary reference
 
-Checked against the encoder and decoder on 2026-11-16. The complete older design
+Checked against the encoder and decoder on 2026-11-17. The complete older design
 and escaping investigation are in [obsolete/log-design.md](../obsolete/a4-notes/log-design.md).
 
 ## Format and sources
 
-The current encoder emits **format 6**. Records use 7-bit payload varints with
+The current encoder emits **format 7**. Records use 7-bit payload varints with
 bit `0x80` indicating continuation. Website text framing uses printable ASCII
 and `\\`, `\t`, `\n`, `\r`, `\xNN` escapes. This is the local documented and
 fixture-tested format; no website check was performed for this cleanup.
@@ -20,7 +20,8 @@ Use source as the record-layout authority:
 - [Decoder README](../tools/a4_replay/README.md): CSV schema, supported legacy
   formats and validation fixtures.
 
-Format 6 adds memory pages to selfcheck and MED to the route records. The record
+Format 7 adds peer heartbeat/evidence records 22/23 and separate ordinary/evidence
+stop scopes; see [peer-heartbeats.md](peer-heartbeats.md). Format 6 added memory pages to selfcheck and MED to the route records. The record
 named `routes_offered` contains `input.a4.routes`: routes selected by our policy,
 not every candidate the policy was offered. Delivery samples estimate traffic;
 they are not exact meter totals.
