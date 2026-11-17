@@ -29,7 +29,7 @@ def fetch_rounds(out_dir: Path, get) -> list[tuple[int, int]]:
 
 def main():
     parser = argparse.ArgumentParser(description="Save round statements and readings from the read API.")
-    parser.add_argument("--out", type=Path, default=REPO_ROOT / "runs/api")
+    parser.add_argument("--out", type=Path, default=REPO_ROOT / "runs")
     args = parser.parse_args()
     sys.path.insert(0, str(REPO_ROOT / "harness/tools"))
     import na4  # reads NA4_KEY from the environment; exits with its own message on any API error

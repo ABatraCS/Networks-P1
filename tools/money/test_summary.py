@@ -8,7 +8,7 @@ from tools.money import inputs, rules, summary
 
 ROOT = Path(__file__).resolve().parents[2]
 R2_LOGS = ROOT / "a4-notes/RoundLogs/r2"
-R1_LOGS = ROOT / "runs/a4-r1"
+R1_LOGS = ROOT / "runs"
 
 
 def files_for(directory, world, round_number):
@@ -74,7 +74,8 @@ class SummaryTest(unittest.TestCase):
         self.assertTrue(result["error"].startswith("rules.json disagrees with statement"))
 
     def test_season_top_leaks_latest_round_only(self):
-        result = summary.season(inputs.find_rounds([R1_LOGS, R2_LOGS]), self.rules)
+        files = [f for f in inputs.find_rounds([R1_LOGS]) if f.round == 1] + inputs.find_rounds([R2_LOGS])
+        result = summary.season(files, self.rules)
         self.assertTrue(result["top_leaks"])
         self.assertTrue(all(leak["round"] == 2 for leak in result["top_leaks"]))
         dollars = [leak["dollars"] for leak in result["top_leaks"]]

@@ -39,6 +39,18 @@ class InputsTest(unittest.TestCase):
             (found,) = inputs.find_rounds([Path(api)], log_roots=[Path(logs)])
         self.assertEqual(found.log, Path(logs) / "sub" / "log-w2-r3.log")
 
+    def test_flat_downloads_join_companions_and_skip_archived_api_variant(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("statement-w4-r1.json", "api-statement-w4-r1.json"):
+                (root / name).write_text("{}")
+            (root / "readings-w4-r1.csv").write_text(HEADER)
+            (root / "log-w4-r1.log").write_text("")
+            (found,) = inputs.find_rounds([root])
+            self.assertEqual((found.world, found.round), (4, 1))
+            self.assertEqual(found.readings, root / "readings-w4-r1.csv")
+            self.assertEqual(found.log, root / "log-w4-r1.log")
+
     def test_reading_units(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "readings-w1-r1.csv"

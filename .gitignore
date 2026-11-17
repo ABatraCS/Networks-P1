@@ -4,11 +4,17 @@ target/
 /viewer/web/pkg/
 
 # Simulation output and local experiment worktrees.
-/runs/
+/runs/*
 /logs/
 /output/
 /worlds/generated/
 *.simlog
+# Retain previously archived R1 downloads at their new flat paths.
+!/runs/statement-w[1-4]-r1.json
+!/runs/log-w[1-4]-r1.log
+!/runs/readings-w4-r1.csv
+!/runs/replay-w4-r1.simlog
+!/runs/layout-migration.json
 *.oracle.jsonl
 *.dump
 /.review/
