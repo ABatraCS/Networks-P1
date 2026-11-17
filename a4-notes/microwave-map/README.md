@@ -1,7 +1,25 @@
 # Microwave vs ring map
 
 Live page: https://claude.ai/artifact/7aeasxNvKAFwkRHqbzhphK (private to the owner unless shared).
-Source of truth: [page.html](page.html), which is exactly what was published.
+Source of truth: [page.html](page.html). The published artifact is older: it predates real worlds and chain transit, and has not been republished.
+Served locally by `make site` (Microwave map tab).
+
+## Real worlds
+
+The page opens on World 2 and has a **World** picker (1–4, or the generic what-if ring) and a **Link to study** picker (each installed
+cross-ring link, or a what-if microwave whose owner you choose). Hubs carry team names, our seat is the default origin, and every other
+installed link stays in the graph (dashed orange, its own remote switch). The data block in `page.html` (between `/*WORLDS-BEGIN*/` and
+`/*WORLDS-END*/`) is written by [worlds.py](worlds.py):
+
+```sh
+python3 a4-notes/microwave-map/worlds.py   # from api-snapshot/state.json and api-snapshot/statement-w*-r2.json
+```
+
+- From the read API snapshot: seats and teams, AI seats, our seat, our peerings and transit that cover Round 3 (old-form agreements and
+  signed files), our unsigned files (toggles on the page, off by default), and our Round 2 Trading q and Jane Street income.
+- Not in the API: other teams' hardware. Installed links come from the archived 2026-11-12 map (`obsolete/a4-notes/worlds/world-N-links.md`,
+  table `LINKS` in `worlds.py`). In W2 the current neighbour list confirms both links land at our IXPs.
+- As of the 2026-11-17 snapshot no world has signed transit for Round 3; W2 files #498 (RedBull) and #434 (123455) are unsigned.
 
 ## What it teaches
 
@@ -34,13 +52,15 @@ transit through the owner's AS needs export policies that allow it. The page ass
 ## Layout of `page.html`
 
 1. `<title>`, theme tokens (light/dark/`data-theme`) and control styles in `<style>`.
-2. Markup: owner selects, origin/destination selects, click-mode buttons, `#a4mw-map`, `#a4mw-detail`.
+2. Markup: owner selects, origin/destination selects, the impact/traffic/dollars/agreements sections, then directly above the map the
+   view buttons and the click-mode buttons (origin, destination, chain partner, swap), the chain settings (`#a4mw-chainctl`, chain view only),
+   `#a4mw-map`, the chain panel `#a4mw-chain`, `#a4mw-matrix`, `#a4mw-detail`.
 3. `<script id="a4-core">`: the model above, exported as `globalThis.A4`. No DOM access, so tests load it alone.
 4. `<script id="a4-ui">`: SVG drawing (re-rendered on resize and on every state change), click handling, detail panel.
 
 The map is drawn in pixel units from the container width (labels stay 12 px); below 460 px it shortens sector labels.
 Wedges (16, one per sector end) are tinted for a generic AS (not the owner, not the origin's AS). The 64 dots and the
-owner's two diamonds are the precise, individually clickable hubs. A click on a wedge (a whole W or E town) or a dot sets the origin by default; two buttons switch it to set the destination instead. Keyboard equivalent: the origin/destination
+owner's two diamonds are the precise, individually clickable hubs. A click on a wedge (a whole W or E town) or a dot sets the origin by default; the buttons just above the map switch it to set the destination, or (chain view) the chain partner P. Keyboard equivalent: the origin/destination
 dropdowns. Colour is paired with hatching (ring faster) and signed ms labels.
 
 ## Views on the page
@@ -65,12 +85,23 @@ dropdowns. Colour is paired with hatching (ring faster) and signed ms labels.
    The page shows the best set of k transit purchases (exhaustive, k <= 3; `bestAgreements`). For S1C: 1 transit purchase (a sector-mate) keeps 90 of 150 Mb/s off the Tier-1, the same as peering with all 11 neighbours;
    2 purchases, one AS on each side (S0A + S2A), give 114, the no-link maximum (the greedy `greedyAgreements` only finds 102 here); with the microwave 2 give 126 and 3 give all 150 (+$540/round in fees). Fees avoided = Mb/s x 10 s x $1.50. Tests: zero agreements reach nothing, one peering reaches only that AS,
    a non-owner who peers with the owner reaches only the owner (needs transit from the owner to use the link). Reach is one direction and assumes the mesh of other ASes; real neighbours may not peer.
-6. **Matrix:** every origin town against every destination town, with a Tier-1 check (64 ms hub to hub never beats the best route).
+6. **Chain transit (map view "Chain transit through the link"), real worlds only:** every chain `[us, X?, C, P?]` around each installed
+   link owner C, one file, each party buying transit from the next (`chainOptions`): X before the link (meets us and C), P after it (meets C at
+   a home IXP or its remote switch); adjacency counts remote switches (`meets`). Each option is valued per round, both directions, in two parts:
+   bulk (Web, Video, Calls) = Mb to newly reached ASes x $1.50 Tier-1 fee (+$1 if the Tier-1 would drop it) minus `price` on the first leg and
+   `far_price` on each later leg; Trading = change in the Jane Street share 800 q^2 / (q^2 + rivals), where q is our real Round 2 q plus the
+   model's change in Trading destinations reached in <= 30 ms along the agreed AS path (`asPathMs`, layered Dijkstra over hubs, links and
+   remote switches), minus `trading_price` on the first leg and `far_price` later. Rivals' q^2 comes from our Jane Street income. Volumes per AS and
+   direction from W2 Round 2 readings (bulk 73 Mb to a sector-mate, 37 Mb otherwise; Trading 0.55 Mb). Other ASes peer with sector-mates only
+   by default (matches our 198 Mb RedBull border in W2 R2); "all neighbours" and "nobody" are options. Trading comes out at about $20/Mb against
+   $1.50 for bulk, which is why the settlement prices it separately. W2 top option: us → RedBull → 123455 → Burst Lanterns, $673 a round in the
+   model ($547 bulk, $126 Trading) against $357 for plain RedBull transit.
+7. **Matrix:** every origin town against every destination town, with a Tier-1 check (64 ms hub to hub never beats the best route).
 
 ## Checks
 
 ```sh
-node a4-notes/microwave-map/test.mjs   # handoff table, owner-as-origin, both link directions, passes, near destinations, path consistency
+node a4-notes/microwave-map/test.mjs   # handoff table, owner-as-origin, both link directions, passes, near destinations, path consistency, real worlds, chain options
 node a4-notes/microwave-map/ties.mjs   # sweeps every owner placement and ordered pair; currently 0 ties out of 258,048
 ```
 
@@ -79,7 +110,8 @@ node a4-notes/microwave-map/ties.mjs   # sweeps every owner placement and ordere
 - Edit `page.html`, run the tests, then republish with the Artifact tool using the same file path or the URL above
   (keeps the link). Keep the title stable. The page must follow the Artifact contract (own theme tokens, no host CSS).
 - R34: a person makes every click on the game website. This page is local modelling only and touches no game server.
-- Ideas not done: ordinary 22 ms link option (this would produce ties), second link or several owners at once,
+- Done since: real worlds with every installed link (ordinary 22 ms included, as background or studied link); chain options.
+- Ideas not done: us as the middle of a chain (reselling), several what-if links at once,
   home-to-home (+12 ms access) and company-site variants, capacity (50 Mb/s) and class deadlines against load,
   showing which agreements each route needs, a stored per-user selection.
 - Known gaps: the wrapped page was checked in headless Chrome at 760 px and 360 px only before the final theme

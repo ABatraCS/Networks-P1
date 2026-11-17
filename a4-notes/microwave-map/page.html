@@ -38,9 +38,20 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
 </style>
 <div id="a4mw-root" class="a4mw">
   <h2>Microwave link versus the ring</h2>
+  <div class="viz-controls" role="group" aria-label="World and link">
+    <div>
+      <label class="form-label" for="a4mw-world">World</label>
+      <select class="form-select" id="a4mw-world"></select>
+    </div>
+    <div>
+      <label class="form-label" for="a4mw-link">Link to study</label>
+      <select class="form-select" id="a4mw-link"></select>
+    </div>
+  </div>
+  <div class="text-small text-muted" id="a4mw-worldnote"></div>
   <div class="viz-controls" role="group" aria-label="Microwave link placement">
     <div>
-      <label class="form-label" for="a4mw-os">Microwave owner: sector</label>
+      <label class="form-label" for="a4mw-os">Link owner: sector</label>
       <select class="form-select" id="a4mw-os"></select>
     </div>
     <div>
@@ -61,11 +72,6 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
       <label class="form-label" for="a4mw-dst">Destination hub (B)</label>
       <select class="form-select" id="a4mw-dst"></select>
     </div>
-    <div class="viz-row" role="group" aria-label="What a click on the map sets">
-      <button type="button" class="btn" id="a4mw-pick-src" aria-pressed="true">Map click sets origin (A)</button>
-      <button type="button" class="btn" id="a4mw-pick-dst" aria-pressed="false">Map click sets destination (B)</button>
-      <button type="button" class="btn btn-ghost" id="a4mw-swap">Swap A and B</button>
-    </div>
   </div>
   <div id="a4mw-hops" class="a4mw-hops"></div>
   <div id="a4mw-traffic" class="a4mw-traffic"></div>
@@ -75,8 +81,39 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     <button type="button" class="btn" id="a4mw-view-dest" aria-pressed="true">Colour by chosen origin</button>
     <button type="button" class="btn" id="a4mw-view-reach" aria-pressed="false">Colour by destinations gained</button>
     <button type="button" class="btn" id="a4mw-view-paths" aria-pressed="false">Show paths that prefer the link</button>
+    <button type="button" class="btn" id="a4mw-view-chain" aria-pressed="false">Chain transit through the link</button>
+  </div>
+  <div class="viz-row" role="group" aria-label="What a click on the map sets">
+    <button type="button" class="btn" id="a4mw-pick-src" aria-pressed="true">Map click sets origin (A)</button>
+    <button type="button" class="btn" id="a4mw-pick-dst" aria-pressed="false">Map click sets destination (B)</button>
+    <button type="button" class="btn btn-ghost" id="a4mw-swap">Swap A and B</button>
+  </div>
+  <div class="viz-controls" id="a4mw-chainctl" role="group" aria-label="Chain transit settings" hidden>
+    <div>
+      <label class="form-label" for="a4mw-price">price: first leg, bulk, $/Mb</label>
+      <input class="form-select" id="a4mw-price" type="number" min="0" max="5" step="0.05" value="0.60" inputmode="decimal">
+    </div>
+    <div>
+      <label class="form-label" for="a4mw-far">far_price: each later leg, $/Mb</label>
+      <input class="form-select" id="a4mw-far" type="number" min="0" max="5" step="0.05" value="0.40" inputmode="decimal">
+    </div>
+    <div>
+      <label class="form-label" for="a4mw-trp">trading_price: first leg, Trading, $/Mb</label>
+      <input class="form-select" id="a4mw-trp" type="number" min="0" max="100" step="0.5" value="3.00" inputmode="decimal">
+    </div>
+    <div>
+      <label class="form-label" for="a4mw-mesh">Other ASes peer with</label>
+      <select class="form-select" id="a4mw-mesh">
+        <option value="sector">sector-mates only (matches W2 R2)</option>
+        <option value="all">all 11 neighbours (optimistic)</option>
+        <option value="none">nobody (pessimistic)</option>
+      </select>
+    </div>
+    <label class="text-small"><input type="checkbox" id="a4mw-drop"> Without the chain the Tier-1 drops that bulk traffic (+$1/Mb home income)</label>
+    <div id="a4mw-opens" class="text-small"></div>
   </div>
   <div id="a4mw-map" class="a4mw-map"></div>
+  <div id="a4mw-chain" class="a4mw-chainpanel" aria-live="polite" hidden></div>
   <div id="a4mw-matrix" class="a4mw-matrix"></div>
   <div id="a4mw-detail" class="a4mw-detail" aria-live="polite"></div>
 </div>
@@ -122,9 +159,17 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   #a4mw-root .a4mw-chain .mw { font-weight: 500; }
   #a4mw-root .a4mw-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
   #a4mw-root .a4mw-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  #a4mw-root input.form-select { width: 8em; }
+  #a4mw-root .a4mw-chainpanel { min-width: 0; display: grid; gap: 10px; }
+  #a4mw-root .a4mw-chainpanel h3 { margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+  #a4mw-root .a4mw-chainpanel tr[data-opt] { cursor: pointer; }
+  #a4mw-root .a4mw-chainpanel tr[data-opt]:hover td { background: var(--accent-soft); }
+  #a4mw-root .a4mw-chainpanel tr.sel td { font-weight: 600; }
+  #a4mw-root [hidden] { display: none !important; }
 </style>
 <script id="a4-core">
-/* Exact hub-level model. Node = sector*8 + as*2 + end (end 0 = W hub at IXP s, 1 = E hub at IXP s+1); node 64 = the microwave's remote switch. */
+/* Exact hub-level model. Node = sector*8 + as*2 + end (end 0 = W hub at IXP s, 1 = E hub at IXP s+1); node 64 = the focus link's remote switch;
+   nodes 65.. = remote switches of other installed links (background links, always usable, kind 'bg'). */
 (function (root) {
   var N = 8, K = 4, CROSS = 10, HAND = 1, MW = 12, TIER1 = 64, M = 64, SCALE = 1000;
   var LET = 'ABCD';
@@ -132,7 +177,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   function id(s, a, e) { return s * 8 + a * 2 + e; }
   function info(n) { return { s: n >> 3, a: (n >> 1) & 3, e: n & 1 }; }
   function ixpOf(n) { var i = info(n); return (i.s + i.e) % N; }
-  function name(n) { if (n === M) { return 'remote'; } var i = info(n); return 'S' + i.s + LET[i.a] + '·' + (i.e ? 'E' : 'W'); }
+  function name(n) { if (n === M) { return 'remote'; } if (n > M) { return 'remote ' + (n - M + 1); } var i = info(n); return 'S' + i.s + LET[i.a] + '·' + (i.e ? 'E' : 'W'); }
   function hubsAt(j) { var out = [], n; for (n = 0; n < 64; n++) { if (ixpOf(n) === j) { out.push(n); } } return out; }
   function sameAs(u, v) { var a = info(u), b = info(v); return u < 64 && v < 64 && a.s === b.s && a.a === b.a; }
   /* weight of an edge between adjacent nodes */
@@ -146,9 +191,10 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     if (u === M || v === M) { return 'spoke'; }
     return sameAs(u, v) ? 'pass' : 'hand';
   }
-  function build(owner) {
-    var adj = [], i, j, s, a;
-    for (i = 0; i <= M; i++) { adj.push([]); }
+  /* others: background links [{ node: owner hub, ms }] (other installed cross-ring links); each gets its own remote switch node 65, 66, ... */
+  function build(owner, others) {
+    var adj = [], i, j, s, a, bg = others || [];
+    for (i = 0; i <= M + bg.length; i++) { adj.push([]); }
     function add(u, v, w, kind) { adj[u].push({ to: v, w: w, kind: kind }); adj[v].push({ to: u, w: w, kind: kind }); }
     for (s = 0; s < N; s++) { for (a = 0; a < K; a++) { add(id(s, a, 0), id(s, a, 1), CROSS, 'pass'); } }
     for (j = 0; j < N; j++) {
@@ -158,11 +204,18 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     var far = (ixpOf(owner) + 4) % N;
     hubsAt(far).forEach(function (hub) { add(M, hub, HAND, 'spoke'); });
     add(owner, M, MW, 'mw');
-    return { adj: adj, owner: owner, far: far };
+    var remotes = [{ node: M, owner: owner, far: far, ms: MW, focus: true }];
+    bg.forEach(function (b, k) {
+      var r = M + 1 + k, f = (ixpOf(b.node) + 4) % N;
+      hubsAt(f).forEach(function (hub) { add(r, hub, HAND, 'spoke'); });
+      add(b.node, r, b.ms, 'bg');
+      remotes.push({ node: r, owner: b.node, far: f, ms: b.ms, focus: false });
+    });
+    return { adj: adj, owner: owner, far: far, remotes: remotes };
   }
   /* Dijkstra; cost = ms*SCALE + hops so ties on ms prefer fewer hops. useMW=false hides the microwave edge only. */
   function dijkstra(g, src, useMW) {
-    var n = M + 1, dist = [], prev = [], done = [], i;
+    var n = g.adj.length, dist = [], prev = [], done = [], i;
     for (i = 0; i < n; i++) { dist.push(Infinity); prev.push(-1); done.push(false); }
     dist[src] = 0;
     for (;;) {
@@ -180,7 +233,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   }
   /* Fewest AS hops (handoffs to another AS) regardless of latency: a handoff or remote-switch spoke costs 1; a pass or the owner's own microwave link costs 0. */
   function hopDist(g, src, useMW) {
-    var n = M + 1, dist = [], done = [], i;
+    var n = g.adj.length, dist = [], done = [], i;
     for (i = 0; i < n; i++) { dist.push(Infinity); done.push(false); }
     dist[src] = 0;
     for (;;) {
@@ -286,15 +339,21 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     return out;
   }
   function inverseRel(t) { return t === 'customer' ? 'provider' : t === 'provider' ? 'customer' : 'peer'; }
-  /* agr: { neighbourAS: 'peer' | 'provider' | 'customer' } as seen from origin. opts: { mesh: bool, owner: { as, end } | null } */
+  /* agr: { neighbourAS: 'peer' | 'provider' | 'customer' } as seen from origin.
+     opts: { mesh: bool, owner: { as, end } | null, owners: [{ as, end }] (several cross-ring links; replaces owner), links: [[buyer, seller]] (transit between two other ASes, applied after the mesh) } */
+  function ownersOf(opts) { return opts.owners || (opts.owner ? [opts.owner] : []); }
   function policyReach(origin, agr, opts) {
     var n = 32, rel = [], u, w;
     for (u = 0; u < n; u++) { rel.push({}); }
     function link(a, b, tAB) { rel[a][b] = tAB; rel[b][a] = inverseRel(tAB); }
-    if (opts.mesh) {
-      for (u = 0; u < n; u++) { asNeighbours(u).forEach(function (x) { if (u < x && u !== origin && x !== origin) { link(u, x, 'peer'); } }); }
-      if (opts.owner && opts.owner.as !== origin) { farAses(opts.owner.as, opts.owner.end).forEach(function (x) { if (x !== origin) { link(opts.owner.as, x, 'peer'); } }); }
+    /* meshScope: 'all' (default; every AS peers with its 11 neighbours, link owners with their far-IXP ASes), 'sector' (only sector-mates peer),
+       'none' (nobody else peers) */
+    var scope = opts.meshScope || 'all';
+    if (opts.mesh && scope !== 'none') {
+      for (u = 0; u < n; u++) { asNeighbours(u).forEach(function (x) { if (u < x && u !== origin && x !== origin && (scope === 'all' || asSector(u) === asSector(x))) { link(u, x, 'peer'); } }); }
+      if (scope === 'all') ownersOf(opts).forEach(function (o) { if (o.as !== origin) { farAses(o.as, o.end).forEach(function (x) { if (x !== origin && x !== o.as) { link(o.as, x, 'peer'); } }); } });
     }
+    (opts.links || []).forEach(function (l) { if (l[0] !== origin && l[1] !== origin) { link(l[0], l[1], 'provider'); } });
     Object.keys(agr).forEach(function (k) { link(origin, +k, agr[k]); });
     var best = [];
     for (u = 0; u < n; u++) { best.push({}); best[u][u] = { path: [], rel: 'own' }; }
@@ -373,13 +432,123 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     }
     return { agr: agr, steps: steps };
   }
+  /* ---------- Real worlds (written by worlds.py from api-snapshot/state.json and the archived link map; model AS = game as_id - 1) ---------- */
+  var WORLDS = /*WORLDS-BEGIN*/[{"id":1,"asOf":"2026-11-17T05:12:37Z","us":4,"names":["Claude 1","Anycast Badgers","123455","boneless","JalebiStreet","Bmobile","Stray Lanterns","network","Claude 2","LAN Lords","Silent Falcons","networkarena","Toyotathon","Rapid Otters","Anycast Owls","Stray Otters","GPT 2","RedBull","spatulameow","fastnetworkteam","Jumbo Comets","Packet Lanterns","jknetwork","dinnyrob19","GPT 1","Lucky Comets","Network Champions","bevo_baddies","Lucky Herons","Net_doesnt_work","Burst Lanterns","Lossless Pilots"],"ai":[0,8,16,24],"links":[{"as":13,"end":0,"kind":"microwave","ms":12,"from":3,"to":7,"team":"Rapid Otters","landsAtOurIxp":false},{"as":2,"end":0,"kind":"ordinary","ms":22,"from":0,"to":4,"team":"123455","landsAtOurIxp":false}],"peers":[0,2,5,6,7,8,9,11],"peersOpen":[3],"transit":[],"transitOpen":[],"trading":{"q":0.2247,"income":310.54,"rivalSumSq":0.0796,"round":2},"linksSource":"archived map 2026-11-12 (obsolete/a4-notes/worlds/world-1-links.md)"},{"id":2,"asOf":"2026-11-17T05:12:37Z","us":28,"names":["GPT 1","Packet Lanterns","spatulameow","Stray Otters","Toyotathon","LAN Lords","Stray Lanterns","boneless","Claude 1","Net_doesnt_work","Network Champions","dinnyrob19","Jumbo Comets","RedBull","Anycast Owls","networkarena","Claude 2","Bmobile","123455","Lossless Pilots","Lucky Herons","Lucky Comets","jknetwork","fastnetworkteam","GPT 2","Rapid Otters","Silent Falcons","network","JalebiStreet","Anycast Badgers","Burst Lanterns","bevo_baddies"],"ai":[0,8,16,24],"links":[{"as":13,"end":0,"kind":"microwave","ms":12,"from":3,"to":7,"team":"RedBull","landsAtOurIxp":true},{"as":18,"end":0,"kind":"ordinary","ms":22,"from":4,"to":0,"team":"123455","landsAtOurIxp":true}],"peers":[0,1,2,25,27,30,31],"peersOpen":[3,24,29],"transit":[],"transitOpen":[{"as":13,"file":498,"price":0.85},{"as":18,"file":434,"price":0.85}],"trading":{"q":0.4763,"income":339.91,"rivalSumSq":0.3071,"round":2},"linksSource":"archived map 2026-11-12 (obsolete/a4-notes/worlds/world-2-links.md)"},{"id":3,"asOf":"2026-11-17T05:12:37Z","us":12,"names":["GPT 2","LAN Lords","123455","bevo_baddies","Toyotathon","Bmobile","Burst Lanterns","dinnyrob19","Claude 2","Anycast Badgers","Network Champions","fastnetworkteam","JalebiStreet","Net_doesnt_work","jknetwork","Stray Otters","Claude 1","Lucky Comets","spatulameow","networkarena","Lucky Herons","Packet Lanterns","Anycast Owls","network","GPT 1","RedBull","Silent Falcons","boneless","Jumbo Comets","Rapid Otters","Stray Lanterns","Lossless Pilots"],"ai":[0,8,16,24],"links":[{"as":17,"end":0,"kind":"microwave","ms":12,"from":4,"to":0,"team":"Lucky Comets","landsAtOurIxp":false},{"as":4,"end":0,"kind":"ordinary","ms":22,"from":1,"to":5,"team":"Toyotathon","landsAtOurIxp":false}],"peers":[8,16,18],"peersOpen":[9,10,11,14,15,19],"transit":[],"transitOpen":[],"trading":{"q":0.2869,"income":174.19,"rivalSumSq":0.2958,"round":2},"linksSource":"archived map 2026-11-12 (obsolete/a4-notes/worlds/world-3-links.md)"},{"id":4,"asOf":"2026-11-17T05:12:37Z","us":12,"names":["Claude 2","Net_doesnt_work","spatulameow","network","Lucky Herons","RedBull","Stray Lanterns","bevo_baddies","GPT 2","Bmobile","Network Champions","Stray Otters","JalebiStreet","Lucky Comets","Anycast Owls","boneless","GPT 1","Rapid Otters","123455","dinnyrob19","Toyotathon","Anycast Badgers","jknetwork","networkarena","Claude 1","Packet Lanterns","Silent Falcons","Lossless Pilots","Jumbo Comets","LAN Lords","Burst Lanterns","fastnetworkteam"],"ai":[0,8,16,24],"links":[{"as":5,"end":0,"kind":"microwave","ms":12,"from":1,"to":5,"team":"RedBull","landsAtOurIxp":false},{"as":20,"end":0,"kind":"ordinary","ms":22,"from":5,"to":1,"team":"Toyotathon","landsAtOurIxp":false}],"peers":[9,16],"peersOpen":[10,11,13,14,15,17],"transit":[],"transitOpen":[{"as":19,"file":555,"price":1.2}],"trading":{"q":0.2811,"income":339.34,"rivalSumSq":0.1073,"round":2},"linksSource":"archived map 2026-11-12 (obsolete/a4-notes/worlds/world-4-links.md)"}]/*WORLDS-END*/;
+  /* IXPs an AS is present at: its two hubs, plus the far IXP of any link it owns (its remote switch) */
+  function asIxps(a, links) { var s = asSector(a), out = [s, (s + 1) % 8]; (links || []).forEach(function (l) { if (l.as === a) { out.push((s + l.end + 4) % 8); } }); return out; }
+  function meets(a, b, links) { var A = asIxps(a, links), B = asIxps(b, links); return a !== b && A.some(function (x) { return B.indexOf(x) >= 0; }); }
+
+  /* ---------- Latency along an agreed AS path (Trading needs <= 30 ms hub to hub) ----------
+     Layered Dijkstra on the hub graph: inside layer i only nodes of AS seq[i] (its passes, its own links and remote switch); a handoff or remote spoke
+     to a node of seq[i+1] moves to layer i+1. g = build(...) with every installed link; all edges usable. */
+  function nodeAs(g, n) { if (n < M) { return n >> 1; } var r = g.remotes.filter(function (x) { return x.node === n; })[0]; return r.owner >> 1; }
+  function asPathMs(g, seq, src, dst) {
+    var L = seq.length, V = g.adj.length, dist = {}, done = {}, key = function (n, l) { return l * V + n; };
+    if (nodeAs(g, src) !== seq[0]) { return Infinity; }
+    dist[key(src, 0)] = 0;
+    for (;;) {
+      var bk = -1, bd = Infinity, k;
+      for (k in dist) { if (!done[k] && dist[k] < bd) { bd = dist[k]; bk = +k; } }
+      if (bk < 0) { return Infinity; }
+      done[bk] = true;
+      var u = bk % V, l = (bk - u) / V;
+      if (u === dst && l === L - 1) { return bd; }
+      g.adj[u].forEach(function (e) {
+        var av = nodeAs(g, e.to), nl = -1;
+        if (av === seq[l]) { nl = l; } else if (l + 1 < L && av === seq[l + 1] && (e.kind === 'hand' || e.kind === 'spoke')) { nl = l + 1; }
+        if (nl < 0) { return; }
+        var kk = key(e.to, nl), d = bd + e.w;
+        if (dist[kk] === undefined || d < dist[kk]) { dist[kk] = d; }
+      });
+    }
+  }
+  /* graph with every installed link of a world (first one as the 'focus' node 64, the rest background) */
+  function worldGraph(links) {
+    if (!links.length) { return build(0, []); }
+    var nodes = links.map(function (l) { return id(l.as >> 2, l.as & 3, l.end); });
+    var g = build(nodes[0], links.slice(1).map(function (l, k) { return { node: nodes[k + 1], ms: l.ms }; }));
+    g.adj.forEach(function (es) { es.forEach(function (e) { if (e.kind === 'mw') { e.w = links[0].ms; } }); });
+    return g;
+  }
+
+  /* ---------- Chain transit options ----------
+     A chain is one file, parties in order [origin, X?, C, P?], consecutive transit links (each buys from the next). C owns a cross-ring link; X sits
+     before it (meets origin and C), P after it (meets C at a home IXP or at C's remote switch). Each link needs the two parties to share an IXP.
+     Valued per round, both directions, separately for:
+       - bulk (Web, Video, Calls): Mb to ASes newly reached x (Tier-1 fee $1.50, plus $1 home income if the Tier-1 would have dropped it), minus
+         price on the first leg and far_price on each later leg the Mb crosses;
+       - Trading: the change in the real q (Round 2 statement) by the model's change in Trading destinations on time (<= 30 ms along the agreed AS
+         path), valued by the contract share 800 x q^2 / (q^2 + rivals' sum of q^2), minus trading_price on the first leg and far_price later.
+     Volumes per destination AS per direction per round, from World 2 Round 2 readings (api-snapshot/readings-w2-r2.csv): bulk 73 Mb to a sector-mate,
+     37 Mb to any other AS; Trading 0.55 Mb to each AS outside the sector. Everyone not named peers with all neighbours (the mesh assumption). */
+  var VOLR = { own: 73, other: 37, trading: 0.55 }, CONTRACT_TRADING = 800;
+  function volBulk(origin, d) { return asSector(d) === asSector(origin) ? VOLR.own : VOLR.other; }
+  function tradingShare(q, rival) { return q <= 0 ? 0 : q * q / (q * q + Math.max(rival, 1e-9)); }
+  /* ctx: { origin, links: [{as, end, ms}], peers: [as], providers: [as], trading: {q, rivalSumSq}, dropMode: bool, meshScope: 'sector' (default) | 'all' | 'none' }
+     'sector' is the default because it matches World 2 Round 2: our RedBull transit border carried 198 Mb a round, about 2.7 ASes of traffic. */
+  function evalChain(ctx, chain, g) {
+    var agr = {}, origin = ctx.origin, i;
+    ctx.peers.forEach(function (x) { agr[x] = 'peer'; });
+    ctx.providers.forEach(function (x) { agr[x] = 'provider'; });
+    var links = [];
+    if (chain && chain.length > 1) { agr[chain[1]] = 'provider'; for (i = 1; i + 1 < chain.length; i++) { links.push([chain[i], chain[i + 1]]); } }
+    var pr = policyReach(origin, agr, { mesh: true, meshScope: ctx.meshScope || 'sector', owners: ctx.links.map(function (l) { return { as: l.as, end: l.end }; }), links: links });
+    var rows = [], onTime = 0, nT = 0, srcW = id(asSector(origin), origin & 3, 0);
+    for (var d = 0; d < 32; d++) {
+      if (d === origin) { continue; }
+      var r = pr.reach[d], legs = 0;
+      if (r && chain && chain.length > 1 && r.path[0] === chain[1]) { legs = 1; while (legs < chain.length - 1 && r.path[legs] === chain[legs + 1]) { legs++; } }
+      var trading = asSector(d) !== asSector(origin), ms = Infinity;
+      if (trading) { nT++; if (r) { ms = asPathMs(g, [origin].concat(r.path), srcW, id(asSector(d), d & 3, 0)); } if (ms <= 30) { onTime++; } }
+      rows.push({ d: d, reached: !!r, path: r ? r.path : null, legs: legs, trading: trading, tradingMs: ms, tradingOnTime: ms <= 30 });
+    }
+    return { rows: rows, qModel: onTime / nT, onTime: onTime, nTrading: nT, reached: Object.keys(pr.reach).length, converged: pr.converged };
+  }
+  function valueChain(ctx, base, ev, terms) {
+    var bulkMb = 0, bulkPaid = 0, trPaid = 0, gained = [], dropV = ctx.dropMode ? 1 : 0;
+    ev.rows.forEach(function (r, k) {
+      var b0 = base.rows[k], vb = 2 * volBulk(ctx.origin, r.d), vt = r.trading ? 2 * VOLR.trading : 0;
+      if (r.reached && !b0.reached) { bulkMb += vb; gained.push(r.d); }
+      if (r.legs) { bulkPaid += vb * (terms.price + terms.farPrice * (r.legs - 1)); trPaid += vt * (terms.tradingPrice + terms.farPrice * (r.legs - 1)); }
+    });
+    var t = ctx.trading, qNew = Math.max(0, Math.min(1, t.q + ev.qModel - base.qModel));
+    var trGain = CONTRACT_TRADING * (tradingShare(qNew, t.rivalSumSq) - tradingShare(t.q, t.rivalSumSq));
+    var bulkValue = bulkMb * (FEE + dropV);
+    return { gained: gained, bulkMb: bulkMb, bulkValue: bulkValue, bulkPaid: bulkPaid, bulkNet: bulkValue - bulkPaid,
+      qModel: ev.qModel, qNew: qNew, trGain: trGain, trPaid: trPaid, trNet: trGain - trPaid, total: bulkValue - bulkPaid + trGain - trPaid,
+      tradingOnTime: ev.onTime, tradingDelta: ev.onTime - base.onTime };
+  }
+  /* every chain [origin, X?, C, P?] around each installed link C not owned by the origin; plain transit from C (no X, no P) included */
+  function chainOptions(ctx, terms) {
+    var origin = ctx.origin, g = worldGraph(ctx.links), base = evalChain(ctx, null, g), out = [];
+    ctx.links.forEach(function (L) {
+      var C = L.as, a;
+      if (C === origin) { return; }
+      var xs = [null], ps = [null];
+      for (a = 0; a < 32; a++) { if (a !== origin && a !== C && meets(origin, a, ctx.links) && meets(a, C, ctx.links)) { xs.push(a); } }
+      for (a = 0; a < 32; a++) { if (a !== origin && a !== C && meets(C, a, ctx.links)) { ps.push(a); } }
+      xs.forEach(function (X) {
+        if (X === null && !meets(origin, C, ctx.links)) { return; }
+        ps.forEach(function (P) {
+          if (P !== null && P === X) { return; }
+          var chain = [origin].concat(X === null ? [] : [X], [C], P === null ? [] : [P]);
+          var ev = evalChain(ctx, chain, g), v = valueChain(ctx, base, ev, terms);
+          v.chain = chain; v.owner = C; v.before = X; v.after = P; v.link = L; v.ev = ev;
+          out.push(v);
+        });
+      });
+    });
+    out.sort(function (p, q) { return q.total - p.total || p.chain.length - q.chain.length; });
+    return { base: base, options: out, graph: g };
+  }
   function ms(r, t) { return Math.floor(r.dist[t] / SCALE); }
   /* nodes from r.src to t */
   function pathTo(r, t) { var p = [t]; while (p[0] !== r.src) { p.unshift(r.prev[p[0]]); } return p; }
-  function describe(path, owner) {
-    var hops = [], total = 0, passes = 0, before = 0, after = 0, seenMW = false, mwDir = null, i;
+  function edgeIn(g, u, v) { var e = g.adj[u].filter(function (x) { return x.to === v; }); return e.length ? e[0] : null; }
+  function describe(path, g) {
+    var owner = g.owner, hops = [], total = 0, passes = 0, before = 0, after = 0, seenMW = false, mwDir = null, i;
     for (i = 0; i + 1 < path.length; i++) {
-      var u = path[i], v = path[i + 1], k = edgeKind(u, v, owner), w = edgeMs(u, v, owner);
+      var u = path[i], v = path[i + 1], ed = edgeIn(g, u, v), k = ed ? ed.kind : edgeKind(u, v, owner), w = ed ? ed.w : edgeMs(u, v, owner);
       total += w;
       if (k === 'mw') { seenMW = true; mwDir = (u === owner) ? 'out' : 'in'; }
       if (k === 'pass') { passes++; if (seenMW) { after++; } else { before++; } }
@@ -398,12 +567,12 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
       var out1 = rn.dist[o] + (MW * SCALE + 1) + fm.dist[d]; /* src -> owner =MW=> remote -> d */
       var in1 = rn.dist[M] + (MW * SCALE + 1) + fo.dist[d];  /* src -> remote =MW=> owner -> d */
       var mwPath = (out1 <= in1) ? pathTo(rn, o).concat(pathTo(fm, d)) : pathTo(rn, M).concat(pathTo(fo, d));
-      var ring = describe(ringPath, o), mw = describe(mwPath, o);
+      var ring = describe(ringPath, g), mw = describe(mwPath, g);
       out.push({ dst: d, ring: ring, mw: mw, delta: ring.ms - mw.ms });
     }
     return out;
   }
-  root.A4 = { N: N, K: K, M: M, CROSS: CROSS, HAND: HAND, MW: MW, TIER1: TIER1, LET: LET, id: id, info: info, ixpOf: ixpOf, name: name, hubsAt: hubsAt, build: build, analyze: analyze, dijkstra: dijkstra, setLinkMs: setLinkMs, policyReach: policyReach, agreementCoverage: agreementCoverage, greedyAgreements: greedyAgreements, bestAgreements: bestAgreements, asNeighbours: asNeighbours, farAses: farAses, GROUP_MBPS: GROUP_MBPS, T1_CAP: T1_CAP, dollarTable: dollarTable, linkTradingValue: linkTradingValue, hopDist: hopDist, hopReach: hopReach, trafficTable: trafficTable, lateShare: lateShare, edgeKind: edgeKind, edgeMs: edgeMs };
+  root.A4 = { N: N, K: K, M: M, CROSS: CROSS, HAND: HAND, MW: MW, TIER1: TIER1, LET: LET, id: id, info: info, ixpOf: ixpOf, name: name, hubsAt: hubsAt, build: build, analyze: analyze, dijkstra: dijkstra, setLinkMs: setLinkMs, policyReach: policyReach, agreementCoverage: agreementCoverage, greedyAgreements: greedyAgreements, bestAgreements: bestAgreements, asNeighbours: asNeighbours, farAses: farAses, GROUP_MBPS: GROUP_MBPS, T1_CAP: T1_CAP, dollarTable: dollarTable, linkTradingValue: linkTradingValue, hopDist: hopDist, hopReach: hopReach, trafficTable: trafficTable, lateShare: lateShare, edgeKind: edgeKind, edgeMs: edgeMs, WORLDS: WORLDS, meets: meets, asIxps: asIxps, asPathMs: asPathMs, worldGraph: worldGraph, evalChain: evalChain, valueChain: valueChain, chainOptions: chainOptions, tradingShare: tradingShare, VOLR: VOLR };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
 <script id="a4-ui">
@@ -414,18 +583,36 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   var detailEl = document.getElementById('a4mw-detail');
   var sel = { os: document.getElementById('a4mw-os'), oa: document.getElementById('a4mw-oa'), oe: document.getElementById('a4mw-oe'), src: document.getElementById('a4mw-src'), dst: document.getElementById('a4mw-dst') };
   var btnSrc = document.getElementById('a4mw-pick-src'), btnDst = document.getElementById('a4mw-pick-dst'), btnSwap = document.getElementById('a4mw-swap');
-  var state = { owner: A.id(1, 2, 1), src: A.id(1, 0, 1), dst: A.id(5, 1, 1), mode: 'src', view: 'dest' };
+  var chainEl = document.getElementById('a4mw-chain'), chainCtl = document.getElementById('a4mw-chainctl'), opensEl = document.getElementById('a4mw-opens');
+  var inPrice = document.getElementById('a4mw-price'), inFar = document.getElementById('a4mw-far'), inTrp = document.getElementById('a4mw-trp'), selMesh = document.getElementById('a4mw-mesh'), cbDrop = document.getElementById('a4mw-drop');
+  var selWorld = document.getElementById('a4mw-world'), selLink = document.getElementById('a4mw-link'), worldNote = document.getElementById('a4mw-worldnote');
+  /* world: real world id (1-4) or 0 for the generic ring; link: index of the installed link studied, or 'whatif' (owner from the selects);
+     opt: selected chain option (index into the ranked list); opens: our unsigned agreement files counted as if signed (key 'p<as>' or 't<as>') */
+  var state = { owner: A.id(1, 2, 1), src: A.id(1, 0, 1), dst: A.id(5, 1, 1), mode: 'src', view: 'dest', world: 0, link: 'whatif', opt: 0, opens: {} };
   var matrixEl = document.getElementById('a4mw-matrix'), hopsEl = document.getElementById('a4mw-hops'), dollarsEl = document.getElementById('a4mw-dollars'), agreeEl = document.getElementById('a4mw-agree'), trafficEl = document.getElementById('a4mw-traffic');
   var graph, results, width = 0;
   var SVGNS = 'http://www.w3.org/2000/svg';
   var DEADLINES = [['Trading', 30], ['Calls', 80], ['Web', 200], ['Video', 400]];
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function nm(n) { return A.name(n); }
+  function W() { var w = A.WORLDS.filter(function (x) { return x.id === state.world; }); return w.length ? w[0] : null; }
+  function teamName(a) { var w = W(); return w ? w.names[a] + (w.ai.indexOf(a) >= 0 ? ' (AI)' : '') + (a === w.us ? ' (us)' : '') : ''; }
+  function asLabel(a) { return 'S' + (a >> 2) + A.LET[a & 3] + (W() ? ' ' + teamName(a) : ''); }
+  function nm(n) { return n < A.M && W() ? A.name(n) + ' ' + teamName(n >> 1) : A.name(n); }
+  function linkNode(l) { return A.id(l.as >> 2, l.as & 3, l.end); }
+  function linkText(l) { return l.team + ' ' + l.kind + ' X' + l.from + '→X' + l.to + ' (' + l.ms + ' ms)'; }
+  function focusLink() { var w = W(); return w && state.link !== 'whatif' ? w.links[state.link] : null; }
+  function focusMs() { var f = focusLink(); return f ? f.ms : 12; }
+  /* other installed links of the world: always present in the graph (dashed on the map) */
+  function background() {
+    var w = W(); if (!w) { return []; }
+    return w.links.filter(function (l, i) { return state.link === 'whatif' || i !== state.link; }).map(function (l) { return { node: linkNode(l), ms: l.ms }; });
+  }
+  function gkey() { return state.owner + '|' + state.world + '|' + state.link; }
   function endLabel(n) { var i = A.info(n); return nm(n) + ' (IXP ' + A.ixpOf(n) + ')'; }
 
   /* ---------- controls ---------- */
-  (function fill() {
+  function fill() {
     var s, a, h = '';
     for (s = 0; s < 8; s++) { h += '<option value="' + s + '">Sector ' + s + '</option>'; }
     sel.os.innerHTML = h;
@@ -437,7 +624,21 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
       opts += '</optgroup>';
     }
     sel.src.innerHTML = opts; sel.dst.innerHTML = opts;
-  })();
+  }
+  selWorld.innerHTML = A.WORLDS.map(function (w) { return '<option value="' + w.id + '">World ' + w.id + ' — we are ' + 'S' + (w.us >> 2) + A.LET[w.us & 3] + '</option>'; }).join('') + '<option value="0">Generic ring (what-if)</option>';
+  function fillLinks() {
+    var w = W();
+    selLink.innerHTML = (w ? w.links.map(function (l, i) { return '<option value="' + i + '">' + esc(linkText(l)) + '</option>'; }).join('') : '') + '<option value="whatif">What-if: a new microwave, owner chosen below</option>';
+    selLink.value = String(state.link);
+    [sel.os, sel.oa, sel.oe].forEach(function (x) { x.disabled = state.link !== 'whatif'; });
+    worldNote.textContent = w ? 'World ' + w.id + ': seats, our agreements and our Round 2 Trading result from the course read API (as_of ' + w.asOf + '); installed links from the ' + w.linksSource + '. ' + (w.links.length ? 'Other installed links stay in the graph, dashed. ' : '') + 'Check every number on the website before anyone clicks.' : 'Generic ring: no team names, one hypothetical link.';
+  }
+  function setWorld(id) {
+    state.world = id; var w = W();
+    state.link = w && w.links.length ? 0 : 'whatif'; state.opt = 0; state.opens = {};
+    if (w) { state.src = A.id(w.us >> 2, w.us & 3, 0); state.dst = (state.src + 32) % 64; var f = focusLink(); if (f) { state.owner = linkNode(f); } }
+    selWorld.value = String(id); fill(); fillLinks(); renderOpens();
+  }
   function syncOwnerSelects() {
     var o = A.info(state.owner);
     sel.os.value = o.s; sel.oa.value = o.a;
@@ -445,6 +646,8 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     sel.oe.value = o.e;
   }
   function readOwner() { state.owner = A.id(+sel.os.value, +sel.oa.value, +sel.oe.value); }
+  selWorld.addEventListener('change', function () { setWorld(+selWorld.value); recompute(); });
+  selLink.addEventListener('change', function () { state.link = selLink.value === 'whatif' ? 'whatif' : +selLink.value; var f = focusLink(); if (f) { state.owner = linkNode(f); } fillLinks(); recompute(); });
 
   /* ---------- helpers ---------- */
   function classify(delta) { return delta > 0 ? 'mw' : delta < 0 ? 'ring' : 'tie'; }
@@ -482,12 +685,13 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     return 'M' + p0 + ' A' + g.ro + ' ' + g.ro + ' 0 0 1 ' + p1 + ' L' + p2 + ' A' + g.ri + ' ' + g.ri + ' 0 0 0 ' + p3 + ' Z';
   }
   function fmt(p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }
+  function remoteOwner(n, owner) { var r = graph && graph.remotes ? graph.remotes.filter(function (x) { return x.node === n; })[0] : null; return r ? r.owner : owner; }
   function pathFor(g, nodes, owner) {
     var d = '', i;
     for (i = 0; i < nodes.length; i++) {
-      var n = nodes[i], p = n === A.M ? g.remote(owner) : g.hub(n);
+      var n = nodes[i], p = n >= A.M ? g.remote(remoteOwner(n, owner)) : g.hub(n);
       if (i === 0) { d += 'M' + fmt(p); continue; }
-      var u = nodes[i - 1], k = A.edgeKind(u, n, owner);
+      var u = nodes[i - 1], k = (u < A.M && n < A.M) ? A.edgeKind(u, n, owner) : 'link';
       if (k === 'pass') {
         var inf = A.info(n), r = g.lane(inf.a);
         d += ' A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 ' + (inf.e ? 1 : 0) + ' ' + fmt(p);
@@ -501,14 +705,14 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   /* ---------- impact chart: share of the network within k AS hops, without and with the microwave ---------- */
   var avgCache = { owner: -1, ring: null, mw: null, gain2: 0 };
   function hopAverages() {
-    if (avgCache.owner === state.owner) { return avgCache; }
+    if (avgCache.owner === gkey()) { return avgCache; }
     var ring = [0, 0, 0, 0, 0, 0], mw = [0, 0, 0, 0, 0, 0], gain = 0, n;
     for (n = 0; n < 64; n++) {
       var r = A.hopReach(graph, n), k;
       for (k = 0; k < 6; k++) { ring[k] += r.ring[Math.min(k, r.ring.length - 1)] / 63 / 64; mw[k] += r.mw[Math.min(k, r.mw.length - 1)] / 63 / 64; }
       if (r.mw[2] > r.ring[2]) { gain++; }
     }
-    avgCache = { owner: state.owner, ring: ring, mw: mw, gain2: gain };
+    avgCache = { owner: gkey(), ring: ring, mw: mw, gain2: gain };
     return avgCache;
   }
   function firstFull(arr) { for (var k = 0; k < arr.length; k++) { if (arr[k] >= 63) { return k; } } return arr.length - 1; }
@@ -696,17 +900,111 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     agreeEl.innerHTML = h;
   }
 
+  /* ---------- chain transit options for the chosen real world (model: A.chainOptions) ---------- */
+  function readTerms() {
+    function num(el, dflt) { var v = parseFloat(el.value); return isFinite(v) && v >= 0 ? v : dflt; }
+    return { price: num(inPrice, 0.6), farPrice: num(inFar, 0.4), tradingPrice: num(inTrp, 3) };
+  }
+  function chainCtx() {
+    var w = W(); if (!w) { return null; }
+    var peers = w.peers.slice(), providers = w.transit.slice();
+    w.peersOpen.forEach(function (x) { if (state.opens['p' + x]) { peers.push(x); } });
+    w.transitOpen.forEach(function (t) { if (state.opens['t' + t.as]) { providers.push(t.as); } });
+    return { origin: w.us, links: w.links, peers: peers, providers: providers, trading: w.trading, dropMode: cbDrop.checked, meshScope: selMesh.value };
+  }
+  var chainCache = { key: '', res: null };
+  function chainData() {
+    var ctx = chainCtx(); if (!ctx) { return null; }
+    var t = readTerms(), key = JSON.stringify([state.world, ctx, t]);
+    if (chainCache.key !== key) { chainCache = { key: key, res: A.chainOptions(ctx, t), ctx: ctx, terms: t }; if (state.opt >= chainCache.res.options.length) { state.opt = 0; } }
+    return chainCache;
+  }
+  function renderOpens() {
+    var w = W(); if (!w) { opensEl.innerHTML = ''; return; }
+    var h = '';
+    w.transitOpen.forEach(function (t) { h += '<label><input type="checkbox" data-open="t' + t.as + '"' + (state.opens['t' + t.as] ? ' checked' : '') + '> Count unsigned file #' + t.file + ': transit from ' + esc(asLabel(t.as)) + (t.price !== null ? ' at $' + t.price.toFixed(2) + '/Mb' : '') + '</label><br>'; });
+    if (w.peersOpen.length) { h += '<label><input type="checkbox" data-open="peers"' + (w.peersOpen.every(function (x) { return state.opens['p' + x]; }) ? ' checked' : '') + '> Count our ' + w.peersOpen.length + ' unsigned peering files (' + esc(w.peersOpen.map(function (x) { return w.names[x]; }).join(', ')) + ')</label>'; }
+    opensEl.innerHTML = h || 'All our agreement files for this world are signed or closed.';
+  }
+  opensEl.addEventListener('change', function (ev) {
+    var k = ev.target.getAttribute('data-open'), w = W(); if (!k || !w) { return; }
+    if (k === 'peers') { w.peersOpen.forEach(function (x) { state.opens['p' + x] = ev.target.checked; }); } else { state.opens[k] = ev.target.checked; }
+    state.opt = 0; recompute();
+  });
+  /* status of one AS under the selected option: 'origin' | 'party' | 'gained' | 'reached' | 'none' */
+  function chainStatus(cd, a) {
+    var o = cd.res.options[state.opt], base = cd.res.base;
+    if (a === cd.ctx.origin) { return 'origin'; }
+    if (o && o.chain.indexOf(a) > 0) { return 'party'; }
+    var k = a < cd.ctx.origin ? a : a - 1, now = o ? o.ev.rows[k] : base.rows[k];
+    return now.reached && !base.rows[k].reached ? 'gained' : now.reached ? 'reached' : 'none';
+  }
+  function chainFill(st) {
+    if (st === 'gained') { return { fill: 'var(--a4-mw)', op: 0.9 }; }
+    if (st === 'reached') { return { fill: 'var(--a4-mw)', op: 0.3 }; }
+    if (st === 'none') { return { fill: 'var(--muted-foreground)', op: 0.3 }; }
+    return { fill: 'var(--background)', op: 1 };
+  }
+  var CHAIN_TEXT = { gained: 'reached only with this chain', reached: 'reached without it', none: 'not reached: Tier-1 only', origin: 'origin (us)', party: 'party to the chain' };
+  function chainText(o) {
+    var c = o.chain, i = c.indexOf(o.owner), parts = c.map(function (a, k) { return esc(asLabel(a)) + (k === i ? ' <span class="text-muted">[' + esc(o.link.kind) + ' X' + o.link.from + '→X' + o.link.to + ']</span>' : ''); });
+    return parts.join(' → ');
+  }
+  function shape(o) { return (o.before !== null ? 'before' : '') + (o.before !== null && o.after !== null ? ' + ' : '') + (o.after !== null ? 'after' : '') || 'plain transit'; }
+  function drawChain() {
+    chainEl.hidden = state.view !== 'chain';
+    if (state.view !== 'chain') { return; }
+    var cd = chainData();
+    if (!cd) { chainEl.innerHTML = '<div class="card">Pick a real world (World 1–4) above: chain options use its seats, links and our agreements.</div>'; return; }
+    var r = cd.res, w = W(), t = cd.terms, h = '', o = r.options[state.opt];
+    if (!r.options.length) { chainEl.innerHTML = '<div class="card">No installed link owned by another AS in this world.</div>'; return; }
+    h += '<h3>Chain transit in World ' + w.id + ': every chain through an installed link, before or after it</h3>';
+    h += '<div class="text-small">Without a new deal we reach ' + r.base.reached + ' of 31 ASes, and ' + r.base.onTime + ' of ' + r.base.nTrading + ' Trading destinations on time in the model (Round 2 real Trading q ' + w.trading.q.toFixed(2) + ', Jane Street income $' + Math.round(w.trading.income) + ' of $800).</div>';
+    if (o) {
+      var ai = o.chain.filter(function (a) { return w.ai.indexOf(a) >= 0; }).length;
+      h += '<div class="card"><div class="viz-stat-value">' + money(o.total) + ' a round</div><div>' + chainText(o) + '</div>';
+      h += '<div class="text-small">' + shape(o) + ' · ' + (o.chain.length - 1) + ' other parties must sign' + (ai ? ', ' + ai + ' of them AI (they act after results and 8:00–9:00 CT)' : '') + '.</div></div>';
+      h += '<div class="a4mw-tw"><table class="a4mw-t"><thead><tr><th scope="col">Per round, both directions</th><th scope="col">Bulk (Web, Video, Calls)</th><th scope="col">Trading</th></tr></thead><tbody>';
+      h += '<tr><td>What changes</td><td>+' + o.gained.length + ' ASes reached, ' + Math.round(o.bulkMb) + ' Mb off the Tier-1</td><td>' + (o.tradingDelta >= 0 ? '+' : '') + o.tradingDelta + ' destinations on time; q ' + w.trading.q.toFixed(2) + ' → ' + o.qNew.toFixed(2) + '</td></tr>';
+      h += '<tr><td>Worth</td><td>' + money(o.bulkValue) + ' (' + (cd.ctx.dropMode ? '$2.50' : '$1.50') + '/Mb)</td><td>' + money(o.trGain) + ' (Jane Street share)</td></tr>';
+      h += '<tr><td>We pay</td><td>' + money(o.bulkPaid) + '</td><td>' + money(o.trPaid) + '</td></tr>';
+      h += '<tr><td><strong>Net</strong></td><td><strong>' + money(o.bulkNet) + '</strong></td><td><strong>' + money(o.trNet) + '</strong></td></tr>';
+      var trMb = 0; o.ev.rows.forEach(function (x) { if (x.legs && x.trading) { trMb += 2 * A.VOLR.trading; } });
+      h += '</tbody></table></div>';
+      h += '<div class="text-small">Trading through this chain: about ' + trMb.toFixed(1) + ' Mb a round, worth ' + (trMb > 0 ? '$' + Math.round(o.trGain / trMb) + '/Mb' : '—') + ' to us against $' + FEE_T + '/Mb for bulk. That is why the file prices Trading separately: trading_price $' + t.tradingPrice.toFixed(2) + ' must stay under that value (R33: payments far from the value of the traffic are flagged).</div>';
+    }
+    h += '<h3>Ranked options (click to show one on the map)</h3><div class="a4mw-tw"><table class="a4mw-t"><thead><tr><th scope="col">Chain</th><th scope="col">Shape</th><th scope="col">Signers</th><th scope="col">Bulk net</th><th scope="col">Trading net</th><th scope="col">Total</th></tr></thead><tbody>';
+    var shown = 0, lastKey = '', seenPlain = {};
+    r.options.forEach(function (op, k) {
+      var plain = op.before === null && op.after === null, key = Math.round(op.total) + '|' + op.chain.length + '|' + op.owner;
+      if (!(k === state.opt || plain || (shown < 12 && key !== lastKey))) { return; }
+      if (!plain) { shown++; lastKey = key; }
+      var ties = r.options.filter(function (q2) { return Math.round(q2.total) === Math.round(op.total) && q2.chain.length === op.chain.length && q2.owner === op.owner; }).length;
+      h += '<tr data-opt="' + k + '"' + (k === state.opt ? ' class="sel" aria-current="true"' : '') + '><td>' + chainText(op) + (ties > 1 && !plain ? ' <span class="text-muted">(+' + (ties - 1) + ' equal)</span>' : '') + '</td><td>' + shape(op) + '</td><td>' + (op.chain.length - 1) + (op.chain.some(function (a) { return w.ai.indexOf(a) >= 0; }) ? ' (AI)' : '') + '</td><td>' + money(op.bulkNet) + '</td><td>' + money(op.trNet) + '</td><td><strong>' + money(op.total) + '</strong></td></tr>';
+    });
+    h += '</tbody></table></div>';
+    h += '<div class="text-small text-muted">Routing: the usual rule; the other ASes peer as set above, and nobody else buys transit. Volumes per AS and direction from W2 Round 2 readings (bulk 73 Mb to a sector-mate, 37 Mb otherwise; Trading 0.55 Mb). Trading on time = the agreed AS path is at most 30 ms hub to hub (link latencies: microwave 12, ordinary 22); the model’s change in on-time Trading destinations is added to our real Round 2 q, and the share uses the rivals’ q² implied by our Jane Street income. Costs count only traffic that uses the chain; first leg at price (Trading at trading_price), each later leg at far_price. The settlement file can only estimate the later legs from border readings (an upper bound): see examples/agreements/chain_transit/.</div>';
+    chainEl.innerHTML = h;
+  }
+  var FEE_T = '1.50';
+  chainEl.addEventListener('click', function (ev) {
+    var tr = ev.target.closest('tr[data-opt]'); if (!tr) { return; }
+    state.opt = +tr.getAttribute('data-opt'); recompute();
+  });
+  [inPrice, inFar, inTrp].forEach(function (el) { el.addEventListener('change', function () { state.opt = 0; recompute(); }); });
+  [selMesh, cbDrop].forEach(function (el) { el.addEventListener('change', function () { state.opt = 0; recompute(); }); });
+
   /* ---------- extra views ---------- */
   var reachCache = { owner: -1, counts: null, max: 1 };
   function reachCounts() {
-    if (reachCache.owner === state.owner) { return reachCache; }
+    if (reachCache.owner === gkey()) { return reachCache; }
     var counts = [], max = 1, n, d;
     for (n = 0; n < 64; n++) {
       var res = A.analyze(graph, n), c = 0;
       for (d = 0; d < 64; d++) { if (res[d] && res[d].delta > 0) { c++; } }
       counts.push(c); max = Math.max(max, c);
     }
-    reachCache = { owner: state.owner, counts: counts, max: max };
+    reachCache = { owner: gkey(), counts: counts, max: max };
     return reachCache;
   }
   function reachFill(count, max) {
@@ -735,6 +1033,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     var g = geom(width), s, a, e, j;
     var maxAbs = 1; results.forEach(function (r) { if (r) { maxAbs = Math.max(maxAbs, Math.abs(r.delta)); } });
     var o = A.info(state.owner), view = state.view, rc = view === 'reach' ? reachCounts() : null;
+    var cd = view === 'chain' ? chainData() : null; if (cd && !cd.res.options.length) { cd = null; }
     var h = '<svg viewBox="0 0 ' + width + ' ' + width + '" role="img" aria-labelledby="a4mw-t a4mw-d"><title id="a4mw-t">Ring of eight IXPs; destination hubs coloured by microwave versus ring</title><desc id="a4mw-d">Each sector has a west and an east town with four AS hubs each. Origin ' + esc(nm(state.src)) + '. Select hubs with the dropdowns above or by clicking.</desc>';
     h += '<defs><pattern id="a4mw-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--a4-ring)" fill-opacity="0.18"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--a4-ring)" stroke-width="3"/></pattern></defs>';
     /* wedges: one per (sector, end), tinted with the generic non-owner, non-origin AS's result */
@@ -745,11 +1044,20 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
         for (a = 0; a < 4; a++) { if ((s === o.s && a === o.a) || (view !== 'reach' && s === si.s && a === si.a)) { continue; } rep = A.id(s, a, e); break; }
         var r = view === 'reach' ? null : results[rep], st = view === 'reach' ? reachFill(rc.counts[rep], rc.max) : fillFor(r.delta, maxAbs);
         var winfo = view === 'reach' ? (rc.counts[rep] + ' of 63 hubs reached faster with the microwave') : verdictText(r) + ' (microwave ' + r.mw.ms + ' ms, ring ' + r.ring.ms + ' ms)';
+        var wlab = view === 'reach' ? rc.counts[rep] : signed(r.delta);
+        if (cd) {
+          var cnt = { gained: 0, reached: 0, none: 0 };
+          for (var a2 = 0; a2 < 4; a2++) { var st2 = chainStatus(cd, s * 4 + a2); if (st2 === 'party') { st2 = 'reached'; } if (cnt[st2] !== undefined) { cnt[st2]++; } }
+          var tot2 = cnt.gained + cnt.reached + cnt.none;
+          st = cnt.gained ? { fill: 'var(--a4-mw)', op: 0.3 + 0.15 * cnt.gained } : cnt.reached ? { fill: 'var(--a4-mw)', op: 0.06 + 0.04 * cnt.reached } : { fill: 'var(--muted-foreground)', op: 0.18 };
+          winfo = cnt.gained + ' AS(es) reached only through the chain, ' + cnt.reached + ' without it, ' + cnt.none + ' only by the Tier-1';
+          wlab = cnt.gained ? '+' + cnt.gained : (cnt.reached + '/' + tot2);
+        }
         var a0 = g.theta(s) + e * 22.5 + 0.35, a1 = g.theta(s) + (e + 1) * 22.5 - 0.35;
         var lab = (e ? 'E' : 'W') + ' town, sector ' + s + ' (IXP ' + A.ixpOf(rep) + ')';
-        h += '<path class="wedge" data-rep="' + rep + '" d="' + wedgePath(g, a0, a1) + '" fill="' + st.fill + '" fill-opacity="' + st.op + '"><title>' + esc(lab + ': ' + winfo + '. Click to use this town as the ' + (state.mode === 'src' ? 'origin' : 'destination') + '.') + '</title></path>';
+        h += '<path class="wedge" data-rep="' + rep + '" d="' + wedgePath(g, a0, a1) + '" fill="' + st.fill + '" fill-opacity="' + st.op + '"><title>' + esc(lab + ': ' + winfo + '. Click to use this town as the ' + (state.mode === 'src' ? 'origin' : state.mode === 'dst' ? 'destination' : 'chain partner (its first AS that qualifies)') + '.') + '</title></path>';
         var lp = g.pt(g.ro + (width >= 460 ? 13 : 12), g.theta(s) + e * 22.5 + 11.25);
-        h += '<text class="sub" x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central">' + (width >= 520 ? (e ? 'E ' : 'W ') : '') + (view === 'reach' ? rc.counts[rep] : signed(r.delta)) + '</text>';
+        h += '<text class="sub" x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central">' + (width >= 520 ? (e ? 'E ' : 'W ') : '') + wlab + '</text>';
       }
       var sp = g.pt(g.ro + (width >= 520 ? 36 : 22), g.theta(s) + 22.5);
       h += '<text x="' + sp[0].toFixed(1) + '" y="' + sp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500">' + (width >= 460 ? 'Sector ' : 'S') + s + '</text>';
@@ -773,12 +1081,18 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     h += '<line x1="' + ho[0].toFixed(1) + '" y1="' + ho[1].toFixed(1) + '" x2="' + rm[0].toFixed(1) + '" y2="' + rm[1].toFixed(1) + '" stroke="var(--a4-mw)" stroke-width="3.5" stroke-linecap="round"/>';
     h += '<rect x="' + (rm[0] - 7).toFixed(1) + '" y="' + (rm[1] - 7).toFixed(1) + '" width="14" height="14" rx="3" fill="var(--a4-mw)"/>';
     h += '<text x="' + rm[0].toFixed(1) + '" y="' + (rm[1] + 20).toFixed(1) + '" text-anchor="middle">remote @X' + far + '</text>';
+    (graph.remotes || []).forEach(function (rr) {
+      if (rr.focus) { return; }
+      var bh = g.hub(rr.owner), br = g.remote(rr.owner), bl = (W() ? W().links : []).filter(function (l) { return linkNode(l) === rr.owner; })[0];
+      h += '<line x1="' + bh[0].toFixed(1) + '" y1="' + bh[1].toFixed(1) + '" x2="' + br[0].toFixed(1) + '" y2="' + br[1].toFixed(1) + '" stroke="var(--a4-ring)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"><title>' + esc((bl ? linkText(bl) : 'link ' + rr.ms + ' ms') + ': another installed link, always in the graph') + '</title></line>';
+      h += '<rect x="' + (br[0] - 5).toFixed(1) + '" y="' + (br[1] - 5).toFixed(1) + '" width="10" height="10" rx="2" fill="var(--a4-ring)"/>';
+    });
     if (view === 'paths') {
       results.forEach(function (rr2) { if (rr2 && rr2.delta > 0) { h += '<path d="' + pathFor(g, rr2.mw.nodes, state.owner) + '" fill="none" stroke="var(--a4-mw)" stroke-width="2" stroke-opacity="0.13" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>'; } });
     }
     /* routes for the selected destination */
     var cur = results[state.dst];
-    if (cur && state.dst !== state.src) {
+    if (cur && state.dst !== state.src && !cd) {
       h += '<path d="' + pathFor(g, cur.ring.nodes, state.owner) + '" fill="none" stroke="var(--a4-ring)" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round"/>';
       h += '<path d="' + pathFor(g, cur.mw.nodes, state.owner) + '" fill="none" stroke="var(--a4-mw)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>';
     }
@@ -788,6 +1102,12 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
       var tip = nm(n) + ' (IXP ' + A.ixpOf(n) + ')' + (isOwner ? ' — microwave owner' : '') + (rr ? ': ' + verdictText(rr) + ' (microwave ' + rr.mw.ms + ' ms, ring ' + rr.ring.ms + ' ms)' : ': origin');
       var fillc = 'var(--background)', fo = 1;
       if (view === 'reach') { var f3 = reachFill(rc.counts[n], rc.max); fillc = f3.fill; fo = Math.max(0.85, f3.op); tip = nm(n) + ' (IXP ' + A.ixpOf(n) + ')' + (isOwner ? ' \u2014 microwave owner' : '') + ': ' + rc.counts[n] + ' of 63 hubs reached faster with the microwave'; }
+      else if (cd) {
+        var cs2 = chainStatus(cd, n >> 1), f4 = chainFill(cs2); fillc = f4.fill; fo = Math.max(0.85, f4.op);
+        tip = nm(n) + ' (IXP ' + A.ixpOf(n) + '): ' + CHAIN_TEXT[cs2];
+        var csel = cd.res.options[state.opt], crow = csel ? csel.ev.rows.filter(function (x) { return x.d === (n >> 1); })[0] : null;
+        if (crow && crow.path) { tip += ' via ' + crow.path.map(asLabel).join(' → ') + (crow.trading ? '; Trading ' + (isFinite(crow.tradingMs) ? crow.tradingMs + ' ms' : 'by Tier-1') + (crow.tradingOnTime ? ' (on time)' : ' (late)') : ''); }
+      }
       else if (rr) { var f2 = fillFor(rr.delta, maxAbs); fillc = f2.fill; fo = Math.max(0.85, f2.op); }
       var cls = isOwner ? 'diamond' : 'dot';
       if (isOwner) {
@@ -798,16 +1118,28 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
       }
     } } }
     /* origin / destination marks */
-    [['A', state.src, 'var(--foreground)'], ['B', state.dst, 'var(--foreground)']].forEach(function (m) {
+    [['A', state.src, 'var(--foreground)'], ['B', state.dst, 'var(--foreground)']].filter(function (m) { return !cd || m[0] === 'A'; }).forEach(function (m) {
       var p = g.hub(m[1]);
       h += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (g.dotR + 4).toFixed(1) + '" fill="none" stroke="' + m[2] + '" stroke-width="2.5" ' + (m[0] === 'B' ? 'stroke-dasharray="3 2"' : '') + ' pointer-events="none"/>';
       var tp = g.pt(Math.hypot(p[0] - g.cx, p[1] - g.cy) - g.dotR - 13, Math.atan2(p[1] - g.cy, p[0] - g.cx) * 180 / Math.PI);
       h += '<text x="' + tp[0].toFixed(1) + '" y="' + tp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500" pointer-events="none">' + m[0] + '</text>';
     });
+    if (cd && cd.res.options[state.opt]) {
+      cd.res.options[state.opt].chain.forEach(function (pa, k) {
+        if (k === 0) { return; }
+        [0, 1].forEach(function (e2) {
+          var pn = pa * 2 + e2, pp = g.hub(pn);
+          h += '<rect x="' + (pp[0] - g.dotR - 4).toFixed(1) + '" y="' + (pp[1] - g.dotR - 4).toFixed(1) + '" width="' + (2 * g.dotR + 8).toFixed(1) + '" height="' + (2 * g.dotR + 8).toFixed(1) + '" rx="3" fill="none" stroke="var(--foreground)" stroke-width="2" pointer-events="none"/>';
+          var pt2 = g.pt(Math.hypot(pp[0] - g.cx, pp[1] - g.cy) - g.dotR - 13, Math.atan2(pp[1] - g.cy, pp[0] - g.cx) * 180 / Math.PI);
+          h += '<text x="' + pt2[0].toFixed(1) + '" y="' + pt2[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500" pointer-events="none">' + k + '</text>';
+        });
+      });
+    }
     var oc = g.pt(Math.hypot(ho[0] - g.cx, ho[1] - g.cy) - g.dotR - 13, Math.atan2(ho[1] - g.cy, ho[0] - g.cx) * 180 / Math.PI);
     if (state.owner !== state.src && state.owner !== state.dst) { h += '<text x="' + oc[0].toFixed(1) + '" y="' + oc[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" style="font-weight:500" pointer-events="none">C</text>'; }
     h += '</svg>';
-    if (view === 'reach') { h += '<div class="a4mw-legend text-small" aria-label="Legend"><span><span class="a4mw-sw" style="background:var(--a4-mw)"></span>Number of the other 63 hubs this origin reaches faster with the microwave (darker = more; 0 = gray)</span><span>\u25c6 owner C \u00b7 \u25cf other AS hubs</span></div>'; }
+    if (cd) { h += '<div class="a4mw-legend text-small" aria-label="Legend"><span><span class="a4mw-sw" style="background:var(--a4-mw)"></span>Reached only through the chain</span><span><span class="a4mw-sw" style="background:var(--a4-mw);opacity:.3"></span>Reached without it</span><span><span class="a4mw-sw" style="background:var(--muted-foreground);opacity:.3"></span>Tier-1 only</span><span>A origin (us) · boxed 1, 2, 3 chain parties in order · dashed orange: other installed links · wedge label: +ASes gained, or reached/4</span></div>'; }
+    else if (view === 'reach') { h += '<div class="a4mw-legend text-small" aria-label="Legend"><span><span class="a4mw-sw" style="background:var(--a4-mw)"></span>Number of the other 63 hubs this origin reaches faster with the microwave (darker = more; 0 = gray)</span><span>\u25c6 owner C \u00b7 \u25cf other AS hubs</span></div>'; }
     else {
     h += '<div class="a4mw-legend text-small" aria-label="Legend"><span><span class="a4mw-sw" style="background:var(--a4-mw)"></span>Microwave faster (+ms saved)</span><span><span class="a4mw-sw" style="background:repeating-linear-gradient(45deg,var(--a4-ring) 0 2px,transparent 2px 5px)"></span>Ring faster (−ms)</span><span><span class="a4mw-sw" style="background:var(--muted-foreground);opacity:.5"></span>Tie (=)</span><span>◆ owner C · ● other AS hubs · solid = microwave route · dashed = ring route</span></div>';
     }
@@ -839,17 +1171,20 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   }
 
   function recompute() {
-    graph = A.build(state.owner);
+    A.setLinkMs(focusMs());
+    graph = A.build(state.owner, background());
     results = A.analyze(graph, state.src);
     sel.src.value = state.src; sel.dst.value = state.dst;
-    ['dest', 'reach', 'paths'].forEach(function (v) { document.getElementById('a4mw-view-' + v).setAttribute('aria-pressed', state.view === v); });
+    ['dest', 'reach', 'paths', 'chain'].forEach(function (v) { document.getElementById('a4mw-view-' + v).setAttribute('aria-pressed', state.view === v); });
     btnSrc.setAttribute('aria-pressed', state.mode === 'src'); btnDst.setAttribute('aria-pressed', state.mode === 'dst');
+    chainCtl.hidden = state.view !== 'chain';
     syncOwnerSelects();
     if (width) { drawHops(); draw(); drawMatrix(); }
     drawTraffic();
     drawDollars();
     drawAgreements();
     drawDetail();
+    drawChain();
   }
 
 
@@ -871,7 +1206,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
     return base;
   }
   function mxCompute() {
-    if (mxCache.owner === state.owner) { return mxCache; }
+    if (mxCache.owner === gkey()) { return mxCache; }
     var items = mxItems(), cells = [], maxAbs = 1, wins = 0, total = 0, ring = 0;
     items.forEach(function (oi, i) {
       var on = mxNode(oi, null), res = A.analyze(graph, on), row = [];
@@ -884,7 +1219,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
       });
       cells.push(row);
     });
-    mxCache = { owner: state.owner, items: items, cells: cells, maxAbs: maxAbs, wins: wins, total: total };
+    mxCache = { owner: gkey(), items: items, cells: cells, maxAbs: maxAbs, wins: wins, total: total };
     return mxCache;
   }
   function drawMatrix() {
@@ -944,12 +1279,12 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
   sel.dst.addEventListener('change', function () { state.dst = +sel.dst.value; if (state.dst === state.src) { state.src = (state.dst + 8) % 64; } recompute(); });
   btnSrc.addEventListener('click', function () { state.mode = 'src'; recompute(); });
   btnDst.addEventListener('click', function () { state.mode = 'dst'; recompute(); });
-  ['dest', 'reach', 'paths'].forEach(function (v) { document.getElementById('a4mw-view-' + v).addEventListener('click', function () { state.view = v; recompute(); }); });
+  ['dest', 'reach', 'paths', 'chain'].forEach(function (v) { document.getElementById('a4mw-view-' + v).addEventListener('click', function () { state.view = v; recompute(); }); });
   btnSwap.addEventListener('click', function () { var t = state.src; state.src = state.dst; state.dst = t; recompute(); });
 
   function measure() { var w = Math.round(mapEl.getBoundingClientRect().width); if (w && w !== width) { width = Math.min(w, 760); drawHops(); draw(); drawMatrix(); drawAgreements(); } }
   if (window.ResizeObserver) { new ResizeObserver(measure).observe(mapEl); } else { window.addEventListener('resize', measure); }
-  recompute(); measure();
+  setWorld(2); recompute(); measure();
   window.__a4mw = { state: state, recompute: recompute };
 })();
 </script>

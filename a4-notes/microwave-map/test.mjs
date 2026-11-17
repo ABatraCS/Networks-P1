@@ -141,5 +141,41 @@ eq('best 2 with the microwave', Math.round(bYes[1].offT1), 126);
 eq('best 3 with the microwave reaches all 150', Math.round(bYes[2].offT1), 150);
 const allPeer = {}; A.asNeighbours(O6).forEach(x => { allPeer[x] = 'peer'; });
 eq('peering with all 11 neighbours', Math.round(A.agreementCoverage(O6, allPeer, meshO).offT1), 90);
+
+// Real worlds (written by worlds.py from api-snapshot/state.json and the archived link map).
+eq('four real worlds', A.WORLDS.length, 4);
+const W2 = A.WORLDS.find(w => w.id === 2);
+eq('W2: we are JalebiStreet S7A', W2.names[W2.us] + ' S' + (W2.us >> 2) + 'ABCD'[W2.us & 3], 'JalebiStreet S7A');
+eq('W2 links: RedBull microwave X3->X7, 123455 ordinary X4->X0', W2.links.map(l => `${l.team} ${l.kind} ${l.from}-${l.to} ${l.ms}`).join('; '), 'RedBull microwave 3-7 12; 123455 ordinary 4-0 22');
+eq('W2 both links land at our IXPs (seen as neighbours by the API)', W2.links.every(l => l.landsAtOurIxp), true);
+eq('W2 no transit signed for Round 3', W2.transit.length, 0);
+eq('W2 unsigned transit files #498 and #434', W2.transitOpen.map(t => t.file).sort().join(','), '434,498');
+// Adjacency, counting remote switches.
+eq('we meet RedBull at its remote switch (X7)', A.meets(W2.us, 13, W2.links), true);
+eq('we meet 123455 at its remote switch (X0)', A.meets(W2.us, 18, W2.links), true);
+eq('we do not meet Claude 1 (S2A)', A.meets(W2.us, 8, W2.links), false);
+eq('RedBull meets Claude 1 at X3', A.meets(13, 8, W2.links), true);
+// Latency along an agreed AS path: us (W hub X7) -> RedBull remote (1) -> microwave (12) -> RedBull W hub X3 -> Claude 1 E hub X3 (1) = 14 ms;
+// its W hub (X2, where Trading lands) adds Claude 1's own 10 ms crossing: 24 ms.
+const g2 = A.worldGraph(W2.links);
+eq('AS-path latency us > RedBull > Claude 1 E hub', A.asPathMs(g2, [W2.us, 13, 8], A.id(7, 0, 0), A.id(2, 0, 1)), 14);
+eq('AS-path latency us > RedBull > Claude 1 W hub', A.asPathMs(g2, [W2.us, 13, 8], A.id(7, 0, 0), A.id(2, 0, 0)), 24);
+eq('AS-path latency needs consecutive ASes to meet', A.asPathMs(g2, [W2.us, 8], A.id(7, 0, 0), A.id(2, 0, 0)), Infinity);
+// Chain options: before and after the link, and the value split.
+const terms = { price: 0.6, farPrice: 0.4, tradingPrice: 3 };
+const ctx2 = { origin: W2.us, links: W2.links, peers: W2.peers, providers: [], trading: W2.trading, dropMode: false, meshScope: 'sector' };
+const r2 = A.chainOptions(ctx2, terms);
+eq('W2 options include plain transit from RedBull', r2.options.some(o => o.chain.join() === [W2.us, 13].join()), true);
+eq('W2 options include chains before a link (X) and after it (P)', r2.options.some(o => o.before !== null) && r2.options.some(o => o.after !== null), true);
+eq('every option chain: consecutive parties meet', r2.options.every(o => o.chain.every((a, i) => i === 0 || A.meets(o.chain[i - 1], a, W2.links))), true);
+eq('options are sorted by total', r2.options.every((o, i) => i === 0 || r2.options[i - 1].total >= o.total), true);
+const best = r2.options[0];
+eq('best W2 option beats plain RedBull transit', best.total > r2.options.find(o => o.chain.join() === [W2.us, 13].join()).total, true);
+eq('total = bulk net + Trading net', Math.abs(best.total - best.bulkNet - best.trNet) < 1e-9, true);
+eq('Trading is worth more per Mb than bulk in the best option', best.trGain / Math.max(1e-9, best.ev.rows.filter(x => x.legs && x.trading).length * 2 * A.VOLR.trading) > 1.5, true);
+const plainRB = r2.options.find(o => o.chain.join() === [W2.us, 13].join());
+eq('plain RedBull transit: Trading destinations on time rise (microwave)', plainRB.tradingDelta > 0, true);
+// Shares: Round 2 anchors reproduce our Jane Street income.
+eq('W2 Trading share at real q matches income', Math.round(800 * A.tradingShare(W2.trading.q, W2.trading.rivalSumSq)), Math.round(W2.trading.income));
 console.log(fails ? `${fails} FAILURES` : 'ALL PASS');
 process.exit(fails ? 1 : 0);
