@@ -28,7 +28,41 @@ class IdealTest(unittest.TestCase):
         self.assertEqual(model["income"]["companies"], {"Amazon":50,"Netflix":150,"Zoom":400,"Jane Street":200})
         self.assertAlmostEqual(model["gross_income"], 3620)
         # Only the home-involving half of other-sector-company traffic earns our home income.
-        self.assertEqual(model["tiles"]["6"]["Web"], {"mb":30, "mbps":3, "home_mb":15})
+        self.assertEqual(model["tiles"]["6"]["Web"], {"mb":30, "mbps":3, "home_mb":15, "company_weight":.25})
+
+    def test_company_contract_allocation_and_conditional_headroom(self):
+        statement = {"homes": {"Web":80,"Video":100,"Calls":350},
+                     "offered_mb": {"Web":100,"Video":200,"Calls":10},
+                     "companies": {"Amazon":50,"Netflix":150,"Zoom":400,"Jane Street":200},
+                     "q": {"Amazon":1,"Netflix":1,"Zoom":1,"Jane Street":.5}, "tier1_fee":123}
+        model = expected(self.rules, self.world, 5, 10, statement)
+        for c in self.rules['classes']:
+            self.assertAlmostEqual(sum(t.get(c['name'], {}).get('company_weight', 0) for t in model['tiles'].values()), 1)
+        # Jane Street: observed q=.5 and $200 imply rival q^2 sum=.75.
+        self.assertAlmostEqual(model['company_scenarios']['fixed']['Jane Street'], 800 / 1.75)
+        report = model['opportunity']
+        self.assertEqual(report['income']['homes'], {'Web':20,'Video':100,'Calls':0,'Trading':0})
+        self.assertEqual(report['income']['companies']['Zoom'], 0)
+        self.assertAlmostEqual(report['income']['companies']['Jane Street'], 800 / 1.75 - 200)
+        self.assertEqual(report['rows'][0]['label'], 'Jane Street')
+        self.assertAlmostEqual(report['known_headroom'], 120 + 800 / 1.75 - 200)
+        self.assertEqual(report['tier1_fee'], 123)  # Not added to income opportunity.
+        self.assertEqual(report['unknown'], [])
+        for kind, key in [('homes','home_dollars'),('companies','company_dollars')]:
+            self.assertAlmostEqual(sum(c[key] for t in report['tiles'].values() for c in t.values()),
+                                   sum(report['income'][kind].values()))
+        self.assertEqual(report['tiles']['5']['Calls']['home_dollars'],0)
+        self.assertGreater(report['tiles']['6']['Video']['home_dollars'],0)  # Local losses are not hidden.
+        self.assertEqual(report['tiles']['100']['Video']['company_dollars'],0)
+
+    def test_unknown_company_denominator_is_not_zero_headroom(self):
+        for q, paid in [(0,0),(None,0),(.5,0),(.5,1000),(.5,1)]:
+            with self.subTest(q=q,paid=paid):
+                model = expected(self.rules, self.world, 5, 10,
+                                 {'q':{'Amazon':q},'companies':{'Amazon':paid}})
+                self.assertIsNone(model['company_scenarios']['fixed']['Amazon'])
+                self.assertIsNone(model['opportunity']['income']['companies']['Amazon'])
+                self.assertIn('Amazon companies',model['opportunity']['unknown'])
 
     def test_ring_wraparound_and_duration_do_not_change_rates_or_contract_shares(self):
         first = expected(self.rules, self.world, 1, 10)

@@ -116,11 +116,18 @@ Both show when the data was read. Money also shows previous settlement receipts,
 counterpart traffic volumes, and aggregate outgoing traffic by neighbour.
 The Traffic 3D tab shows class-coloured traffic and customer income, with
 replay-based views for our homes and companies and our crossing between towns.
+**Opportunity · remaining income** ranks missed home income and conditional
+company-income gains from the statement. Company headroom assumes our q reaches
+1 while rivals' inferred q-squared sum stays fixed. Its towers allocate those
+class-wide gaps by expected counterpart demand; they do not locate measured
+losses or predict net profit. Tier-1 spending remains separate. Already-earned
+Calls income does not inflate the opportunity towers; local losses still count.
 **Ideal expected · rules** adds rule-defined home, company and external demand,
-with perfect delivery and equal company income shares. Its Mb bars count local
-home/company traffic once; its dollar bars show ideal own-home income, with
-company contract income separate. The observed comparison does not treat the
-difference from expected demand as measured loss. The company-only estimate
+with perfect delivery. Its Mb bars count local home/company traffic once; dollar
+bars can show homes, companies, or both. Company scenarios include equal shares,
+our q=1 with rivals unchanged, and the full-contract mathematical ceiling.
+Company shares are allocated by expected traffic, not priced per Mb. The observed
+comparison does not treat expected-minus-observed demand as measured loss. The company-only estimate
 remains available separately. The Network tab
 draws replay-observed links, average and peak usage, utilization, and local drops.
 Its drop totals and node badges exclude intentional Tier-1 cost drops identified

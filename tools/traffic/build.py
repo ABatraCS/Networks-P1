@@ -53,7 +53,7 @@ def build(api_roots: list[Path], log_roots: list[Path], rules_path: Path = RULES
             result["company_estimate"] = company_estimate(files, state, raw_rules)
             try:
                 result["ideal_expected"] = ideal.expected(raw_rules, state.get("worlds", {}).get(str(files.world), {}),
-                                                         result["as_id"], result["duration_s"])
+                                                         result["as_id"], result["duration_s"], inputs.load_statement(files.statement))
                 result["ideal_expected"]["rules_sha256"] = hashlib.sha256(Path(rules_path).read_bytes()).hexdigest()
             except (KeyError, ValueError, TypeError) as error:
                 result["ideal_expected"] = {"error": str(error)}

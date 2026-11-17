@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Traffic tab: one world's map in 3D, each AS extruded by the home value of our traffic with it. Reads /api/traffic. -->
+<!-- Traffic tab: one world's map in 3D, each AS extruded by observed traffic, ideal income, or allocated income headroom. Reads /api/traffic. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -59,13 +59,14 @@
 </head>
 <body>
 <h1 style="font-size:18px;margin:0">Traffic</h1>
-<p class="muted" style="margin:4px 0 0">Replay modes show our own homes and companies only, with transit excluded. Bars stack Web, Video, Calls and Trading from bottom to top. Replay bars show observed traffic; end-to-end outcomes are unknown. Ideal expected uses rule-defined mean rates with perfect delivery and equal company income shares. The company estimate assumes equal traffic shares and shows offered Mb, with delivery outcomes unknown. In legacy meter/diary layers, solid means on time and dashed means late or lost; map dollars use home prices. Actual home and company income is shown separately. Drag to rotate, scroll to zoom, hover for numbers.</p>
+<p class="muted" style="margin:4px 0 0">Find income we are missing, not just traffic we already serve. Opportunity ranks home and company income headroom from the statement; tower locations are estimated from expected demand. Ideal shows perfect-delivery income under the selected company scenario. Replay shows observed traffic. Drag to rotate, scroll to zoom, hover for the home/company breakdown.</p>
 
 <div class="controls" id="controls">
   <label>World <select id="world"></select></label>
   <label>Round <select id="round"></select></label>
   <label>Layer <select id="layer">
-    <option value="replay" selected>own customer traffic: replay</option>
+    <option value="opportunity" selected>Opportunity · remaining income</option>
+    <option value="replay">own customer traffic: replay</option>
     <option value="ideal">Ideal expected · rules</option>
     <option value="crossing">our town crossing: replay</option>
     <option value="company">company traffic: equal-split estimate</option>
@@ -77,6 +78,8 @@
     <option value="dollars">$ at home prices</option>
     <option value="mb">Mb</option>
   </select></label>
+  <label>Income <select id="income-kind"><option value="both">Homes + companies</option><option value="homes">Homes only</option><option value="companies">Companies only</option></select></label>
+  <label>Ideal company scenario <select id="company-scenario"><option value="equal">Everyone perfect · equal shares</option><option value="fixed">Our q=1 · rivals unchanged</option><option value="ceiling">Full contract · upper bound</option></select></label>
   <label title="Multiply each class by the statement's home Mb / the Mb on the map, which assumes company traffic is spread across ASes like home traffic."><input type="checkbox" id="homeshare"> scale each class to the statement's home Mb</label>
   <button id="reset" type="button">Reset view</button>
 </div>
@@ -112,7 +115,7 @@
     ["tier1", "Tier-1 / external content"],
     ["inside", "dropped inside our AS before it left (destination unknown)"],
   ];
-  const state = { data: null, world: null, round: null, layer: "replay", metric: "mb", homeShare: false,
+  const state = { data: null, world: null, round: null, layer: "opportunity", metric: "dollars", incomeKind: "both", companyScenario: "equal", homeShare: false,
                   yaw: -0.35, pitch: 0.7, zoom: 1, hits: [], hover: null };
 
   const el = (tag, attrs = {}, ...children) => {
@@ -142,10 +145,28 @@
   }
 
   // Per tile key: per class {mb, on_time_mb, late_mb, lost_mb, samples} summed over the chosen layers, with the value.
+  const dollarView = () => ["ideal", "opportunity"].includes(state.layer);
+  const companyValues = round => round.ideal_expected?.company_scenarios?.[state.companyScenario] || round.ideal_expected?.income?.companies || {};
+  function incomeParts(cell) {
+    return {homes: cell.home_dollars ?? 0, companies: cell.company_dollars ?? 0};
+  }
+  function selectedDollars(cell) {
+    const parts = incomeParts(cell);
+    return (state.incomeKind === "companies" ? 0 : parts.homes) + (state.incomeKind === "homes" ? 0 : parts.companies);
+  }
   function tileValues(round) {
+    if (state.layer === "opportunity") {
+      return Object.fromEntries(Object.entries(round.ideal_expected?.opportunity?.tiles || {}).map(([key, classes]) => {
+        const cells = Object.fromEntries(Object.entries(classes).map(([name, cell]) => [name, {...cell, opportunity:true, estimated:true}]));
+        return [key, {classes:cells, total:Object.values(cells).reduce((sum,cell)=>sum+selectedDollars(cell),0),
+                      earned:0, layers:{}, opportunity:true, estimated:true}];
+      }));
+    }
     if (state.layer === "ideal") {
       return Object.fromEntries(Object.entries(round.ideal_expected?.tiles || {}).map(([key, classes]) => {
-        const cells = Object.fromEntries(Object.entries(classes).map(([name, cell]) => [name, {...cell, ideal:true, estimated:true}]));
+        const companies = companyValues(round);
+        const cells = Object.fromEntries(Object.entries(classes).map(([name, cell]) => [name, {...cell,
+          home_dollars:cell.home_mb*price(name), company_dollars:(cell.company_weight??0)*(companies[state.data.classes.find(c=>c.name===name).company]??0), ideal:true, estimated:true}]));
         return [key, {classes:cells, total:Object.entries(cells).reduce((sum,[name,cell])=>sum+cellMeasure(name,cell),0),
                       earned:0, layers:{}, ideal:true, estimated:true}];
       }));
@@ -189,16 +210,17 @@
     return tiles;
   }
   const measure = (name, mb) => state.metric === "dollars" ? mb * price(name) : mb;
-  const cellMeasure = (name, cell, mb = cell.mb) => measure(name, mb * (cell.ideal && state.metric === "dollars" ? (cell.mb ? cell.home_mb / cell.mb : 0) : 1));
+  const cellMeasure = (name, cell, mb = cell.mb) => cell.opportunity || (cell.ideal && state.metric === "dollars")
+    ? selectedDollars(cell) * (cell.mb ? mb / cell.mb : 0) : measure(name, mb);
   const fmt = value => state.metric === "dollars" ? money(value) : mbText(value);
 
   function mapTotals(round) {
     const replayMode = ["replay", "crossing"].includes(state.layer);
-    if ((replayMode && round.replay?.status !== "ok") || (state.layer === "company" && (!round.company_estimate || round.company_estimate.error)) || (state.layer === "ideal" && (!round.ideal_expected || round.ideal_expected.error))) return {mb:null,mbps:null,duration:null,dollars:null};
+    if ((replayMode && round.replay?.status !== "ok") || (state.layer === "company" && (!round.company_estimate || round.company_estimate.error)) || (dollarView() && (!round.ideal_expected || round.ideal_expected.error))) return {mb:null,mbps:null,duration:null,dollars:null};
     const tiles = tileValues(round);
     const mb = Object.values(tiles).reduce((sum, tile) => sum + Object.values(tile.classes).reduce((n, cell) => n + cell.mb, 0), 0);
-    const duration = state.layer === "ideal" ? round.ideal_expected.duration_s : replayMode ? round.replay.duration_s : round.duration_s ?? round.company_estimate?.duration_s;
-    const dollars = Object.values(tiles).reduce((sum, tile) => sum + Object.entries(tile.classes).reduce((n, [name, cell]) => n + (cell.ideal ? cell.home_mb : cell.mb) * price(name), 0), 0);
+    const duration = dollarView() ? round.ideal_expected.duration_s : replayMode ? round.replay.duration_s : round.duration_s ?? round.company_estimate?.duration_s;
+    const dollars = Object.values(tiles).reduce((sum, tile) => sum + Object.entries(tile.classes).reduce((n, [name, cell]) => n + (cell.ideal || cell.opportunity ? selectedDollars(cell) : cell.mb * price(name)), 0), 0);
     return { mb, mbps: duration > 0 ? mb / duration : null, duration, dollars };
   }
 
@@ -207,10 +229,19 @@
     if (!round || round.error) { target.replaceChildren(); return; }
     const total = mapTotals(round);
     const stat = (label, value) => el("div", {}, el("span", { class: "note" }, label), el("strong", {}, value));
+    if (state.layer === "opportunity") {
+      if (!round.ideal_expected?.opportunity) { target.replaceChildren(stat("Income headroom", "Unavailable")); return; }
+      const cells = Object.values(tileValues(round)).flatMap(t=>Object.values(t.classes));
+      const sum = key => cells.reduce((n,c)=>n+(c[key]??0),0);
+      target.replaceChildren(stat("Home income headroom",money(sum("home_dollars"))),stat("Company income headroom",money(sum("company_dollars"))),
+        stat("Selected known headroom",total.dollars===null?"Unavailable":money(total.dollars)),
+        el("div",{class:"note"},"Gross income opportunity, not net profit. Company gains hold rivals fixed; locations are estimated."));
+      return;
+    }
     target.replaceChildren(
       stat(state.layer === "ideal" ? "Ideal expected total" : state.layer === "company" ? "Estimated offered total" : "Selected layer total", total.mb === null ? "Unavailable" : mbText(total.mb)),
       stat(state.layer === "ideal" ? "Expected average demand" : "Round-average traffic", total.mbps === null ? "Unknown" : `${total.mbps.toFixed(2)} Mb/s`),
-      ...(state.metric === "dollars" ? [stat(state.layer === "ideal" ? "Ideal home income" : "Valued at home prices", total.dollars === null ? "Unavailable" : money(total.dollars))] : []),
+      ...(state.metric === "dollars" ? [stat(state.layer === "ideal" ? "Selected ideal income" : "Valued at home prices", total.dollars === null ? "Unavailable" : money(total.dollars))] : []),
       el("div", { class: "note" }, total.duration > 0 ? `Across ${total.duration} s (${["replay","crossing"].includes(state.layer) ? round.replay.duration_source : round.duration_source || "meter windows"}).` : "No complete duration available; rate not estimated."));
   }
 
@@ -243,13 +274,14 @@
   }
 
   function renderIncome(round) {
-    const idealMode = state.layer === "ideal";
-    $("income").querySelector("h2").textContent = idealMode ? "Ideal income: homes + companies" : "Actual income: homes + companies";
+    const idealMode = state.layer === "ideal", opportunityMode = state.layer === "opportunity";
+    $("income").querySelector("h2").textContent = opportunityMode ? "Income improvement opportunities" : idealMode ? "Ideal income: homes + companies" : "Actual income: homes + companies";
+    if (opportunityMode) { renderOpportunities(round); return; }
     if (idealMode && !round.ideal_expected?.income) { body("income").replaceChildren(el("p",{class:"note"},"Ideal income unavailable.")); return; }
-    const groups = incomeGroups(idealMode ? {statement:round.ideal_expected.income} : round);
+    const groups = incomeGroups(idealMode ? {statement:{homes:round.ideal_expected.income.homes, companies:companyValues(round)}} : round);
     const max = Math.max(1, ...groups.map(g => g.total));
     body("income").replaceChildren(
-      el("p", { class: "note" }, idealMode ? "Expected gross income with perfect delivery and equal company q=1 across all four sector ASes. Before Tier-1 fees and settlements." : "Statement payments for our AS, on the same dollar scale. These totals do not change with the map controls."),
+      el("p", { class: "note" }, idealMode ? "Perfect-delivery gross income under the selected company scenario. Before Tier-1 fees and settlements." : "Statement payments for our AS, on the same dollar scale. These totals do not change with the map controls."),
       ...groups.flatMap(group => [
         el("div", { class: "income-label" }, el("strong", {}, group.label), el("span", {}, money(group.total))),
         el("div", { class: "income-track", role: "img", "aria-label": `${group.label}: ${group.segments.map(c => `${c.label} ${money(c.dollars)}`).join(", ")}` },
@@ -263,7 +295,21 @@
         ...state.data.classes.map((c, i) => el("tr", {},
           el("td", {}, classSwatch(c.name), `${c.name} / ${c.company}`),
           el("td", {}, money(groups[0].segments[i].dollars)), el("td", {}, money(groups[1].segments[i].dollars))))),
-      el("p", { class: "note" }, idealMode ? "Home/company traffic can earn both payments; packets on the map count once. Company income is a 25% contract share per round, not a per-Mb price." : "Homes pay for on-time Mb; companies pay a contract share. The equal-split company layer is a traffic model; replay layers are observed volumes. Neither divides these actual income totals."));
+      el("p", { class: "note" }, idealMode ? "Map dollars include the selected home and company income. Company shares are allocated across expected counterpart traffic; this is not a per-Mb payment or a marginal gain from that AS." : "Homes pay for on-time Mb; companies pay a contract share. The equal-split company layer is a traffic model; replay layers are observed volumes. Neither divides these actual income totals."));
+  }
+
+  function renderOpportunities(round) {
+    const report = round.ideal_expected?.opportunity;
+    if (!report) {body("income").replaceChildren(el("p",{class:"note"},"Opportunity data unavailable."));return;}
+    const rows = report.rows.filter(row => state.incomeKind === "both" || row.kind === state.incomeKind);
+    const dollars = value => value == null ? "Unknown" : money(value);
+    body("income").replaceChildren(
+      el("p",{class:"note"},"Sorted by remaining gross income. Small gaps are already close to this delivery ceiling; large gaps merit investigation, not automatic investment."),
+      el("table",{class:"data"},el("tr",{},...['Income','Earned','Headroom','Captured'].map(h=>el("th",{},h))),
+        ...rows.map(row=>el("tr",{},el("td",{},classSwatch(row.class),row.label+(row.kind==='homes'?' homes':'')),
+          el("td",{},dollars(row.earned)),el("td",{},dollars(row.headroom)),el("td",{},row.captured==null?'—':(100*row.captured).toFixed(1)+'%')))),
+      ...(report.unknown.length?[el("p",{class:"alert"},'Unknown headroom: '+report.unknown.join(', ')+'. Unknown amounts are not included in tower totals.')]:[]),
+      el("p",{class:"note"},"Captured compares actual earnings with perfect delivery on this round's offered home traffic, or our company q=1 with rivals held fixed."));
   }
 
   function relationOf(round, key) {
@@ -498,8 +544,9 @@
     for (const c of state.data.classes) {
       const cell = classes[c.name];
       if (!cell || cell.mb <= 0) continue;
-      if (cell.ideal) {
-        rows.push(el("tr", {}, el("td", {}, classSwatch(c.name), c.name), el("td", {}, cell.mb.toFixed(2)), el("td", {}, money(cell.home_mb * c.home_price_per_mb))));
+      if (cell.ideal || cell.opportunity) {
+        rows.push(el("tr", {}, el("td", {}, classSwatch(c.name), c.name),
+          el("td", {}, cell.home_dollars==null?'Unknown':money(cell.home_dollars)),el("td", {}, cell.company_dollars==null?'Unknown':money(cell.company_dollars))));
         continue;
       }
       if (cell.estimated || cell.observed) {
@@ -514,11 +561,11 @@
       `${layerName(round, layer)}: ${fmt(v.total)}, ${fmt(v.earned)} on time`) : [];
     tip.replaceChildren(
       el("div", { style: "font-weight:600" }, labelName(found, round)),
-      ...(hit.category ? [el("div", {}, classSwatch(hit.category), `${hit.category} · ${found.value?.ideal ? "ideal expectation; perfect delivery assumed" : found.value?.observed ? "observed traffic; outcomes unknown" : found.value?.estimated ? "estimated offered traffic" : hit.ghost ? "late or lost" : "on time"}`)] : []),
+      ...(hit.category ? [el("div", {}, classSwatch(hit.category), `${hit.category} · ${found.value?.opportunity ? "allocated income headroom; location estimated" : found.value?.ideal ? "ideal expectation; perfect delivery assumed" : found.value?.observed ? "observed traffic; outcomes unknown" : found.value?.estimated ? "estimated offered traffic" : hit.ghost ? "late or lost" : "on time"}`)] : []),
       el("div", { class: "muted" }, relationText(round, found.key) + (found.seat && found.seat.ai ? " · AI seat" : "")),
-      el("div", {}, found.value?.ideal ? `${fmt(found.total)} expected; perfect delivery assumed` : found.value?.observed ? `${fmt(found.total)} observed; delivery outcomes unknown` : found.value?.estimated ? `${fmt(found.total)} estimated; delivery outcomes unknown` : found.total > 0 ? `${fmt(found.total)} at stake: ${fmt(found.earned)} on time, ${fmt(found.total - found.earned)} late or lost` : "no traffic with us in this layer"),
+      el("div", {}, found.value?.opportunity ? `${money(found.total)} allocated headroom; not a measured loss at this AS` : found.value?.ideal ? `${fmt(found.total)} expected; perfect delivery assumed` : found.value?.observed ? `${fmt(found.total)} observed; delivery outcomes unknown` : found.value?.estimated ? `${fmt(found.total)} estimated; delivery outcomes unknown` : found.total > 0 ? `${fmt(found.total)} at stake: ${fmt(found.earned)} on time, ${fmt(found.total - found.earned)} late or lost` : "no traffic with us in this layer"),
       ...perLayer.map(text => el("div", { class: "muted" }, text)),
-      rows.length ? el("table", {}, el("tr", {}, ...(found.value?.ideal ? ["Class", "Expected Mb", "Ideal home $"] : found.value?.observed ? ["Class", "Observed Mb"] : found.value?.estimated ? ["Company / class", "Estimated Mb"] : ["class", "Mb", "on time", "late+lost", "$ at home prices: on time", "$ at home prices: late+lost", "n"]).map(h => el("th", {}, h))), ...rows) : "");
+      rows.length ? el("table", {}, el("tr", {}, ...((found.value?.ideal || found.value?.opportunity) ? ["Class", "Home $", "Company $"] : found.value?.observed ? ["Class", "Observed Mb"] : found.value?.estimated ? ["Company / class", "Estimated Mb"] : ["class", "Mb", "on time", "late+lost", "$ at home prices: on time", "$ at home prices: late+lost", "n"]).map(h => el("th", {}, h))), ...rows) : "");
     tip.style.display = "block";
     const left = Math.min(x + 14, canvas.clientWidth - tip.offsetWidth - 4);
     const top = y + 14 + tip.offsetHeight > canvas.clientHeight ? y - tip.offsetHeight - 10 : y + 14;
@@ -544,15 +591,15 @@
 
   function renderPanel() {
     const round = entry();
-    $("outages").hidden = state.layer === "ideal";
-    $("reconcile").querySelector("h2").textContent = state.layer === "ideal" ? "Ideal vs observed" : "Reconciliation with the statement";
+    $("outages").hidden = dollarView();
+    $("reconcile").querySelector("h2").textContent = state.layer === "opportunity" ? "Costs to investigate separately" : state.layer === "ideal" ? "Ideal vs observed" : "Reconciliation with the statement";
     renderMapTotals(round);
     body("legend").replaceChildren(
       el("strong", {}, "Stack colors: traffic class / company"),
       el("div", { class: "legend" }, ...state.data.classes.flatMap(c => [
         el("div", { class: "swatch", style: `background:${classColour(c.name)}` }), el("div", {}, `${c.name} / ${c.company}`)])),
-      el("p", { class: "note" }, "Same colors for the map and income bars. Trading has no height at home prices ($0/Mb); select Mb to see its traffic."),
-      state.layer === "ideal" ? el("p", {class:"note"}, "Translucent stacks: rule-defined expected volume. Perfect delivery is assumed. Dollar height is ideal own-home income; company income is shown separately.") : ["replay","crossing"].includes(state.layer) ? el("p", {class:"note"}, "Solid class colors: replay-observed volume. Delivery timing is unknown; solid does not mean on time in replay modes.") : state.layer === "company" ? el("p", { class: "note" }, "Translucent stacks: estimated offered company traffic. No on-time or loss estimate is assumed.") :
+      el("p", { class: "note" }, dollarView() ? "Same class colors for home and company dollars. Trading includes Jane Street company income." : "Same colors for the map and income bars. Legacy home-price dollars exclude company contracts; choose Ideal or Opportunity to include them."),
+      state.layer === "opportunity" ? el("p", {class:"note"}, "Towers show remaining gross income, allocated by expected traffic shares. A tall tower is a modeled place to investigate, not proof of losses on that path.") : state.layer === "ideal" ? el("p", {class:"note"}, "Translucent stacks: expected volume or selected home + company income. Company dollars are allocated by expected traffic shares.") : ["replay","crossing"].includes(state.layer) ? el("p", {class:"note"}, "Solid class colors: replay-observed volume. Delivery timing is unknown; solid does not mean on time in replay modes.") : state.layer === "company" ? el("p", { class: "note" }, "Translucent stacks: estimated offered company traffic. No on-time or loss estimate is assumed.") :
         el("div", { class: "legend" }, el("div", { class: "swatch ghost" }), el("div", {}, "dashed: late or lost; solid: on time")),
       el("details", {}, el("summary", {}, "Base colors: AS relationship"), el("div", { class: "legend" },
         ...RELATIONS.flatMap(([name, text]) => [el("div", { class: "swatch", style: `background:var(--${name})` }), el("div", {}, text)]))));
@@ -567,7 +614,17 @@
       return;
     }
     renderIncome(round);
-    renderOutages(round);
+    if (!dollarView()) renderOutages(round);
+    if (state.layer === "opportunity") {
+      const report=round.ideal_expected?.opportunity;
+      $("source").replaceChildren(el("p",{class:report?'note':'alert'},report?"Headroom: saved round statement + R9/R10. Geography: rule-defined demand allocation, not measured per-destination losses.":round.ideal_expected?.error||"Opportunity data unavailable."));
+      body("totals").replaceChildren(el("p",{},report?`Known gross income headroom: ${money(report.known_headroom)}.`:'Unavailable'),
+        el("p",{class:"note"},"No automatic within-sector exclusion: local Calls with poor delivery still appear; traffic already earning its income ceiling contributes little or no height."));
+      body("reconcile").replaceChildren(el("p",{},`Tier-1 spending: ${report?.tier1_fee==null?'unknown':money(report.tier1_fee)}.`),
+        el("p",{class:"note"},"Expense to investigate, not guaranteed savings or extra income to add to the map. External content, alternate-path capacity, settlements, caches and intentional drops affect what can actually be saved."));
+      body("notes").replaceChildren(...(report?.assumptions||[]).map(text=>el("p",{class:"note"},text)));
+      return;
+    }
     if (state.layer === "ideal") {
       const model = round.ideal_expected;
       if (!model || model.error) {
@@ -576,15 +633,15 @@
         return;
       }
       $("source").replaceChildren(el("p",{class:"note"},`Source: ${model.source}. ${model.duration_s} s from meter coverage; no packet samples set the traffic shares. Rules provisional: ${model.provisional}. SHA-256: ${model.rules_sha256}`));
-      body("totals").replaceChildren(el("p",{},`Expected gross customer income: ${money(model.gross_income)} per round, before fees and settlements.`),
-        el("p",{class:"note"},"Map Mb include both directions of traffic involving our customers, counted once per packet and grouped by counterpart AS. Dollar height counts only our home payments; company contract shares are separate."));
+      body("totals").replaceChildren(el("p",{},`Scenario gross customer income: ${money(Object.values(model.income.homes).reduce((s,x)=>s+x,0)+Object.values(companyValues(round)).reduce((s,x)=>s+(x??0),0))} per round, before fees and settlements.`),
+        el("p",{class:"note"},"Map Mb count customer packets once. Dollar height includes the selected home and company income; company shares are allocated to counterpart ASes by expected company traffic, not marginal payment."));
       const observed = round.replay?.status === "ok" ? Object.values(round.replay.tiles).reduce((s,t)=>s+Object.values(t).reduce((n,c)=>n+c.mb,0),0) : null;
       const actual = incomeGroups(round);
       const line = (label,expected,measured)=>el("tr",{},el("td",{},label),el("td",{},expected),el("td",{},measured));
       body("reconcile").replaceChildren(el("table",{class:"data"},el("tr",{},...['','Ideal','Observed'].map(h=>el("th",{},h))),
         line("Customer traffic",mbText(model.total_mb),observed===null?"No replay":mbText(observed)),
         line("Home income",money(Object.values(model.income.homes).reduce((s,x)=>s+x,0)),money(actual[0].total)),
-        line("Company income",money(Object.values(model.income.companies).reduce((s,x)=>s+x,0)),money(actual[1].total))),
+        line("Company income",money(Object.values(companyValues(round)).reduce((s,x)=>s+(x??0),0)),money(actual[1].total))),
         el("p",{class:"note"},"Observed traffic includes packets later dropped in our AS; packets lost before arrival are unseen. Expected-minus-observed is not a measured loss count: random traffic and observation boundaries also differ. Income observations come from the statement."));
       body("notes").replaceChildren(...model.assumptions.map(text=>el("p",{class:"note"},text)));
       return;
@@ -672,11 +729,21 @@
   }
   function refresh() { fillSelects(); labelLayers(); renderPanel(); draw(); }
   function labelLayers() {   // the layer menu says what each layer is keyed by in this round (origin or next hop)
+    if (state.layer === "opportunity") state.metric="dollars";
+    else if (["replay","crossing","company"].includes(state.layer)) state.metric="mb";
+    $("metric").disabled=["opportunity","replay","crossing","company"].includes(state.layer);
+    $("income-kind").disabled=!dollarView();
+    $("company-scenario").disabled=state.layer!=="ideal";
     $("metric").value = state.metric;
     $("layer").value = state.layer;
-    $("homeshare").disabled = ["ideal","company","replay","crossing"].includes(state.layer);
-    $("metric").querySelector('option[value="dollars"]').textContent = state.layer === "ideal" ? "$ ideal home income" : "$ at home prices";
+    $("homeshare").disabled = ["opportunity","ideal","company","replay","crossing"].includes(state.layer);
+    $("metric").querySelector('option[value="dollars"]').textContent = state.layer === "opportunity" ? "$ remaining income" : state.layer === "ideal" ? "$ ideal income" : "$ at home prices";
     const round = entry();
+    const fixed = round?.ideal_expected?.company_scenarios?.fixed;
+    const fixedAvailable = fixed && Object.values(fixed).every(x=>x!=null);
+    $("company-scenario").querySelector('option[value="fixed"]').disabled=!fixedAvailable;
+    if (state.companyScenario === "fixed" && !fixedAvailable) state.companyScenario="equal";
+    $("company-scenario").value=state.companyScenario;
     if (!round || round.error) return;
     const [both, inbound, outbound] = ["both","in","out"].map(value => [...$("layer").options].find(o => o.value === value));
     inbound.textContent = "legacy: " + layerName(round, "in");
@@ -696,6 +763,8 @@
   $("round").addEventListener("change", e => { state.round = Number(e.target.value); refresh(); });
   $("layer").addEventListener("change", e => { state.layer = e.target.value; refresh(); });
   $("metric").addEventListener("change", e => { state.metric = e.target.value; refresh(); });
+  $("income-kind").addEventListener("change", e => { state.incomeKind=e.target.value; refresh(); });
+  $("company-scenario").addEventListener("change", e => { state.companyScenario=e.target.value; refresh(); });
   $("homeshare").addEventListener("change", e => { state.homeShare = e.target.checked; refresh(); });
   $("reset").addEventListener("click", () => { homeView(); draw(); });
 
