@@ -1,4 +1,4 @@
-.PHONY: program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay
+.PHONY: site test-site program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay
 
 program:
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml
@@ -48,3 +48,10 @@ test-fairness: program-fairness
 # Replay analyzer: unit tests plus a 3 s practice replay checked against its statement.
 test-replay: practice-programs
 	cargo test --locked --manifest-path tools/a4_replay/Cargo.toml
+
+site:
+	cargo build --locked --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary
+	python3 tools/site/server.py --port 8356 --roots runs/a4-r1 a4-notes/RoundLogs
+
+test-site:
+	python3 -m unittest discover -s tools/site -t .

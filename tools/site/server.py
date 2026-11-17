@@ -1,0 +1,74 @@
+# Localhost-only server for the team tools site: tab shell, registered tab files, season API.
+import argparse
+import json
+import logging
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # let `python3 tools/site/server.py` import tools.*
+
+from tools.money import inputs, rules, summary
+from tools.site import tabs
+
+REPO_ROOT = tabs.REPO_ROOT
+SHELL_FILE = Path(__file__).resolve().parent / "shell.html"
+RULES_FILE = REPO_ROOT / "rules.json"
+HTML = "text/html; charset=utf-8"
+JSON = "application/json"
+LOGGER = logging.getLogger("tools.site")
+
+
+def make_handler(roots: list[Path]):
+    tab_files = {slug: path for slug, _, path in tabs.TABS}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            LOGGER.info("%s %s", self.address_string(), format % args)
+
+        def _send(self, status: int, content_type: str, body: bytes):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _route(self) -> tuple[int, str, bytes]:
+            path = self.path.split("?", 1)[0]
+            if path == "/":
+                return 200, HTML, SHELL_FILE.read_bytes()
+            if path.startswith("/tab/") and path[len("/tab/"):] in tab_files:
+                return 200, HTML, tab_files[path[len("/tab/"):]].read_bytes()
+            if path == "/api/season":
+                data = summary.season(inputs.find_rounds(roots), rules.load_rules(RULES_FILE))
+                return 200, JSON, json.dumps(data).encode()
+            return 404, "text/plain; charset=utf-8", b"not found"
+
+        def do_GET(self):
+            try:
+                status, content_type, body = self._route()
+            except Exception as error:
+                LOGGER.exception("request failed: %s", self.path)
+                status, content_type, body = 500, "text/plain; charset=utf-8", f"server error: {error}".encode()
+            self._send(status, content_type, body)
+
+    return Handler
+
+
+def make_server(port: int, roots: list[Path]) -> ThreadingHTTPServer:
+    return ThreadingHTTPServer(("127.0.0.1", port), make_handler([Path(root) for root in roots]))
+
+
+def main():
+    logging.basicConfig(level=logging.INFO)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8356)
+    parser.add_argument("--roots", nargs="+", type=Path, required=True)
+    args = parser.parse_args()
+    httpd = make_server(args.port, args.roots)
+    print(f"serving on http://127.0.0.1:{httpd.server_address[1]}")
+    httpd.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

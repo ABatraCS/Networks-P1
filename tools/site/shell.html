@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team tools</title>
+<style>
+  html, body { height: 100%; margin: 0; font: 14px system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  nav { display: flex; gap: 4px; padding: 6px 8px 0; background: #1f2933; }
+  nav a { padding: 8px 14px; color: #cbd2d9; text-decoration: none; border-radius: 6px 6px 0 0; }
+  nav a.active { background: #fff; color: #1f2933; font-weight: 600; }
+  iframe { flex: 1; border: 0; width: 100%; }
+</style>
+</head>
+<body>
+<nav id="tabs">
+  <a href="#money" data-slug="money">Money</a>
+  <a href="#agreements" data-slug="agreements">Agreements</a>
+  <a href="#microwave" data-slug="microwave">Microwave map</a>
+  <a href="#hardware" data-slug="hardware">Hardware strategy</a>
+</nav>
+<iframe id="content" title="Selected tab"></iframe>
+<script>
+  const links = [...document.querySelectorAll("#tabs a")];
+  const frame = document.getElementById("content");
+  function select() {
+    const slug = location.hash.slice(1);
+    const chosen = links.find(link => link.dataset.slug === slug) || links[0];
+    links.forEach(link => link.classList.toggle("active", link === chosen));
+    frame.src = "/tab/" + chosen.dataset.slug;
+  }
+  window.addEventListener("hashchange", select);
+  select();
+</script>
+</body>
+</html>

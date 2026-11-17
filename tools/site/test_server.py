@@ -1,0 +1,88 @@
+# Tests for the local tools site: shell, tab files, season API, localhost binding.
+import json
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from tools.site import server, tabs
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+R2_LOGS = REPO_ROOT / "a4-notes" / "RoundLogs"
+
+
+class running_server:
+    def __init__(self, roots):
+        self.httpd = server.make_server(0, roots)
+
+    def __enter__(self):
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        return f"http://127.0.0.1:{self.httpd.server_address[1]}"
+
+    def __exit__(self, *exc):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def fetch(url):
+    try:
+        with urllib.request.urlopen(url) as response:
+            return response.status, response.headers, response.read()
+    except urllib.error.HTTPError as error:
+        with error:
+            return error.code, error.headers, error.read()
+
+
+class ServerTest(unittest.TestCase):
+    def test_root_serves_shell(self):
+        with running_server([]) as base:
+            status, headers, body = fetch(base + "/")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Content-Type"], "text/html; charset=utf-8")
+        for _, label, _ in tabs.TABS:
+            self.assertIn(label.encode(), body)
+
+    def test_tab_serves_registered_file(self):
+        with running_server([]) as base:
+            status, _, body = fetch(base + "/tab/microwave")
+        self.assertEqual(status, 200)
+        microwave = next(path for slug, _, path in tabs.TABS if slug == "microwave")
+        self.assertEqual(body, microwave.read_bytes())
+
+    def test_unknown_and_traversal_are_404(self):
+        with running_server([]) as base:
+            for path in ("/tab/nope", "/tab/../rules.json", "/rules.json"):
+                with self.subTest(path=path):
+                    self.assertEqual(fetch(base + path)[0], 404)
+
+    def test_season_api(self):
+        with running_server([R2_LOGS]) as base:
+            status, headers, body = fetch(base + "/api/season")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Content-Type"], "application/json")
+        rounds = json.loads(body)["rounds"]
+        round_two_worlds = {entry["world"] for entry in rounds if entry["round"] == 2}
+        self.assertEqual(round_two_worlds, {1, 2, 3, 4})
+
+    def test_round_api_reports_reconcile_error(self):
+        statement = json.loads((R2_LOGS / "r2" / "statement-w3-r2.json").read_text())
+        statement["utility"] += 50
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "statement-w3-r2.json").write_text(json.dumps(statement))
+            with running_server([Path(tmp)]) as base:
+                status, _, body = fetch(base + "/api/season")
+        self.assertEqual(status, 200)
+        self.assertIn("error", json.loads(body)["rounds"][0])
+
+    def test_binds_localhost(self):
+        with running_server([]):
+            pass
+        httpd = server.make_server(0, [])
+        self.addCleanup(httpd.server_close)
+        self.assertEqual(httpd.server_address[0], "127.0.0.1")
+
+
+if __name__ == "__main__":
+    unittest.main()
