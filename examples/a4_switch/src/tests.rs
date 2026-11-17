@@ -222,6 +222,22 @@ fn backup_seller_respects_med_to_reach_the_buyers_other_town() {
 }
 
 #[test]
+fn tied_exits_go_to_the_lower_med_not_the_lower_switch_id() {
+    // From hub 11: our own exit (0 hops + MED 1) ties the far hub's exit
+    // (1 hop + MED 0). The far hub is nearer the destination, so take it.
+    let mut i = info();
+    i.routes.extend([
+        route(0x0a000300, 11, 4, A4_BACKUP, 1),
+        route(0x0a000300, 12, 4, A4_BACKUP, 0),
+    ]);
+    let routes = router::table(&i, 11, &BTreeSet::new(), exit_rank);
+    assert!(routes.contains(&(0x0a000300, 24, 1)));
+    // From hub 12 the near exit wins outright either way.
+    let routes = router::table(&i, 12, &BTreeSet::new(), exit_rank);
+    assert!(routes.contains(&(0x0a000300, 24, 4)));
+}
+
+#[test]
 fn control_stays_internal_and_external_hellos_cannot_change_routes() {
     let mut s = switch(11);
     let actions = s.on_timer(timer(0));

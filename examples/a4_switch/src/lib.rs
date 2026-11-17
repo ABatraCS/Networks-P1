@@ -57,10 +57,14 @@ pub struct A4Switch {
     sizers: BTreeMap<u16, queues::QueueSizer>,
 }
 
-/// Only rank exits offered by the platform. MED keeps backup sellers from
-/// returning a buyer's traffic through the town it just came from.
+/// Only rank exits offered by the platform. Rank = internal hops + the
+/// neighbour's MED, so backup sellers do not return a buyer's traffic
+/// through the town it just came from. On a tie the exit with the lower MED
+/// (nearer the destination) wins, not the lower switch id: blocks sit on
+/// hubs, so MED is 0/1 and the two exits often tie (0+1 vs 1+0), and the
+/// switch-id tie-break bounced backup traffic between the buyer's towns.
 fn exit_rank(r: &wire::A4RouteW, inside: u32) -> Option<u64> {
-    Some(inside as u64 + r.med as u64)
+    Some(2 * (inside as u64 + r.med as u64) + (r.med > 0) as u64)
 }
 
 impl A4Switch {

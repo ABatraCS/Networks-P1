@@ -23,7 +23,7 @@ No website actions are automated. Local `rules.json` has `provisional: false`; t
 |---|---|
 | Peering / ordinary transit | `policy.rs`: customer > peer > provider > Tier-1; usual exports with explicit `policy_rules.rs` exceptions ([decision register](../../a4-notes/routing-policy.md)) |
 | W1 route swap with AS10 | `policy_rules.rs` `PEER_SWAP_EXPORTS`: as AS5, give peer AS10 our direct peer routes to sector 0 (ASes 1-4), and (proposed, separately removable) give sector-0 peers our direct route to AS10; see below |
-| Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED, route diffs and backup routes during partitions |
+| Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED (`exit_rank` in `lib.rs`; ties go to the lower MED, see below), route diffs and backup routes during partitions |
 | Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps start on the static split and a per-port `QueueSizer` moves packet slots toward the queue whose drops cost most, always within the port's byte budget |
 | Internal failures | `control.rs`: known internal links only, hello timeout, sequence-numbered LSA flooding and recovery |
 | Border / IXP failures | `border.rs`: one-hop TTL-expiry diagnostics via our internal helpers, internal status flooding, route withdrawal and restoration |
@@ -32,6 +32,15 @@ No website actions are automated. Local `rules.json` has `provisional: false`; t
 | Trace sampling | `sampler.rs` rotates the sampled class; the fourth pipeline stage marks every packet of that class entering at a border or host port, so the diary's delivery records stay on without a fifth stage (a fifth stage cost about $30 a run in timing-jittered practice runs) |
 | Tier-1 drop | `tier1.rs`: a packet whose route leaves through the Tier-1 is dropped at the first of our switches that sees it, for the classes in `A4_TIER1_DROP` (default Web, Video and Trading, which lose money there; Calls are kept, since at real Tier-1 rates some arrive within their 80 ms target, though none do on the 1/10-scale practice world; `all` drops every class). Route entries for the Tier-1's prefix carry a flag in their id; the fourth stage drops flagged packets of those classes after the trace mark, so sampled drops show in the diary's drop causes. Diary record 21 logs the classes. Covers transit and our own two towns when a peer link or the crossing fails. Not in the fairness build |
 | Optional prefix fairness | `fairness.rs`, behind `source-fairness`; separate experimental WASM, off in default |
+
+[user] Exit ties go to the lower MED. `exit_rank` is still internal hops
+plus neighbour MED, but on a tie the exit nearer the destination (lower MED)
+wins instead of the lower switch id. Address blocks sit on hubs, so MED is
+0 or 1 and a seller's two exits often tie (0+1 vs 1+0); the old switch-id
+tie-break sent half of a backup buyer's traffic straight back to the town it
+came from, where it bounced and arrived late. Side effect: on a tie, sector-peer
+traffic now crosses our crossing rather than leave at the near IXP. Measurements:
+[backup-transit.md section 4](../../a4-notes/backup-transit.md).
 
 Normal-degree switches send hellos every 50 ms, declare silence beyond 200 ms
 failed, and refresh LSAs every 500 ms. High-degree hardware slows hello and
