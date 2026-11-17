@@ -5,6 +5,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 TABS: list[tuple[str, str, Path]] = [
     ("money", "Money", REPO_ROOT / "tools/site/money.html"),
+    ("urgent", "Urgent!", REPO_ROOT / "tools/site/urgent.html"),
     ("agreements", "Agreements", REPO_ROOT / "tools/site/agreements.html"),
     ("hardware", "Hardware", REPO_ROOT / "tools/site/hardware.html"),
     ("traffic", "Traffic 3D", REPO_ROOT / "tools/site/traffic.html"),

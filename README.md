@@ -112,7 +112,19 @@ each world lost dollars. `make site` also saves the
 read API's `/api/state` as `runs/state.json`; the Agreements tab shows who
 covers each neighbour next round and which files wait on a signature, and the
 Hardware tab shows credits, our items and the open lots with their winning bids.
-Both show when the data was read. Money also shows previous settlement receipts,
+Both show when the data was read.
+
+**Urgent!** checks live state through the read-only API when opened or manually
+refreshed. It lists missing/pending agreements in the team's priority order:
+sector peering, other-neighbour peering, then at least one backup purchase in
+each world. Signed coverage is checked against the next cutoff; pending files
+show whose signature is missing. Covered goals and extras are separate.
+Start the server from a terminal with `NA4_KEY` already exported to enable live
+checks. The key stays in the environment; the site does not load a key file.
+Without a successful API read, Urgent! clearly labels any saved data as stale.
+It never polls or signs anything. Refreshes are limited to one per five seconds.
+
+Money also shows previous settlement receipts,
 counterpart traffic volumes, and aggregate outgoing traffic by neighbour.
 The Traffic 3D tab shows class-coloured traffic and customer income, with
 replay-based views for our homes and companies and our crossing between towns.
@@ -137,15 +149,15 @@ probe drops, and queue/network failures remain in the recorded-drop total.
 Peak rates depend on the selected time window. Replays show our local network;
 they do not establish remote delivery or dollars lost because of an outage.
 
-Save downloaded replays as `runs/replay-wN-rN.simlog`. The server searches
-`runs/` recursively; use `--replay-roots` to select other locations. To serve
-already saved data without refreshing the game API:
-
 The Traffic tab's **Transit and route exposure** panel compares buying, selling
 and peering against recorded routes, the usual export rule and our current local
 policy. It traces potential packet paths and checks a team-entered intended
 destination set. See [transit exposure](docs/transit-exposure.md) for evidence
 limits and offline build instructions.
+
+Save downloaded replays as `runs/replay-wN-rN.simlog`. The server searches
+`runs/` recursively; use `--replay-roots` to select other locations. To serve
+already saved data without refreshing the game API:
 
 ```sh
 cargo build --locked --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --bin a4_traffic

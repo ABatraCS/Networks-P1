@@ -1,0 +1,148 @@
+import copy
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from tools.site import server, urgent
+
+
+def fixture():
+    seats=[dict(as_id=1,sector=0,slot=0,team="Us"),dict(as_id=2,sector=0,slot=1,team="Same"),
+           dict(as_id=3,sector=0,slot=2,team="Other pass"),dict(as_id=4,sector=1,slot=0,team="Neighbour")]
+    return dict(team="Us",as_of="2026-11-17T20:00:00Z",next_round=dict(n=4,cutoff="2026-11-19T16:00:00Z"),
+                worlds={"1":dict(seat=seats[0],map=seats,neighbours=seats[1:])},agreements=[],agreement_files=[],offers=[])
+
+
+def file(id, links, status="open", term=None, signed=False):
+    return dict(id=id,world=1,file=f"file-{id}.wasm",links=links,status=status,in_force=term,
+                parties_as_written=["U","S","O","N"],parties=[dict(team=t,signed=signed) for t in ["Us","Same","Other pass","Neighbour"]])
+
+
+class PriorityTest(unittest.TestCase):
+    def test_priority_order_sector_neighbours_backup(self):
+        result=urgent.report(fixture())
+        self.assertEqual([(g["priority"],g["status"]) for g in result["urgent"]],[(1,"missing"),(1,"missing"),(2,"missing"),(3,"missing")])
+        self.assertEqual(result["urgent"][-1]["candidates"],["Other pass"])
+
+    def test_signed_pending_joint_bid_and_backup_direction(self):
+        state=fixture()
+        state["agreement_files"]=[file(1,[["U","S","peer"]],"signed",[4,6],True),
+                                  file(2,[["U","O","peer"]]),file(3,[],"signed",[4,9],True),
+                                  file(4,[["N","U","backup"]],"signed",[4,6],True)]
+        state["agreement_files"][1]["parties"][0]["signed"]=True
+        result=urgent.report(state)
+        self.assertEqual(len(result["covered"]),1)
+        other=result["urgent"][0]
+        self.assertEqual((other["partner"],other["status"]),("Other pass","pending"))
+        self.assertFalse(other["pending"][0]["waiting_on_us"])
+        self.assertEqual(result["urgent"][-1]["status"],"missing") # selling backup is not buying
+        self.assertEqual({e["id"] for e in result["extras"]},{3,4})
+
+    def test_pending_buy_backup_becomes_covered_once_active(self):
+        state=fixture();state["agreement_files"]=[file(8,[["U","O","backup"]])]
+        self.assertEqual(urgent.report(state)["urgent"][-1]["status"],"pending")
+        state["agreement_files"][0].update(status="signed",in_force=[4,6])
+        self.assertTrue(any(r["priority"]==3 for r in urgent.report(state)["covered"]))
+        state["next_round"]["n"]=7
+        self.assertEqual(urgent.report(state)["urgent"][-1]["status"],"missing")
+
+    def test_extra_leg_of_a_multi_party_file_is_not_hidden(self):
+        state=fixture();state["agreement_files"]=[file(8,[["U","S","peer"],["S","N","transit"]],"signed",[4,6],True)]
+        result=urgent.report(state)
+        self.assertEqual(len(result["covered"]),1)
+        self.assertEqual([l["kind"] for l in result["extras"][0]["links"]],["transit"])
+
+    def test_multiple_party_membership_is_not_a_link_and_future_term_is_not_coverage(self):
+        state=fixture();state["agreement_files"]=[file(9,[["S","O","peer"]],"signed",[4,6],True),
+                                                       file(10,[["U","S","peer"]],"signed",[5,7],True)]
+        self.assertEqual(len(urgent.report(state)["urgent"]),4)
+
+    def test_existing_transit_does_not_masquerade_as_peering(self):
+        state=fixture();state["agreements"]=[dict(id=11,world=1,a="Us",b="Same",kind="transit",rounds=[3,5],declined=True)]
+        row=urgent.report(state)["urgent"][0]
+        self.assertEqual(row["status"],"missing")
+        self.assertEqual(row["other_links"][0]["kind"],"transit")
+        state["agreements"][0]["kind"]="peer"
+        self.assertEqual(len(urgent.report(state)["covered"]),1) # renewal refusal keeps current term
+
+    def test_worlds_sorted_by_priority_before_world_and_unclaimed_not_actionable(self):
+        state=fixture();state["worlds"]["2"]=copy.deepcopy(state["worlds"]["1"])
+        state["worlds"]["2"]["map"][1]["team"]=None
+        result=urgent.report(state)
+        priorities=[r["priority"] for r in result["urgent"]]
+        self.assertEqual(priorities,sorted(priorities))
+        self.assertTrue(any(r["status"]=="unavailable" for r in result["extras"]))
+
+
+class LiveTest(unittest.TestCase):
+    def test_one_read_per_check_rate_limit_and_failed_refresh_not_live(self):
+        clock=Mock(return_value=0);reader=Mock(return_value=fixture())
+        check=urgent.LiveCheck([],reader,clock)
+        status,data=check.get();self.assertEqual(status,200);self.assertTrue(data["live"])
+        clock.return_value=1
+        self.assertEqual(check.get()[0],429);self.assertEqual(reader.call_count,1)
+        clock.return_value=6;reader.side_effect=ValueError("offline")
+        status,data=check.get();self.assertEqual(status,503);self.assertFalse(data["live"])
+        self.assertEqual(data["report"]["as_of"],fixture()["as_of"])
+
+    def test_missing_key_never_calls_api_and_saved_fallback_is_explicit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp,"state.json").write_text(json.dumps(fixture()))
+            with patch.dict(os.environ,{},clear=True),patch.object(urgent.subprocess,"run") as run:
+                status,data=urgent.LiveCheck([Path(tmp)]).get()
+                run.assert_not_called()
+        self.assertEqual(status,503);self.assertFalse(data["live"])
+        self.assertIn("NA4_KEY",data["error"]);self.assertIsNotNone(data["report"])
+
+    def test_reader_invokes_only_na4_state_and_never_exposes_stderr(self):
+        with patch.dict(os.environ,{"NA4_KEY":"na4_test_fixture"}),patch.object(urgent.subprocess,"run") as run:
+            run.return_value=Mock(returncode=0,stdout=json.dumps(fixture()))
+            self.assertEqual(urgent.read_live()["team"],"Us")
+            args=run.call_args.args[0]
+            self.assertEqual(args,[urgent.sys.executable,str(urgent.ROOT/"harness/tools/na4.py"),"state"])
+            run.return_value=Mock(returncode=1,stderr="private diagnostic")
+            with self.assertRaisesRegex(ValueError,"read-only API request failed"):
+                urgent.read_live()
+
+    def test_local_endpoint_uses_live_reader(self):
+        with patch.object(urgent,"read_live",return_value=fixture()) as reader:
+            handler=object.__new__(server.make_handler([]));handler.path="/api/urgent"
+            status,_,body=handler._route()
+            self.assertEqual(status,200);self.assertTrue(json.loads(body)["live"])
+            reader.assert_called_once_with()
+
+
+@unittest.skipUnless(shutil.which("node"),"Node needed for UI interactions")
+class UrgentPageTest(unittest.TestCase):
+    def test_live_success_then_failure_keeps_stale_label_and_refresh_is_manual(self):
+        page=Path(__file__).with_name("urgent.html").read_text()
+        script=re.search(r"<script>(.*?)</script>",page,re.S)[1]
+        setup=r'''
+const assert=require('node:assert/strict');
+class Element{constructor(){this.children=[];this.value='';}setAttribute(){}append(...xs){this.children.push(...xs)}replaceChildren(...xs){this.children=xs;this.textContent=''}get text(){return (this.textContent||'')+this.children.map(x=>x instanceof Element?x.text:x).join(' ')}}
+const elements=Object.fromEntries(['refresh','world','freshness','summary','priorities','covered-title','covered','extras-title','extras'].map(id=>[id,new Element()]));
+global.document={getElementById:id=>elements[id],createElement:()=>new Element()};
+let calls=0;
+global.fetch=async(url,opts)=>{assert.equal(url,'/api/urgent');assert.equal(opts.cache,'no-store');calls++;return {text:async()=>JSON.stringify(calls===1?{live:true,report:REPORT}:{live:false,error:'API offline',report:REPORT})};};
+global.setInterval=()=>{throw Error('No polling allowed')};
+'''.replace("REPORT",json.dumps(urgent.report(fixture())))
+        checks=r'''
+setImmediate(async()=>{
+ assert.equal(calls,1);assert.match(elements.freshness.text,/Live API check succeeded/);
+ assert.match(elements.priorities.text,/Priority 1/);assert.match(elements.summary.text,/4 missing/);
+ elements.world.onchange({target:{value:'1'}});assert.equal(calls,1);
+ await elements.refresh.onclick();assert.equal(calls,2);
+ assert.match(elements.freshness.text,/Live check failed/);assert.match(elements.summary.text,/saved data only/);
+});
+'''
+        result=subprocess.run(["node","-e",setup+script+checks],text=True,capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+
+
+if __name__=="__main__":unittest.main()

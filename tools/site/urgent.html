@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urgent!</title>
+<style>
+:root {color-scheme:light dark;--bg:#fcfcfb;--ink:#151515;--muted:#62625b;--line:#dddcd5;--bad:#ae3027;--ok:#207345;--panel:#f2f1ed}
+@media(prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefeb;--muted:#b5b5ad;--line:#44443d;--bad:#ff8d80;--ok:#6ed99e;--panel:#282825}}
+body{margin:0;padding:20px;font:14px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1{font-size:25px;margin:0}h2{font-size:18px;margin:26px 0 10px}p{line-height:1.5}
+.muted{color:var(--muted)}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:16px 0}
+button,select{font:inherit;padding:6px 10px}table{width:100%;border-collapse:collapse}
+td,th{text-align:left;border-bottom:1px solid var(--line);padding:10px 12px;vertical-align:top}
+th{color:var(--muted);font-size:12px}.scroll{overflow:auto}.badge{font-size:12px;border:1px solid currentColor;border-radius:12px;padding:2px 8px;white-space:nowrap}
+#freshness{padding:12px;background:var(--panel);border-radius:6px}#summary{font-size:17px}
+details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12px}
+</style>
+</head>
+<body>
+<h1>Urgent!</h1>
+<p class="muted">Your order: sector peering → other neighbour peering → at least one backup purchase per world. Everything else is extra.</p>
+<div class="toolbar"><button id="refresh" type="button">Refresh live</button><label>World <select id="world"><option value="all">All worlds</option></select></label></div>
+<div id="freshness" role="status">Checking the read-only API…</div>
+<p id="summary"></p>
+<div id="priorities"></div>
+<details><summary id="covered-title">Covered targets</summary><div id="covered" class="scroll"></div></details>
+<details><summary id="extras-title">Extras</summary><div id="extras" class="scroll"></div></details>
+<p class="muted small">One API read on opening this tab or pressing Refresh. No background polling. Signed means in force at the next cutoff; pending signatures do not count. Check on the game website before acting; a person makes every click.</p>
+<script>
+(() => {
+  const $=id=>document.getElementById(id);
+  const el=(tag,attrs={},...children)=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);n.append(...children);return n;};
+  let responseData=null, selectedWorld="all";
+  const central=iso=>iso?new Date(iso).toLocaleString("en-US",{timeZone:"America/Chicago"})+" CT":"unknown";
+  const table=(headers,rows)=>el("table",{},el("thead",{},el("tr",{},...headers.map(h=>el("th",{},h)))),el("tbody",{},...rows.map(row=>el("tr",{},...row.map(cell=>el("td",{},cell))))));
+  const includes=row=>selectedWorld==="all"||String(row.world)===selectedWorld;
+  function fileStatus(file){
+    const id=`${file.source} ${file.id}`;
+    if(file.active)return `${id}: signed/in term`;
+    return `${id}: ${file.waiting_on?.length?"waiting on "+file.waiting_on.join(", "):"open; activation unconfirmed"}`;
+  }
+  function rows(goals){return goals.map(g=>[
+    `W${g.world}`,el("span",{class:"badge "+(g.status==="covered"?"ok":"bad")},g.status),
+    el("div",{},el("strong",{},g.target),el("div",{class:"muted small"},g.as_id?`AS${g.as_id} · ${g.note}`:g.note)),
+    el("div",{},...(g.active||[]).map(f=>el("div",{},fileStatus(f))),...(g.pending||[]).map(f=>el("div",{class:f.waiting_on_us?"bad":""},fileStatus(f))),
+      ...(g.status==="missing"?[el("div",{},"No signed or matching pending agreement.")]:[]),
+      ...(g.other_links?.length?[el("div",{class:"muted small"},`Other connectivity exists (${g.other_links.map(l=>l.kind).join(", ")}); it does not satisfy the peering target.`)]:[]),
+      ...(g.candidates?.length?[el("div",{class:"muted small"},`Opposite-pass partners: ${g.candidates.join(", ")}`)]:[]))
+  ]);}
+  function render(){
+    const data=responseData?.report;
+    $("freshness").replaceChildren(el("strong",{class:responseData?.live?"ok":"bad"},responseData?.live?"Live API check succeeded":"Live check failed — not current"),
+      ...(responseData?.error?[el("div",{},responseData.error)]:[]),
+      ...(data?[el("div",{},`${data.team} · ${responseData.live?"read":"saved snapshot"} ${central(data.as_of)} · Round ${data.next_round.n} cutoff ${central(data.next_round.cutoff)}`)]:[]));
+    if(!data){$("summary").textContent="Agreement status is unknown until a live check succeeds.";$("priorities").replaceChildren();$("covered").replaceChildren();$("extras").replaceChildren();return;}
+    const all=[...data.urgent,...data.covered];
+    const worlds=[...new Set(all.map(g=>g.world))].sort((a,b)=>a-b);
+    $("world").replaceChildren(el("option",{value:"all"},"All worlds"),...worlds.map(w=>el("option",{value:w},`World ${w}`)));
+    $("world").value=selectedWorld;
+    const urgent=data.urgent.filter(includes),covered=data.covered.filter(includes),extras=data.extras.filter(includes);
+    const missing=urgent.filter(g=>g.status==="missing").length,pending=urgent.length-missing;
+    $("summary").textContent=`${missing} missing · ${pending} pending · ${covered.length} covered${responseData.live?"":" — saved data only"}`;
+    $("priorities").replaceChildren(...[[1,"Peer with everyone in our sector"],[2,"Peer with other neighbours"],[3,"Buy at least one backup transit"]].map(([p,title])=>{
+      const group=urgent.filter(g=>g.priority===p);
+      return el("section",{},el("h2",{},`Priority ${p} · ${title}`),group.length?el("div",{class:"scroll"},table(["World","Status","Target","Evidence / waiting on"],rows(group))):el("p",{class:responseData.live?"ok":"muted"},responseData.live?"Covered for the selected worlds.":"No gaps in this saved snapshot; live status is unverified."));
+    }));
+    $("covered-title").textContent=`Covered targets (${covered.length})`;
+    $("covered").replaceChildren(table(["World","Status","Target","Evidence"],rows(covered)));
+    $("extras-title").textContent=`Extras (${extras.length})`;
+    $("extras").replaceChildren(table(["World","Item","Status","Details"],extras.map(x=>[`W${x.world}`,x.target,x.status,
+      `${x.note} ${(x.links||[]).map(l=>`${l.buyer} → ${l.seller}: ${l.kind}`).join("; ")}${x.waiting_on?.length?" Waiting on "+x.waiting_on.join(", ")+".":""}`])));
+  }
+  async function refresh(){
+    $("refresh").disabled=true;
+    $("freshness").textContent="Checking the read-only API…";
+    try{
+      const response=await fetch("/api/urgent",{cache:"no-store",signal:AbortSignal.timeout(40000)});
+      const text=await response.text();
+      let data;
+      try{data=JSON.parse(text);}catch{throw Error("The local server does not provide Urgent! yet. Restart the tools server and reload.");}
+      if(typeof data.live!=="boolean")throw Error("Unexpected response from the local server.");
+      responseData=data;render();
+    }catch(error){responseData={live:false,error:error.name==="TimeoutError"?"Live check timed out. Try Refresh again.":error.message,report:responseData?.report};render();}
+    finally{$("refresh").disabled=false;}
+  }
+  $("refresh").onclick=refresh;
+  $("world").onchange=e=>{selectedWorld=e.target.value;render();};
+  refresh();
+})();
+</script>
+</body>
+</html>

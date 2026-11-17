@@ -21,6 +21,8 @@ LOGGER = logging.getLogger("tools.site")
 
 
 def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: list[Path] = ()):
+    from tools.site.urgent import LiveCheck
+    urgent_check = LiveCheck(roots)
     tab_files = {slug: path for slug, _, path in tabs.TABS}
 
     class Handler(BaseHTTPRequestHandler):
@@ -31,6 +33,7 @@ def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: li
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
 
@@ -40,6 +43,9 @@ def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: li
                 return 200, HTML, SHELL_FILE.read_bytes()
             if path.startswith("/tab/") and path[len("/tab/"):] in tab_files:
                 return 200, HTML, tab_files[path[len("/tab/"):]].read_bytes()
+            if path == "/api/urgent":
+                status, result = urgent_check.get()
+                return status, JSON, json.dumps(result).encode()
             if path == "/api/game-state":
                 state = next((root / "state.json" for root in roots if (root / "state.json").is_file()), None)
                 if state is None:
