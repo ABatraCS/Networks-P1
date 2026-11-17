@@ -28,7 +28,6 @@ examples/a4_tier1/           the Tier-1's program: part of the world, not yours
 examples/a4_switch/          our A4 default: template routing, class queues, internal failover
 examples/our_switch/         our A2 switch from PR #12: class queues and fair-rate policing;
                              reference implementation, not yet adapted to A4 routing
-examples/settlements/        settlement templates: transit, peering, paid_peering, backup
 examples/agreements/         agreement files to start from (Round 3 on): transit, peering,
                              paid_peering, backup, ramp, club
 examples/hello_switch/  examples/learning_switch/   the A1 examples

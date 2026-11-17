@@ -19,9 +19,9 @@ LANDSLIDE = ROOT / "worlds/practice/failures/landslide.toml"
 
 def agreement(kind, a, b):
     template = "peering" if kind == "peer" else "backup"
-    wasm = ROOT / f"examples/settlements/{template}/target/wasm32-unknown-unknown/release/settle_{template}.wasm"
-    return (f'\n[[a4.agreement]]\nkind = "{kind}"\na = {a}\nb = {b}\n'
-            f'program = "{wasm}"\nterms = {{}}\nmax = 1000\n')
+    wasm = ROOT / f"examples/agreements/{template}/target/wasm32-unknown-unknown/release/agreement_{template}.wasm"
+    return (f'\n[[a4.agreement]]\nparties = [{a}, {b}]\nlinks = [[{a}, {b}, "{kind}"]]\n'
+            f'program = "{wasm}"\nterms = {{}}\ncaps = [1000, 1000]\n')
 
 
 def world(name):

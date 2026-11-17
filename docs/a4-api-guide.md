@@ -1,13 +1,14 @@
 # A4 API guide
 
 This guide is the programming interface for A4. You submit a switch
-program and, if you like, settlement programs; nothing else is code: agreements and bids are
-made on the website. Your AI may write any of them.
+program and agreement files. From Round 3, an agreement file contains both the
+deal and its settlement rule; joint bids also use agreement files. A person uploads
+and signs them manually. Your AI may help write and test them offline.
 
 | Program | What it decides | Section |
 |---|---|---|
 | `switch.wasm` | your network (exit, queueing, failover) and your routing policy (which route you use, which you announce) | 1, 2, 3 |
-| settlement programs | what an agreement pays (templates need no code) | 4 |
+| agreement files | the parties, links, terms and settlement rule | 4 |
 
 The rules (money, agreements, rounds) are in the A4 rule book (the handout's last section) and the
 hardware handout, which adds to it; the numbers are in `rules.json`. Hardware you bought is
@@ -228,40 +229,51 @@ You read your log on the website: one for each dry run, and one for each
 world in each round's results. The kit's simulator does not write the
 log.
 
-## 4. Settlement programs
+## 4. Agreement files (Round 3 onwards)
 
-Every agreement is a small wasm program that reads our meters after a
-round and returns one amount. Templates are in `examples/settlements/`:
-`transit`, `peering`, `paid_peering`, `backup`. Each is a crate:
+An agreement is one wasm file containing its world, parties, links, terms,
+per-round cap, renewal term, plain-language clauses and payment rule. Start from
+`examples/agreements/`: `transit`, `peering`, `paid_peering`, `backup`, `ramp`,
+`club`, or `joint_bid`. Fill in the team codes and deal terms before any manual
+upload; the supplied `AAA` / `BBB` names are placeholders.
 
 ```rust
-fn settle(input: &wire::SettleInputW) -> i64 { ... }
-switch_program_sdk::settlement_program!(settle);
+use switch_program_sdk::wire::{self, SettleInput2W, SettleOutputW};
+
+fn settle(input: &SettleInput2W) -> SettleOutputW {
+    let up = input.sum(0, 1, |_| true);
+    let down = input.sum(1, 0, |_| true);
+    let mut out = input.out();
+    out.pay(0, 1, wire::per_mb(input.term("price"), up.bytes + down.bytes));
+    out
+}
 ```
 
-- **Input** (`wire::SettleInputW`): the two ASes `a` and `b` as signed,
-  the `terms` (filled-in numbers, by name), the meter epoch and round
-  length, the `readings` on the links between the two ASes, and the
-  round's `outages` for both ASes.
-- **A reading** (`wire::ReadingW`) is one epoch, one direction (`from`,
-  `to`), one class: `bytes`, and how they ended: `on_time`, `late`, `lost`;
-  `returned` is traffic that crossed to `to` and came straight back to
-  `from` (`from`'s own traffic, carried between its towns), and
-  `returned_on_time` the part of that on time. Bytes are at the real
-  rates.
-- **Helpers:** `input.term("price")`, `input.sum(from, to, |epoch| ...)`,
-  `wire::per_mb(price, bytes)`.
-- **Output:** what `a` pays `b`, in **millionths of a dollar**; negative
-  means `b` pays `a`. Terms are in millionths too: a price of $2.10 per
-  Mb is `2_100_000`.
-- The result is capped at the agreement's signed maximum, either way. A
-  program that traps or runs out of fuel pays nothing that round.
+- `SettleInput2W.parties` lists the AS numbers in party order. `sum(0, 1, ...)`
+  uses **party indices**, while each reading's `from` and `to` are AS numbers.
+- Readings contain `bytes`, `on_time`, `late`, `lost`, `returned` and
+  `returned_on_time`, per direction, class and meter epoch. `returned` is the
+  buyer's own traffic carried between its towns.
+- Money and named terms are in millionths of a dollar. `out.pay(0, 1, amount)`
+  charges party 0 and credits party 1; output payments sum to zero.
+- `rounds_run` counts earlier runs; `input.state` / `out.state` carries at most
+  4 KiB between rounds. `input.out()` starts with zero payments and keeps state.
+- The simulator applies each party's signed cap. A failed settlement pays
+  nothing and preserves the incoming state.
 
-Build one like any crate:
+The `agreement_program!` macro embeds the deal and exports `settle2`. Copy the
+complete macro declaration from a starter; a payment function alone is not an
+agreement file. Build with:
 
 ```sh
-(cd examples/settlements/transit && cargo build --release --target wasm32-unknown-unknown)
+cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/agreements/transit/Cargo.toml
+# examples/agreements/transit/target/wasm32-unknown-unknown/release/agreement_transit.wasm
 ```
+
+See the [programmable agreement brief](../harness/common/Programmable-agreement-system-agent-pickup.md)
+for file fields, signing, renewals and review, and the [Round 3 update](../Round-3-update-agent-pickup.md)
+for joint bids. The simulator and SDK retain the old `SettleInputW` /
+`settlement_program!` ABI for historical files; new examples use agreement files.
 
 ## 5. Running the practice world
 
@@ -302,17 +314,22 @@ carries traffic only once an agreement covers it.
 
 ```toml
 [[a4.agreement]]
-kind = "peer"            # "peer", "transit" (a buys from b) or "backup" (a buys from b)
-a = 1
-b = 3
-program = "../../examples/settlements/peering/target/wasm32-unknown-unknown/release/settle_peering.wasm"
+parties = [1, 3]
+links = [[1, 3, "peer"]]  # "transit" or "backup": first AS buys from second
+program = "../../examples/agreements/peering/target/wasm32-unknown-unknown/release/agreement_peering.wasm"
 terms = { }              # in dollars, e.g. { price = 0.8 }
-max = 1000               # the most either side pays in a round, in dollars
+caps = [1000, 1000]      # per-party maximum payments, in dollars
 ```
 
 The statement then shows what the agreement paid, and your policy's
-`rank` sees the routes it created. Paid peering is `kind = "peer"` with the
-`paid_peering` program.
+`rank` sees the routes it created. Paid peering uses a `"peer"` link with the `paid_peering` program.
+The kit uses the world file's AS numbers, caps and terms; these override the
+metadata embedded in the wasm for local simulation. The manual upload uses the
+embedded deal, so test the same numbers you intend to sign.
+
+Add `--agreements-json agreements.json` to inspect each agreement's payment
+vector, retained state and errors. Positive payments mean pays; negative means
+receives.
 
 ## 6. Hardware you bought
 

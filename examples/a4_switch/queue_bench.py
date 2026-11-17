@@ -2,7 +2,7 @@
 """Actual-WASM queue experiments with heterogeneous peers and offered loads.
 
 This is local simulator tooling, never website automation. Run after
-`make practice-programs`; also build examples/settlements/transit. A scenario
+`make practice-programs`; also build examples/agreements/transit. A scenario
 changes only AS 1's candidate: peer binaries are snapshotted and fixed across
 variants. Statements retain absolute volumes, per-class rates and payments.
 """
@@ -30,11 +30,11 @@ def snapshot(path, out):
 
 def agreement(kind, a, b, price=0.0):
     template = {"peer": "peering", "transit": "transit", "backup": "backup"}[kind]
-    wasm = ROOT / f"examples/settlements/{template}/target/wasm32-unknown-unknown/release/settle_{template}.wasm"
+    wasm = ROOT / f"examples/agreements/{template}/target/wasm32-unknown-unknown/release/agreement_{template}.wasm"
     if not wasm.is_file():
         raise FileNotFoundError(f"Build {wasm.parent.parent.parent.parent / 'Cargo.toml'} first")
-    return (f'\n[[a4.agreement]]\nkind = "{kind}"\na = {a}\nb = {b}\n'
-            f'program = "{wasm}"\nterms = {{ price = {price} }}\nmax = 100000\n')
+    return (f'\n[[a4.agreement]]\nparties = [{a}, {b}]\nlinks = [[{a}, {b}, "{kind}"]]\n'
+            f'program = "{wasm}"\nterms = {{ price = {price} }}\ncaps = [100000, 100000]\n')
 
 
 def program_for(text, as_id, program):

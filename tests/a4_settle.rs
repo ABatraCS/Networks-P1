@@ -1,5 +1,5 @@
-//! The A4 settlement templates (examples/settlements), built with the SDK's
-//! `settlement_program!` and run on meter readings by
+//! The A4 agreement templates (examples/agreements), built with the SDK's
+//! `agreement_program!` and run on meter readings by
 //! `competitive_net_sim::a4::settle`.
 
 #![cfg(feature = "wasm")]
@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 
-use competitive_net_sim::a4::settle::{run, SettleLimits};
-use switch_program_types::{ReadingW, SettleInputW};
+use competitive_net_sim::a4::settle::{self, run, SettleLimits};
+use switch_program_types::{ReadingW, SettleInput2W, SettleInputW};
 
 /// Template `name`, built once.
 fn template(name: &str) -> Vec<u8> {
@@ -18,7 +18,7 @@ fn template(name: &str) -> Vec<u8> {
     built
         .entry(name.to_string())
         .or_insert_with(|| {
-            let dir = format!("{}/examples/settlements/{name}", env!("CARGO_MANIFEST_DIR"));
+            let dir = format!("{}/examples/agreements/{name}", env!("CARGO_MANIFEST_DIR"));
             let mut cmd = Command::new(env!("CARGO"));
             for (k, _) in std::env::vars() {
                 if k.starts_with("CARGO_") {
@@ -31,7 +31,7 @@ fn template(name: &str) -> Vec<u8> {
                 .status()
                 .expect("cargo build of a settlement template");
             assert!(status.success(), "template {name} did not build");
-            let path = format!("{dir}/target/wasm32-unknown-unknown/release/settle_{name}.wasm");
+            let path = format!("{dir}/target/wasm32-unknown-unknown/release/agreement_{name}.wasm");
             std::fs::read(&path).unwrap_or_else(|e| panic!("read {path}: {e}"))
         })
         .clone()
@@ -44,20 +44,28 @@ fn reading(from: u32, to: u32, epoch: u32, mb: u64, on_time_mb: u64) -> ReadingW
     ReadingW { from, to, epoch, class: 1, bytes: mb * MB, on_time: on_time_mb * MB, lost: (mb - on_time_mb) * MB, ..Default::default() }
 }
 
-fn input(terms: &[(&str, f64)], readings: Vec<ReadingW>) -> SettleInputW {
-    SettleInputW {
-        a: 1,
-        b: 2,
+fn input(terms: &[(&str, f64)], readings: Vec<ReadingW>) -> SettleInput2W {
+    SettleInput2W {
+        parties: vec![1, 2],
+        links: vec![],
         terms: terms.iter().map(|(k, v)| (k.to_string(), (v * 1e6).round() as i64)).collect(),
         epoch_ms: 1000,
         round_ms: 4000,
         readings,
         outages: Vec::new(),
+        rounds_run: 0,
+        state: vec![42],
     }
 }
 
-fn settle(name: &str, input: &SettleInputW) -> i64 {
-    run(&template(name), input, &SettleLimits::default()).unwrap()
+fn settle(name: &str, input: &SettleInput2W) -> i64 {
+    let wasm = template(name);
+    assert_eq!(settle::abi(&wasm).unwrap(), 2);
+    let (pay, state) = settle::settle(&wasm, input, &[1_000.0, 1_000.0], &SettleLimits::default()).unwrap();
+    assert_eq!(pay.len(), 2);
+    assert_eq!(pay[0] + pay[1], 0.0);
+    assert_eq!(state, input.state, "stateless templates preserve incoming state");
+    (pay[0] * DOLLAR as f64).round() as i64
 }
 
 #[test]
@@ -80,6 +88,19 @@ fn transit_refund_applies_only_below_the_promised_on_time_share() {
 #[test]
 fn peering_pays_nothing() {
     assert_eq!(settle("peering", &input(&[], vec![reading(1, 2, 0, 50, 50)])), 0);
+}
+
+#[test]
+fn agreement_caps_apply_to_the_paying_party_in_either_direction() {
+    let wasm = template("paid_peering");
+    let terms = [("ratio", 2.0), ("price", 1.0)];
+    for (readings, expected) in [
+        (vec![reading(1, 2, 0, 24, 24), reading(2, 1, 0, 8, 8)], vec![3.0, -3.0]),
+        (vec![reading(1, 2, 0, 8, 8), reading(2, 1, 0, 24, 24)], vec![-5.0, 5.0]),
+    ] {
+        let (pay, _) = settle::settle(&wasm, &input(&terms, readings), &[3.0, 5.0], &SettleLimits::default()).unwrap();
+        assert_eq!(pay, expected);
+    }
 }
 
 #[test]
@@ -115,7 +136,11 @@ fn backup_charges_its_fee_and_per_mb_only_for_the_buyers_traffic_it_carried_back
 fn a_settlement_that_traps_or_lacks_an_export_fails() {
     let wat = |body: &str| format!("(module (memory (export \"memory\") 1) {body})").into_bytes();
     let buffer = "(func (export \"settle_buffer\") (param i32) (result i32) i32.const 16)";
-    let i = input(&[], vec![]);
+    // Keep coverage of the simulator's legacy ABI without retaining old crates.
+    let i = SettleInputW {
+        a: 1, b: 2, terms: vec![], epoch_ms: 1000, round_ms: 4000,
+        readings: vec![], outages: vec![],
+    };
     let traps = wat(&format!("{buffer} (func (export \"settle\") (param i32 i32) (result i64) unreachable)"));
     let e = run(&traps, &i, &SettleLimits::default()).unwrap_err();
     assert!(e.contains("trap"), "{e}");

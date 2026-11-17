@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 REPO = "/media/karmanyaahm/code/code/school/networks/Networks-P1"
 SIM = f"{REPO}/target/release/competitive_net_sim"
 PROG = f"{REPO}/submission/switch.wasm"
-SET = f"{REPO}/examples/settlements"
+SET = f"{REPO}/examples/agreements"
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)
 ME = 29
@@ -18,7 +18,7 @@ def sector(a): return (a - 1) // 4
 def neighbours(a):
     return [b for b in range(1, 33) if b != a and (sector(b) - sector(a)) % 8 in (0, 1, 7)]
 def agreement(kind, a, b, prog, terms="{ }", mx=100000):
-    return f'\n[[a4.agreement]]\nkind = "{kind}"\na = {a}\nb = {b}\nprogram = "{SET}/{prog}/target/wasm32-unknown-unknown/release/settle_{prog}.wasm"\nterms = {terms}\nmax = {mx}\n'
+    return f'\n[[a4.agreement]]\nparties = [{a}, {b}]\nlinks = [[{a}, {b}, "{kind}"]]\nprogram = "{SET}/{prog}/target/wasm32-unknown-unknown/release/agreement_{prog}.wasm"\nterms = {terms}\ncaps = [{mx}, {mx}]\n'
 def peer(a, b): return agreement("peer", a, b, "peering")
 def transit(buyer, seller, price): return agreement("transit", buyer, seller, "transit", f"{{ price = {price} }}")
 

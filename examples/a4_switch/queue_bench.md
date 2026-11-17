@@ -8,7 +8,7 @@ Build simulator, starter, Tier-1, peering, backup and transit binaries first:
 
 ```sh
 make practice-programs
-cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/settlements/transit/Cargo.toml
+cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/agreements/transit/Cargo.toml
 python3 examples/a4_switch/queue_bench.py
 ```
 

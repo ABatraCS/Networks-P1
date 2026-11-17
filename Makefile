@@ -13,9 +13,9 @@ practice-programs: program
 	cargo build --locked --release --bin competitive_net_sim
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_starter/Cargo.toml
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_tier1/Cargo.toml
-	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/settlements/peering/Cargo.toml
-	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/settlements/backup/Cargo.toml
-	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/settlements/transit/Cargo.toml
+	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/agreements/peering/Cargo.toml
+	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/agreements/backup/Cargo.toml
+	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/agreements/transit/Cargo.toml
 
 practice: practice-programs
 	python3 examples/a4_switch/practice.py

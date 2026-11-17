@@ -99,11 +99,11 @@ fn artifacts() -> &'static Artifacts {
             ),
             (
                 "transit",
-                build("examples/settlements/transit", "settle_transit"),
+                build("examples/agreements/transit", "agreement_transit"),
             ),
             (
                 "peering",
-                build("examples/settlements/peering", "settle_peering"),
+                build("examples/agreements/peering", "agreement_peering"),
             ),
         ]);
         let paths = programs
@@ -124,16 +124,15 @@ fn artifacts() -> &'static Artifacts {
 
 fn agreement(kind: &str, a: u32, b: u32) -> Agreement {
     Agreement {
-        kind: kind.into(),
-        a,
-        b,
+        parties: vec![a, b],
+        links: vec![(a, b, kind.into())],
         program: artifacts().paths[if kind == "peer" { "peering" } else { "transit" }].clone(),
         terms: if kind == "transit" {
             BTreeMap::from([("price".into(), 0.25)])
         } else {
             BTreeMap::new()
         },
-        max: 1_000.0,
+        caps: vec![1_000.0, 1_000.0],
         ..Default::default()
     }
 }
@@ -381,7 +380,7 @@ fn candidate_buys_transit_to_a_starter_providers_peer() {
 #[test]
 fn candidate_sells_transit_with_a_mix_of_customer_peer_and_unsigned_neighbours() {
     let mut transit = agreement("transit", 1, 3);
-    transit.max = 2.0;
+    transit.caps = vec![2.0, 2.0];
     let run = prepare(
         "seller-capped",
         &[(3, "candidate"), (5, "candidate")],

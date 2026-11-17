@@ -34,7 +34,7 @@ fn build(crate_dir: &str) {
 fn programs() {
     static BUILT: OnceLock<()> = OnceLock::new();
     BUILT.get_or_init(|| {
-        for c in ["examples/a4_starter", "examples/a4_tier1", "examples/settlements/peering"] {
+        for c in ["examples/a4_starter", "examples/a4_tier1", "examples/agreements/peering"] {
             build(c);
         }
     });
@@ -56,10 +56,10 @@ fn world_text(name: &str) -> String {
 
 fn peering(a: u32, b: u32) -> String {
     let p = format!(
-        "{}/examples/settlements/peering/target/wasm32-unknown-unknown/release/settle_peering.wasm",
+        "{}/examples/agreements/peering/target/wasm32-unknown-unknown/release/agreement_peering.wasm",
         env!("CARGO_MANIFEST_DIR")
     );
-    format!("\n[[a4.agreement]]\nkind = \"peer\"\na = {a}\nb = {b}\nprogram = \"{p}\"\nterms = {{ }}\nmax = 1000\n")
+    format!("\n[[a4.agreement]]\nparties = [{a}, {b}]\nlinks = [[{a}, {b}, \"peer\"]]\nprogram = \"{p}\"\nterms = {{ }}\ncaps = [1000, 1000]\n")
 }
 
 /// AS 1 of the full ring buys a microwave link across the ring from its

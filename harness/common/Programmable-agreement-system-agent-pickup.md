@@ -74,7 +74,7 @@ fn settle(input: &SettleInput2W) -> SettleOutputW {
 The working examples are the six starters. The exact types (`SettleInput2W`,
 `SettleOutputW`, the readings) are in `switch_program_types/src/lib.rs`, and
 the `agreement_program!` macro is in `switch_program_sdk/src/lib.rs`. Section 4
-of `docs/a4-api-guide.md` describes the older settlement programs, not files.
+of `docs/a4-api-guide.md` documents the agreement-file interface used by this kit.
 
 ## 4. Start from a starter
 

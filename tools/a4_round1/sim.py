@@ -110,9 +110,9 @@ def observations(source, out):
 
 def agreement(kind, a, b, price=0):
     template = "peering" if kind == "peer" else "transit"
-    return dict(kind=kind, a=a, b=b,
-                program=str(ROOT / f"examples/settlements/{template}/target/wasm32-unknown-unknown/release/settle_{template}.wasm"),
-                terms={} if kind == "peer" else {"price": price}, max=1_000_000)
+    return dict(parties=[a, b], links=[[a, b, kind]],
+                program=str(ROOT / f"examples/agreements/{template}/target/wasm32-unknown-unknown/release/agreement_{template}.wasm"),
+                terms={} if kind == "peer" else {"price": price}, caps=[1_000_000, 1_000_000])
 
 
 def make_world(base, obs, program, background, seed, transit_price, peer_program=None):
@@ -139,7 +139,7 @@ def make_world(base, obs, program, background, seed, transit_price, peer_program
                 if seat not in (a, b) and ((a - 1) // 4 - (b - 1) // 4) % 8 in (0, 1, 7):
                     agreements.append(agreement("peer", a, b))
     world["a4"]["agreement"] = agreements
-    active = {frozenset((g["a"], g["b"])) for g in agreements}
+    active = {frozenset(g["parties"]) for g in agreements}
     owners = {s["id"]: s["as_id"] for s in world["switch"]}
     # Website ports are compacted to active agreements. Retain the original
     # link order, which gives precisely the logged own-port numbers.
@@ -309,8 +309,8 @@ def main():
                                   ROOT / "tools/a4_replay/target/release/a4_diary",
                                   peer_program or ROOT / "examples/a4_starter/target/wasm32-unknown-unknown/release/a4_starter.wasm",
                                   ROOT / "examples/a4_tier1/target/wasm32-unknown-unknown/release/a4_tier1.wasm",
-                                  ROOT / "examples/settlements/peering/target/wasm32-unknown-unknown/release/settle_peering.wasm",
-                                  ROOT / "examples/settlements/transit/target/wasm32-unknown-unknown/release/settle_transit.wasm"]},
+                                  ROOT / "examples/agreements/peering/target/wasm32-unknown-unknown/release/agreement_peering.wasm",
+                                  ROOT / "examples/agreements/transit/target/wasm32-unknown-unknown/release/agreement_transit.wasm"]},
                               scenarios=[])
     for w in args.worlds:
         for background in args.background:

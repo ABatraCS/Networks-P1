@@ -23,13 +23,13 @@ class ReconstructionTests(unittest.TestCase):
     def test_background_assumption_does_not_add_our_missing_agreements(self):
         for background in ("mesh", "sparse"):
             agreements = self.world(background)["a4"]["agreement"]
-            own = {g["b"] if g["a"] == 5 else g["a"] for g in agreements if 5 in (g["a"], g["b"])}
+            own = {p for g in agreements if 5 in g["parties"] for p in g["parties"] if p != 5}
             self.assertEqual(own, {3, 4, 6, 7, 8, 10})
 
     def test_transit_customer_is_payer_not_provider(self):
         self.obs.update(statement={"as_id": 13}, relations={19: "customer"})
         world = self.world("sparse")
-        self.assertEqual([(a["kind"], a["a"], a["b"]) for a in world["a4"]["agreement"]], [("transit", 19, 13)])
+        self.assertEqual([a["links"] for a in world["a4"]["agreement"]], [[[19, 13, "transit"]]])
 
     def test_remote_port_hypothesis_preserves_tier1_and_internal_links(self):
         self.obs["events"] = [dict(switch="51", port="4", state="down", cause="probe_silence", t_ms="2700"),
