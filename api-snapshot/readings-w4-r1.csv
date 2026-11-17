@@ -1,0 +1,121 @@
+from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,on_time,late,lost,returned,returned_on_time
+10,Bmobile,13,JalebiStreet,0,0.0,5.0,1,Web,980000,980000,0,0,0,0
+10,Bmobile,13,JalebiStreet,0,0.0,5.0,2,Video,2280000,2280000,0,0,0,0
+10,Bmobile,13,JalebiStreet,0,0.0,5.0,4,Trading,70000,70000,0,0,0,0
+10,Bmobile,13,JalebiStreet,1,5.0,10.0,1,Web,1040000,990000,0,50000,0,0
+10,Bmobile,13,JalebiStreet,1,5.0,10.0,2,Video,2320000,2200000,0,120000,0,0
+10,Bmobile,13,JalebiStreet,1,5.0,10.0,4,Trading,70000,70000,0,0,0,0
+11,Network Champions,13,JalebiStreet,0,0.0,5.0,1,Web,820000,820000,0,0,0,0
+11,Network Champions,13,JalebiStreet,0,0.0,5.0,2,Video,1860000,1860000,0,0,0,0
+11,Network Champions,13,JalebiStreet,0,0.0,5.0,4,Trading,60000,60000,0,0,0,0
+11,Network Champions,13,JalebiStreet,1,5.0,10.0,1,Web,920000,870000,0,50000,0,0
+11,Network Champions,13,JalebiStreet,1,5.0,10.0,2,Video,2300000,2180000,0,120000,0,0
+11,Network Champions,13,JalebiStreet,1,5.0,10.0,4,Trading,50000,50000,0,0,0,0
+12,Stray Otters,13,JalebiStreet,0,0.0,5.0,1,Web,760000,760000,0,0,0,0
+12,Stray Otters,13,JalebiStreet,0,0.0,5.0,2,Video,1960000,1960000,0,0,0,0
+12,Stray Otters,13,JalebiStreet,0,0.0,5.0,4,Trading,40000,40000,0,0,0,0
+12,Stray Otters,13,JalebiStreet,1,5.0,10.0,1,Web,1010000,970000,0,40000,0,0
+12,Stray Otters,13,JalebiStreet,1,5.0,10.0,2,Video,2260000,2140000,0,120000,0,0
+12,Stray Otters,13,JalebiStreet,1,5.0,10.0,4,Trading,60000,60000,0,0,0,0
+13,JalebiStreet,10,Bmobile,0,0.0,5.0,1,Web,980000,980000,0,0,0,0
+13,JalebiStreet,10,Bmobile,0,0.0,5.0,2,Video,2280000,2280000,0,0,0,0
+13,JalebiStreet,10,Bmobile,0,0.0,5.0,4,Trading,70000,70000,0,0,0,0
+13,JalebiStreet,10,Bmobile,1,5.0,10.0,1,Web,940000,940000,0,0,0,0
+13,JalebiStreet,10,Bmobile,1,5.0,10.0,2,Video,2180000,2180000,0,0,0,0
+13,JalebiStreet,10,Bmobile,1,5.0,10.0,4,Trading,70000,70000,0,0,0,0
+13,JalebiStreet,11,Network Champions,0,0.0,5.0,1,Web,980000,970000,0,10000,0,0
+13,JalebiStreet,11,Network Champions,0,0.0,5.0,2,Video,2270000,2200000,0,70000,0,0
+13,JalebiStreet,11,Network Champions,0,0.0,5.0,4,Trading,70000,50000,20000,0,0,0
+13,JalebiStreet,11,Network Champions,1,5.0,10.0,1,Web,940000,940000,0,0,0,0
+13,JalebiStreet,11,Network Champions,1,5.0,10.0,2,Video,2180000,2180000,0,0,0,0
+13,JalebiStreet,11,Network Champions,1,5.0,10.0,4,Trading,70000,70000,0,0,0,0
+13,JalebiStreet,12,Stray Otters,0,0.0,5.0,1,Web,980000,790000,0,190000,0,0
+13,JalebiStreet,12,Stray Otters,0,0.0,5.0,2,Video,2280000,1870000,0,410000,0,0
+13,JalebiStreet,12,Stray Otters,0,0.0,5.0,4,Trading,70000,50000,0,20000,0,0
+13,JalebiStreet,12,Stray Otters,1,5.0,10.0,1,Web,940000,940000,0,0,0,0
+13,JalebiStreet,12,Stray Otters,1,5.0,10.0,2,Video,2180000,2180000,0,0,0,0
+13,JalebiStreet,12,Stray Otters,1,5.0,10.0,4,Trading,60000,60000,0,0,0,0
+13,JalebiStreet,14,Lucky Comets,0,0.0,5.0,1,Web,860000,860000,0,0,0,0
+13,JalebiStreet,14,Lucky Comets,0,0.0,5.0,2,Video,3240000,3240000,0,0,0,0
+13,JalebiStreet,14,Lucky Comets,0,0.0,5.0,3,Calls,440000,440000,0,0,0,0
+13,JalebiStreet,14,Lucky Comets,1,5.0,10.0,1,Web,1020000,1020000,0,0,0,0
+13,JalebiStreet,14,Lucky Comets,1,5.0,10.0,2,Video,3480000,3480000,0,0,0,0
+13,JalebiStreet,14,Lucky Comets,1,5.0,10.0,3,Calls,440000,440000,0,0,0,0
+13,JalebiStreet,15,Anycast Owls,0,0.0,5.0,1,Web,860000,800000,0,60000,0,0
+13,JalebiStreet,15,Anycast Owls,0,0.0,5.0,2,Video,3240000,3020000,0,220000,0,0
+13,JalebiStreet,15,Anycast Owls,0,0.0,5.0,3,Calls,430000,400000,20000,10000,0,0
+13,JalebiStreet,15,Anycast Owls,1,5.0,10.0,1,Web,1020000,1020000,0,0,0,0
+13,JalebiStreet,15,Anycast Owls,1,5.0,10.0,2,Video,3480000,3480000,0,0,0,0
+13,JalebiStreet,15,Anycast Owls,1,5.0,10.0,3,Calls,450000,450000,0,0,0,0
+13,JalebiStreet,16,boneless,0,0.0,5.0,1,Web,860000,710000,0,150000,0,0
+13,JalebiStreet,16,boneless,0,0.0,5.0,2,Video,3240000,2650000,0,590000,0,0
+13,JalebiStreet,16,boneless,0,0.0,5.0,3,Calls,430000,390000,0,40000,0,0
+13,JalebiStreet,16,boneless,1,5.0,10.0,1,Web,1010000,1010000,0,0,0,0
+13,JalebiStreet,16,boneless,1,5.0,10.0,2,Video,3460000,3460000,0,0,0,0
+13,JalebiStreet,16,boneless,1,5.0,10.0,3,Calls,440000,440000,0,0,0,0
+13,JalebiStreet,18,Rapid Otters,0,0.0,5.0,1,Web,680000,680000,0,0,0,0
+13,JalebiStreet,18,Rapid Otters,0,0.0,5.0,2,Video,1640000,1640000,0,0,0,0
+13,JalebiStreet,18,Rapid Otters,0,0.0,5.0,4,Trading,30000,30000,0,0,0,0
+13,JalebiStreet,18,Rapid Otters,1,5.0,10.0,1,Web,710000,710000,0,0,0,0
+13,JalebiStreet,18,Rapid Otters,1,5.0,10.0,2,Video,1630000,1630000,0,0,0,0
+13,JalebiStreet,18,Rapid Otters,1,5.0,10.0,4,Trading,30000,30000,0,0,0,0
+13,JalebiStreet,19,123455,0,0.0,5.0,1,Web,1500000,1500000,0,0,0,0
+13,JalebiStreet,19,123455,0,0.0,5.0,2,Video,3420000,3420000,0,0,0,0
+13,JalebiStreet,19,123455,0,0.0,5.0,4,Trading,110000,110000,0,0,0,0
+13,JalebiStreet,19,123455,1,5.0,10.0,1,Web,1500000,1230000,0,270000,0,0
+13,JalebiStreet,19,123455,1,5.0,10.0,2,Video,3590000,2930000,0,660000,0,0
+13,JalebiStreet,19,123455,1,5.0,10.0,4,Trading,120000,120000,0,0,0,0
+13,JalebiStreet,20,dinnyrob19,0,0.0,5.0,1,Web,680000,680000,0,0,0,0
+13,JalebiStreet,20,dinnyrob19,0,0.0,5.0,2,Video,1640000,1640000,0,0,0,0
+13,JalebiStreet,20,dinnyrob19,0,0.0,5.0,4,Trading,30000,30000,0,0,0,0
+13,JalebiStreet,20,dinnyrob19,1,5.0,10.0,1,Web,700000,570000,0,130000,0,0
+13,JalebiStreet,20,dinnyrob19,1,5.0,10.0,2,Video,1620000,1340000,0,280000,0,0
+13,JalebiStreet,20,dinnyrob19,1,5.0,10.0,4,Trading,30000,30000,0,0,0,0
+13,JalebiStreet,100,Tier-1,0,0.0,5.0,1,Web,7370000,6030000,0,1340000,0,0
+13,JalebiStreet,100,Tier-1,0,0.0,5.0,2,Video,16630000,14300000,0,2330000,0,0
+13,JalebiStreet,100,Tier-1,0,0.0,5.0,4,Trading,620000,0,530000,90000,0,0
+13,JalebiStreet,100,Tier-1,1,5.0,10.0,1,Web,6580000,5830000,0,750000,0,0
+13,JalebiStreet,100,Tier-1,1,5.0,10.0,2,Video,15700000,13850000,0,1850000,0,0
+13,JalebiStreet,100,Tier-1,1,5.0,10.0,4,Trading,780000,0,670000,110000,0,0
+14,Lucky Comets,13,JalebiStreet,0,0.0,5.0,1,Web,920000,920000,0,0,0,0
+14,Lucky Comets,13,JalebiStreet,0,0.0,5.0,2,Video,3460000,3460000,0,0,0,0
+14,Lucky Comets,13,JalebiStreet,0,0.0,5.0,3,Calls,450000,450000,0,0,0,0
+14,Lucky Comets,13,JalebiStreet,1,5.0,10.0,1,Web,960000,960000,0,0,0,0
+14,Lucky Comets,13,JalebiStreet,1,5.0,10.0,2,Video,3210000,3210000,0,0,0,0
+14,Lucky Comets,13,JalebiStreet,1,5.0,10.0,3,Calls,460000,460000,0,0,0,0
+15,Anycast Owls,13,JalebiStreet,0,0.0,5.0,1,Web,930000,930000,0,0,0,0
+15,Anycast Owls,13,JalebiStreet,0,0.0,5.0,2,Video,3090000,3090000,0,0,0,0
+15,Anycast Owls,13,JalebiStreet,0,0.0,5.0,3,Calls,490000,490000,0,0,0,0
+15,Anycast Owls,13,JalebiStreet,1,5.0,10.0,1,Web,900000,900000,0,0,0,0
+15,Anycast Owls,13,JalebiStreet,1,5.0,10.0,2,Video,3250000,3250000,0,0,0,0
+15,Anycast Owls,13,JalebiStreet,1,5.0,10.0,3,Calls,500000,500000,0,0,0,0
+16,boneless,13,JalebiStreet,0,0.0,5.0,1,Web,960000,960000,0,0,0,0
+16,boneless,13,JalebiStreet,0,0.0,5.0,2,Video,3300000,3300000,0,0,0,0
+16,boneless,13,JalebiStreet,0,0.0,5.0,3,Calls,530000,530000,0,0,0,0
+16,boneless,13,JalebiStreet,1,5.0,10.0,1,Web,940000,940000,0,0,0,0
+16,boneless,13,JalebiStreet,1,5.0,10.0,2,Video,3160000,3160000,0,0,0,0
+16,boneless,13,JalebiStreet,1,5.0,10.0,3,Calls,470000,470000,0,0,0,0
+18,Rapid Otters,13,JalebiStreet,0,0.0,5.0,1,Web,700000,700000,0,0,0,0
+18,Rapid Otters,13,JalebiStreet,0,0.0,5.0,2,Video,1640000,1640000,0,0,0,0
+18,Rapid Otters,13,JalebiStreet,0,0.0,5.0,4,Trading,30000,30000,0,0,0,0
+18,Rapid Otters,13,JalebiStreet,1,5.0,10.0,1,Web,740000,740000,0,0,0,0
+18,Rapid Otters,13,JalebiStreet,1,5.0,10.0,2,Video,1620000,1620000,0,0,0,0
+18,Rapid Otters,13,JalebiStreet,1,5.0,10.0,4,Trading,30000,30000,0,0,0,0
+19,123455,13,JalebiStreet,0,0.0,5.0,1,Web,1560000,1510000,0,50000,0,0
+19,123455,13,JalebiStreet,0,0.0,5.0,2,Video,3480000,3370000,0,110000,0,0
+19,123455,13,JalebiStreet,0,0.0,5.0,4,Trading,160000,140000,10000,10000,0,0
+19,123455,13,JalebiStreet,1,5.0,10.0,1,Web,1270000,1270000,0,0,0,0
+19,123455,13,JalebiStreet,1,5.0,10.0,2,Video,2950000,2950000,0,0,0,0
+19,123455,13,JalebiStreet,1,5.0,10.0,4,Trading,120000,120000,0,0,0,0
+20,dinnyrob19,13,JalebiStreet,0,0.0,5.0,1,Web,640000,640000,0,0,0,0
+20,dinnyrob19,13,JalebiStreet,0,0.0,5.0,2,Video,1620000,1620000,0,0,0,0
+20,dinnyrob19,13,JalebiStreet,0,0.0,5.0,4,Trading,30000,30000,0,0,0,0
+20,dinnyrob19,13,JalebiStreet,1,5.0,10.0,1,Web,580000,580000,0,0,0,0
+20,dinnyrob19,13,JalebiStreet,1,5.0,10.0,2,Video,1320000,1320000,0,0,0,0
+20,dinnyrob19,13,JalebiStreet,1,5.0,10.0,4,Trading,30000,30000,0,0,0,0
+100,Tier-1,13,JalebiStreet,0,0.0,5.0,1,Web,11630000,11630000,0,0,0,0
+100,Tier-1,13,JalebiStreet,0,0.0,5.0,2,Video,27040000,27040000,0,0,0,0
+100,Tier-1,13,JalebiStreet,0,0.0,5.0,4,Trading,400000,0,400000,0,0,0
+100,Tier-1,13,JalebiStreet,1,5.0,10.0,1,Web,11640000,11640000,0,0,0,0
+100,Tier-1,13,JalebiStreet,1,5.0,10.0,2,Video,27210000,27210000,0,0,0,0
+100,Tier-1,13,JalebiStreet,1,5.0,10.0,4,Trading,410000,0,410000,0,0,0

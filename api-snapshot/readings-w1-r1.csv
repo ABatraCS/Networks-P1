@@ -1,0 +1,89 @@
+from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,on_time,late,lost,returned,returned_on_time
+3,123455,5,JalebiStreet,0,0.0,5.0,1,Web,460000,430000,0,30000,0,0
+3,123455,5,JalebiStreet,0,0.0,5.0,2,Video,1240000,1160000,0,80000,0,0
+3,123455,5,JalebiStreet,0,0.0,5.0,4,Trading,20000,20000,0,0,0,0
+3,123455,5,JalebiStreet,1,5.0,10.0,1,Web,720000,720000,0,0,0,0
+3,123455,5,JalebiStreet,1,5.0,10.0,2,Video,1630000,1630000,0,0,0,0
+3,123455,5,JalebiStreet,1,5.0,10.0,4,Trading,40000,40000,0,0,0,0
+4,boneless,5,JalebiStreet,0,0.0,5.0,1,Web,280000,280000,0,0,0,0
+4,boneless,5,JalebiStreet,0,0.0,5.0,2,Video,740000,700000,0,40000,0,0
+4,boneless,5,JalebiStreet,0,0.0,5.0,4,Trading,10000,10000,0,0,0,0
+4,boneless,5,JalebiStreet,1,5.0,10.0,1,Web,700000,700000,0,0,0,0
+4,boneless,5,JalebiStreet,1,5.0,10.0,2,Video,1600000,1600000,0,0,0,0
+4,boneless,5,JalebiStreet,1,5.0,10.0,4,Trading,40000,40000,0,0,0,0
+5,JalebiStreet,3,123455,0,0.0,5.0,1,Web,560000,400000,0,160000,0,0
+5,JalebiStreet,3,123455,0,0.0,5.0,2,Video,1300000,1010000,0,290000,0,0
+5,JalebiStreet,3,123455,0,0.0,5.0,4,Trading,50000,30000,0,20000,0,0
+5,JalebiStreet,3,123455,1,5.0,10.0,1,Web,760000,760000,0,0,0,0
+5,JalebiStreet,3,123455,1,5.0,10.0,2,Video,1640000,1640000,0,0,0,0
+5,JalebiStreet,3,123455,1,5.0,10.0,4,Trading,30000,30000,0,0,0,0
+5,JalebiStreet,4,boneless,0,0.0,5.0,1,Web,340000,250000,0,90000,0,0
+5,JalebiStreet,4,boneless,0,0.0,5.0,2,Video,800000,630000,0,170000,0,0
+5,JalebiStreet,4,boneless,0,0.0,5.0,4,Trading,30000,20000,0,10000,0,0
+5,JalebiStreet,4,boneless,1,5.0,10.0,1,Web,760000,760000,0,0,0,0
+5,JalebiStreet,4,boneless,1,5.0,10.0,2,Video,1620000,1620000,0,0,0,0
+5,JalebiStreet,4,boneless,1,5.0,10.0,4,Trading,40000,40000,0,0,0,0
+5,JalebiStreet,6,Bmobile,0,0.0,5.0,1,Web,840000,780000,0,60000,0,0
+5,JalebiStreet,6,Bmobile,0,0.0,5.0,2,Video,3290000,3120000,0,170000,0,0
+5,JalebiStreet,6,Bmobile,0,0.0,5.0,3,Calls,440000,360000,60000,20000,0,0
+5,JalebiStreet,6,Bmobile,1,5.0,10.0,1,Web,940000,940000,0,0,0,0
+5,JalebiStreet,6,Bmobile,1,5.0,10.0,2,Video,3320000,3320000,0,0,0,0
+5,JalebiStreet,6,Bmobile,1,5.0,10.0,3,Calls,500000,500000,0,0,0,0
+5,JalebiStreet,7,Stray Lanterns,0,0.0,5.0,1,Web,840000,840000,0,0,0,0
+5,JalebiStreet,7,Stray Lanterns,0,0.0,5.0,2,Video,3280000,3280000,0,0,0,0
+5,JalebiStreet,7,Stray Lanterns,0,0.0,5.0,3,Calls,440000,440000,0,0,0,0
+5,JalebiStreet,7,Stray Lanterns,1,5.0,10.0,1,Web,930000,930000,0,0,0,0
+5,JalebiStreet,7,Stray Lanterns,1,5.0,10.0,2,Video,3330000,3330000,0,0,0,0
+5,JalebiStreet,7,Stray Lanterns,1,5.0,10.0,3,Calls,480000,480000,0,0,0,0
+5,JalebiStreet,8,network,0,0.0,5.0,1,Web,840000,840000,0,0,0,0
+5,JalebiStreet,8,network,0,0.0,5.0,2,Video,3280000,3280000,0,0,0,0
+5,JalebiStreet,8,network,0,0.0,5.0,3,Calls,440000,440000,0,0,0,0
+5,JalebiStreet,8,network,1,5.0,10.0,1,Web,920000,920000,0,0,0,0
+5,JalebiStreet,8,network,1,5.0,10.0,2,Video,3320000,3320000,0,0,0,0
+5,JalebiStreet,8,network,1,5.0,10.0,3,Calls,480000,480000,0,0,0,0
+5,JalebiStreet,10,LAN Lords,0,0.0,5.0,1,Web,560000,560000,0,0,0,0
+5,JalebiStreet,10,LAN Lords,0,0.0,5.0,2,Video,1300000,1300000,0,0,0,0
+5,JalebiStreet,10,LAN Lords,0,0.0,5.0,4,Trading,30000,30000,0,0,0,0
+5,JalebiStreet,10,LAN Lords,1,5.0,10.0,1,Web,740000,670000,0,70000,0,0
+5,JalebiStreet,10,LAN Lords,1,5.0,10.0,2,Video,1640000,1500000,0,140000,0,0
+5,JalebiStreet,10,LAN Lords,1,5.0,10.0,4,Trading,40000,40000,0,0,0,0
+5,JalebiStreet,100,Tier-1,0,0.0,5.0,1,Web,10260000,9270000,0,990000,460000,460000
+5,JalebiStreet,100,Tier-1,0,0.0,5.0,2,Video,22020000,19340000,0,2680000,1310000,1310000
+5,JalebiStreet,100,Tier-1,0,0.0,5.0,3,Calls,130000,0,130000,0,130000,0
+5,JalebiStreet,100,Tier-1,0,0.0,5.0,4,Trading,1040000,0,930000,110000,10000,0
+5,JalebiStreet,100,Tier-1,1,5.0,10.0,1,Web,9050000,8240000,0,810000,10000,10000
+5,JalebiStreet,100,Tier-1,1,5.0,10.0,2,Video,20530000,18270000,0,2260000,50000,50000
+5,JalebiStreet,100,Tier-1,1,5.0,10.0,3,Calls,10000,0,0,10000,0,0
+5,JalebiStreet,100,Tier-1,1,5.0,10.0,4,Trading,840000,0,780000,60000,0,0
+6,Bmobile,5,JalebiStreet,0,0.0,5.0,1,Web,850000,820000,0,30000,0,0
+6,Bmobile,5,JalebiStreet,0,0.0,5.0,2,Video,3150000,3040000,0,110000,0,0
+6,Bmobile,5,JalebiStreet,0,0.0,5.0,3,Calls,510000,460000,50000,0,0,0
+6,Bmobile,5,JalebiStreet,1,5.0,10.0,1,Web,900000,900000,0,0,0,0
+6,Bmobile,5,JalebiStreet,1,5.0,10.0,2,Video,3460000,3460000,0,0,0,0
+6,Bmobile,5,JalebiStreet,1,5.0,10.0,3,Calls,450000,450000,0,0,0,0
+7,Stray Lanterns,5,JalebiStreet,0,0.0,5.0,1,Web,980000,980000,0,0,0,0
+7,Stray Lanterns,5,JalebiStreet,0,0.0,5.0,2,Video,3240000,3240000,0,0,0,0
+7,Stray Lanterns,5,JalebiStreet,0,0.0,5.0,3,Calls,540000,540000,0,0,0,0
+7,Stray Lanterns,5,JalebiStreet,1,5.0,10.0,1,Web,920000,920000,0,0,0,0
+7,Stray Lanterns,5,JalebiStreet,1,5.0,10.0,2,Video,3210000,3210000,0,0,0,0
+7,Stray Lanterns,5,JalebiStreet,1,5.0,10.0,3,Calls,450000,450000,0,0,0,0
+8,network,5,JalebiStreet,0,0.0,5.0,1,Web,920000,920000,0,0,0,0
+8,network,5,JalebiStreet,0,0.0,5.0,2,Video,3400000,3400000,0,0,0,0
+8,network,5,JalebiStreet,0,0.0,5.0,3,Calls,510000,480000,0,30000,0,0
+8,network,5,JalebiStreet,1,5.0,10.0,1,Web,910000,910000,0,0,0,0
+8,network,5,JalebiStreet,1,5.0,10.0,2,Video,3430000,3430000,0,0,0,0
+8,network,5,JalebiStreet,1,5.0,10.0,3,Calls,570000,570000,0,0,0,0
+10,LAN Lords,5,JalebiStreet,0,0.0,5.0,1,Web,680000,670000,0,10000,0,0
+10,LAN Lords,5,JalebiStreet,0,0.0,5.0,2,Video,1640000,1610000,0,30000,0,0
+10,LAN Lords,5,JalebiStreet,0,0.0,5.0,4,Trading,40000,30000,10000,0,0,0
+10,LAN Lords,5,JalebiStreet,1,5.0,10.0,1,Web,580000,580000,0,0,0,0
+10,LAN Lords,5,JalebiStreet,1,5.0,10.0,2,Video,1200000,1200000,0,0,0,0
+10,LAN Lords,5,JalebiStreet,1,5.0,10.0,4,Trading,40000,40000,0,0,0,0
+100,Tier-1,5,JalebiStreet,0,0.0,5.0,1,Web,13370000,13370000,0,0,0,0
+100,Tier-1,5,JalebiStreet,0,0.0,5.0,2,Video,30840000,30840000,0,0,0,0
+100,Tier-1,5,JalebiStreet,0,0.0,5.0,3,Calls,120000,0,120000,0,0,0
+100,Tier-1,5,JalebiStreet,0,0.0,5.0,4,Trading,570000,0,570000,0,0,0
+100,Tier-1,5,JalebiStreet,1,5.0,10.0,1,Web,12960000,12960000,0,0,0,0
+100,Tier-1,5,JalebiStreet,1,5.0,10.0,2,Video,30910000,30910000,0,0,0,0
+100,Tier-1,5,JalebiStreet,1,5.0,10.0,3,Calls,10000,0,10000,0,0,0
+100,Tier-1,5,JalebiStreet,1,5.0,10.0,4,Trading,480000,0,480000,0,0,0
