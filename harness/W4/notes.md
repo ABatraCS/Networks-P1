@@ -82,6 +82,58 @@ $0.50/Mb. Rapid Otters would get the same sector-2 reach, so expect
 - **To check on the ledger:** Rapid Otters' Round 3 files with AS21–24 and
   with RedBull. The read API does not show them.
 
+### 3a. Rapid Otters' Round 3 partners (ledger screenshot, 2026-11-17)
+
+Signed in W4, kinds not shown on the ledger:
+
+| No. | Partner | AS, sector | Rounds |
+|---|---|---|---|
+| 383 | Toyotathon | AS21, sector 5 | 3–5 |
+| 706 | networkarena | AS24, sector 5 | 3–4 |
+| 512 | 123455 | AS19, sector 4 | 3–5 |
+| 560 | dinnyrob19 | AS20, sector 4 | 3–3 |
+| 88 | GPT 1 | AS17, sector 4 | 3–3 |
+
+RedBull did not appear in the part of the ledger we saw.
+
+**So Rapid Otters does reach sector 5: two ASes, AS21 and AS24.** Both west
+hubs sit at IXP 5, so Trading takes ≈22 ms and arrives on time. Buy value
+over peering, with n = 2 and k = 2:
+
+| Price | Full case | Outbound only | No Trading gain |
+|---|---|---|---|
+| $0.50 | +$72 | +$43 | −$17 |
+| $0.60 | +$54 | +$28 | −$35 |
+| $0.70 | +$36 | +$13 | −$53 |
+| $0.80 | +$18 | −$2 | −$71 |
+| $0.90 | $0 | −$17 | −$89 |
+
+Almost all of this is Jane Street Trading (+$89). Bulk alone does not pay
+for the border billing.
+
+**The kind of deal decides the answer.**
+
+- If Toyotathon and networkarena *buy* from Rapid Otters, they are its
+  customers. Under the usual rule, Rapid Otters then announces them to its
+  peers, so peering (#636) already gives us sector 5 for free and transit
+  adds nothing.
+- If Rapid Otters peers with them or buys from them, only transit gives us
+  sector 5.
+- If Rapid Otters buys from Toyotathon, transit could also reach sectors 0
+  and 1 over Toyotathon's IXP 5→1 link. That is more reach, but the
+  Trading there is late.
+
+Ask Rapid Otters, or check the payments on the ledger after Round 3.
+
+**Our W4 Round 3 gaps (API, 21:42Z):**
+
+- #509, 123455 buying from us: we have not signed it.
+- dinnyrob19: only #555 (we buy at $1.20) exists, unsigned by us.
+- The old peerings end at the cutoff.
+
+Without these, AS19 and AS20 traffic is reachable only through Rapid Otters
+if we buy transit, or not at all.
+
 ### 4. Do not sign both, and watch peering plus transit
 
 In the kit, `rel()` in `src/a4/mod.rs:333` uses the **first** peer or
