@@ -8,8 +8,9 @@ backup. A person checks every website number before clicking.
 
 ## TL;DR
 
-- A backup is worth about **$86 a round** to us on average ($64 W1 to $101 W3),
-  about **$195 in a round our pass is actually hit**.
+- A backup is worth about **$67 a round** to us on average ($52 W1 to $73 W3),
+  about **$150 in a round our pass is actually hit** (Calls counted at home
+  pay only; Zoom q would add more).
 - **Price per class**, not flat. A flat $2/Mb is above what Web/Video earn
   ($1/Mb), so a rational buyer stops sending them over the backup and we
   earn on only ~3 Mb. Our prices: Web $0.80, Video $0.80, Calls $20,
@@ -40,15 +41,16 @@ none of them had our crossing down), traffic a backup would carry:
 
 | Class | Mb/s | Value to us per Mb | Share of value | Why |
 |---|---|---|---|---|
-| Web | 6.3 | $1.00 | 9% | $1 home |
-| Video | 16.9 | $1.00 | 24% | $1 home |
-| Calls | 0.8 | $45 | 50% | $35 home + Zoom q + $3 Tier-1 hairpin avoided |
-| Trading | 0.3 | ~$42 (±2×) | 17% | Jane Street q only; our JS q is 0.2–0.5, so it depends on others' q we cannot see |
-| All | 24.3 | $2.95 blended | | |
+| Web | 6.3 | $1.00 | 11% | $1 home |
+| Video | 16.9 | $1.00 | 30% | $1 home |
+| Calls | 0.8 | $35 per home Mb; $25 averaged | 36% | $35 home; about a third of carried Calls is our company site ↔ other teams' homes, which earns us home pay of $0 |
+| Trading | 0.3 | ~$42 (±2×) | 22% | Jane Street q only; our JS q is 0.2–0.5, so it depends on others' q we cannot see |
+| All | 24.3 | $2.30 blended | | |
 
-Company value per Mb = contract × 3/(8q) (marginal share at symmetric q) ÷
-company Mb per round. Counted for Zoom and Jane Street only; Amazon and
-Netflix q add about $0.16/Mb to Web/Video and are ignored as negligible.
+Not counted (upside): lost Zoom q on Calls plus the $3/Mb Tier-1 hairpin our
+switch pays for Calls during an outage, together about $20 per Calls Mb; and
+Amazon/Netflix q, about $0.16/Mb on Web/Video. Jane Street value per Mb =
+contract × 3/(8q) (marginal share at symmetric q) ÷ company Mb per round.
 
 Failure rate from Round 3 (`Round-3-update-agent-pickup.md` §1): 6–7 of 16
 passes down 2.7 s, each in a different sector, plus one lone crossing 3 s.
@@ -57,10 +59,10 @@ round**.
 
 | World | Expected Mb carried / round | Break-even / round | Max per-Mb only | Max fixed fee only |
 |---|---|---|---|---|
-| W1 | 22 | $64 | $2.90 | $64 |
-| W2 | 36 | $90 | $2.54 | $90 |
-| W3 | 28 | $101 | $3.67 | $101 |
-| W4 | 30 | $86 | $2.89 | $86 |
+| W1 | 22 | $52 | $2.32 | $52 |
+| W2 | 36 | $71 | $2.01 | $71 |
+| W3 | 28 | $73 | $2.66 | $73 |
+| W4 | 30 | $69 | $2.31 | $69 |
 
 From one or two replays per world: treat as ±20%.
 
@@ -186,49 +188,80 @@ Cutoff: `rules.json` says Round 3 is Tue Nov 17 10:00 CT; the API said
 
 ## 7. Messages (a person sends them by hand)
 
-**W1, W3, W4, both south-pass teams** (corrects the earlier "mutual" pitch):
+**W1, W3, W4, both south-pass teams** (replaces the earlier "mutual" pitch):
 
-> Update from JalebiStreet on backup: we tested it in the kit and a mutual
-> backup between the same two teams doesn't work. The game uses only one
-> backup direction per pair. So it's one-way: either we back you up or you
-> back us up, and we'll do the other direction with your pass-mate.
+> Hi, JalebiStreet here, with an update on the backup idea.
 >
-> Terms either way, no standby fee:
-> • Buyer pays per Mb of its own traffic carried that arrives on time: Web
->   $0.80, Video $0.80, Calls $20, Trading $5. Each is below what that Mb
->   earns the buyer, so it's worth sending everything.
-> • For every Mb that arrives late, the seller pays the same price back.
-> • Cap $200 a round, 3 rounds.
+> We tested it in the kit, and a two-way backup between the same two teams
+> doesn't work. The game only uses one direction per pair: either we back
+> you up, or you back us up, not both. So we'll do one direction with you
+> and the other with your pass-mate.
 >
-> Heads-up from our tests: a switch running the starter program sends
-> backup traffic back to the town it came from, so almost none of it arrives
-> on time. Under these terms, a seller in that state pays the refund. Check
-> your exit choice before selling backup to anyone.
+> How a backup helps: when your pass goes down, your two towns can't reach
+> each other for about 3 seconds. Anything that has to cross gets dropped or
+> sent the long way round through the Tier-1, which costs you money and
+> usually arrives late. With a backup, that traffic goes around through the
+> other team's network instead and still arrives on time.
 >
-> Tell us which direction you'd like and we'll post the file for you to sign.
+> What it costs: nothing in a round where your pass is fine. When it does go
+> down, you pay only for traffic that actually got through on time: $0.80
+> per Mb for Web and Video, $20 for Calls, $5 for Trading. Each of those is
+> less than the Mb earns you, so it always pays to send everything. If any
+> of it arrives late, the seller pays you the same price back for that Mb.
+> At most $200 in a round, for 3 rounds.
+>
+> One warning from our tests: a team running the starter switch program
+> sends backup traffic straight back to where it came from, so almost none
+> of it arrives on time. If you sell backup with the starter, you'd end up
+> paying the refund. Check how your switch picks its exit before selling to
+> anyone.
+>
+> Let us know which direction you'd prefer, and we'll post the file for you
+> to sign.
 
-**W2, Burst Lanterns** (counter to #671):
+**W2, Burst Lanterns** (reply to file #671):
 
-> Thanks for the file. $1 plus $0.10/Mb doesn't work for us: carrying you
-> through a 2.7 s pass hit costs us about $30 of our own Zoom and Jane Street
-> share, because your q goes up and ours goes down. We'll sell you backup at
-> no standby fee, paying only for Mb that arrive on time: Web $0.80, Video
-> $0.80, Calls $20, Trading $5. And we pay the same price back for every Mb
-> that arrives late. In our kit test, that's about $80 for a pass hit,
-> against about $135 of value to you. Cap $200, 3 rounds. We'll post the file
-> shortly. Please decline #671 once you've seen it.
+> Hi Burst Lanterns, thanks for sending the backup file.
+>
+> We can't do it at $1 plus $0.10 per Mb. Carrying your traffic while your
+> pass is down actually costs us money: company payments are split between
+> the four teams in our sector, so when your deliveries improve, our share
+> goes down by about $30 every time we carry you. Your offer pays us about
+> $4 for that.
+>
+> Here's what we'd offer instead. No standby fee: you pay nothing in a round
+> where your pass is fine. When we do carry your traffic, you pay only for
+> what arrives on time: $0.80 per Mb for Web and Video, $20 for Calls, $5
+> for Trading. If any of it arrives late, we pay you the same price back.
+>
+> In our kit test, a pass going down was worth about $135 to you, and you'd
+> have paid us about $80. You come out ahead, and we're covered. At most
+> $200 in a round, for 3 rounds.
+>
+> We'll post the file shortly. Could you decline your current one once
+> you've seen ours?
 
 **W2, bevo_baddies:**
 
-> Update from JalebiStreet on backup: a mutual backup between the same two
-> teams doesn't work (the game uses one backup direction per pair), and
-> Burst Lanterns is buying from us. So we'd like to buy backup from you: no
-> standby fee, we pay per Mb of our traffic you carry that arrives on time
-> (Web $0.80, Video $0.80, Calls $20, Trading $5), and you pay the same back
-> for any that arrive late. Cap $200, 3 rounds. One thing to check: the
-> starter program sends backup traffic back to where it came from, so it
-> arrives late. Under these terms you'd pay that back, so check your exit
-> choice first. If you're in, we'll post the file for you to sign.
+> Hi bevo_baddies, JalebiStreet here, with an update on the backup idea.
+>
+> It turns out a two-way backup between the same two teams doesn't work in
+> the game: only one direction counts per pair. Burst Lanterns is buying
+> backup from us, so we'd like to buy backup from you.
+>
+> What that means for you: when our pass goes down, our traffic between our
+> two towns goes through your network for those few seconds. You get paid
+> for every Mb that arrives on time: $0.80 for Web and Video, $20 for Calls,
+> $5 for Trading. In a round where our pass is fine, nothing happens and
+> nobody pays. If some of it arrives late, you pay us the same price back
+> for that Mb. At most $200 in a round, for 3 rounds.
+>
+> One thing to check first: the starter switch program sends backup traffic
+> straight back to where it came from, so it arrives late and you'd be
+> paying refunds. If you've changed how your switch picks its exit, you
+> should be fine.
+>
+> If you're in, we'll post the file for you to sign.
 
 ## 8. Open decisions
 
