@@ -8,8 +8,8 @@ backup. A person checks every website number before clicking.
 
 ## TL;DR
 
-- A backup is worth about **$90 a round** to us on average ($70 W1 to $105 W3),
-  about **$200 in a round our pass is actually hit**.
+- A backup is worth about **$86 a round** to us on average ($64 W1 to $101 W3),
+  about **$195 in a round our pass is actually hit**.
 - **Price per class**, not flat. A flat $2/Mb is above what Web/Video earn
   ($1/Mb), so a rational buyer stops sending them over the backup and we
   earn on only ~3 Mb. Our prices: Web $0.80, Video $0.80, Calls $20,
@@ -40,14 +40,15 @@ none of them had our crossing down), traffic a backup would carry:
 
 | Class | Mb/s | Value to us per Mb | Share of value | Why |
 |---|---|---|---|---|
-| Web | 6.3 | $1.16 | 10% | $1 home + Amazon q |
-| Video | 16.9 | $1.18 | 26% | $1 home + Netflix q |
-| Calls | 0.8 | $45 | 48% | $35 home + Zoom q + $3 Tier-1 hairpin avoided |
-| Trading | 0.3 | ~$42 (±2×) | 16% | Jane Street q only; our JS q is 0.2–0.5, so it depends on others' q we cannot see |
-| All | 24.3 | $3.12 blended | | |
+| Web | 6.3 | $1.00 | 9% | $1 home |
+| Video | 16.9 | $1.00 | 24% | $1 home |
+| Calls | 0.8 | $45 | 50% | $35 home + Zoom q + $3 Tier-1 hairpin avoided |
+| Trading | 0.3 | ~$42 (±2×) | 17% | Jane Street q only; our JS q is 0.2–0.5, so it depends on others' q we cannot see |
+| All | 24.3 | $2.95 blended | | |
 
 Company value per Mb = contract × 3/(8q) (marginal share at symmetric q) ÷
-company Mb per round.
+company Mb per round. Counted for Zoom and Jane Street only; Amazon and
+Netflix q add about $0.16/Mb to Web/Video and are ignored as negligible.
 
 Failure rate from Round 3 (`Round-3-update-agent-pickup.md` §1): 6–7 of 16
 passes down 2.7 s, each in a different sector, plus one lone crossing 3 s.
@@ -56,10 +57,10 @@ round**.
 
 | World | Expected Mb carried / round | Break-even / round | Max per-Mb only | Max fixed fee only |
 |---|---|---|---|---|
-| W1 | 22 | $69 | $3.10 | $69 |
-| W2 | 36 | $95 | $2.65 | $95 |
-| W3 | 28 | $107 | $3.90 | $107 |
-| W4 | 30 | $90 | $3.05 | $90 |
+| W1 | 22 | $64 | $2.90 | $64 |
+| W2 | 36 | $90 | $2.54 | $90 |
+| W3 | 28 | $101 | $3.67 | $101 |
+| W4 | 30 | $86 | $2.89 | $86 |
 
 From one or two replays per world: treat as ±20%.
 
