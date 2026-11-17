@@ -8,7 +8,7 @@ old theories, snapshot dashboards and one-off experiments are in
 |---|---|
 | [insight.md](insight.md) | Strategy ideas and their rule limits |
 | [findings.md](findings.md) | Current mechanics and implementation status |
-| [INSIGHTS.md](INSIGHTS.md) | Game facts worked out from docs and kit source (multi-party files, transit chains, backup value) |
+| [INSIGHTS.md](INSIGHTS.md) | Game facts worked out from docs and kit source (multi-party files, transit chains, backup value, reciprocal backup) |
 | [routing-policy.md](routing-policy.md) | Active coded export exceptions and their agreement/deployment caveats |
 | [log-design.md](log-design.md) | Current diary format and offline validation |
 | [backup-transit.md](backup-transit.md) | Backup value, per-class pricing, one-way files, kit blockers (2026-11-17) |

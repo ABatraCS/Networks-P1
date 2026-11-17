@@ -74,8 +74,9 @@ bulk traffic, so chain files price it separately (`trading_price`).
 >   buyer's traffic back to the town it came from (backup-transit.md §4).
 >   The +$53 and −$21.5 figures, and the prices built on them, are for that
 >   switch, not a fixed one.
-> - Mutual backup does not work in the kit: only one backup direction per
->   pair is used (backup-transit.md §3).
+> - Mutual backup does not work in the current kit: only one backup
+>   direction per pair is used (backup-transit.md §3). Staff call this a sim
+>   bug, fixed live from Round 3; see "Reciprocal backup" below.
 
 ### Setup
 
@@ -133,3 +134,44 @@ bulk traffic, so chain files price it separately (`trading_price`).
 - IXP-port outages are not tested.
 - The buyer's gain depends on the seller's switch: +$53 with ours, +$11 with
   the starter.
+
+## Reciprocal backup (2026-11-17)
+
+### Source
+
+- Ed thread "Reciprocal backup links", answered by Ritul Satish (staff) on
+  2026-11-17: "yes this is a sim bug, im fixing it. And the fix will be in
+  effect from round 3 itself. I'll drop a kit update as an in-game
+  announcement."
+
+### What it means
+
+- From Round 3, two teams can each buy backup from the other.
+- The current kit cannot show this. `backup(x, y)` (`src/a4/mod.rs:351`)
+  returns the first backup link for a pair, so the second direction is
+  ignored. Retest once the kit update is out.
+- Mutual transit cannot stand in for backup.
+  - Routes are computed per AS, not per town.
+  - A neighbour never offers an AS a route to itself: it skips `d == x` and
+    any path containing x (`src/a4/mod.rs:442`, `:459`).
+  - Only a backup link adds a route back into the buyer's own blocks
+    (`src/a4/mod.rs:588-603`, R25).
+
+### Effect on our offers
+
+- With each team on the other pass, we can buy and sell.
+  - Selling to both teams adds income, if each sale is above our floor
+    (backup-transit.md §7).
+  - Buying from both is a weak hedge. They share one pass, so a pass failure
+    takes both out. A second buy costs nothing unless used, since the buy
+    files have no standby fee.
+- Keep the one-way buy files. Add sells to the same teams; do not replace a
+  buy with a sell.
+- Do not send `examples/agreements/backup_ordered`.
+  - Their clauses say the partner gets no backup, which is no longer true.
+  - Their #671 price ($0.10/Mb both ways) is far below our selling floor.
+
+### Still open
+
+- No kit run with both directions yet; the kit update has not been seen.
+- How the live game picks routes when both directions are signed.
