@@ -15,10 +15,19 @@ Allowed:
 - reading files a person downloaded from the website and put in this repo
   (rules.json, statements, logs, replays), and the PDFs listed below.
 
-The API key lives only in the `NA4_KEY` environment variable, set by a person
-in their own terminal. Never ask for it, print it, or write it into a file,
-prompt or commit. If it is pasted into a chat, tell the team to replace it on
-the website at once.
+The API key lives in the `NA4_KEY` environment variable. A person either sets
+it in their own terminal or keeps it in the repo's `.env` (gitignored, never
+committed). If `NA4_KEY` is not set, load it from `.env` into the read
+command's environment without displaying it, e.g.
+
+```sh
+NA4_KEY="$(sed -n "s/^ *\(export \)\{0,1\}NA4_KEY= *//p" .env | head -1 | tr -d "\"'\r")" \
+  python3 harness/tools/na4.py summary
+```
+
+Never `cat`, print or echo `.env` or the key, and never ask for it, copy it
+into another file, prompt or commit, or stage `.env`. If it is pasted into a
+chat, tell the team to replace it on the website at once.
 
 Forbidden, by any means (browser, browser-automation or MCP tools, `curl`,
 `wget`, WebFetch, HTTP clients, scripts, or code written for a person to run):
