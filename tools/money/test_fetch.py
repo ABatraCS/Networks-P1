@@ -35,6 +35,13 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(calls, ["/api/state", "/api/readings.csv?r=2&w=3"])
         self.assertEqual(written, [(3, 2)])
 
+    def test_saves_state_without_statement_bodies(self):
+        get, _ = fake_api([{"round": 2, "world": 3, "score": 10.0, "statement": {"utility": 5}}])
+        with tempfile.TemporaryDirectory() as tmp:
+            fetch.fetch_rounds(Path(tmp), get)
+            state = json.loads((Path(tmp) / "state.json").read_text())
+        self.assertEqual(state["statements"], [{"round": 2, "world": 3, "score": 10.0}])
+
     def test_skips_readings_already_saved(self):
         get, calls = fake_api([{"round": 1, "world": 1, "score": 0.0, "statement": {}}])
         with tempfile.TemporaryDirectory() as tmp:

@@ -55,3 +55,4 @@ site:
 
 test-site:
 	python3 -m unittest discover -s tools/site -t .
+	python3 -m unittest discover -s tools/traffic -t .

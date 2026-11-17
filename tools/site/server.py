@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # let `python3 too
 
 from tools.money import inputs, rules, summary
 from tools.site import tabs
+from tools.traffic import build as traffic
 
 REPO_ROOT = tabs.REPO_ROOT
 SHELL_FILE = Path(__file__).resolve().parent / "shell.html"
@@ -39,6 +40,13 @@ def make_handler(roots: list[Path], log_roots: list[Path] = ()):
                 return 200, HTML, SHELL_FILE.read_bytes()
             if path.startswith("/tab/") and path[len("/tab/"):] in tab_files:
                 return 200, HTML, tab_files[path[len("/tab/"):]].read_bytes()
+            if path == "/api/game-state":
+                state = next((root / "state.json" for root in roots if (root / "state.json").is_file()), None)
+                if state is None:
+                    return 404, "text/plain; charset=utf-8", b"no state.json in the roots: run make site to read the API"
+                return 200, JSON, state.read_bytes()
+            if path == "/api/traffic":
+                return 200, JSON, json.dumps(traffic.build(roots, list(log_roots))).encode()
             if path == "/api/season":
                 data = summary.season(inputs.find_rounds(roots, log_roots), rules.load_rules(RULES_FILE))
                 return 200, JSON, json.dumps(data).encode()

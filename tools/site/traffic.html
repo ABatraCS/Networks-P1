@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<!-- Traffic tab: one world's map in 3D, each AS extruded by the home value of our traffic with it. Reads /api/traffic. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Traffic</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df; --plate: #efeeea;
+    --bad: #b3261e; --bad-bg: #fbe9e7;
+    --none: #9a988f; --peer: #2a78d6; --provider: #eb6834; --customer: #1f9a5a; --backup: #8a5cd6;
+    --tier1: #3d3c38; --us: #d4a017; --inside: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #34332f; --plate: #262624;
+      --bad: #ff8a80; --bad-bg: #3b1f1c;
+      --none: #77756d; --peer: #3987e5; --provider: #d95926; --customer: #2fb26d; --backup: #a07ae8;
+      --tier1: #c3c2b7; --us: #e8b931; --inside: #ff6f61;
+    }
+  }
+  body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
+  h2 { font-size: 15px; margin: 20px 0 8px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 10px 0; }
+  .controls label { color: var(--ink-2); }
+  select { font: inherit; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+  .stage { position: relative; border: 1px solid var(--grid); border-radius: 6px; }
+  canvas { display: block; width: 100%; height: 640px; cursor: grab; touch-action: none; }
+  canvas.dragging { cursor: grabbing; }
+  #tip { position: absolute; pointer-events: none; display: none; background: var(--surface); border: 1px solid var(--grid);
+         border-radius: 6px; padding: 8px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.18); font-size: 12px; min-width: 220px; z-index: 2; }
+  #tip table { border-collapse: collapse; margin-top: 4px; }
+  #tip td, #tip th { padding: 1px 6px; text-align: right; }
+  #tip td:first-child, #tip th:first-child { text-align: left; }
+  table.data { border-collapse: collapse; font-size: 12px; }
+  table.data th, table.data td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--grid); }
+  table.data th { color: var(--ink-2); font-weight: 600; }
+  table.data td:first-child, table.data th:first-child { text-align: left; }
+  td, .num { font-variant-numeric: tabular-nums; }
+  .legend { display: grid; grid-template-columns: 14px 1fr; gap: 4px 8px; align-items: center; font-size: 12px; }
+  .swatch { width: 12px; height: 12px; border-radius: 2px; }
+  .swatch.ghost { background: transparent !important; border: 1.5px dashed var(--ink-2); }
+  .muted { color: var(--ink-2); }
+  .alert { color: var(--bad); margin: 2px 0; }
+  .note { font-size: 12px; color: var(--ink-2); margin: 4px 0; }
+  .gap-bad { color: var(--bad); font-weight: 600; }
+</style>
+</head>
+<body>
+<h1 style="font-size:18px;margin:0">Traffic</h1>
+<p class="muted" style="margin:4px 0 0">Each AS on the world's ring, extruded by traffic valued at home prices, not actual earnings per AS. Solid is on time; the dashed ghost is late or lost. Company and transit traffic are included. Drag to rotate, scroll to zoom, hover for numbers.</p>
+
+<div class="controls" id="controls">
+  <label>World <select id="world"></select></label>
+  <label>Round <select id="round"></select></label>
+  <label>Layer <select id="layer">
+    <option value="both">inbound + outbound</option>
+    <option value="in">inbound</option>
+    <option value="out">outbound</option>
+  </select></label>
+  <label>Height <select id="metric">
+    <option value="dollars">$ at home prices</option>
+    <option value="mb">Mb</option>
+  </select></label>
+  <label title="Multiply each class by the statement's home Mb / the Mb on the map, which assumes company traffic is spread across ASes like home traffic."><input type="checkbox" id="homeshare"> scale each class to the statement's home Mb</label>
+  <button id="reset" type="button">Reset view</button>
+</div>
+
+<div class="layout">
+  <div>
+    <div class="stage" id="stage">
+      <canvas id="map"></canvas>
+      <div id="tip"></div>
+    </div>
+    <div id="source" class="note">Loading...</div>
+  </div>
+  <div>
+    <section id="legend"><h2 style="margin-top:0">Legend</h2><div class="body"></div></section>
+    <section id="totals"><h2>Totals</h2><div class="body"></div></section>
+    <section id="reconcile"><h2>Reconciliation with the statement</h2><div class="body"></div></section>
+    <section id="notes"><h2>Caveats</h2><div class="body"></div></section>
+  </div>
+</div>
+
+<script>
+  const TIER1 = "100", INSIDE = "inside";
+  const RELATIONS = [
+    ["us", "us (our own AS: traffic that never left it)"],
+    ["provider", "our provider (we buy transit)"],
+    ["customer", "our transit customer"],
+    ["backup", "backup (either side)"],
+    ["peer", "peer"],
+    ["none", "no agreement"],
+    ["tier1", "Tier-1 / external content"],
+    ["inside", "dropped inside our AS before it left (destination unknown)"],
+  ];
+  const state = { data: null, world: null, round: null, layer: "both", metric: "dollars", homeShare: false,
+                  yaw: -0.35, pitch: 0.7, zoom: 1, hits: [], hover: null };
+
+  const el = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "class") node.className = value; else node.setAttribute(key, value);
+    }
+    node.append(...children);
+    return node;
+  };
+  const $ = id => document.getElementById(id);
+  const body = id => document.querySelector(`#${id} .body`);
+  const money = value => (value < 0 ? "-$" : "$") + Math.abs(value).toFixed(value !== 0 && Math.abs(value) < 10 ? 2 : 0);
+  const mbText = value => value.toFixed(value < 10 ? 2 : 1) + " Mb";
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  // ---- data ------------------------------------------------------------------------------------
+  const entry = () => state.data.rounds.find(item => item.world === state.world && item.round === state.round);
+  const price = name => state.data.classes.find(c => c.name === name).home_price_per_mb;
+
+  function homeFactors(round) {
+    const factors = {};
+    for (const row of round.reconcile) factors[row.class] = row.layers_mb > 0 ? row.statement_offered_mb / row.layers_mb : 0;
+    return factors;
+  }
+
+  // Per tile key: per class {mb, on_time_mb, late_mb, lost_mb, samples} summed over the chosen layers, with the value.
+  function tileValues(round) {
+    const layers = state.layer === "both" ? ["in", "out"] : [state.layer];
+    const factor = state.homeShare ? homeFactors(round) : null;
+    const tiles = {};
+    for (const layer of layers) {
+      for (const [key, classes] of Object.entries(round.layers[layer].tiles)) {
+        const tile = tiles[key] ??= { classes: {}, layers: {} };
+        for (const [name, cell] of Object.entries(classes)) {
+          const scale = factor ? factor[name] : 1;
+          const into = tile.classes[name] ??= { mb: 0, on_time_mb: 0, late_mb: 0, lost_mb: 0, samples: 0, sampled: false };
+          into.mb += cell.mb * scale; into.on_time_mb += cell.on_time_mb * scale;
+          into.late_mb += cell.late_mb * scale; into.lost_mb += cell.lost_mb * scale;
+          if (cell.samples !== undefined) { into.samples += cell.samples; into.sampled = true; }
+          const per = tile.layers[layer] ??= { total: 0, earned: 0 };
+          per.total += measure(name, cell.mb * scale); per.earned += measure(name, cell.on_time_mb * scale);
+        }
+      }
+    }
+    for (const tile of Object.values(tiles)) {
+      tile.total = 0; tile.earned = 0;
+      for (const [name, cell] of Object.entries(tile.classes)) { tile.total += measure(name, cell.mb); tile.earned += measure(name, cell.on_time_mb); }
+    }
+    return tiles;
+  }
+  const measure = (name, mb) => state.metric === "dollars" ? mb * price(name) : mb;
+  const fmt = value => state.metric === "dollars" ? money(value) : mbText(value);
+
+  function relationOf(round, key) {
+    if (key === TIER1) return "tier1";
+    if (key === INSIDE) return "inside";
+    if (key === String(round.as_id)) return "us";
+    const rels = round.relations[key] || [];
+    if (!rels.length) return "none";
+    return rels[0].startsWith("backup") ? "backup" : rels[0];
+  }
+  const relationText = (round, key) => {
+    const rels = round.relations[key];
+    return rels && rels.length ? rels.join(" + ").replace(/_/g, " ") : RELATIONS.find(r => r[0] === relationOf(round, key))[1];
+  };
+
+  // ---- geometry: the ring of sectors on the ground plane (x east, y north, z up) ------------------
+  const RING_OUT = 10, RING_MID = 7.6, RING_IN = 5.2, GAP = 0.05;
+  function ringTile(sector, slot, sectors) {
+    const span = (2 * Math.PI) / sectors;
+    const start = Math.PI / 2 - sector * span;            // sector 0 starts at the top, sectors run clockwise
+    const half = slot % 2 === 0 ? [start - GAP, start - span / 2 + GAP / 2] : [start - span / 2 - GAP / 2, start - span + GAP];
+    const [r0, r1] = slot < 2 ? [RING_MID + 0.12, RING_OUT] : [RING_IN, RING_MID - 0.12];  // north pass outside, south inside
+    const steps = 4, outer = [], inner = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = half[0] + (half[1] - half[0]) * (i / steps);
+      outer.push([r1 * Math.cos(a), r1 * Math.sin(a)]);
+      inner.push([r0 * Math.cos(a), r0 * Math.sin(a)]);
+    }
+    return [...outer, ...inner.reverse()];  // clockwise seen from above
+  }
+  const square = (cx, cy, size) => [[cx - size, cy + size], [cx + size, cy + size], [cx + size, cy - size], [cx - size, cy - size]];
+  function insideTile(seatPoly) {   // inside the ring, on the Tier-1's far side from our seat, so our towers never hide it
+    const cx = seatPoly.reduce((s, p) => s + p[0], 0) / seatPoly.length, cy = seatPoly.reduce((s, p) => s + p[1], 0) / seatPoly.length;
+    const r = Math.hypot(cx, cy), ux = cx / r, uy = cy / r;
+    const at = -3.2;
+    return square(ux * at, uy * at, 0.8);
+  }
+  const centroid = poly => [poly.reduce((s, p) => s + p[0], 0) / poly.length, poly.reduce((s, p) => s + p[1], 0) / poly.length];
+
+  // ---- projection --------------------------------------------------------------------------------
+  let view = null;
+  function makeView(canvas) {
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw), cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
+    const scale = Math.min(width, height) / 27 * state.zoom;
+    const cx = width / 2, cy = height * 0.56;
+    return {
+      project([x, y, z]) {
+        const xr = x * cosY - y * sinY, yr = x * sinY + y * cosY;
+        return [cx + xr * scale, cy - (yr * sinP + z * cosP) * scale];
+      },
+      depth([x, y, z]) {   // larger is farther from the viewer
+        const yr = x * sinY + y * cosY;
+        return yr * cosP - z * sinP;
+      },
+    };
+  }
+
+  function rgb(hex) {
+    const value = hex.replace("#", "");
+    return [0, 2, 4].map(i => parseInt(value.slice(i, i + 2), 16));
+  }
+  const shade = ([r, g, b], f, alpha = 1) => `rgba(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)},${alpha})`;
+
+  function prismFaces(poly, z0, z1) {
+    const faces = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      faces.push({ kind: "side", pts: [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], edge: [b[0] - a[0], b[1] - a[1]] });
+    }
+    faces.push({ kind: "top", pts: poly.map(p => [p[0], p[1], z1]) });
+    return faces;
+  }
+  const signedArea = pts => pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+
+  // ---- render ------------------------------------------------------------------------------------
+  function buildScene(round) {
+    const world = state.data.worlds[String(state.world)];
+    const sectors = Math.max(1, ...world.map.map(seat => seat.sector + 1));
+    const tiles = tileValues(round);
+    const items = [];
+    for (const seat of world.map) {
+      const key = String(seat.as_id);
+      items.push({ key, poly: ringTile(seat.sector, seat.slot, sectors), seat, value: tiles[key] });
+    }
+    items.push({ key: TIER1, poly: square(0, 0, 1.6), seat: { as_id: 100, team: "Tier-1 / external content" }, value: tiles[TIER1] });
+    const ours = items.find(item => item.key === String(round.as_id));
+    if (ours && tiles[INSIDE]) items.push({ key: INSIDE, poly: insideTile(ours.poly), seat: { team: "dropped inside us" }, value: tiles[INSIDE] });
+    // Tiles we exchanged traffic with but that are not on the map (should not happen) go in a row below the ring.
+    let spare = 0;
+    for (const key of Object.keys(tiles)) {
+      if (!items.some(item => item.key === key)) items.push({ key, poly: square(-6 + 2 * spare++, -RING_OUT - 2.5, 0.7), seat: { as_id: key, team: `AS ${key}` }, value: tiles[key] });
+    }
+    const max = Math.max(1e-9, ...items.map(item => item.value ? item.value.total : 0));
+    for (const item of items) {
+      item.relation = relationOf(round, item.key);
+      item.total = item.value ? item.value.total : 0;
+      item.earned = item.value ? item.value.earned : 0;
+      item.hEarned = (item.earned / max) * 9;
+      item.hTotal = (item.total / max) * 9;
+      item.center = centroid(item.poly);
+    }
+    return { items, sectors, max };
+  }
+
+  function draw() {
+    const canvas = $("map");
+    const round = entry();
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = canvas.clientWidth * ratio; canvas.height = canvas.clientHeight * ratio;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.fillStyle = css("--surface"); ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    state.hits = [];
+    if (!round || round.error) return;
+    view = makeView(canvas);
+    const scene = buildScene(round);
+    const colours = Object.fromEntries(RELATIONS.map(([name]) => [name, rgb(css(`--${name}`))]));
+    const ink2 = css("--ink-2"), plate = rgb(css("--plate")), surface = css("--surface");
+
+    // Ground: the IXP ring and IXP markers.
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = css("--grid");
+    ctx.beginPath();
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * 2 * Math.PI, [sx, sy] = view.project([RING_MID * Math.cos(a), RING_MID * Math.sin(a), 0]);
+      i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy);
+    }
+    ctx.stroke();
+    ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let j = 0; j < scene.sectors; j++) {
+      const a = Math.PI / 2 - (j * 2 * Math.PI) / scene.sectors;
+      const [ix, iy] = view.project([RING_MID * Math.cos(a), RING_MID * Math.sin(a), 0]);
+      ctx.fillStyle = ink2; ctx.beginPath(); ctx.arc(ix, iy, 3, 0, 2 * Math.PI); ctx.fill();
+      const [lx, ly] = view.project([(RING_OUT + 0.8) * Math.cos(a), (RING_OUT + 0.8) * Math.sin(a), 0]);
+      ctx.fillText(`IXP ${j}`, lx, ly);
+    }
+
+    // Prisms, far to near (painter's algorithm): each tile is a plate, a solid earned block and a ghost lost block.
+    const order = [...scene.items].sort((a, b) => view.depth([b.center[0], b.center[1], 0]) - view.depth([a.center[0], a.center[1], 0]));
+    for (const item of order) {
+      const colour = colours[item.relation];
+      const parts = [];
+      const plateTop = 0.08;
+      parts.push({ z0: 0, z1: plateTop, fill: (f) => shade(item.total > 0 ? colour : plate, item.total > 0 ? f * 0.85 : f, item.total > 0 ? 0.55 : 1), stroke: null });
+      if (item.hEarned > 0.001) parts.push({ z0: plateTop, z1: plateTop + item.hEarned, fill: (f) => shade(colour, f), stroke: shade(colour, 0.6) });
+      if (item.hTotal - item.hEarned > 0.001) parts.push({ z0: plateTop + item.hEarned, z1: plateTop + item.hTotal, fill: (f) => shade(colour, f, 0.16), stroke: shade(colour, 0.9, 0.9), dashed: true });
+      for (const part of parts) {
+        for (const face of prismFaces(item.poly, part.z0, part.z1)) {
+          const pts = face.pts.map(p => view.project(p));
+          if (face.kind === "side" && signedArea(pts) <= 0) continue;  // facing away
+          let f = 1;
+          if (face.kind === "side") {   // light from the upper left of the screen
+            const [ex, ey] = face.edge, len = Math.hypot(ex, ey) || 1;
+            const nx = ey / len, ny = -ex / len;
+            f = 0.62 + 0.25 * (nx * Math.cos(state.yaw + 2.4) + ny * Math.sin(state.yaw + 2.4));
+          }
+          ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+          ctx.fillStyle = part.fill(f); ctx.fill();
+          if (part.stroke) {
+            ctx.setLineDash(part.dashed ? [3, 3] : []); ctx.strokeStyle = part.stroke; ctx.lineWidth = part.dashed ? 1 : 0.6; ctx.stroke(); ctx.setLineDash([]);
+          }
+          state.hits.push({ pts, item });
+        }
+      }
+      if (item.key === String(round.as_id)) {   // outline our own seat
+        const pts = item.poly.map(p => view.project([p[0], p[1], 0.09]));
+        ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+        ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+
+    // Labels on the tall towers, drawn last so they sit on top.
+    const ranked = scene.items.filter(item => item.total > 0).sort((a, b) => b.total - a.total);
+    const placed = [];
+    const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (const [index, item] of ranked.entries()) {
+      if (index >= 12 && item.total < scene.max * 0.25) break;
+      const [x, y] = view.project([item.center[0], item.center[1], 0.08 + item.hTotal]);
+      const lines = [labelName(item, round), fmt(item.total) + (item.total > item.earned + 1e-9 ? ` (${fmt(item.earned)} on time)` : "")];
+      ctx.font = "600 11px system-ui, sans-serif";
+      const width = Math.max(...lines.map(line => ctx.measureText(line).width)) + 8;
+      let box = null;
+      for (const [dx, lift] of [[0, 6], [0, 22], [0, 38], [-0.6, 10], [0.6, 10], [-0.6, 30], [0.6, 30], [0, 56]]) {   // nudge past labels already placed
+        const candidate = { x: x - width / 2 + dx * width, y: y - lift - 28, w: width, h: 28 };
+        if (!placed.some(other => overlaps(candidate, other))) { box = candidate; break; }
+      }
+      if (!box) continue;
+      placed.push(box);
+      ctx.fillStyle = surface; ctx.globalAlpha = 0.88; ctx.fillRect(box.x, box.y, box.w, box.h); ctx.globalAlpha = 1;
+      const mid = box.x + box.w / 2;
+      ctx.strokeStyle = ink2; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(mid, box.y + box.h); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = css("--ink");
+      ctx.fillText(lines[0], mid, box.y + 8);
+      ctx.font = "11px system-ui, sans-serif"; ctx.fillText(lines[1], mid, box.y + 21);
+    }
+  }
+
+  const layerName = (round, layer) => `${layer === "in" ? "inbound" : "outbound"} by ${round.layers[layer].by}`;
+
+  function labelName(item, round) {
+    if (item.key === TIER1) return "Tier-1 / content";
+    if (item.key === INSIDE) return "dropped inside us";
+    const team = item.seat.team || "starter";
+    const short = team.length > 16 ? team.slice(0, 15) + "…" : team;
+    return `AS ${item.key} ${short}${item.key === String(round.as_id) ? " (us)" : ""}`;
+  }
+
+  // ---- hover -------------------------------------------------------------------------------------
+  function inside(pts, x, y) {
+    let hit = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  }
+
+  function showTip(event) {
+    const canvas = $("map"), tip = $("tip");
+    const rect = canvas.getBoundingClientRect(), x = event.clientX - rect.left, y = event.clientY - rect.top;
+    let found = null;
+    for (let i = state.hits.length - 1; i >= 0; i--) if (inside(state.hits[i].pts, x, y)) { found = state.hits[i].item; break; }
+    if (!found) { tip.style.display = "none"; return; }
+    const round = entry();
+    const rows = [];
+    const classes = found.value ? found.value.classes : {};
+    for (const c of state.data.classes) {
+      const cell = classes[c.name];
+      if (!cell || cell.mb <= 0) continue;
+      rows.push(el("tr", {}, el("td", {}, c.name), el("td", {}, cell.mb.toFixed(2)), el("td", {}, cell.on_time_mb.toFixed(2)),
+        el("td", {}, (cell.late_mb + cell.lost_mb).toFixed(2)), el("td", {}, money(cell.on_time_mb * c.home_price_per_mb)),
+        el("td", {}, money((cell.mb - cell.on_time_mb) * c.home_price_per_mb)), el("td", {}, cell.sampled ? String(cell.samples) : "meter")));
+    }
+    const perLayer = found.value ? Object.entries(found.value.layers).map(([layer, v]) =>
+      `${layerName(round, layer)}: ${fmt(v.total)}, ${fmt(v.earned)} on time`) : [];
+    tip.replaceChildren(
+      el("div", { style: "font-weight:600" }, labelName(found, round)),
+      el("div", { class: "muted" }, relationText(round, found.key) + (found.seat && found.seat.ai ? " · AI seat" : "")),
+      el("div", {}, found.total > 0 ? `${fmt(found.total)} at stake: ${fmt(found.earned)} on time, ${fmt(found.total - found.earned)} late or lost` : "no traffic with us in this layer"),
+      ...perLayer.map(text => el("div", { class: "muted" }, text)),
+      rows.length ? el("table", {}, el("tr", {}, ...["class", "Mb", "on time", "late+lost", "$ at home prices: on time", "$ at home prices: late+lost", "n"].map(h => el("th", {}, h))), ...rows) : "");
+    tip.style.display = "block";
+    const left = Math.min(x + 14, canvas.clientWidth - tip.offsetWidth - 4);
+    const top = y + 14 + tip.offsetHeight > canvas.clientHeight ? y - tip.offsetHeight - 10 : y + 14;
+    tip.style.left = `${Math.max(4, left)}px`; tip.style.top = `${Math.max(4, top)}px`;
+  }
+
+  // ---- side panel --------------------------------------------------------------------------------
+  function renderPanel() {
+    const round = entry();
+    body("legend").replaceChildren(el("div", { class: "legend" },
+      ...RELATIONS.flatMap(([name, text]) => [el("div", { class: "swatch", style: `background:var(--${name})` }), el("div", {}, text)]),
+      el("div", { class: "swatch ghost" }), el("div", {}, "ghost: late or lost traffic")));
+    if (!round) {
+      $("source").replaceChildren(el("div", { class: "alert" }, `no data for W${state.world} round ${state.round}`));
+      for (const id of ["totals", "reconcile", "notes"]) body(id).replaceChildren();
+      return;
+    }
+    if (round.error) {
+      $("source").replaceChildren(el("div", { class: "alert" }, `W${round.world} round ${round.round}: ${round.error}`));
+      for (const id of ["totals", "reconcile", "notes"]) body(id).replaceChildren();
+      return;
+    }
+    const layers = state.layer === "both" ? ["in", "out"] : [state.layer];
+    $("source").replaceChildren(
+      ...layers.map(layer => el("div", {}, `${round.layers[layer].label} [source: ${round.layers[layer].source}]`)),
+      el("div", {}, `Map and agreements from the read API as of ${state.data.as_of}; check on the website before acting.` +
+        (state.homeShare ? " Scaled per class to the statement's home Mb." : "")));
+
+    const tiles = tileValues(round);
+    const sum = keyFilter => Object.entries(tiles).filter(([key]) => keyFilter(key)).reduce((s, [, t]) => [s[0] + t.total, s[1] + t.earned], [0, 0]);
+    const [allTotal, allEarned] = sum(() => true);
+    const [t1Total, t1Earned] = sum(key => key === TIER1);
+    const [inTotal] = sum(key => key === INSIDE);
+    const statement = round.statement;
+    const homes = Object.values(statement.homes).reduce((s, v) => s + v, 0);
+    const companies = Object.values(statement.companies).reduce((s, v) => s + v, 0);
+    const line = (label, value) => el("tr", {}, el("td", {}, label), el("td", {}, value));
+    body("totals").replaceChildren(el("table", { class: "data" },
+      line("on the map, all tiles", `${fmt(allTotal)} (${fmt(allEarned)} on time)`),
+      line("of which Tier-1 / content", `${fmt(t1Total)} (${fmt(t1Earned)} on time)`),
+      line("of which dropped inside us", fmt(inTotal)),
+      line("statement: homes paid", money(homes)),
+      line("statement: companies paid", money(companies) + " (not per AS: contract × q² share)"),
+      line("statement: Tier-1 fee", money(statement.tier1_fee || 0) + ` on ${(statement.tier1_mb || 0).toFixed(1)} Mb`),
+      line("Tier-1 Mb not on any meter", round.tier1_unmetered_mb === null ? "-" : mbText(round.tier1_unmetered_mb))));
+
+    const factor = state.homeShare ? homeFactors(round) : {};
+    // Always the raw map against the statement; with the home-share box ticked, also the factor applied to the bars.
+    const rows = round.reconcile.map(row => {
+      const gap = (row.layers_on_time_mb - row.statement_on_time_mb) * row.price;
+      return el("tr", {}, el("td", {}, row.class), el("td", {}, row.statement_offered_mb.toFixed(1)), el("td", {}, row.layers_mb.toFixed(1)),
+        el("td", {}, row.statement_on_time_mb.toFixed(1)), el("td", {}, row.layers_on_time_mb.toFixed(1)),
+        el("td", { class: Math.abs(gap) > 50 ? "gap-bad" : "" }, money(gap)),
+        ...(state.homeShare ? [el("td", {}, `×${factor[row.class].toFixed(2)}`)] : []));
+    });
+    body("reconcile").replaceChildren(
+      el("p", { class: "note" }, "Statement home Mb (sent + received, R9) against the in + out tiles summed over every AS. The map counts every customer packet we sent or received, so company and some transit traffic make it run high; Calls at $35/Mb shows that most."),
+      el("table", { class: "data" }, el("tr", {}, ...["class", "home Mb", "map Mb", "home on time", "map on time", "gap $", ...(state.homeShare ? ["bars ×"] : [])].map(h => el("th", {}, h))), ...rows),
+      round.factors ? el("p", { class: "note" }, "Diary scale (meter Mb per diary Mb), inbound: " +
+        Object.entries(round.factors.in).map(([c, f]) => `${c} ${f.k.toFixed(1)}${f.pooled ? "*" : ""} (n=${f.samples})`).join(", ") +
+        ". * = pooled over classes (too few samples).") : "");
+
+    body("notes").replaceChildren(
+      el("p", { class: "note" }, (round.layers.in.by === "origin"
+        ? "Inbound bars name the AS the traffic came from (switch-diary traces). "
+        : "Inbound bars name the neighbour the traffic arrived from, not where it started (no switch diary for this round). ") +
+        "Outbound bars name the neighbour it left through, not its final destination: traffic to an AS we reach through a peer, provider or the Tier-1 is drawn on that neighbour."),
+      el("p", { class: "note" }, "Dollars are home prices (R9) times Mb, including company and transit packets in the measured traffic. Company contract payments are not on the map. Calls have a much higher home price than Web and Video, so small differences in sampled Calls volumes can produce large dollar differences. Trading has a home price of $0 and shows only in Mb. Scaling to home Mb changes class totals but cannot identify which AS's packets earned home income."),
+      ...round.notes.map(note => el("p", { class: "note" }, note)),
+      round.diary_last_ms ? el("p", { class: "note" }, "Switch diary coverage (last snapshot): " +
+        Object.entries(round.diary_last_ms).map(([sw, ms]) => `switch ${sw} ${(ms / 1000).toFixed(1)} s`).join(", ") + ".") : "");
+  }
+
+  // ---- controls ----------------------------------------------------------------------------------
+  function fillSelects() {
+    const worlds = [...new Set(state.data.rounds.map(r => r.world))].sort((a, b) => a - b);
+    $("world").replaceChildren(...worlds.map(w => el("option", { value: w }, `W${w}`)));
+    $("world").value = state.world;
+    const rounds = [...new Set(state.data.rounds.filter(r => r.world === state.world).map(r => r.round))].sort((a, b) => a - b);
+    $("round").replaceChildren(...rounds.map(n => el("option", { value: n }, `Round ${n}`)));
+    if (!rounds.includes(state.round)) state.round = rounds[rounds.length - 1];
+    $("round").value = state.round;
+  }
+  function refresh() { fillSelects(); labelLayers(); renderPanel(); draw(); }
+  function labelLayers() {   // the layer menu says what each layer is keyed by in this round (origin or next hop)
+    const round = entry();
+    if (!round || round.error) return;
+    const [both, inbound, outbound] = $("layer").options;
+    inbound.textContent = layerName(round, "in");
+    outbound.textContent = layerName(round, "out");
+    both.textContent = `${layerName(round, "in")} + ${layerName(round, "out")}`;
+  }
+  // Turn the ring so our own seat is at the back: our tall neighbours then stand behind the rest of the map.
+  function homeView() {
+    const world = state.data && state.data.worlds[String(state.world)];
+    const seat = world && world.seat;
+    const sectors = world ? Math.max(1, ...world.map.map(s => s.sector + 1)) : 8;
+    const angle = seat ? Math.PI / 2 - (seat.sector + 0.5) * (2 * Math.PI) / sectors : Math.PI / 2;
+    state.yaw = Math.PI / 2 - angle; state.pitch = 0.7; state.zoom = 1;
+  }
+
+  $("world").addEventListener("change", e => { state.world = Number(e.target.value); homeView(); refresh(); });
+  $("round").addEventListener("change", e => { state.round = Number(e.target.value); refresh(); });
+  $("layer").addEventListener("change", e => { state.layer = e.target.value; refresh(); });
+  $("metric").addEventListener("change", e => { state.metric = e.target.value; refresh(); });
+  $("homeshare").addEventListener("change", e => { state.homeShare = e.target.checked; refresh(); });
+  $("reset").addEventListener("click", () => { homeView(); draw(); });
+
+  const canvas = $("map");
+  let drag = null;
+  canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: state.yaw, pitch: state.pitch }; canvas.setPointerCapture(e.pointerId); canvas.classList.add("dragging"); $("tip").style.display = "none"; });
+  canvas.addEventListener("pointermove", e => {
+    if (!drag) { if (state.data) showTip(e); return; }
+    state.yaw = drag.yaw + (e.clientX - drag.x) * 0.008;
+    state.pitch = Math.min(Math.PI / 2, Math.max(0.12, drag.pitch + (e.clientY - drag.y) * 0.006));
+    draw();
+  });
+  const endDrag = () => { drag = null; canvas.classList.remove("dragging"); };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("pointerleave", () => { if (!drag) $("tip").style.display = "none"; });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); state.zoom = Math.min(4, Math.max(0.4, state.zoom * Math.exp(-e.deltaY * 0.0012))); draw(); }, { passive: false });
+  window.addEventListener("resize", () => { if (state.data) draw(); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (state.data) draw(); });
+
+  fetch("/api/traffic")
+    .then(async response => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+      return response.json();
+    })
+    .then(data => {
+      state.data = data;
+      if (!data.rounds.length) { $("source").replaceChildren(el("div", { class: "alert" }, "no rounds on disk")); return; }
+      const latest = data.rounds.reduce((best, r) => (r.round > best.round || (r.round === best.round && r.world < best.world)) ? r : best);
+      state.world = latest.world; state.round = latest.round;
+      homeView();
+      refresh();
+    })
+    .catch(error => { $("source").replaceChildren(el("div", { class: "alert" }, `failed to load traffic: ${error.message}`)); });
+</script>
+</body>
+</html>

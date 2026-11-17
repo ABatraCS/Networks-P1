@@ -8,10 +8,14 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def fetch_rounds(out_dir: Path, get) -> list[tuple[int, int]]:
-    """Write statement-wW-rR.json for every statement in /api/state, and readings-wW-rR.csv unless already saved."""
+    """Write state.json (the /api/state view, statement bodies left out), statement-wW-rR.json for every statement
+    in it, and readings-wW-rR.csv unless already saved."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    state = get("/api/state")
+    slim = dict(state, statements=[{k: v for k, v in entry.items() if k != "statement"} for entry in state["statements"]])
+    (out_dir / "state.json").write_text(json.dumps(slim, indent=1))
     written = []
-    for entry in get("/api/state")["statements"]:
+    for entry in state["statements"]:
         world, round_number = int(entry["world"]), int(entry["round"])
         if "statement" not in entry:
             raise ValueError(f"API statement for world {world} round {round_number} has no body")

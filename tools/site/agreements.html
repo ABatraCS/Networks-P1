@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!-- Agreements tab: who covers each neighbour next round, files waiting on a signature, old-form agreements. Reads /api/game-state. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agreements</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
+    --ok: #2a78d6; --warn: #b26a00; --warn-bg: #fff4e0; --bad: #b3261e; --bad-bg: #fbe9e7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #34332f;
+      --ok: #3987e5; --warn: #f0b056; --warn-bg: #3a2c14; --bad: #ff8a80; --bad-bg: #3b1f1c;
+    }
+  }
+  body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 15px; margin: 24px 0 8px; }
+  h3 { font-size: 14px; margin: 16px 0 6px; }
+  table { border-collapse: collapse; }
+  th, td { padding: 4px 10px; text-align: left; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--ink-2); }
+  .alert { color: var(--bad); }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: 600; }
+  .pill.ok { color: var(--ok); border: 1px solid var(--ok); }
+  .pill.warn { color: var(--warn); background: var(--warn-bg); }
+  .pill.bad { color: var(--bad); background: var(--bad-bg); }
+  .reads { max-width: 520px; color: var(--ink-2); }
+  .worlds { display: flex; gap: 6px; margin: 12px 0; }
+  .worlds button { font: inherit; padding: 4px 12px; border: 1px solid var(--grid); background: none; color: var(--ink); border-radius: 6px; cursor: pointer; }
+  .worlds button.active { background: var(--grid); font-weight: 600; }
+  ul.todo { margin: 4px 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<h1>Agreements</h1>
+<div id="asof" class="muted">Loading...</div>
+
+<section id="todo"><h2>Waiting on a person</h2><div class="body">Loading...</div></section>
+<section id="world"><h2>By world</h2><div class="worlds" id="world-picker"></div><div class="body"></div></section>
+
+<script>
+  const el = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "class") node.className = value; else node.setAttribute(key, value);
+    }
+    node.append(...children.filter(child => child !== null && child !== undefined));
+    return node;
+  };
+  const table = (headers, rows) => el("table", {},
+    el("tr", {}, ...headers.map(h => el("th", {}, h))),
+    ...rows.map(cells => el("tr", {}, ...cells.map(c => c instanceof Node ? el("td", {}, c) : el("td", {}, String(c ?? ""))))));
+  const pill = (kind, text) => el("span", { class: "pill " + kind }, text);
+  const central = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " CT";
+  const money = x => "$" + Number(x).toFixed(2);
+
+  let state = null, world = "1";
+
+  // What each agreement means for us: partner, kind, and the rounds it runs.
+  function ourFiles(w) {
+    return state.agreement_files.filter(f => String(f.world) === w).map(f => {
+      const others = (f.parties || []).map(p => p.team).filter(t => t !== state.team);
+      // Links name parties as written in the file ("JAL"); parties_as_written lines up with parties by index.
+      const written = f.parties_as_written || [];
+      const alias = written[(f.parties || []).findIndex(p => p.team === state.team)] ?? state.team;
+      const link = (f.links || []).find(l => l.includes(alias) || l.includes(state.team));
+      const noLink = /joint .*bid/i.test((f.reads || []).join(" ")) ? "joint bid" : "no link";
+      const signedByUs = (f.parties || []).some(p => p.team === state.team && p.signed);
+      const waitingOn = (f.parties || []).filter(p => !p.signed).map(p => p.team);
+      return { ...f, others, kind: link ? link[2] : noLink, signedByUs, waitingOn };
+    });
+  }
+  function ourOld(w) {
+    return state.agreements.filter(a => String(a.world) === w && (a.a === state.team || a.b === state.team))
+      .map(a => ({ ...a, partner: a.a === state.team ? a.b : a.a }));
+  }
+  const covers = (range, n) => Array.isArray(range) && range[0] <= n && n <= range[1];
+
+  function coverage(w, team, n) {
+    const files = ourFiles(w).filter(f => f.others.includes(team));
+    const signed = files.filter(f => f.status === "signed" && covers(f.in_force, n));
+    const old = ourOld(w).filter(a => a.partner === team && !a.declined && covers(a.rounds, n));
+    const open = files.filter(f => f.status === "open");
+    return { signed, old, open };
+  }
+
+  function renderTodo() {
+    const n = state.next_round.n, items = [];
+    for (const w of Object.keys(state.worlds).sort()) {
+      for (const f of ourFiles(w).filter(f => f.status === "open")) {
+        if (!f.signedByUs) items.push([`W${w}`, pill("bad", "waiting on us"),
+          el("div", { class: "reads" }, el("b", {}, `file ${f.id} (${f.kind}) from ${f.proposer}, cap ${money(f.cap || 0)}: `), (f.reads || []).join(" ")), f.file]);
+        else items.push([`W${w}`, pill("warn", "waiting on them"), `file ${f.id} (${f.kind}) waiting on ${f.waitingOn.join(", ")}`, f.file]);
+      }
+      for (const nb of state.worlds[w].neighbours) {
+        if (!nb.team) continue;
+        const c = coverage(w, nb.team, n);
+        if (!c.signed.length && !c.old.length && !c.open.length)
+          items.push([`W${w}`, pill("warn", "no agreement"), `AS ${nb.as_id} ${nb.team}: nothing signed or open for Round ${n}`, ""]);
+      }
+    }
+    const body = document.querySelector("#todo .body");
+    body.replaceChildren(items.length
+      ? table(["World", "", "What", "File"], items)
+      : el("p", { class: "muted" }, "Nothing is waiting."));
+    body.append(el("p", { class: "muted" }, "Facts from the API, not advice: whether to sign, offer or decline is the team's call, made by a person on the website."));
+  }
+
+  function renderWorld() {
+    const n = state.next_round.n, w = world, seat = state.worlds[w].seat;
+    const body = document.querySelector("#world .body");
+    document.querySelectorAll("#world-picker button").forEach(b => b.classList.toggle("active", b.dataset.w === w));
+
+    const neighbourRows = state.worlds[w].neighbours.map(nb => {
+      if (!nb.team) return [nb.as_id, el("span", { class: "muted" }, "(starter seat)"), `${nb.sector}/${nb.slot}`, pill("warn", "unclaimed"), ""];
+      const c = coverage(w, nb.team, n);
+      const parts = [
+        ...c.signed.map(f => `file ${f.id} ${f.kind}, Rounds ${f.in_force[0]}–${f.in_force[1]}${f.renewal_declined_by ? " (renewal declined)" : ""}`),
+        ...c.old.map(a => `old form ${a.kind}, Rounds ${a.rounds[0]}–${a.rounds[1]}`),
+        ...c.open.map(f => `open file ${f.id} ${f.kind}, ${f.signedByUs ? "waiting on them" : "waiting on us"}`),
+      ];
+      const status = c.signed.length || c.old.length ? pill("ok", "covered") : c.open.length ? pill("warn", "pending") : pill("bad", "none");
+      return [nb.as_id, nb.team, `${nb.sector}/${nb.slot}`, status, parts.join("; ")];
+    });
+
+    const files = ourFiles(w).sort((a, b) => (a.status > b.status) - (a.status < b.status) || a.id - b.id);
+    const fileRows = files.map(f => {
+      const paid = (f.would_have_paid || []).map(r => r.error ? `R${r.round}: error` : `R${r.round}: ${r.pay.map(money).join(" / ")}`).join(", ");
+      return [f.id, f.status, f.others.join(", "), f.kind,
+        f.in_force ? `${f.in_force[0]}–${f.in_force[1]}` : (f.rounds ? `${f.rounds} rounds` : ""),
+        f.cap ? money(f.cap) : "0", el("div", { class: "reads" }, (f.reads || []).join(" ")), paid];
+    });
+
+    const oldRows = ourOld(w).map(a => [a.id, a.partner, a.kind, `${a.rounds[0]}–${a.rounds[1]}`,
+      covers(a.rounds, n) ? pill("ok", `runs Round ${n}`) : pill("warn", `ended before Round ${n}`),
+      Object.entries(a.terms || {}).map(([k, v]) => `${k} ${v}`).join(", "), a.max ? money(a.max) : ""]);
+
+    body.replaceChildren(
+      el("p", { class: "muted" }, `Our seat: AS ${seat.as_id}, sector ${seat.sector}, slot ${seat.slot}. Coverage is for Round ${n}.`),
+      el("h3", {}, "Neighbours"), table(["AS", "Team", "Sector/slot", `Round ${n}`, "Agreements"], neighbourRows),
+      el("h3", {}, "Agreement files"),
+      fileRows.length ? table(["Id", "Status", "With", "Kind", "Rounds", "Cap", "Reads", "Would have paid (us / them)"], fileRows) : el("p", { class: "muted" }, "None."),
+      el("h3", {}, "Old-form agreements"),
+      oldRows.length ? table(["Id", "With", "Kind", "Rounds", `Round ${n}`, "Terms", "Max"], oldRows) : el("p", { class: "muted" }, "None."),
+    );
+  }
+
+  async function load() {
+    const response = await fetch("/api/game-state");
+    if (!response.ok) {
+      document.getElementById("asof").replaceChildren(el("span", { class: "alert" }, await response.text()));
+      return;
+    }
+    state = await response.json();
+    document.getElementById("asof").textContent =
+      `${state.team} · read from the API ${central(state.as_of)} · Round ${state.next_round.n} cutoff ${central(state.next_round.cutoff)}. Check on the website before clicking.`;
+    const picker = document.getElementById("world-picker");
+    for (const w of Object.keys(state.worlds).sort()) {
+      const button = el("button", { "data-w": w }, `World ${w}`);
+      button.onclick = () => { world = w; renderWorld(); };
+      picker.append(button);
+    }
+    renderTodo();
+    renderWorld();
+  }
+  load();
+</script>
+</body>
+</html>

@@ -108,7 +108,14 @@ make site
 
 Serves the team tools on <http://127.0.0.1:8356> (localhost only). The Money
 tab reads the statements and readings under `a4-notes/RoundLogs` and
-`runs/a4-r1` and ranks where each world lost dollars. The microwave tab is a
+`runs/a4-r1` and ranks where each world lost dollars. `make site` also saves the
+read API's `/api/state` as `runs/api/state.json`; the Agreements tab shows who
+covers each neighbour next round and which files wait on a signature, and the
+Hardware tab shows credits, our items and the open lots with their winning bids.
+Both show when the data was read. The Traffic 3D tab draws each world's ring
+with every AS extruded by the home income at stake in our traffic with it
+(inbound by origin AS from the switch diaries, outbound by next-hop AS from the
+meters), and reconciles the total against the statement. The microwave tab is a
 propagation model. Old agreement and Auction 1 hardware dashboards are archived
 under `obsolete/a4-notes/`. `make test-site` runs the active site tests.
 

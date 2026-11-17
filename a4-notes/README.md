@@ -6,6 +6,7 @@ old theories, snapshot dashboards and one-off experiments are in
 
 | File | Purpose |
 |---|---|
+| [insight.md](insight.md) | Strategy ideas and their rule limits |
 | [findings.md](findings.md) | Current mechanics and implementation status |
 | [INSIGHTS.md](INSIGHTS.md) | Game facts worked out from docs and kit source (multi-party files, transit chains) |
 | [routing-policy.md](routing-policy.md) | Active coded export exceptions and their agreement/deployment caveats |

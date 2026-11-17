@@ -76,6 +76,21 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("error", json.loads(body)["rounds"][0])
 
+    def test_game_state_serves_saved_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "state.json").write_text(json.dumps({"team": "T", "as_of": "x"}))
+            with running_server([Path(tmp)]) as base:
+                status, headers, body = fetch(base + "/api/game-state")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Content-Type"], "application/json")
+        self.assertEqual(json.loads(body)["team"], "T")
+
+    def test_game_state_missing_is_404(self):
+        with tempfile.TemporaryDirectory() as tmp, running_server([Path(tmp)]) as base:
+            status, _, body = fetch(base + "/api/game-state")
+        self.assertEqual(status, 404)
+        self.assertIn(b"make site", body)
+
     def test_binds_localhost(self):
         with running_server([]):
             pass

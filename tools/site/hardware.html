@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<!-- Hardware tab: credits, items we own and where they are, open auction lots and the winning bids. Reads /api/game-state. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hardware</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
+    --ok: #2a78d6; --warn: #b26a00; --warn-bg: #fff4e0; --bad: #b3261e; --bad-bg: #fbe9e7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #34332f;
+      --ok: #3987e5; --warn: #f0b056; --warn-bg: #3a2c14; --bad: #ff8a80; --bad-bg: #3b1f1c;
+    }
+  }
+  body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 15px; margin: 24px 0 8px; }
+  h3 { font-size: 14px; margin: 16px 0 6px; }
+  table { border-collapse: collapse; }
+  th, td { padding: 4px 10px; text-align: left; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--ink-2); }
+  .alert { color: var(--bad); }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: 600; }
+  .pill.ok { color: var(--ok); border: 1px solid var(--ok); }
+  .pill.warn { color: var(--warn); background: var(--warn-bg); }
+  .pill.bad { color: var(--bad); background: var(--bad-bg); }
+  .mine { font-weight: 700; color: var(--ok); }
+</style>
+</head>
+<body>
+<h1>Hardware</h1>
+<div id="asof" class="muted">Loading...</div>
+
+<section id="summary"><h2>Every world</h2><div class="body">Loading...</div></section>
+<section id="items"><h2>Our items</h2><div class="body">Loading...</div></section>
+<section id="lots"><h2>Open lots</h2><div class="body">Loading...</div></section>
+
+<script>
+  const el = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "class") node.className = value; else node.setAttribute(key, value);
+    }
+    node.append(...children.filter(child => child !== null && child !== undefined));
+    return node;
+  };
+  const cell = c => c instanceof Node ? el("td", {}, c) : typeof c === "number" ? el("td", { class: "num" }, String(c)) : el("td", {}, String(c ?? ""));
+  const table = (headers, rows) => el("table", {},
+    el("tr", {}, ...headers.map(h => el("th", {}, h))),
+    ...rows.map(cells => el("tr", {}, ...cells.map(cell))));
+  const pill = (kind, text) => el("span", { class: "pill " + kind }, text);
+  const central = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " CT";
+  const installed = item => String(item.state || "").startsWith("installed");
+  const worlds = state => Object.keys(state.worlds).sort();
+  const leading = lot => (lot.wins || []).some(w => w.mine);
+
+  function render(state) {
+    document.getElementById("asof").textContent =
+      `${state.team} · read from the API ${central(state.as_of)} · Round ${state.next_round.n} cutoff ${central(state.next_round.cutoff)}. Lots and bids move: check on the website before bidding.`;
+
+    document.querySelector("#summary .body").replaceChildren(table(
+      ["World", "Free cr", "Held cr", "Items", "Not installed", "Open lots", "We hold a winning bid"],
+      worlds(state).map(w => {
+        const x = state.worlds[w];
+        const idle = x.hardware.filter(i => !installed(i)).length;
+        return [`W${w}`, x.credits.free, x.credits.held, x.hardware.length,
+          idle ? pill("warn", String(idle)) : "0", x.lots.length, x.lots.filter(leading).length];
+      })));
+
+    const itemRows = worlds(state).flatMap(w => state.worlds[w].hardware.map(i => {
+      const targets = (i.targets || []).filter(t => Object.keys(t).length);
+      return [`W${w}`, i.id, i.key, i.price, installed(i) ? pill("ok", i.state) : pill("warn", i.state),
+        targets.map(t => "switch" in t ? `switch ${t.switch}` : "as" in t ? `AS ${t.as} @ IXP ${t.ixp}` : JSON.stringify(t)).join(", ")];
+    }));
+    document.querySelector("#items .body").replaceChildren(itemRows.length
+      ? table(["World", "Id", "Item", "Paid cr", "State", "Can go to"], itemRows)
+      : el("p", { class: "muted" }, "We own no hardware."));
+
+    const lotBody = document.querySelector("#lots .body");
+    lotBody.replaceChildren();
+    for (const w of worlds(state)) {
+      const lots = state.worlds[w].lots;
+      lotBody.append(el("h3", {}, `World ${w} · ${state.worlds[w].credits.free} cr free`));
+      if (!lots.length) { lotBody.append(el("p", { class: "muted" }, "No open lots.")); continue; }
+      lotBody.append(table(["Lot", "Units", "Reserve", "Min bid now", "Closes (CT)", "Winning bids"],
+        lots.map(lot => [
+          lot.name, lot.units, lot.reserve, lot.min, lot.closes,
+          (lot.wins || []).length
+            ? el("span", {}, ...lot.wins.flatMap((b, i) => [i ? ", " : "",
+                el("span", { class: b.mine ? "mine" : "" }, `${b.name} ${b.amount}${b.partners && b.partners.length ? " + " + b.partners.map(p => p.name || p).join(", ") : ""}`)]))
+            : el("span", { class: "muted" }, "no bids"),
+        ])));
+    }
+    lotBody.append(el("p", { class: "muted" },
+      "What each item does: docs/a4-auction-2-items.md. Write a top price and a reason for each lot before bidding (harness/common/network-coach-auction.md, section 5). A person places every bid on the website."));
+  }
+
+  async function load() {
+    const response = await fetch("/api/game-state");
+    if (!response.ok) {
+      document.getElementById("asof").replaceChildren(el("span", { class: "alert" }, await response.text()));
+      return;
+    }
+    render(await response.json());
+  }
+  load();
+</script>
+</body>
+</html>
