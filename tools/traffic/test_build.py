@@ -9,8 +9,8 @@ from tools.money.rules import load_rules
 from tools.traffic import build as traffic
 
 REPO = Path(__file__).resolve().parents[2]
-API = REPO / "runs/api"
-LOG_ROOTS = [REPO / "runs/a4-r1", REPO / "a4-notes/RoundLogs"]
+API = REPO / "runs"
+LOG_ROOTS = [REPO / "runs"]
 RULES = load_rules(REPO / "rules.json")
 
 READINGS_HEADER = "from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,on_time,late,lost,returned,returned_on_time\n"
@@ -18,7 +18,7 @@ DELIVERY_HEADER = ("t_ms,switch,class,dir,port,remote_switch,remote_as,samples,d
                    "dropped,d_dropped,bin_half,bin_1x,bin_2x,bin_over,volume_mb,d_volume_mb\n")
 
 
-@unittest.skipUnless((API / "state.json").exists(), "no runs/api/state.json on disk")
+@unittest.skipUnless((API / "state.json").exists(), "no runs/state.json on disk")
 class RealFilesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -137,6 +137,28 @@ class SyntheticTest(unittest.TestCase):
     def test_relations_by_round(self):
         state = json.loads((self.dir / "state.json").read_text())
         self.assertEqual(traffic.relations(state, 1, 2), {"Peer": ["peer"], "Far": ["customer"]})
+
+    def test_company_estimate_uses_equal_sector_shares_and_trading_outside_sector(self):
+        state = {"worlds": {"1": {"seat": {"sector": 0}, "map": [
+            {"as_id": n, "sector": (n - 1) // 4} for n in range(1, 33)]}}}
+        model = traffic.company_estimate(self.files(), state, json.loads((REPO / "rules.json").read_text()))
+        self.assertEqual(model["duration_s"], 5)
+        for as_id in range(1, 5):
+            self.assertEqual(model["tiles"][str(as_id)], {
+                "Web": {"mb": 7.5}, "Video": {"mb": 26.25}, "Calls": {"mb": 3.75}})
+        # Trading: 1.4 Mb/s through our AS, five seconds, both directions, 28 outside-sector ASes.
+        for as_id in range(5, 33):
+            self.assertEqual(model["tiles"][str(as_id)], {"Trading": {"mb": 0.5}})
+        for c in model["classes"]:
+            self.assertAlmostEqual(sum(t.get(c["name"], {}).get("mb", 0) for t in model["tiles"].values()), c["total_mb"])
+
+    def test_company_estimate_does_not_guess_with_missing_inputs(self):
+        raw = json.loads((REPO / "rules.json").read_text())
+        self.assertIn("error", traffic.company_estimate(self.files(), {}, raw))
+        missing = inputs.RoundFiles(1, 1, self.files().statement, None)
+        self.assertIn("error", traffic.company_estimate(missing, {}, raw))
+        self.files().readings.write_text(READINGS_HEADER + "1,Us,2,Peer,1,5,10,1,Web,0,0,0,0,0,0\n")
+        self.assertIn("error", traffic.company_estimate(self.files(), {}, raw))
 
 
 if __name__ == "__main__":

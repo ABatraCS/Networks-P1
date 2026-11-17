@@ -21,6 +21,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from tools.money import diary, inputs
+from tools.traffic import replay, ideal
 from tools.money.rules import Rules, load_rules
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -31,15 +32,32 @@ MIN_SAMPLES = 20  # below this many sampled packets in a class, scale it with th
 RELATION_ORDER = ("provider", "customer", "backup_provider", "backup_customer", "peer")
 
 
-def build(api_roots: list[Path], log_roots: list[Path], rules_path: Path = RULES_FILE) -> dict:
+def build(api_roots: list[Path], log_roots: list[Path], rules_path: Path = RULES_FILE, *, replay_roots: list[Path] | None = None) -> dict:
     """Traffic per AS for every world and round on disk. Each round says which source each layer used."""
     api_roots = [Path(root) for root in api_roots]
     state = _load_state(api_roots)
     rules = load_rules(rules_path)
+    raw_rules = json.loads(Path(rules_path).read_text())
     rounds = []
     for files in inputs.find_rounds(api_roots, [Path(root) for root in log_roots]):
         try:
-            rounds.append(round_traffic(files, state, rules, decode_delivery(files.log)))
+            result = round_traffic(files, state, rules, decode_delivery(files.log))
+            result["duration_s"] = meter_duration(files.readings)
+            result["duration_source"] = "contiguous meter windows from 0 s" if result["duration_s"] else None
+            try:
+                replay_file = replay.find_replay(files.world, files.round, replay_roots or [])
+                result["replay"] = (replay.analyze(replay_file, result["as_id"], files.readings, raw_rules, result["duration_s"])
+                                    if replay_file else {"status": "missing", "error": "No saved replay for this world and round."})
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                result["replay"] = {"status": "error", "error": str(error)}
+            result["company_estimate"] = company_estimate(files, state, raw_rules)
+            try:
+                result["ideal_expected"] = ideal.expected(raw_rules, state.get("worlds", {}).get(str(files.world), {}),
+                                                         result["as_id"], result["duration_s"])
+                result["ideal_expected"]["rules_sha256"] = hashlib.sha256(Path(rules_path).read_bytes()).hexdigest()
+            except (KeyError, ValueError, TypeError) as error:
+                result["ideal_expected"] = {"error": str(error)}
+            rounds.append(result)
         except (KeyError, ValueError, TypeError, ZeroDivisionError) as error:
             rounds.append({"world": files.world, "round": files.round,
                            "error": f"{type(error).__name__}: {error} (statement {files.statement})"})
@@ -58,6 +76,54 @@ def _load_state(api_roots: list[Path]) -> dict:
     if path is None:
         raise ValueError(f"no state.json in {[str(root) for root in api_roots]}")
     return json.loads(path.read_text())
+
+
+def company_estimate(files: inputs.RoundFiles, state: dict, raw_rules: dict) -> dict:
+    """Expected traffic involving company sites through our AS; not measured packet outcomes.
+
+    Published company rates are already per AS. Web/Video go to sector homes;
+    Calls also return at the same rate. Trading goes to every outside-sector AS,
+    with the same rate returning. Never derive traffic Mb from contract dollars.
+    """
+    end = meter_duration(files.readings)
+    if end is None:
+        return {"error": "No complete positive meter window available to estimate the round duration."}
+    world = state.get("worlds", {}).get(str(files.world), {})
+    sector = world.get("seat", {}).get("sector")
+    local = [s["as_id"] for s in world.get("map", []) if s["sector"] == sector]
+    remote = [s["as_id"] for s in world.get("map", []) if s["sector"] != sector]
+    count = raw_rules["world"]["ases_per_sector"]
+    if sector is None or len(local) != count or len(remote) != raw_rules["world"]["ases_per_world"] - count:
+        return {"error": "A complete world map is required for the equal-split estimate."}
+    tiles = defaultdict(dict)
+    classes = []
+    for c in raw_rules["classes"]:
+        name = c["name"]
+        rate = raw_rules["traffic"]["company"][name]
+        targets = remote if name == "Trading" else local
+        directions = 2 if name in ("Calls", "Trading") else 1
+        total = rate * end * directions
+        for as_id in targets:
+            tiles[str(as_id)][name] = {"mb": total / len(targets)}
+        classes.append({"name": name, "company": c["company"], "rate_mbps": rate,
+                        "directions": directions, "total_mb": total, "targets": len(targets)})
+    return {"duration_s": end, "duration_source": "meter windows starting at 0 s",
+            "source": "rules.json traffic.company (real Mb/s per AS)", "classes": classes,
+            "sector_ases": local, "tiles": dict(tiles)}
+
+
+def meter_duration(path: Path | None) -> float | None:
+    """Observed meter coverage, not a guessed duration from the last diary sample."""
+    if path is None:
+        return None
+    with open(path, newline="") as handle:
+        windows = sorted({(float(r["start_s"]), float(r["end_s"])) for r in csv.DictReader(handle)})
+    end = 0.0
+    for start, stop in windows:
+        if start > end or stop <= start:
+            return None
+        end = max(end, stop)
+    return end if end > 0 else None
 
 
 def _world_map(state: dict, world: int) -> dict:

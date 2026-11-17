@@ -11,6 +11,7 @@
     --bad: #b3261e; --bad-bg: #fbe9e7;
     --none: #9a988f; --peer: #2a78d6; --provider: #eb6834; --customer: #1f9a5a; --backup: #8a5cd6;
     --tier1: #3d3c38; --us: #d4a017; --inside: #b3261e;
+    --class-web: #2878c7; --class-video: #8b5bc2; --class-calls: #d77716; --class-trading: #168571;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -18,6 +19,7 @@
       --bad: #ff8a80; --bad-bg: #3b1f1c;
       --none: #77756d; --peer: #3987e5; --provider: #d95926; --customer: #2fb26d; --backup: #a07ae8;
       --tier1: #c3c2b7; --us: #e8b931; --inside: #ff6f61;
+      --class-web: #65aff4; --class-video: #b69aee; --class-calls: #f2ad50; --class-trading: #58cbb1;
     }
   }
   body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
@@ -47,16 +49,26 @@
   .alert { color: var(--bad); margin: 2px 0; }
   .note { font-size: 12px; color: var(--ink-2); margin: 4px 0; }
   .gap-bad { color: var(--bad); font-weight: 600; }
+  .income-label { display: flex; justify-content: space-between; margin: 12px 0 4px; }
+  .income-track { display: flex; height: 26px; background: var(--plate); border-radius: 4px; overflow: hidden; }
+  .income-segment { flex: 0 0 auto; box-sizing: border-box; border-right: 1px solid var(--surface); }
+  .class-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+  .map-totals { display: flex; flex-wrap: wrap; gap: 12px 28px; padding: 10px 12px; margin: 8px 0; background: var(--plate); border-radius: 5px; }
+  .map-totals strong { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <h1 style="font-size:18px;margin:0">Traffic</h1>
-<p class="muted" style="margin:4px 0 0">Each AS on the world's ring, extruded by traffic valued at home prices, not actual earnings per AS. Solid is on time; the dashed ghost is late or lost. Company and transit traffic are included. Drag to rotate, scroll to zoom, hover for numbers.</p>
+<p class="muted" style="margin:4px 0 0">Replay modes show our own homes and companies only, with transit excluded. Bars stack Web, Video, Calls and Trading from bottom to top. Replay bars show observed traffic; end-to-end outcomes are unknown. Ideal expected uses rule-defined mean rates with perfect delivery and equal company income shares. The company estimate assumes equal traffic shares and shows offered Mb, with delivery outcomes unknown. In legacy meter/diary layers, solid means on time and dashed means late or lost; map dollars use home prices. Actual home and company income is shown separately. Drag to rotate, scroll to zoom, hover for numbers.</p>
 
 <div class="controls" id="controls">
   <label>World <select id="world"></select></label>
   <label>Round <select id="round"></select></label>
   <label>Layer <select id="layer">
+    <option value="replay" selected>own customer traffic: replay</option>
+    <option value="ideal">Ideal expected · rules</option>
+    <option value="crossing">our town crossing: replay</option>
+    <option value="company">company traffic: equal-split estimate</option>
     <option value="both">inbound + outbound</option>
     <option value="in">inbound</option>
     <option value="out">outbound</option>
@@ -71,14 +83,17 @@
 
 <div class="layout">
   <div>
+    <div id="map-totals" class="map-totals" aria-live="polite"></div>
     <div class="stage" id="stage">
       <canvas id="map"></canvas>
       <div id="tip"></div>
     </div>
     <div id="source" class="note">Loading...</div>
+    <section id="outages"><h2>Crossing outages and observed customer drops</h2><div class="body"></div></section>
   </div>
   <div>
     <section id="legend"><h2 style="margin-top:0">Legend</h2><div class="body"></div></section>
+    <section id="income"><h2>Actual income: homes + companies</h2><div class="body"></div></section>
     <section id="totals"><h2>Totals</h2><div class="body"></div></section>
     <section id="reconcile"><h2>Reconciliation with the statement</h2><div class="body"></div></section>
     <section id="notes"><h2>Caveats</h2><div class="body"></div></section>
@@ -88,7 +103,7 @@
 <script>
   const TIER1 = "100", INSIDE = "inside";
   const RELATIONS = [
-    ["us", "us (our own AS: traffic that never left it)"],
+    ["us", "us (our own AS)"],
     ["provider", "our provider (we buy transit)"],
     ["customer", "our transit customer"],
     ["backup", "backup (either side)"],
@@ -97,7 +112,7 @@
     ["tier1", "Tier-1 / external content"],
     ["inside", "dropped inside our AS before it left (destination unknown)"],
   ];
-  const state = { data: null, world: null, round: null, layer: "both", metric: "dollars", homeShare: false,
+  const state = { data: null, world: null, round: null, layer: "replay", metric: "mb", homeShare: false,
                   yaw: -0.35, pitch: 0.7, zoom: 1, hits: [], hover: null };
 
   const el = (tag, attrs = {}, ...children) => {
@@ -113,6 +128,8 @@
   const money = value => (value < 0 ? "-$" : "$") + Math.abs(value).toFixed(value !== 0 && Math.abs(value) < 10 ? 2 : 0);
   const mbText = value => value.toFixed(value < 10 ? 2 : 1) + " Mb";
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const classColour = name => `var(--class-${name.toLowerCase()})`;
+  const classSwatch = name => el("span", { class: "class-dot", style: `background:${classColour(name)}` });
 
   // ---- data ------------------------------------------------------------------------------------
   const entry = () => state.data.rounds.find(item => item.world === state.world && item.round === state.round);
@@ -126,6 +143,28 @@
 
   // Per tile key: per class {mb, on_time_mb, late_mb, lost_mb, samples} summed over the chosen layers, with the value.
   function tileValues(round) {
+    if (state.layer === "ideal") {
+      return Object.fromEntries(Object.entries(round.ideal_expected?.tiles || {}).map(([key, classes]) => {
+        const cells = Object.fromEntries(Object.entries(classes).map(([name, cell]) => [name, {...cell, ideal:true, estimated:true}]));
+        return [key, {classes:cells, total:Object.entries(cells).reduce((sum,[name,cell])=>sum+cellMeasure(name,cell),0),
+                      earned:0, layers:{}, ideal:true, estimated:true}];
+      }));
+    }
+    if (state.layer === "replay" || state.layer === "crossing") {
+      const source = round.replay?.[state.layer === "crossing" ? "crossing_tiles" : "tiles"] || {};
+      return Object.fromEntries(Object.entries(source).map(([key, classes]) => [key, {
+        classes: Object.fromEntries(Object.entries(classes).map(([name, cell]) => [name, {...cell, observed: true}])),
+        total: Object.entries(classes).reduce((sum,[name,cell]) => sum + measure(name,cell.mb),0),
+        earned: 0, layers: {}, observed: true,
+      }]));
+    }
+    if (state.layer === "company") {
+      return Object.fromEntries(Object.entries(round.company_estimate?.tiles || {}).map(([key, classes]) => [key, {
+        classes: Object.fromEntries(Object.entries(classes).map(([name, cell]) => [name, { ...cell, estimated: true }])),
+        total: Object.entries(classes).reduce((sum, [name, cell]) => sum + measure(name, cell.mb), 0),
+        earned: 0, layers: {}, estimated: true,
+      }]));
+    }
     const layers = state.layer === "both" ? ["in", "out"] : [state.layer];
     const factor = state.homeShare ? homeFactors(round) : null;
     const tiles = {};
@@ -150,7 +189,82 @@
     return tiles;
   }
   const measure = (name, mb) => state.metric === "dollars" ? mb * price(name) : mb;
+  const cellMeasure = (name, cell, mb = cell.mb) => measure(name, mb * (cell.ideal && state.metric === "dollars" ? (cell.mb ? cell.home_mb / cell.mb : 0) : 1));
   const fmt = value => state.metric === "dollars" ? money(value) : mbText(value);
+
+  function mapTotals(round) {
+    const replayMode = ["replay", "crossing"].includes(state.layer);
+    if ((replayMode && round.replay?.status !== "ok") || (state.layer === "company" && (!round.company_estimate || round.company_estimate.error)) || (state.layer === "ideal" && (!round.ideal_expected || round.ideal_expected.error))) return {mb:null,mbps:null,duration:null,dollars:null};
+    const tiles = tileValues(round);
+    const mb = Object.values(tiles).reduce((sum, tile) => sum + Object.values(tile.classes).reduce((n, cell) => n + cell.mb, 0), 0);
+    const duration = state.layer === "ideal" ? round.ideal_expected.duration_s : replayMode ? round.replay.duration_s : round.duration_s ?? round.company_estimate?.duration_s;
+    const dollars = Object.values(tiles).reduce((sum, tile) => sum + Object.entries(tile.classes).reduce((n, [name, cell]) => n + (cell.ideal ? cell.home_mb : cell.mb) * price(name), 0), 0);
+    return { mb, mbps: duration > 0 ? mb / duration : null, duration, dollars };
+  }
+
+  function renderMapTotals(round) {
+    const target = $("map-totals");
+    if (!round || round.error) { target.replaceChildren(); return; }
+    const total = mapTotals(round);
+    const stat = (label, value) => el("div", {}, el("span", { class: "note" }, label), el("strong", {}, value));
+    target.replaceChildren(
+      stat(state.layer === "ideal" ? "Ideal expected total" : state.layer === "company" ? "Estimated offered total" : "Selected layer total", total.mb === null ? "Unavailable" : mbText(total.mb)),
+      stat(state.layer === "ideal" ? "Expected average demand" : "Round-average traffic", total.mbps === null ? "Unknown" : `${total.mbps.toFixed(2)} Mb/s`),
+      ...(state.metric === "dollars" ? [stat(state.layer === "ideal" ? "Ideal home income" : "Valued at home prices", total.dollars === null ? "Unavailable" : money(total.dollars))] : []),
+      el("div", { class: "note" }, total.duration > 0 ? `Across ${total.duration} s (${["replay","crossing"].includes(state.layer) ? round.replay.duration_source : round.duration_source || "meter windows"}).` : "No complete duration available; rate not estimated."));
+  }
+
+  // Each class keeps its own on-time and late/lost sections; their sum preserves the original tower height.
+  function stackSegments(tile, max) {
+    const segments = [];
+    let z = 0.08;
+    for (const c of state.data.classes) {
+      const cell = tile?.classes[c.name];
+      if (!cell) continue;
+      const portions = (cell.estimated || cell.observed) ? [[false, cell.mb]] : [[false, cell.on_time_mb], [true, Math.max(0, cell.mb - cell.on_time_mb)]];
+      for (const [ghost, mb] of portions) {
+        const height = cellMeasure(c.name, cell, mb) / max * 9;
+        if (height <= 0) continue;
+        segments.push({ name: c.name, ghost, estimated: !!cell.estimated, z0: z, z1: z + height });
+        z += height;
+      }
+    }
+    return segments;
+  }
+
+  function incomeGroups(round) {
+    return [["Homes", "homes"], ["Companies", "companies"]].map(([label, key]) => {
+      const segments = state.data.classes.map(c => ({
+        name: c.name, label: key === "homes" ? c.name : c.company,
+        dollars: round.statement[key]?.[key === "homes" ? c.name : c.company] ?? 0,
+      }));
+      return { label, segments, total: segments.reduce((sum, c) => sum + c.dollars, 0) };
+    });
+  }
+
+  function renderIncome(round) {
+    const idealMode = state.layer === "ideal";
+    $("income").querySelector("h2").textContent = idealMode ? "Ideal income: homes + companies" : "Actual income: homes + companies";
+    if (idealMode && !round.ideal_expected?.income) { body("income").replaceChildren(el("p",{class:"note"},"Ideal income unavailable.")); return; }
+    const groups = incomeGroups(idealMode ? {statement:round.ideal_expected.income} : round);
+    const max = Math.max(1, ...groups.map(g => g.total));
+    body("income").replaceChildren(
+      el("p", { class: "note" }, idealMode ? "Expected gross income with perfect delivery and equal company q=1 across all four sector ASes. Before Tier-1 fees and settlements." : "Statement payments for our AS, on the same dollar scale. These totals do not change with the map controls."),
+      ...groups.flatMap(group => [
+        el("div", { class: "income-label" }, el("strong", {}, group.label), el("span", {}, money(group.total))),
+        el("div", { class: "income-track", role: "img", "aria-label": `${group.label}: ${group.segments.map(c => `${c.label} ${money(c.dollars)}`).join(", ")}` },
+          ...group.segments.filter(c => c.dollars > 0).map(c => el("div", {
+            class: "income-segment", style: `width:${100 * c.dollars / max}%;background:${classColour(c.name)}`,
+            title: `${group.label} · ${c.label}: ${money(c.dollars)}`, tabindex: "0", "aria-label": `${c.label}: ${money(c.dollars)}`,
+          }))),
+      ]),
+      el("table", { class: "data" },
+        el("tr", {}, ...["Category / company", "Homes", "Companies"].map(h => el("th", {}, h))),
+        ...state.data.classes.map((c, i) => el("tr", {},
+          el("td", {}, classSwatch(c.name), `${c.name} / ${c.company}`),
+          el("td", {}, money(groups[0].segments[i].dollars)), el("td", {}, money(groups[1].segments[i].dollars))))),
+      el("p", { class: "note" }, idealMode ? "Home/company traffic can earn both payments; packets on the map count once. Company income is a 25% contract share per round, not a per-Mb price." : "Homes pay for on-time Mb; companies pay a contract share. The equal-split company layer is a traffic model; replay layers are observed volumes. Neither divides these actual income totals."));
+  }
 
   function relationOf(round, key) {
     if (key === TIER1) return "tier1";
@@ -288,15 +402,18 @@
       ctx.fillText(`IXP ${j}`, lx, ly);
     }
 
-    // Prisms, far to near (painter's algorithm): each tile is a plate, a solid earned block and a ghost lost block.
+    // Prisms, far to near: relationship-colored base, then class stacks with solid and ghost sections.
     const order = [...scene.items].sort((a, b) => view.depth([b.center[0], b.center[1], 0]) - view.depth([a.center[0], a.center[1], 0]));
     for (const item of order) {
       const colour = colours[item.relation];
       const parts = [];
       const plateTop = 0.08;
       parts.push({ z0: 0, z1: plateTop, fill: (f) => shade(item.total > 0 ? colour : plate, item.total > 0 ? f * 0.85 : f, item.total > 0 ? 0.55 : 1), stroke: null });
-      if (item.hEarned > 0.001) parts.push({ z0: plateTop, z1: plateTop + item.hEarned, fill: (f) => shade(colour, f), stroke: shade(colour, 0.6) });
-      if (item.hTotal - item.hEarned > 0.001) parts.push({ z0: plateTop + item.hEarned, z1: plateTop + item.hTotal, fill: (f) => shade(colour, f, 0.16), stroke: shade(colour, 0.9, 0.9), dashed: true });
+      for (const segment of stackSegments(item.value, scene.max)) {
+        const categoryColour = rgb(css(`--class-${segment.name.toLowerCase()}`));
+        parts.push({ ...segment, fill: f => shade(categoryColour, f, segment.ghost ? 0.16 : segment.estimated ? 0.65 : 1),
+          stroke: shade(categoryColour, segment.ghost ? 0.9 : 0.6), dashed: segment.ghost });
+      }
       for (const part of parts) {
         for (const face of prismFaces(item.poly, part.z0, part.z1)) {
           const pts = face.pts.map(p => view.project(p));
@@ -312,7 +429,7 @@
           if (part.stroke) {
             ctx.setLineDash(part.dashed ? [3, 3] : []); ctx.strokeStyle = part.stroke; ctx.lineWidth = part.dashed ? 1 : 0.6; ctx.stroke(); ctx.setLineDash([]);
           }
-          state.hits.push({ pts, item });
+          state.hits.push({ pts, item, category: part.name, ghost: part.ghost });
         }
       }
       if (item.key === String(round.as_id)) {   // outline our own seat
@@ -329,7 +446,7 @@
     for (const [index, item] of ranked.entries()) {
       if (index >= 12 && item.total < scene.max * 0.25) break;
       const [x, y] = view.project([item.center[0], item.center[1], 0.08 + item.hTotal]);
-      const lines = [labelName(item, round), fmt(item.total) + (item.total > item.earned + 1e-9 ? ` (${fmt(item.earned)} on time)` : "")];
+      const lines = [labelName(item, round), fmt(item.total) + (item.value?.observed ? " (observed)" : item.value?.estimated ? " (est.)" : item.total > item.earned + 1e-9 ? ` (${fmt(item.earned)} on time)` : "")];
       ctx.font = "600 11px system-ui, sans-serif";
       const width = Math.max(...lines.map(line => ctx.measureText(line).width)) + 8;
       let box = null;
@@ -371,16 +488,25 @@
   function showTip(event) {
     const canvas = $("map"), tip = $("tip");
     const rect = canvas.getBoundingClientRect(), x = event.clientX - rect.left, y = event.clientY - rect.top;
-    let found = null;
-    for (let i = state.hits.length - 1; i >= 0; i--) if (inside(state.hits[i].pts, x, y)) { found = state.hits[i].item; break; }
-    if (!found) { tip.style.display = "none"; return; }
+    let hit = null;
+    for (let i = state.hits.length - 1; i >= 0; i--) if (inside(state.hits[i].pts, x, y)) { hit = state.hits[i]; break; }
+    if (!hit) { tip.style.display = "none"; return; }
+    const found = hit.item;
     const round = entry();
     const rows = [];
     const classes = found.value ? found.value.classes : {};
     for (const c of state.data.classes) {
       const cell = classes[c.name];
       if (!cell || cell.mb <= 0) continue;
-      rows.push(el("tr", {}, el("td", {}, c.name), el("td", {}, cell.mb.toFixed(2)), el("td", {}, cell.on_time_mb.toFixed(2)),
+      if (cell.ideal) {
+        rows.push(el("tr", {}, el("td", {}, classSwatch(c.name), c.name), el("td", {}, cell.mb.toFixed(2)), el("td", {}, money(cell.home_mb * c.home_price_per_mb))));
+        continue;
+      }
+      if (cell.estimated || cell.observed) {
+        rows.push(el("tr", {}, el("td", {}, classSwatch(c.name), `${c.name} / ${c.company}`), el("td", {}, cell.mb.toFixed(2))));
+        continue;
+      }
+      rows.push(el("tr", {}, el("td", {}, classSwatch(c.name), c.name), el("td", {}, cell.mb.toFixed(2)), el("td", {}, cell.on_time_mb.toFixed(2)),
         el("td", {}, (cell.late_mb + cell.lost_mb).toFixed(2)), el("td", {}, money(cell.on_time_mb * c.home_price_per_mb)),
         el("td", {}, money((cell.mb - cell.on_time_mb) * c.home_price_per_mb)), el("td", {}, cell.sampled ? String(cell.samples) : "meter")));
     }
@@ -388,10 +514,11 @@
       `${layerName(round, layer)}: ${fmt(v.total)}, ${fmt(v.earned)} on time`) : [];
     tip.replaceChildren(
       el("div", { style: "font-weight:600" }, labelName(found, round)),
+      ...(hit.category ? [el("div", {}, classSwatch(hit.category), `${hit.category} · ${found.value?.ideal ? "ideal expectation; perfect delivery assumed" : found.value?.observed ? "observed traffic; outcomes unknown" : found.value?.estimated ? "estimated offered traffic" : hit.ghost ? "late or lost" : "on time"}`)] : []),
       el("div", { class: "muted" }, relationText(round, found.key) + (found.seat && found.seat.ai ? " · AI seat" : "")),
-      el("div", {}, found.total > 0 ? `${fmt(found.total)} at stake: ${fmt(found.earned)} on time, ${fmt(found.total - found.earned)} late or lost` : "no traffic with us in this layer"),
+      el("div", {}, found.value?.ideal ? `${fmt(found.total)} expected; perfect delivery assumed` : found.value?.observed ? `${fmt(found.total)} observed; delivery outcomes unknown` : found.value?.estimated ? `${fmt(found.total)} estimated; delivery outcomes unknown` : found.total > 0 ? `${fmt(found.total)} at stake: ${fmt(found.earned)} on time, ${fmt(found.total - found.earned)} late or lost` : "no traffic with us in this layer"),
       ...perLayer.map(text => el("div", { class: "muted" }, text)),
-      rows.length ? el("table", {}, el("tr", {}, ...["class", "Mb", "on time", "late+lost", "$ at home prices: on time", "$ at home prices: late+lost", "n"].map(h => el("th", {}, h))), ...rows) : "");
+      rows.length ? el("table", {}, el("tr", {}, ...(found.value?.ideal ? ["Class", "Expected Mb", "Ideal home $"] : found.value?.observed ? ["Class", "Observed Mb"] : found.value?.estimated ? ["Company / class", "Estimated Mb"] : ["class", "Mb", "on time", "late+lost", "$ at home prices: on time", "$ at home prices: late+lost", "n"]).map(h => el("th", {}, h))), ...rows) : "");
     tip.style.display = "block";
     const left = Math.min(x + 14, canvas.clientWidth - tip.offsetWidth - 4);
     const top = y + 14 + tip.offsetHeight > canvas.clientHeight ? y - tip.offsetHeight - 10 : y + 14;
@@ -399,19 +526,87 @@
   }
 
   // ---- side panel --------------------------------------------------------------------------------
+  function renderOutages(round) {
+    const replay = round.replay;
+    if (replay?.status !== "ok") { body("outages").replaceChildren(el("p", {class:"note"}, replay?.error || "Replay unavailable; crossing and outage values are unknown.")); return; }
+    const dropped = replay.local_dropped_mb;
+    const max = Math.max(1, ...Object.values(dropped));
+    const total = Object.values(dropped).reduce((sum,x) => sum+x,0);
+    const outageMb = Object.values(replay.during_outage_dropped_mb).reduce((sum,x)=>sum+x,0);
+    body("outages").replaceChildren(
+      el("p", {}, `${replay.link}: ${mbText(replay.crossing_mb)} (${replay.crossing_mbps === null ? "rate unknown" : replay.crossing_mbps.toFixed(2)+" Mb/s"}) across both directions.`),
+      el("p", {class:"note"}, Object.entries(replay.directions_mb).map(([name,n])=>`${name.replaceAll("_"," ")}: ${mbText(n)}`).join(" · ")),
+      el("p", {}, replay.outages.length ? `Crossing-link outage windows: ${replay.outages.map(([a,b])=>a.toFixed(3)+"–"+b.toFixed(3)+" s").join(", ")}` : "No crossing-link failure/restoration events were recorded in this replay."),
+      el("p", {}, `${mbText(total)} own-customer traffic dropped locally across the round; ${mbText(outageMb)} during recorded crossing-link outages. Home payment value of those outage-window drops: ${money(replay.during_outage_home_value)}.`),
+      ...state.data.classes.map(c=>el("div", {}, el("div", {class:"income-label"}, el("span",{},classSwatch(c.name),c.name),el("span",{},mbText(dropped[c.name]||0))),el("div",{class:"income-track",role:"img","aria-label":`${c.name}: ${mbText(dropped[c.name]||0)} dropped locally`},el("div",{style:`width:${100*(dropped[c.name]||0)/max}%;background:${classColour(c.name)}`})))),
+      el("p", {class:"note"}, "These drops are observed across our AS, not necessarily on the crossing. During-outage values are an association, not a causal loss estimate. Company contract dollars and total extra income without outages remain unknown; they depend on end-to-end on-time delivery and competing AS shares."));
+  }
+
   function renderPanel() {
     const round = entry();
-    body("legend").replaceChildren(el("div", { class: "legend" },
-      ...RELATIONS.flatMap(([name, text]) => [el("div", { class: "swatch", style: `background:var(--${name})` }), el("div", {}, text)]),
-      el("div", { class: "swatch ghost" }), el("div", {}, "ghost: late or lost traffic")));
+    $("outages").hidden = state.layer === "ideal";
+    $("reconcile").querySelector("h2").textContent = state.layer === "ideal" ? "Ideal vs observed" : "Reconciliation with the statement";
+    renderMapTotals(round);
+    body("legend").replaceChildren(
+      el("strong", {}, "Stack colors: traffic class / company"),
+      el("div", { class: "legend" }, ...state.data.classes.flatMap(c => [
+        el("div", { class: "swatch", style: `background:${classColour(c.name)}` }), el("div", {}, `${c.name} / ${c.company}`)])),
+      el("p", { class: "note" }, "Same colors for the map and income bars. Trading has no height at home prices ($0/Mb); select Mb to see its traffic."),
+      state.layer === "ideal" ? el("p", {class:"note"}, "Translucent stacks: rule-defined expected volume. Perfect delivery is assumed. Dollar height is ideal own-home income; company income is shown separately.") : ["replay","crossing"].includes(state.layer) ? el("p", {class:"note"}, "Solid class colors: replay-observed volume. Delivery timing is unknown; solid does not mean on time in replay modes.") : state.layer === "company" ? el("p", { class: "note" }, "Translucent stacks: estimated offered company traffic. No on-time or loss estimate is assumed.") :
+        el("div", { class: "legend" }, el("div", { class: "swatch ghost" }), el("div", {}, "dashed: late or lost; solid: on time")),
+      el("details", {}, el("summary", {}, "Base colors: AS relationship"), el("div", { class: "legend" },
+        ...RELATIONS.flatMap(([name, text]) => [el("div", { class: "swatch", style: `background:var(--${name})` }), el("div", {}, text)]))));
     if (!round) {
       $("source").replaceChildren(el("div", { class: "alert" }, `no data for W${state.world} round ${state.round}`));
-      for (const id of ["totals", "reconcile", "notes"]) body(id).replaceChildren();
+      for (const id of ["income", "totals", "reconcile", "notes", "outages"]) body(id).replaceChildren();
       return;
     }
     if (round.error) {
       $("source").replaceChildren(el("div", { class: "alert" }, `W${round.world} round ${round.round}: ${round.error}`));
-      for (const id of ["totals", "reconcile", "notes"]) body(id).replaceChildren();
+      for (const id of ["income", "totals", "reconcile", "notes", "outages"]) body(id).replaceChildren();
+      return;
+    }
+    renderIncome(round);
+    renderOutages(round);
+    if (state.layer === "ideal") {
+      const model = round.ideal_expected;
+      if (!model || model.error) {
+        $("source").replaceChildren(el("p",{class:"alert"},model?.error || "Ideal model unavailable; restart the dashboard."));
+        for (const id of ["totals","reconcile","notes"]) body(id).replaceChildren();
+        return;
+      }
+      $("source").replaceChildren(el("p",{class:"note"},`Source: ${model.source}. ${model.duration_s} s from meter coverage; no packet samples set the traffic shares. Rules provisional: ${model.provisional}. SHA-256: ${model.rules_sha256}`));
+      body("totals").replaceChildren(el("p",{},`Expected gross customer income: ${money(model.gross_income)} per round, before fees and settlements.`),
+        el("p",{class:"note"},"Map Mb include both directions of traffic involving our customers, counted once per packet and grouped by counterpart AS. Dollar height counts only our home payments; company contract shares are separate."));
+      const observed = round.replay?.status === "ok" ? Object.values(round.replay.tiles).reduce((s,t)=>s+Object.values(t).reduce((n,c)=>n+c.mb,0),0) : null;
+      const actual = incomeGroups(round);
+      const line = (label,expected,measured)=>el("tr",{},el("td",{},label),el("td",{},expected),el("td",{},measured));
+      body("reconcile").replaceChildren(el("table",{class:"data"},el("tr",{},...['','Ideal','Observed'].map(h=>el("th",{},h))),
+        line("Customer traffic",mbText(model.total_mb),observed===null?"No replay":mbText(observed)),
+        line("Home income",money(Object.values(model.income.homes).reduce((s,x)=>s+x,0)),money(actual[0].total)),
+        line("Company income",money(Object.values(model.income.companies).reduce((s,x)=>s+x,0)),money(actual[1].total))),
+        el("p",{class:"note"},"Observed traffic includes packets later dropped in our AS; packets lost before arrival are unseen. Expected-minus-observed is not a measured loss count: random traffic and observation boundaries also differ. Income observations come from the statement."));
+      body("notes").replaceChildren(...model.assumptions.map(text=>el("p",{class:"note"},text)));
+      return;
+    }
+    if (["replay","crossing"].includes(state.layer)) {
+      const replay = round.replay;
+      $("source").replaceChildren(el("p", {class:"note"}, replay?.status === "ok" ? `Source: ${replay.source}. Complete replay events, no diary sampling. ${replay.scope}.` : replay?.error || "Replay unavailable."));
+      body("totals").replaceChildren(el("p", {}, state.layer === "crossing" ? "Actual transmissions across our hub-to-hub crossing, grouped by the other customer endpoint's AS. Repeated traversals count each time." : "Unique packets observed in our AS involving at least one own home or company, grouped by the other endpoint's AS. A packet involving both is counted once."));
+      body("reconcile").replaceChildren(el("p", {class:"note"}, replay?.status === "ok" ? `Replay scale ${replay.mb_scale}; raw border bytes reconcile to meter totals within ${(replay.meter_difference_fraction*100).toFixed(2)}%. Small differences include traffic still in flight at the cutoff.` : "Replay evidence is required; unavailable data is not zero traffic."));
+      body("notes").replaceChildren(el("p", {class:"note"}, replay?.limits || "Save this round's replay locally to enable the replay modes."));
+      return;
+    }
+    if (state.layer === "company") {
+      const model = round.company_estimate;
+      $("source").replaceChildren(el("div", {}, model?.error || (!model ? "Company estimate unavailable; restart the local site server." :
+        `Estimated from ${model.source} × ${model.duration_s} s (${model.duration_source}). Map as of ${state.data.as_of}.`)));
+      body("totals").replaceChildren(el("p", {}, "Company sites through our AS → counterpart ASes, including return traffic for Calls and Trading."));
+      body("reconcile").replaceChildren(el("p", { class: "note" }, "The estimate is separate from meter and diary volumes. It is not added to or subtracted from measured home traffic."));
+      body("notes").replaceChildren(
+        el("p", {}, "Assumption: Web, Video and Calls are split 25% each across the four ASes in our sector, including our own homes. Trading is split equally across all ASes outside our sector, as specified in rules.json."),
+        el("p", { class: "note" }, "These are expected offered volumes, not observed traffic or predicted earnings. A company-to-home packet may earn both home and company income; the categories overlap."),
+        ...(model?.classes || []).map(c => el("p", { class: "note" }, `${c.company}: ${c.rate_mbps} Mb/s × ${model.duration_s} s × ${c.directions} direction(s) ÷ ${c.targets} ASes = ${(c.total_mb / c.targets).toFixed(2)} Mb per AS.`)));
       return;
     }
     const layers = state.layer === "both" ? ["in", "out"] : [state.layer];
@@ -471,18 +666,22 @@
     $("world").replaceChildren(...worlds.map(w => el("option", { value: w }, `W${w}`)));
     $("world").value = state.world;
     const rounds = [...new Set(state.data.rounds.filter(r => r.world === state.world).map(r => r.round))].sort((a, b) => a - b);
-    $("round").replaceChildren(...rounds.map(n => el("option", { value: n }, `Round ${n}`)));
+    $("round").replaceChildren(...rounds.map(n => el("option", { value: n }, `Round ${n}${["replay","crossing"].includes(state.layer) && state.data.rounds.find(r => r.world === state.world && r.round === n)?.replay?.status !== "ok" ? " · replay unavailable" : ""}`)));
     if (!rounds.includes(state.round)) state.round = rounds[rounds.length - 1];
     $("round").value = state.round;
   }
   function refresh() { fillSelects(); labelLayers(); renderPanel(); draw(); }
   function labelLayers() {   // the layer menu says what each layer is keyed by in this round (origin or next hop)
+    $("metric").value = state.metric;
+    $("layer").value = state.layer;
+    $("homeshare").disabled = ["ideal","company","replay","crossing"].includes(state.layer);
+    $("metric").querySelector('option[value="dollars"]').textContent = state.layer === "ideal" ? "$ ideal home income" : "$ at home prices";
     const round = entry();
     if (!round || round.error) return;
-    const [both, inbound, outbound] = $("layer").options;
-    inbound.textContent = layerName(round, "in");
-    outbound.textContent = layerName(round, "out");
-    both.textContent = `${layerName(round, "in")} + ${layerName(round, "out")}`;
+    const [both, inbound, outbound] = ["both","in","out"].map(value => [...$("layer").options].find(o => o.value === value));
+    inbound.textContent = "legacy: " + layerName(round, "in");
+    outbound.textContent = "legacy: " + layerName(round, "out");
+    both.textContent = `legacy: ${layerName(round, "in")} + ${layerName(round, "out")}`;
   }
   // Turn the ring so our own seat is at the back: our tall neighbours then stand behind the rest of the map.
   function homeView() {
