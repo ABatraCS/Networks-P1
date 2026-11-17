@@ -1,5 +1,0 @@
-t_ms,switch,counters_seen,first_trace_ms,rejected_replies,d_rejected_replies,inject_refusals,d_inject_refusals
-500,51,0,8,0,0,0,0
-500,52,0,8,0,0,0,0
-500,53,0,1,0,0,0,0
-500,54,0,52,0,0,0,0

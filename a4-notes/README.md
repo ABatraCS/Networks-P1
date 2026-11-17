@@ -6,7 +6,8 @@ old theories, snapshot dashboards and one-off experiments are in
 
 | File | Purpose |
 |---|---|
-| [findings.md](findings.md) | Current mechanics, implementation status and carried-forward research questions |
+| [plan.md](plan.md) | Single current list of verification tasks and open analysis questions |
+| [findings.md](findings.md) | Current mechanics and implementation status |
 | [routing-policy.md](routing-policy.md) | Active coded export exceptions and their agreement/deployment caveats |
 | [log-design.md](log-design.md) | Current diary format and offline validation |
 | [round-1-review.md](round-1-review.md) | Compact historical results for the final report |

@@ -33,26 +33,10 @@ preserved in [obsolete findings](../obsolete/a4-notes/findings.md).
   Auction 1 results are historical observations, not current item valuations.
   See the [Round 3 brief](../Round-3-update-agent-pickup.md).
 
-## Still-open questions carried forward
+## Follow-up work
 
-These were raised in the original discussion. Retaining them does not establish
-that they have been tested, approved as designs or completed.
-
-- Distinguish poor peer service from our congestion, downstream failures and
-  traffic mix using statements, meters and sampled delivery evidence.
-- Compare free and paid peering using both parties' full utility, not byte
-  imbalance alone. Current agreement files preserve the basic payment rules.
-- Compare available far-sector routes using actual signed terms, reachable
-  destinations, queueing and return paths. Old price ranges and propagation-only
-  estimates remain in the archive; they are not present offers.
-- Evaluate backup forwarding and recovery under the current storm scenarios,
-  checking that a seller actually carries between towns and that correlated
-  pass failures are accounted for.
-- Diagnose missed Trading delivery from current round evidence. A historical
-  topology model is not proof that a route was announced or used.
-- The old DSCP/accounting concern was a local-kit observation. Its current and
-  server status has not been revalidated; retain it as an investigation in the
-  archive, not as an operating technique.
+Unresolved analysis and verification tasks are consolidated in [plan.md](plan.md).
+Keep that list current instead of duplicating TODOs here or in archived plans.
 
 ## Superseded material
 

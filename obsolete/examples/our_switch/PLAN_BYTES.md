@@ -1,5 +1,7 @@
 # Bytes per customer prefix, from the data plane to the controller
 
+Plan disposition: [consolidated retired plans](../../plans.md).
+
 > Historical material, archived 2026-11-16. Claims, proposals and measurements
 > below describe the original date; they are not current instructions. See
 > [the archive index](../../README.md).

@@ -1,5 +1,7 @@
 # World 2: the two cross-ring transit offers (Round 2)
 
+Plan disposition: [consolidated retired plans](../plans.md).
+
 > Historical material, archived 2026-11-16. Claims, proposals and measurements
 > below describe the original date; they are not current instructions. See
 > [the archive index](../README.md).

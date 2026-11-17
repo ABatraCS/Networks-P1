@@ -1,2 +1,0 @@
-/media/karmanyaahm/code/code/school/networks/Networks-P1/runs/a4-r1/log-w1-r1.log: payload bytes kept: 20224 raw, 74440 escaped
-336 records written to /media/karmanyaahm/code/code/school/networks/Networks-P1/target/round1-reconstruction/observed/w1/diary.csv

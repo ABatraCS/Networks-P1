@@ -60,4 +60,4 @@ Detailed snapshots: [W1](world-1.md), [W2](world-2.md), [W3](world-3.md), [W4](w
 
 Network links: [W1](world-1-links.md), [W2](world-2-links.md), [W3](world-3-links.md), [W4](world-4-links.md).
 
-Reproduce: `python3 tools/a4_round1/world_snapshots.py`. The machine-readable `snapshots.json` preserves map fields; `round2-links.json` joins our agreement rows and the visible ledger rows to inferred physical endpoints. It retains duplicate evidence rows, excludes pending offers, and does not claim a complete global agreement graph.
+The snapshot generator was removed on 2026-11-16; these are retained historical outputs. The machine-readable `snapshots.json` preserves map fields; `round2-links.json` joins our agreement rows and the visible ledger rows to inferred physical endpoints. It retains duplicate evidence rows, excludes pending offers, and does not claim a complete global agreement graph.

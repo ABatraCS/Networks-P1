@@ -4,11 +4,6 @@ These local artifacts are committed at the user's explicit request:
 
 - `a4-r1/`: original manually downloaded Round 1 statements and switch logs.
 - `a4-starting-point/`: existing practice/full-ring starting-point comparisons.
-- `../target/round1-reconstruction/`: 16 simulation scenarios, decoded logs,
-  comparisons, initialization snapshots, provenance, and the historical source
-  and WASM used for these runs.
-- `../target/round1-reconstruction-sampled/`: four additional remote-failure
-  hypothesis scenarios, with their historical source and WASM.
 - `../submission/`: existing saved WASMs plus
   `switch-home-tier1-validated.wasm`, built from the committed working switch
   source and checked with its native and targeted actual-WASM tests.
@@ -25,13 +20,13 @@ are recorded under that old HTML version's `companion_artifacts`, rather than
 listed as current files. This changes the inventory only; it does not delete
 or restore downloaded files. Modification times are capture-time proxies, not
 server timestamps. Equivalent saved maps may have different HTML hashes; the
-world extractor records which source it selected and any equivalent copies.
+retained world snapshots record the selected source and equivalent copies.
 
-Generated world files/manifests preserve the original absolute paths as evidence.
-On another checkout, rerun `python3 tools/a4_round1/sim.py --run --out
-target/round1-local` to regenerate paths; do not assume the archived absolute
-paths exist on another machine. Source-only reconstruction is pinned to the
-revision recorded in each manifest, not proven identical to the uploaded WASM.
+The Round 1 reconstruction generator, helper, tests, report and both generated
+scenario directories were removed on 2026-11-16. Their last retained tree is Git
+commit `5d2700c`. The corresponding current-inventory entries were removed from
+`artifact-sha256.json`; original downloads and unrelated artifact records remain.
+Historical world/ledger snapshots live under `obsolete/a4-notes/worlds/`.
 
 Compiler caches, Python bytecode, native executables, and editor databases are
 excluded. The general `runs/`, `target/`, and WASM ignore rules remain in place;

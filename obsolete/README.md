@@ -15,7 +15,7 @@ not a current strategy or deployment record.
 | [a4-notes/slowing-neighbours.md](a4-notes/slowing-neighbours.md) | Historical competitive-delivery theory |
 | `a4-notes/worlds/`, `agreement-dashboard/` | Saved Round 2 snapshots and derived dashboard, removed from active site tabs |
 | [a4-notes/world-2-transit-plan.md](a4-notes/world-2-transit-plan.md), [LAN Lords swap](a4-notes/lanlords-w1-route-swap.md), [routing-policy.md](a4-notes/routing-policy.md) | Negotiation and implementation history; [active policy register](../a4-notes/routing-policy.md) preserves the coded rules and unresolved status |
-| `a4-notes/round-1-*.md` | Old review, checklist, ledger transcription and conditional reconstruction report |
+| `a4-notes/round-1-*.md` | Old review, checklist and ledger transcription |
 | `a4-notes/website-runs/`, `diagnostics/`, `saved-pages/` | Raw historical downloads; decoder test fixtures remain under `tools/a4_replay/tests/fixtures/` |
 | `docs/superpowers/plans/` | Completed tools-site implementation plan |
 
@@ -30,7 +30,11 @@ Historical scripts here use the new agreement templates where applicable; their
 scenario assumptions and recorded results are still historical. Re-running one
 with today's switch produces a new experiment, not the old reported result.
 
-[Round 1 reconstruction tools](../tools/a4_round1/README.md) remain available for
-local evidence work. Snapshot regeneration writes to this archive by default;
-it does not refresh the source observations. The archived example manifests have
-updated SDK paths, but their historical code has not been requalified for A4.
+Round 1 reconstruction code, tests, report and generated scenario directories
+were deleted on 2026-11-16. The pre-removal tree is in Git commit `5d2700c`.
+Original round downloads, saved world snapshots and the
+[ledger transcription data](a4-notes/worlds/ledger_links.json) remain as evidence.
+
+Old plans are reconciled in [the retired-plan register](plans.md). Remaining
+questions appear only in [the current plan](../a4-notes/plan.md); archived
+checkboxes are historical and must not be treated as a live task list.
