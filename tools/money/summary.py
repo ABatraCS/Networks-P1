@@ -2,7 +2,7 @@
 import logging
 from dataclasses import asdict
 
-from tools.money import inputs, leaks, ledger, links
+from tools.money import diary, inputs, leaks, ledger, links
 from tools.money.rules import Rules
 
 
@@ -39,8 +39,9 @@ def _build_summary(files: inputs.RoundFiles, rules: Rules) -> dict:
     lines = ledger.utility_lines(statement)
     ledger.reconcile(lines, statement)
     ledger.check_rules(statement, rules)
+    drops = diary.load(files.log, statement["as_id"])
     found = (
-        leaks.home_leaks(statement, rules)
+        leaks.home_leaks(statement, rules, readings, drops)
         + leaks.company_leaks(statement, rules)
         + leaks.fee_leaks(statement, readings, rules)
     )

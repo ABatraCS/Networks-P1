@@ -3,6 +3,7 @@ import math
 from dataclasses import dataclass
 
 from tools.money import company_share
+from tools.money.diary import DropSamples
 from tools.money.inputs import Reading
 from tools.money.rules import Rules
 
@@ -18,17 +19,44 @@ class Leak:
     evidence: str
 
 
-def home_leaks(statement: dict, rules: Rules) -> list[Leak]:
+HOME_ACCIDENTAL = "home_accidental"
+HOME_INTENTIONAL = "home_intentional"
+
+
+def home_leaks(statement: dict, rules: Rules, readings: list[Reading] | None = None, drops: DropSamples | None = None) -> list[Leak]:
+    """Missed home revenue per class, split into our deliberate Tier-1 drop and everything else.
+
+    Late or lost Mb on a metered border link are accidental. The rest never crossed a meter: it is split by the
+    switch log's sampled drop causes, our own policy drops of the Tier-1 drop classes being intentional. Without
+    a decoded log the whole shortfall is one `home` line, as before.
+    """
     found = []
+    fee = rules.tier1_fee_per_mb
     for class_name, offered in statement["offered_mb"].items():
         if class_name not in rules.classes:
             raise ValueError(f"class {class_name!r} not in rules")
         price = rules.classes[class_name].home_price_per_mb
         on_time = statement["on_time_mb"][class_name]
-        dollars = (offered - on_time) * price
-        if price == 0 or dollars <= 0:  # zero-loss and unpriced classes are omitted
+        missed = offered - on_time
+        if price == 0 or missed <= 0:  # zero-loss and unpriced classes are omitted
             continue
-        found.append(Leak("home", class_name, dollars, f"offered_mb {offered:.2f} - on_time_mb {on_time:.2f} at ${price}/Mb"))
+        base = f"offered_mb {offered:.2f} - on_time_mb {on_time:.2f}"
+        if drops is None:
+            found.append(Leak("home", class_name, missed * price, f"{base} at ${price}/Mb (no decoded switch log: not split)"))
+            continue
+        metered = 0.0 if readings is None else sum(r.late_mb + r.lost_mb for r in readings if r.class_name == class_name)
+        metered = min(metered, missed)
+        share = drops.intentional_share(class_name) or 0.0
+        intentional = (missed - metered) * share
+        accidental = missed - intentional
+        if intentional > 0:
+            found.append(Leak(HOME_INTENTIONAL, class_name, intentional * price,
+                f"our Tier-1 drop: {intentional:.2f} of {base} = {missed:.2f} Mb, {share:.0%} of unmetered sampled drops; "
+                f"avoided ${intentional * fee:.2f} in Tier-1 fee if sent"))
+        if accidental > 0:
+            source = "no readings" if readings is None else f"{metered:.2f} Mb late/lost on metered links"
+            found.append(Leak(HOME_ACCIDENTAL, class_name, accidental * price,
+                f"late, lost or dropped by accident: {accidental:.2f} of {missed:.2f} Mb ({source}) at ${price}/Mb"))
     return sorted(found, key=lambda leak: leak.dollars, reverse=True)
 
 

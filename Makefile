@@ -50,6 +50,7 @@ test-replay: practice-programs
 	cargo test --locked --manifest-path tools/a4_replay/Cargo.toml
 
 site:
+	cargo build --locked --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary
 	python3 tools/site/server.py --port 8356 --roots runs/a4-r1 a4-notes/RoundLogs
 
 test-site:

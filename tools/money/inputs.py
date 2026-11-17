@@ -15,6 +15,7 @@ class RoundFiles:
     round: int
     statement: Path
     readings: Path | None
+    log: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,12 @@ def find_rounds(roots: list[Path]) -> list[RoundFiles]:
                 continue
             world, round_number = int(match[1]), int(match[2])
             readings = statement.with_name(f"readings-w{world}-r{round_number}.csv")
-            entry = RoundFiles(world, round_number, statement, readings if readings.exists() else None)
+            log = statement.with_name(f"log-w{world}-r{round_number}.log")
+            entry = RoundFiles(
+                world, round_number, statement,
+                readings if readings.exists() else None,
+                log if log.exists() else None,
+            )
             earlier = found.get((world, round_number))
             if earlier:
                 raise ValueError(

@@ -29,6 +29,7 @@
   th.sortable { cursor: pointer; text-decoration: underline dotted; }
   .alert { color: var(--bad); margin: 2px 0; }
   .muted { color: var(--ink-2); }
+  tr.intentional td { color: var(--ink-2); font-style: italic; }
   .waterfall { display: grid; grid-template-columns: 260px 1fr 90px; gap: 2px 10px; align-items: center; max-width: 900px; }
   .track { position: relative; height: 14px; }
   .bar { position: absolute; top: 0; height: 14px; border-radius: 0 4px 4px 0; }
@@ -57,7 +58,9 @@
     return node;
   };
   const LEAK_CAPTION = "Total costs and missed revenue this round, not the shortfall against par, so they can sum to more than the gap.";
-  const leakCaption = () => el("p", { class: "muted" }, LEAK_CAPTION);
+  const INTENTIONAL_CAPTION = "Italic home_intentional rows are revenue we gave up on purpose: our switch drops those classes at a Tier-1 exit, where each Mb costs more in fee than it earns. home_accidental is everything else (late, lost, or dropped by failures and queues).";
+  const leakCaption = () => el("div", {}, el("p", { class: "muted" }, LEAK_CAPTION), el("p", { class: "muted" }, INTENTIONAL_CAPTION));
+  const leakRowAttrs = leak => leak.category === "home_intentional" ? { class: "intentional" } : {};
   const money = value => (value < 0 ? "-$" : "$") + Math.abs(value).toFixed(1);
   const body = id => document.querySelector(`#${id} .body`);
   const table = (headers, rows) => el("table", {},
@@ -83,7 +86,7 @@
   }
 
   function renderTopLeaks() {
-    const rows = state.data.top_leaks.slice(0, 15).map(leak => el("tr", {},
+    const rows = state.data.top_leaks.slice(0, 15).map(leak => el("tr", leakRowAttrs(leak),
       el("td", {}, `W${leak.world}`),
       el("td", { class: "text" }, leak.category),
       el("td", { class: "text" }, leak.item),
@@ -145,7 +148,7 @@
       container.replaceChildren(el("h3", {}, `W${entry.world} round ${entry.round}`), el("div", { class: "alert" }, `reconcile failed: ${entry.error}`));
       return;
     }
-    const leakRows = entry.leaks.map(leak => el("tr", {},
+    const leakRows = entry.leaks.map(leak => el("tr", leakRowAttrs(leak),
       el("td", { class: "text" }, leak.category), el("td", { class: "text" }, leak.item), el("td", {}, money(leak.dollars)),
       el("td", { class: "text evidence" }, leak.evidence)));
     container.replaceChildren(
