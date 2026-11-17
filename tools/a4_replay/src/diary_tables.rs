@@ -478,3 +478,55 @@ mod tests {
         assert!(link_delay_csv(&entries).ends_with("10000,11,2,4,0,400,0,100.0,,0\n"));
     }
 }
+
+/// Cumulative controller observations. Packets rejected before punt are uncounted.
+pub fn peer_heartbeats_csv(entries: &[Entry]) -> String {
+    let mut csv =
+        "t_ms,switch,port,peer_as,received,malformed,attempted,admitted,last_rx_ms,max_gap_ms,enrolled\n".to_string();
+    for e in by_time_then_switch(entries) {
+        if let Record::PeerHeartbeats(rows) = &e.record {
+            for r in rows {
+                let last = r.last_rx_ms_plus_one.checked_sub(1).map_or(String::new(), |t| t.to_string());
+                csv.push_str(&format!(
+                    "{},{},{},{},{},{},{},{},{last},{},{}\n",
+                    e.t_ms,
+                    e.switch,
+                    r.port,
+                    r.peer_as,
+                    r.received,
+                    r.malformed,
+                    r.attempted,
+                    r.admitted,
+                    r.max_gap_ms,
+                    r.received >= 2
+                ));
+            }
+        }
+    }
+    csv
+}
+
+pub fn peer_evidence_csv(entries: &[Entry]) -> String {
+    let mut csv = "t_ms,switch,port,probe_ms,previous_admission_ms,last_admission_ms,down,fast_down,helper_live,down_since_ms,probe_age_ms\n".to_string();
+    for e in by_time_then_switch(entries) {
+        if let Record::PeerEvidence(rows) = &e.record {
+            for r in rows {
+                csv.push_str(&format!(
+                    "{},{},{},{},{},{},{},{},{},{},{}\n",
+                    e.t_ms,
+                    e.switch,
+                    r.port,
+                    r.probe_ms,
+                    r.previous_admission_ms,
+                    r.last_admission_ms,
+                    r.down,
+                    r.fast_down,
+                    r.helper_live,
+                    r.down_since_ms,
+                    r.probe_age_ms
+                ));
+    }
+}
+    }
+    csv
+}

@@ -3,9 +3,9 @@
 //! Usage: a4_diary --log LOG [--log LOG2] --out DIR [--world W --as N --replay R]
 //! A probe build's log also prints the escape probe verdict and last fill.
 use a4_replay::diary::{self, Entry, Record, probe_report};
-use a4_replay::{diary_csv, diary_tables, website_log};
 use a4_replay::failover::Truth;
 use a4_replay::view::WorldView;
+use a4_replay::{diary_csv, diary_tables, website_log};
 use clap::Parser;
 use competitive_net_sim::{sim_log, world::World};
 use std::path::{Path, PathBuf};
@@ -103,16 +103,20 @@ fn run(args: &Args) -> Result<(), String> {
     write(args.out.join("delivery.csv"), diary_tables::delivery_csv(&entries)?)?;
     write(args.out.join("drop_causes.csv"), diary_tables::drop_causes_csv(&entries))?;
     write(args.out.join("link_delay.csv"), diary_tables::link_delay_csv(&entries))?;
+    write(args.out.join("peer_heartbeats.csv"), diary_tables::peer_heartbeats_csv(&entries))?;
+    write(args.out.join("peer_evidence.csv"), diary_tables::peer_evidence_csv(&entries))?;
     write(args.out.join("border_rtt.csv"), diary_tables::border_rtt_csv(&entries))?;
     write(args.out.join("routes_offered.csv"), diary_tables::routes_offered_csv(&entries))?;
     write(args.out.join("ports.csv"), diary_tables::ports_csv(&entries))?;
     let full: Vec<u32> = entries
         .iter()
-        .filter(|e| matches!(e.record, Record::Full { .. }))
+        .filter(|e| matches!(e.record, Record::Full { .. } | Record::OrdinaryFull | Record::AuditFull))
         .map(|e| e.switch)
         .collect();
     if !full.is_empty() {
-        eprintln!("a4_diary: switches {full:?} spent their share (see full rows); their later records are lost");
+        eprintln!(
+            "a4_diary: switches {full:?} stopped some logging (see full rows for scope); observations after that cutoff are incomplete"
+        );
     }
     println!("{} records written to {}/diary.csv", entries.len(), args.out.display());
     if let (Some(replay), Some(world), Some(as_id)) = (&args.replay, &args.world, args.as_id) {

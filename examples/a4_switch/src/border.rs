@@ -28,6 +28,8 @@ fn targets(info: &wire::A4InfoW, switch: u32) -> BTreeMap<u16, u32> {
 
 pub fn configure(setup: &mut ProgramSetup, info: &wire::A4InfoW, me: u32, ports: &[u16]) {
     let internal = crate::router::internal_ports(info, me);
+    let peers = crate::heartbeat::ports(info, me);
+    crate::heartbeat::configure(setup, peers.len());
     // Reject lookalike control traffic at foreign/customer ingress before it
     // can occupy the punt pipe. Protocol key includes the actual ingress port.
     for &port in ports {
@@ -38,7 +40,12 @@ pub fn configure(setup: &mut ProgramSetup, info: &wire::A4InfoW, me: u32, ports:
             PROTO_STATUS,
         ] {
             let key = ((port as u64) << 8) | proto as u64;
-            let action = if !internal.contains(&port) {
+            let action = if proto == crate::router::PROTO_HELLO && peers.contains_key(&port) {
+                TableAction::SetMeta {
+                    key: wire::MetaKeyW(crate::heartbeat::META),
+                    value: (1 << 16) | (peers.keys().position(|p| *p == port).unwrap() as u64 + 1),
+                }
+            } else if !internal.contains(&port) {
                 TableAction::Drop
             } else if proto == PROTO_PROBE {
                 TableAction::SetMeta {
@@ -103,6 +110,10 @@ pub struct Border {
     rejected_replies: u32,
     rejected_statuses: u32,
     rtts: crate::border_rtt::BorderRtts,
+    heartbeats: BTreeMap<u16, u64>,
+    down_since: BTreeMap<u16, u64>,
+    admissions: BTreeMap<u16, (u64, u64)>,
+    fast_down: BTreeSet<u16>,
 }
 
 impl Border {
@@ -160,7 +171,101 @@ impl Border {
             rejected_replies: 0,
             rejected_statuses: 0,
             rtts: Default::default(),
+            heartbeats: BTreeMap::new(),
+            down_since: BTreeMap::new(),
+            admissions: BTreeMap::new(),
+            fast_down: BTreeSet::new(),
         }
+    }
+
+    /// Record actual local-budget admissions, and tell the adjacent border
+    /// switch that its helper really admitted a probe. This is not wire delivery.
+    pub fn admitted(&mut self, actions: &[Action], now: u64) -> Vec<Action> {
+        let mut out = vec![];
+        for action in actions {
+            if let Action::InjectPacket { port, ip_src, ip_dst, ip_proto, .. } = action {
+                if *ip_proto != PROTO_PROBE {
+                    continue;
+                }
+                if let Some(job) = self
+                    .jobs
+                    .iter()
+                    .find(|j| j.via == port.0 && (j.target_port as u32) << 16 == *ip_src && j.destination == *ip_dst)
+                {
+                    self.rtts.probe_sent(job.far.0, job.target_port);
+                    let mut payload = vec![2];
+                    payload.extend(job.target_port.to_le_bytes());
+                    payload.extend(now.to_le_bytes());
+                    out.push(actions::inject_packet(job.via, 0, crate::router::CTRL_IP, PROTO_STATUS, 1, payload));
+                }
+            }
+        }
+        out
+    }
+
+    fn recover(&mut self, port: u16, now: u64) -> bool {
+        if !self.local_down.contains(&port) {
+            return false;
+        }
+        let since = self.down_since.get(&port).copied().unwrap_or(0);
+        let probe = self.last_seen.get(&port).copied().unwrap_or(0);
+        if probe < since
+            || (self.heartbeats.contains_key(&port) && now.saturating_sub(probe) >= crate::heartbeat::DEAD_NS)
+        {
+            return false;
+        }
+        if self.heartbeats.get(&port).is_some_and(|h| *h < since || now.saturating_sub(*h) >= crate::heartbeat::DEAD_NS)
+        {
+            return false;
+        }
+        self.down_since.remove(&port);
+        self.fast_down.remove(&port);
+        self.local_down.remove(&port)
+    }
+
+    pub fn heartbeat_update(
+        &mut self,
+        info: &wire::A4InfoW,
+        me: u32,
+        now: u64,
+        heartbeats: BTreeMap<u16, u64>,
+    ) -> (Vec<Action>, bool) {
+        self.heartbeats = heartbeats;
+        let mut out = vec![];
+        let ports: Vec<_> = self.local_down.iter().copied().collect();
+        for port in ports {
+            if self.recover(port, now) {
+                out.push(actions::link_up(port));
+            }
+        }
+        let changed = !out.is_empty();
+        if changed {
+            out.extend(self.advertise(info, me, now));
+        }
+        (out, changed)
+    }
+
+    pub fn evidence(&self, now: u64) -> Vec<crate::snapshot::Entry> {
+        self.last_seen
+            .iter()
+            .map(|(&port, &probe)| {
+                let (prev, last) = self.admissions.get(&port).copied().unwrap_or_default();
+                crate::snapshot::Entry {
+                    key: vec![port as u64],
+                    cumulative: vec![
+                        probe / 1_000_000,
+                        prev / 1_000_000,
+                        last / 1_000_000,
+                        self.local_down.contains(&port) as u64,
+                        self.fast_down.contains(&port) as u64,
+                        self.helper_since.is_some() as u64,
+                        self.down_since.get(&port).copied().unwrap_or(0) / 1_000_000,
+                        now.saturating_sub(probe) / 1_000_000,
+                    ],
+                    extra: vec![],
+                }
+            })
+            .collect()
     }
 
     pub fn down(&self, me: u32) -> BTreeSet<(u32, u16)> {
@@ -196,16 +301,14 @@ impl Border {
         crate::router::internal_ports(info, me)
             .into_iter()
             .filter(|p| Some(*p) != except)
-            .map(|p| {
-                actions::inject_packet(
+            .map(|p| actions::inject_packet(
                     p,
                     me,
                     crate::router::CTRL_IP,
                     PROTO_STATUS,
                     1,
                     payload.clone(),
-                )
-            })
+                ))
             .collect()
     }
 
@@ -238,22 +341,48 @@ impl Border {
                     && !internal_down.contains(&(l.a, l.a_port))
                     && !internal_down.contains(&(l.b, l.b_port))
             })
-            .filter_map(|l| {
-                self.helper_dead
+            .filter_map(|l| self.helper_dead
                     .get(&if l.a == me { l.a_port } else { l.b_port })
-                    .copied()
-            })
+                    .copied())
             .min();
         let mut changed = false;
         if let Some(timeout) = timeout {
             let since = *self.helper_since.get_or_insert(now);
             for (&port, &seen) in &self.last_seen {
                 if now.saturating_sub(seen.max(since)) > timeout {
-                    changed |= self.local_down.insert(port);
+                    if self.local_down.insert(port) {
+                        self.down_since.insert(port, now);
+                        changed = true;
+                    }
                 }
             }
         } else {
             self.helper_since = None;
+        }
+        if let Some(timeout) = timeout {
+            // Large helper sweeps retain their sweep-aware timeout. Receipt of
+            // two actual budget admissions is needed; scheduled probes are not evidence.
+            if timeout <= DEAD_NS
+                && self.helper_since.is_some_and(|t| now.saturating_sub(t) >= crate::heartbeat::DEAD_NS)
+            {
+                for (&port, &seen) in &self.last_seen {
+                    let silent =
+                        self.heartbeats.get(&port).is_some_and(|h| now.saturating_sub(*h) >= crate::heartbeat::DEAD_NS);
+                    let measured = self.admissions.get(&port).is_some_and(|&(prev, last)| {
+                        prev > seen && last > prev && now.saturating_sub(last) <= crate::heartbeat::PERIOD_NS
+                    });
+                    if silent
+                        && seen > 0
+                        && now.saturating_sub(seen) >= crate::heartbeat::DEAD_NS
+                        && measured
+                        && self.local_down.insert(port)
+                    {
+                        self.down_since.insert(port, now);
+                        self.fast_down.insert(port);
+                        changed = true;
+                    }
+                }
+            }
         }
         let mut out = Vec::new();
         if !self.last_seen.is_empty()
@@ -286,7 +415,6 @@ impl Border {
                 vec![],
             ));
             job.last_sent = Some(now);
-            self.rtts.probe_sent(job.far.0, job.target_port);
             sent += 1;
             if sent == MAX_PROBES_PER_TICK {
                 break;
@@ -332,7 +460,7 @@ impl Border {
                 ev.ingress_port,
                 ev.arrived_ns.saturating_sub(reply.hops[0].arrived_at_ns),
             );
-            let changed = self.local_down.remove(&ev.ingress_port);
+            let changed = self.recover(ev.ingress_port, ev.now_ns);
             let mut out = if changed {
                 vec![actions::link_up(ev.ingress_port)]
             } else {
@@ -347,6 +475,26 @@ impl Border {
             return (vec![], false);
         }
         let b = &ev.payload;
+        if b.first() == Some(&2) {
+            if b.len() != 11 || !crate::router::internal_ports(info, me).contains(&ev.ingress_port) {
+                self.rejected_statuses += 1;
+                return (vec![], false);
+            }
+            let port = u16::from_le_bytes(b[1..3].try_into().unwrap());
+            let sent = u64::from_le_bytes(b[3..11].try_into().unwrap());
+            if !self.last_seen.contains_key(&port)
+                || sent > ev.now_ns
+                || ev.now_ns.saturating_sub(sent) >= crate::heartbeat::DEAD_NS
+            {
+                self.rejected_statuses += 1;
+                return (vec![], false);
+            }
+            let pair = self.admissions.entry(port).or_default();
+            if sent > pair.1 {
+                *pair = (pair.1, sent);
+            }
+            return (vec![], false);
+        }
         if !crate::router::internal_ports(info, me).contains(&ev.ingress_port)
             || b.len() < 13
             || b[0] != 1

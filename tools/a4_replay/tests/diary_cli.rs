@@ -152,3 +152,21 @@ fn a_border_rtt_record_gets_its_own_table() {
     let table = std::fs::read_to_string(dir.join("out/border_rtt.csv")).unwrap();
     assert!(table.ends_with("5000,12,11,3,5,5,4,4,2000,2000,500.0,500.0,1000\n"), "{table}");
 }
+
+
+#[test]
+fn heartbeat_v7_roundtrips_escaped_counts_and_separate_stop_scopes() {
+    let dir = scratch("diary_cli_heartbeat_v7");
+    let mut text = website_log::line(0, 11, &[0, 7, 1, 40, 8, 8, 4, 2]);
+    // Counts deliberately contain literal backslash, LF, and CR bytes.
+    text.extend(website_log::line(1000, 11, &[22, 1, 3, 2, 92, 10, 13, 12, 1, 0]));
+    text.extend(website_log::line(1000, 11, &[23, 1, 3, 100, 110, 120, 1, 1, 1, 125, 20]));
+    text.extend(website_log::line(2000, 11, &[4, 2, 4, 3]));
+    let out = run(&dir, &text);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let read = |name: &str| std::fs::read_to_string(dir.join("out").join(name)).unwrap();
+    assert!(read("peer_heartbeats.csv").ends_with("1000,11,3,2,92,10,13,12,0,0,true\n"));
+    assert!(read("peer_evidence.csv").ends_with("1000,11,3,100,110,120,true,true,true,125,20\n"));
+    assert!(read("diary.csv").contains("full,,ordinary"));
+    assert!(read("diary.csv").contains("full,,evidence"));
+}

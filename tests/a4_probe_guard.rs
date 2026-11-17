@@ -4,6 +4,7 @@
 #![cfg(feature = "wasm")]
 
 use competitive_net_sim::{
+    controller::{ControllerAction, SwitchController},
     packet::{IpAddr, Packet},
     tinyvm::{PipelineResult, StageDecision, run_stage},
     types::{MetaKey, PacketId, PortId},
@@ -86,12 +87,8 @@ fn load(me: u32) -> LoadedProgram {
     let bytes = BYTES.get_or_init(|| {
         let path = std::env::var_os("A4_SWITCH_WASM")
             .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("submission/switch.wasm")
-            });
-        std::fs::read(&path).unwrap_or_else(|e| {
-            panic!("build candidate first, cannot read {}: {e}", path.display())
-        })
+            .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("submission/switch.wasm"));
+        std::fs::read(&path).unwrap_or_else(|e| panic!("build candidate first, cannot read {}: {e}", path.display()))
     });
     load_program_observed(
         bytes,
@@ -166,7 +163,7 @@ fn foreign_and_customer_controls_drop_before_punt_but_internal_controls_punt() {
                 let mut p = packet(proto, ingress, src);
                 p.payload = vec![1; 64];
                 let (decision, result) = run(&mut loaded, &mut p);
-                if ingress == 1 {
+                if ingress == 1 || (ingress == 0 && proto == 89 && src == 0) {
                     assert_eq!(
                         decision,
                         StageDecision::Punt(competitive_net_sim::packet::PuntReason::Custom(
@@ -219,7 +216,7 @@ fn ordinary_packet_across_three_own_switches_clears_inherited_probe_metadata() {
     // initial value may skip normal routing/classification on the next switch.
     for (me, ingress, expected_egress) in [(11, 0, 1), (12, 1, 2), (13, 1, 3)] {
         p.ingress_port = Some(PortId::new(ingress));
-        for key in [0, 1, 2, 10, 11] {
+        for key in [0, 1, 2, 10, 11, 14] {
             p.metadata.insert(MetaKey::new(key), 1);
         }
         let mut loaded = load(me);
@@ -236,4 +233,39 @@ fn ordinary_packet_across_three_own_switches_clears_inherited_probe_metadata() {
         assert_eq!(p.metadata[&MetaKey::new(11)], 0);
         assert!(!loaded.controller.failed);
     }
+}
+
+#[test]
+fn a_peer_heartbeat_flood_can_punt_only_once_until_the_controller_rearms_it() {
+    let mut loaded = load(11);
+    for n in 0..1000 {
+        let mut p = packet(89, 0, n);
+        p.ip_ttl = 0;
+        let (decision, result) = run(&mut loaded, &mut p);
+        assert_eq!(
+            decision,
+            if n == 0 {
+                StageDecision::Punt(competitive_net_sim::packet::PuntReason::Custom(89))
+            } else {
+                StageDecision::Drop
+            }
+        );
+        assert!(result.egress_port.is_none());
+    }
+    for a in loaded.controller.on_timer(Duration::from_millis(50)) {
+        match a {
+            ControllerAction::InstallTableEntry { table_id, entry } => {
+                loaded.state.table_mut(table_id).unwrap().install(entry).unwrap();
+            }
+            ControllerAction::DeleteTableEntry { table_id, entry_id } => {
+                loaded.state.table_mut(table_id).unwrap().delete(entry_id);
+            }
+            _ => {}
+        }
+    }
+    let (decision, _) = run(&mut loaded, &mut packet(89, 0, 0));
+    assert_eq!(decision, StageDecision::Punt(competitive_net_sim::packet::PuntReason::Custom(89)));
+    let (decision, _) = run(&mut loaded, &mut packet(89, 0, 0));
+    assert_eq!(decision, StageDecision::Drop);
+    assert!(!loaded.controller.failed);
 }

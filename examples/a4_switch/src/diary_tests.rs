@@ -263,7 +263,7 @@ fn samples_are_written_ahead_of_the_period_and_only_when_they_changed() {
     s.on_punt(sampled_reply(true, 7_000_000));
     s.on_punt(sampled_reply(false, 8_000_000));
     // Silent neighbours also produce link and route records; ignore them.
-    let kinds = |acts: &[Action]| records(acts).iter().map(|r| r.0).filter(|k| ![1, 2, 7].contains(k)).collect::<Vec<_>>();
+    let kinds = |acts: &[Action]| records(acts).iter().map(|r| r.0).filter(|k| ![1, 2, 7, 22, 23].contains(k)).collect::<Vec<_>>();
     assert_eq!(kinds(&s.on_timer(timer(FIRST_PERIOD_NS))), vec![12, 16, 17, 20]);
     assert!(kinds(&s.on_timer(timer(SECOND_PERIOD_NS))).is_empty(), "unchanged samples are not rewritten");
     s.on_punt(sampled_reply(true, 11_000_000_000));

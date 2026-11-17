@@ -10,6 +10,7 @@ old theories, snapshot dashboards and one-off experiments are in
 | [findings.md](findings.md) | Current mechanics and implementation status |
 | [INSIGHTS.md](INSIGHTS.md) | Game facts worked out from docs and kit source (multi-party files, transit chains, backup value) |
 | [routing-policy.md](routing-policy.md) | Active coded export exceptions and their agreement/deployment caveats |
+| [peer-heartbeats.md](peer-heartbeats.md) | Peer protocol, corroborated failover, adversarial limits and cross-round evidence |
 | [log-design.md](log-design.md) | Current diary format and offline validation |
 | [backup-transit.md](backup-transit.md) | Backup value, per-class pricing, one-way files, kit blockers (2026-11-17) |
 | [round-1-review.md](round-1-review.md) | Compact historical results for the final report |

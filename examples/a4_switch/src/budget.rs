@@ -1,6 +1,6 @@
 //! Keep generated control traffic below A4's 10,000 B/s injection limit.
 //! Reserves prevent probe traffic from using the last hello/LSA credits.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use switch_program_sdk::*;
 
 const RATE: u128 = 8_000;
@@ -32,6 +32,7 @@ fn probe_key(action: &Action) -> Option<ProbeKey> {
 }
 
 pub struct Budget {
+    peer_ports: BTreeSet<u16>,
     credit: u128,
     last_ns: u64,
     probe_age: BTreeMap<ProbeKey, u64>,
@@ -41,12 +42,17 @@ pub struct Budget {
 impl Budget {
     pub fn new() -> Self {
         Self {
+            peer_ports: BTreeSet::new(),
             credit: RATE * SECOND,
             last_ns: 0,
             probe_age: BTreeMap::new(),
             admitted_probes: 0,
             refused: BTreeMap::new(),
         }
+    }
+
+    pub fn set_peer_ports(&mut self, ports: impl Iterator<Item = u16>) {
+        self.peer_ports = ports.collect();
     }
 
     pub fn admit(&mut self, now: u64, mut actions: Vec<Action>) -> Vec<Action> {
@@ -56,9 +62,19 @@ impl Budget {
         // Keep controls first. Among the scheduled probes, serve the least
         // recently admitted job first: a partial batch must not always lose
         // the same tail when Border advances its round-robin cursor.
-        actions.sort_by_key(|a| match probe_key(a) {
-            Some(key) => (true, self.probe_age.get(&key).copied().unwrap_or(0)),
-            None => (false, 0),
+        let is_heartbeat = |a: &Action| {
+            matches!(a, Action::InjectPacket { port, ip_proto, .. }
+            if *ip_proto == crate::router::PROTO_HELLO && self.peer_ports.contains(&port.0))
+        };
+        actions.sort_by_key(|a| {
+            if is_heartbeat(a) {
+                (2, 0)
+            } else {
+                match probe_key(a) {
+                    Some(key) => (1, self.probe_age.get(&key).copied().unwrap_or(0)),
+                    None => (0, 0),
+                }
+            }
         });
         actions.retain(|action| {
             let (bytes, proto) = match action {
@@ -74,7 +90,9 @@ impl Budget {
                 } => (*size_bytes, *ip_proto),
                 _ => return true, // Never discard routes, timers or queue configuration.
             };
-            let reserve = if proto == crate::router::PROTO_HELLO {
+            let reserve = if is_heartbeat(action) {
+                1000
+            } else if proto == crate::router::PROTO_HELLO {
                 0
             } else if proto == crate::border::PROTO_PROBE {
                 1000
@@ -117,6 +135,15 @@ impl Budget {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn peer_heartbeats_cannot_consume_internal_hello_reserve() {
+        let mut budget = Budget::new();
+        budget.set_peer_ports([3].into_iter());
+        let batch = |port, n| (0..n).map(|_| actions::inject_packet(port, 0, 0, 89, 1, vec![])).collect();
+        assert_eq!(budget.admit(0, batch(3, 1000)).len(), 350);
+        assert_eq!(budget.admit(0, batch(1, 1000)).len(), 50);
+    }
+
     #[test]
     fn refused_injections_are_counted_by_protocol_until_taken() {
         let mut b = Budget::new();

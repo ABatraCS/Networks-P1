@@ -14,8 +14,9 @@ pub const CTRL_IP: u32 = 0xe000_0005;
 
 /// Control packets are punted by protocol, then a route by destination, a
 /// queue by class, and at last a sample entry is looked up (a hit marks the
-/// packet for a trace) or a probe is sent. Sampling shares the fourth stage
-/// so the pipeline stays at four stages. So does the Tier-1 drop
+/// packet for a trace) or a probe is sent. Peer-facing switches insert a
+/// bounded heartbeat gate after protocol classification (five stages).
+/// Other switches retain four stages. So does the Tier-1 drop
 /// (`tier1.rs`): after the mark, a packet whose route entry carries
 /// `tier1::FLAG` looks up `tier1::KEY | dscp`, and a hit drops it.
 const PIPELINE: &str = "
@@ -27,6 +28,7 @@ const PIPELINE: &str = "
                 storem  m10, r3
                 storem  m11, r3
                 storem  m12, r3
+                storem  m14, r3
                 load    r0, ip_proto
                 load    r4, ingress_port
                 add     r4, r4, r4
@@ -39,11 +41,27 @@ const PIPELINE: &str = "
                 add     r4, r4, r4
                 or      r0, r0, r4
                 table   t3, r0 -> m0
+            stage alu=8 mem=2
+                loadm r0, m14
+                const r1, 0
+                eq r2, r0, r1
+                bif r2 -> 14
+                const r1, 65535
+                and r2, r0, r1
+                const r1, 1
+                sub r2, r2, r1
+                rread a8[r2] -> r3
+                eq r4, r3, r0
+                bif r4 -> 13
+                rwrite a8[r2], r0
+                punt 89
+                drop
+                noop
             stage alu=4 mem=1
-                loadm   r0, m10
-                bif     r0 -> 4
-                load    r1, ip_dst
-                table   t1, r1 -> m1
+                loadm r0, m10
+                bif r0 -> 4
+                load r1, ip_dst
+                table t1, r1 -> m1
                 noop
             stage alu=4 mem=1
                 loadm   r0, m10
@@ -215,13 +233,17 @@ pub fn table(
 
 /// The usual pipeline: control packets punted by protocol, then a route by
 /// destination, then a queue by class.
-pub fn setup(routes: &[(u32, u8, u16)], tier1: &BTreeSet<(u32, u8)>) -> ProgramSetup {
+pub fn setup(routes: &[(u32, u8, u16)], tier1: &BTreeSet<(u32, u8)>, peer_gate: bool) -> ProgramSetup {
     let mut setup = ProgramSetup::new();
     setup.declare_table(T_PROTO, MatchKind::Exact, 65536);
     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
     setup.declare_table(T_CLASS, MatchKind::Exact, 64);
     setup.declare_table(crate::border::T_PROBE, MatchKind::Exact, 4096);
-    setup.set_program(text::parse_tiny_program(PIPELINE).unwrap());
+    let mut program = text::parse_tiny_program(PIPELINE).unwrap();
+    if !peer_gate {
+        program.stages.remove(1);
+    }
+    setup.set_program(program);
     for (i, &(addr, len, port)) in routes.iter().enumerate() {
         let id = crate::tier1::route_id(1000 + i as u64, tier1, addr, len);
         setup.add_entry(T_ROUTE, route_entry(id, addr, len, port));

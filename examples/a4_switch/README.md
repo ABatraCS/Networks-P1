@@ -26,11 +26,12 @@ No website actions are automated. Local `rules.json` has `provisional: false`; t
 | Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED (`exit_rank` in `lib.rs`; ties go to the lower MED, see below), route diffs and backup routes during partitions |
 | Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps start on the static split and a per-port `QueueSizer` moves packet slots toward the queue whose drops cost most, always within the port's byte budget |
 | Internal failures | `control.rs`: known internal links only, hello timeout, sequence-numbered LSA flooding and recovery |
+| Peer cooperation | `heartbeat.rs`: empty protocol 89 / TTL 1 every 200 ms on active peer links; two valid arrivals enroll; 400 ms corroborated timeout and both-signal recovery ([design and evidence](../../a4-notes/peer-heartbeats.md)) |
 | Border / IXP failures | `border.rs`: one-hop TTL-expiry diagnostics via our internal helpers, internal status flooding, route withdrawal and restoration |
 | Injection budget | `budget.rs`: 8,000 B/s with 8,000-byte burst, hello/control reserves and fair admission among probes; route/timer actions always retained |
 | Input isolation | `router.rs`: actual-ingress control allowlist, exact probe-egress allowlist, metadata reset and masked probe key |
-| Trace sampling | `sampler.rs` rotates the sampled class; the fourth pipeline stage marks every packet of that class entering at a border or host port, so the diary's delivery records stay on without a fifth stage (a fifth stage cost about $30 a run in timing-jittered practice runs) |
-| Tier-1 drop | `tier1.rs`: a packet whose route leaves through the Tier-1 is dropped at the first of our switches that sees it, for the classes in `A4_TIER1_DROP` (default Web, Video and Trading, which lose money there; Calls are kept, since at real Tier-1 rates some arrive within their 80 ms target, though none do on the 1/10-scale practice world; `all` drops every class). Route entries for the Tier-1's prefix carry a flag in their id; the fourth stage drops flagged packets of those classes after the trace mark, so sampled drops show in the diary's drop causes. Diary record 21 logs the classes. Covers transit and our own two towns when a peer link or the crossing fails. Not in the fairness build |
+| Trace sampling | `sampler.rs` rotates the sampled class; the final pipeline stage marks packets entering at a border or host port. Peer-facing switches add a separate bounded heartbeat stage; other switches retain four stages |
+| Tier-1 drop | `tier1.rs`: a packet whose route leaves through the Tier-1 is dropped at the first of our switches that sees it, for the classes in `A4_TIER1_DROP` (default Web, Video and Trading, which lose money there; Calls are kept, since at real Tier-1 rates some arrive within their 80 ms target, though none do on the 1/10-scale practice world; `all` drops every class). Route entries for the Tier-1's prefix carry a flag in their id; the final stage drops flagged packets of those classes after the trace mark, so sampled drops show in the diary's drop causes. Diary record 21 logs the classes. Covers transit and our own two towns when a peer link or the crossing fails. Not in the fairness build |
 | Optional prefix fairness | `fairness.rs`, behind `source-fairness`; separate experimental WASM, off in default |
 
 [user] Exit ties go to the lower MED. `exit_rank` is still internal hops
@@ -57,6 +58,8 @@ is consumed; probes do not explore foreign internal paths. Tier-1 and links
 without platform-advertised routes are excluded. The default pipeline stays
 within five stages, including customer-packet sampling.
 
+Enrolled peers also have the corroborated 400 ms path described in the design.
+Their recovery requires both fresh probes and fresh heartbeats.
 Normal border timeout is 750 ms; large probe sets get longer sweep-aware
 timeouts. Without a live internal helper, absence of replies is unknown rather
 than a new failure. Already-known remote failures remain conservative until a

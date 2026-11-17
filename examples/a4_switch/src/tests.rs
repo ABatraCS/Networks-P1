@@ -248,7 +248,7 @@ fn control_stays_internal_and_external_hellos_cannot_change_routes() {
                 Action::InjectPacket { port, .. } => Some(port.0),
                 _ => None,
             })
-            .all(|p| p == 1 || p == 2)
+            .all(|p| p == 1 || p == 2 || p == 3)
     );
     let before = s.installed.clone();
     assert!(s.on_punt(advertisement(12, 9, vec![], 3)).is_empty());
@@ -305,7 +305,7 @@ fn queues_use_hardware_budget_and_are_configured_only_once() {
 
 #[test]
 fn every_dscp_explicitly_selects_a_queue_without_inheriting_metadata() {
-    let setup = router::setup(&[], &BTreeSet::new()).into_wire();
+    let setup = router::setup(&[], &BTreeSet::new(), false).into_wire();
     let table = setup
         .tables
         .iter()
@@ -542,7 +542,9 @@ fn a_hello_carries_the_sender_and_its_clock() {
         .on_timer(timer(123_456_789))
         .into_iter()
         .filter_map(|a| match a {
-            Action::InjectPacket { ip_proto, payload, size_bytes, .. } if ip_proto == router::PROTO_HELLO => Some((payload, size_bytes)),
+            Action::InjectPacket { ip_proto, payload, size_bytes, .. } if ip_proto == router::PROTO_HELLO => {
+                Some((payload, size_bytes))
+            }
             _ => None,
         })
         .collect();
@@ -596,10 +598,10 @@ fn a_lost_peer_link_moves_its_prefix_onto_the_flagged_default() {
 }
 
 #[test]
-fn the_drop_entries_sit_in_the_probe_table_and_the_pipeline_keeps_four_stages() {
+fn the_drop_entries_sit_in_the_probe_table_and_the_pipeline_has_five_stages_with_bounded_peer_punts() {
     let s = switch_in(info(), 11);
-    let setup = router::setup(&[], &s.tier1).into_wire();
-    assert_eq!(setup.program.stages.len(), 4);
+    let setup = router::setup(&[], &s.tier1, true).into_wire();
+    assert_eq!(setup.program.stages.len(), 5);
     let probe = setup.tables.iter().find(|t| t.id.0 == border::T_PROBE).unwrap();
     let drops: Vec<_> = probe
         .initial_entries
@@ -609,4 +611,19 @@ fn the_drop_entries_sit_in_the_probe_table_and_the_pipeline_keeps_four_stages() 
         .collect();
     let want: Vec<u64> = (0..64).filter(|d| tier1::DROP & (1 << d) != 0).map(|d| tier1::KEY | d).collect();
     assert_eq!(drops, want);
+}
+
+#[cfg(not(feature = "source-fairness"))]
+#[test]
+fn heartbeat_snapshot_counts_admission_after_this_callbacks_budget_runs() {
+    let mut i = info();
+    i.borders.push(A4BorderW { switch: 11, port: 4, peer_as: 2, rel: A4_PEER });
+    let mut s = switch_in(i, 11);
+    s.on_timer(timer(0));
+    let actions = s.on_timer(timer(1_000_000_000));
+    let bytes = actions.iter().find_map(|a| match a {
+        Action::LogWrite { bytes } if bytes.first() == Some(&22) => Some(bytes),
+        _ => None,
+    }).expect("heartbeat evidence");
+    assert_eq!(&bytes[..8], &[22, 1, 4, 2, 0, 0, 2, 2]);
 }
