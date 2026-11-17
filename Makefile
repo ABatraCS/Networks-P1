@@ -51,7 +51,7 @@ test-replay: practice-programs
 site:
 	cargo build --locked --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --bin a4_traffic
 	cargo build --locked --release --no-default-features --bin a4_export_audit
-	-python3 tools/money/fetch.py --out runs  # NA4_KEY must already be set in the launching terminal
+	-python3 tools/money/fetch.py --out runs  # harness reads NA4_KEY from the environment or ignored .env
 	python3 tools/site/server.py --port 8356 --roots runs --replay-roots runs
 
 test-site:

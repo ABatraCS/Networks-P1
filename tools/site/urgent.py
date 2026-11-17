@@ -1,6 +1,5 @@
 """Team-defined agreement priorities, checked with one read-API state request."""
 import json
-import os
 import subprocess
 import sys
 import threading
@@ -98,15 +97,15 @@ def report(state):
 
 
 def read_live():
-    if not os.environ.get("NA4_KEY", "").startswith("na4_"):
-        raise ValueError("NA4_KEY is not set in the server environment. Start the server from your terminal with NA4_KEY set; never paste the key into chat.")
     result = subprocess.run([sys.executable, str(ROOT / "harness/tools/na4.py"), "state"],
                             capture_output=True, text=True, timeout=35)
     if result.returncode:
         # No raw subprocess output in an HTTP response: keep credentials and tracebacks private.
         error = result.stderr.strip()
+        if error.startswith("NA4_KEY"):
+            raise ValueError("Check NA4_KEY in the server environment or the repository .env file. Never paste the key into chat.")
         if error.startswith("401:"):
-            raise ValueError("The read API refused the key. Replace it manually, then restart the server with NA4_KEY set.")
+            raise ValueError("The read API refused the key. Replace it manually in the environment or .env file.")
         if error.startswith("429:"):
             raise ValueError("The read API rate limit was reached. Wait at least a minute before refreshing.")
         raise ValueError("The read-only API request failed. Check the server's network access and API configuration.")

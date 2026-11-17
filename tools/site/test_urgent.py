@@ -91,12 +91,13 @@ class LiveTest(unittest.TestCase):
         status,data=check.get();self.assertEqual(status,503);self.assertFalse(data["live"])
         self.assertEqual(data["report"]["as_of"],fixture()["as_of"])
 
-    def test_missing_key_never_calls_api_and_saved_fallback_is_explicit(self):
+    def test_missing_key_reported_by_harness_keeps_fallback_explicit(self):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp,"state.json").write_text(json.dumps(fixture()))
             with patch.dict(os.environ,{},clear=True),patch.object(urgent.subprocess,"run") as run:
+                run.return_value=Mock(returncode=1,stderr="NA4_KEY is not set or invalid.")
                 status,data=urgent.LiveCheck([Path(tmp)]).get()
-                run.assert_not_called()
+                run.assert_called_once()
         self.assertEqual(status,503);self.assertFalse(data["live"])
         self.assertIn("NA4_KEY",data["error"]);self.assertIsNotNone(data["report"])
 

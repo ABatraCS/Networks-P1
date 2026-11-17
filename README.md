@@ -119,8 +119,9 @@ refreshed. It lists missing/pending agreements in the team's priority order:
 sector peering, other-neighbour peering, then at least one backup purchase in
 each world. Signed coverage is checked against the next cutoff; pending files
 show whose signature is missing. Covered goals and extras are separate.
-Start the server from a terminal with `NA4_KEY` already exported to enable live
-checks. The key stays in the environment; the site does not load a key file.
+The harness loads `NA4_KEY` from the server environment or the repository's
+ignored `.env` file (also accepting its older `AGENT_KEY` name). Environment
+configuration takes precedence; file contents are never executed or printed.
 Without a successful API read, Urgent! clearly labels any saved data as stale.
 It never polls or signs anything. Refreshes are limited to one per five seconds.
 

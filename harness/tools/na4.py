@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """na4.py: read the A4 game through the website's read-only API. It only reads; it cannot act.
 
-The key comes from the NA4_KEY environment variable and nowhere else. This script never prints it.
+The key comes from NA4_KEY or the repository's ignored .env file. This script never prints it.
 
   python3 ../tools/na4.py state [--world N]   your team's view (one world's slice with --world)
   python3 ../tools/na4.py summary              the four worlds side by side (seat, credits, last score, open files, lots)
@@ -14,19 +14,51 @@ A person makes every bid, signature, upload, offer and message, by hand, on the 
 """
 import json
 import os
+from pathlib import Path
+import re
+import shlex
 import sys
 import urllib.error
 import urllib.request
 
 BASE = os.environ.get('NA4_URL', 'https://cs356-fall26.cs.utexas.edu').rstrip('/')
+ENV_FILE = Path(__file__).resolve().parents[2] / '.env'
+
+
+def api_key(env_file=ENV_FILE):
+    """Environment wins; otherwise read only key assignments, never execute shell code.
+
+    AGENT_KEY is the older name used by this repository's launcher.
+    The user explicitly requested local .env loading for the harness.
+    """
+    if os.environ.get('NA4_KEY'):
+        return os.environ['NA4_KEY']
+    values = {}
+    try:
+        lines = Path(env_file).read_text().splitlines()
+    except FileNotFoundError:
+        return ''
+    except OSError:
+        sys.exit('NA4_KEY configuration: cannot read the repository .env file.')
+    for line in lines:
+        match = re.match(r'^\s*(?:export\s+)?(NA4_KEY|AGENT_KEY)\s*=\s*(.*)$', line)
+        if not match:
+            continue
+        try:
+            parts = shlex.split(match[2], comments=True, posix=True)
+        except ValueError:
+            sys.exit('NA4_KEY configuration: malformed key assignment in .env.')
+        if len(parts) > 1:
+            sys.exit('NA4_KEY configuration: key assignment must be a single literal value.')
+        values[match[1]] = parts[0] if parts else ''
+    return values.get('NA4_KEY') or values.get('AGENT_KEY', '')
 
 
 def get(path):
     """One GET to the API: the parsed JSON, or the text for CSV."""
-    key = os.environ.get('NA4_KEY', '')
+    key = api_key()
     if not key.startswith('na4_'):
-        sys.exit('NA4_KEY is not set. Make a key on the website (Home, "For your agent") and set it yourself in your '
-                 "terminal: export NA4_KEY='na4_...'. Never paste it into an agent's chat.")
+        sys.exit('NA4_KEY is not set or invalid. Set it in your terminal or the repository .env file. Never paste it into chat.')
     req = urllib.request.Request(BASE + path, headers={'Authorization': 'Bearer ' + key, 'User-Agent': 'na4.py'})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
