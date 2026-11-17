@@ -232,3 +232,36 @@ switch drops traffic it has no peer route for, that costs home income.
 Selling side (#509, we sell to 123455 in W4): the same effect works for us,
 since 123 pays for direct traffic too. Team choice for a counter: keep the
 flat $50 refund but trigger it only below 75% on time.
+
+## In the middle of a chain, sign two files, not one (2026-11-17)
+
+Which file shape to use depends on where we sit in a transit chain through a
+cross-ring link.
+
+- **At the head (we buy):** one chain file
+  ([chain_transit](../examples/agreements/chain_transit/README.md)). Only a
+  multi-party file sees both borders, so only it can make us pay for the Mb
+  actually passed on rather than for everything on our border.
+- **In the middle (we resell):** two 2-party files, buyer–us and us–seller.
+  Inside one file every party sees all its terms and its source (it must be
+  attached, the wasm can be run, and `reads` must state the deal), so the
+  buyer would see our upstream cost, i.e. our margin, and the seller would
+  see our resale price. With two files each partner sees only its own price.
+
+What stays visible either way. The website guide says every signature,
+renewal, cancellation and payment goes on the public ledger. Others see that
+the deals exist and their dollars a round, but not per-Mb prices: border
+readings are private to the two teams on that border. A buyer can always
+work its price out from its own payments and readings. Writing prices into
+code instead of terms hides nothing from a partner. R33 review sees
+everything.
+
+The cost of splitting: our file with the buyer cannot see our upstream
+border, so we carry the passed-on cost ourselves and set one per-Mb price
+above it. Keep a separate Trading price: Trading over a microwave is worth
+about $20/Mb to a buyer, against $1.50 for bulk (Microwave map tab, chain
+view), so that is where the margin is.
+
+Not built yet: a "we are in the middle" view on the Microwave map tab (rank
+our resale positions and the margin per class) and a 2-party resale template
+with a Trading price.
