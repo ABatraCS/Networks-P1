@@ -52,6 +52,20 @@ harness pads and `harness/common/team.md`, not here.
 What a third party adds over two 2-party transit files, in our seating. Test
 it in the kit before choosing.
 
+Kit run 2026-11-17 (practice world, starter switches, chain 1→5→9 with 9
+peering 13): routes settle (4 passes), and AS1's home on-time share rose
+73.8% → 80.5% against plain transit from AS5. A chain file can bill only the
+traffic passed on, but readings carry no destination. The per-epoch
+`min` bound overcounted ≈127 Mb (AS1 overpaid ≈$51) because the middle AS's
+own traffic to the far AS was larger. Draft, numbers and options:
+[chain_transit](../examples/agreements/chain_transit/README.md).
+
+Real worlds (2026-11-17 snapshot): the Microwave map tab ranks every chain
+through an installed link, before it, after it, or both. In each world the
+best options reach 5-9 more ASes in the model and gain $60-230 a round
+from Trading alone. Trading is worth about $20/Mb to us, against $1.50 for
+bulk traffic, so chain files price it separately (`trading_price`).
+
 ## Backup transit value (2026-11-17)
 
 > **Superseded by [backup-transit.md](backup-transit.md)** for values,
