@@ -1,7 +1,7 @@
 //! A diary format 4 log from our own volume test (30 s practice world with
 //! repeated link failures, snapshots written on change every 10 s), run
 //! through the website model. Regenerate with A4_DIARY_TEXT=<path> as in
-//! a4-notes/diary-dry-run.md.
+//! obsolete/a4-notes/diary-dry-run.md.
 use a4_replay::diary::{decode, Entry, Record};
 use std::collections::BTreeMap;
 use std::path::PathBuf;

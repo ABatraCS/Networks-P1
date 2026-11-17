@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import hashlib
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -39,6 +40,12 @@ def write_snapshot_markdown(path, content, maps, generated_at):
         note += ('Equivalent saved mapdata also appears in ' + '; '.join(duplicates) +
                  '. The selected copy has the latest recorded local modification time; '
                  'the JSON retains both source hashes.\n\n')
+    # Render source and ledger links relative to the chosen output directory.
+    # Historical snapshots now live one level deeper, under obsolete/.
+    content = content.replace('(<../../', f'(<{os.path.relpath(ROOT, path.parent)}/')
+    ledger_link = os.path.relpath(ROOT / 'obsolete/a4-notes/round-1-ledger-links.md', path.parent)
+    content = content.replace('(../round-1-ledger-links.md)', f'({ledger_link})')
+    content = content.replace('\n\n', '\n\n> Historical snapshot; regeneration does not refresh the observations.\n\n', 1)
     title, body = content.split('\n', 1)
     path.write_text(title + '\n\n' + note + body)
 
@@ -434,7 +441,7 @@ def cost_markdown(maps, ledger, input_dir):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--input', type=Path, default=ROOT / 'runs/a4-r1')
-    p.add_argument('--out', type=Path, default=ROOT / 'a4-notes/worlds')
+    p.add_argument('--out', type=Path, default=ROOT / 'obsolete/a4-notes/worlds')
     p.add_argument('--ledger', type=Path, default=ROOT / 'tools/a4_round1/ledger_links.json')
     p.add_argument('--snapshot', type=Path, action='append',
                    help='Explicit saved HTML to use; repeat once per world when local copies conflict')

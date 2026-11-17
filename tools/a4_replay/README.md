@@ -1,6 +1,7 @@
 # a4_replay
 
-Turns one round's replay into CSV tables for our AS. Plan: [log-plan.md](../../a4-notes/log-plan.md) steps 2-4.
+Turns one round's replay into CSV tables for our AS. Current logging reference:
+[log-design.md](../../a4-notes/log-design.md).
 
 ```sh
 cargo run --release --manifest-path tools/a4_replay/Cargo.toml -- \
@@ -41,8 +42,8 @@ cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --
 - Reads the website's log text: one `<t_ms> <switch> <record>` line per write, one file or several. Undoes the website's repr-style escapes (`\\`, `\t`, `\n`, `\r`, `\xNN`); any other escape, a bad hex digit or a raw byte ≥ 0x80 is an error. Format 3 also un-doubles backslashes; format 2 logs are refused as ambiguous.
 - Detection counts only a local down inside [failed, restored]; recovery is the first local up at or after the restore. Status records (origin set) are other switches' news and are not joined.
 - Exits 1 naming the file and byte offset on a byte ≥ 0x80, an unknown record, or a diary version outside 3 to 6. Warns if a log ends inside a line, if a switch logged `full` (its share ran out), or if the website appended `log full: N later writes dropped` (the AS hit the 65,536 raw-byte cap; the CSV gets a `log_full` row).
-- Prints the raw and escaped payload bytes the log kept (the website's cap counts raw bytes). On a probe build's log, also prints which of the 256 probe bytes survived and the last fill sequence ([diary-dry-run.md](../../a4-notes/diary-dry-run.md)).
+- Prints the raw and escaped payload bytes the log kept (the website's cap counts raw bytes). On a probe build's log, also prints which of the 256 probe bytes survived and the last fill sequence ([diary-dry-run.md](../../obsolete/a4-notes/diary-dry-run.md)).
 - `tests/fixtures/local-format3/` and `local-format4/` hold logs from our volume test; `tests/format3_fixture.rs` and `format4_fixture.rs` decode them.
-- `src/website_log.rs` frames the website's lines (prefix, escapes, end marker). Real website logs of 2026-11-10, copied from [a4-notes/website-runs/](../../a4-notes/website-runs/2026-11-10/): `website-2026-11-10-v4/` (format 3), `-v5/` (format 4 and the escape probe) and `-v8/` (format 5, the Round 1 build), tested by `website_fixtures.rs`, `website_v5_fixtures.rs` and `website_v8_fixtures.rs`.
+- `src/website_log.rs` frames the website's lines (prefix, escapes, end marker). Real website logs of 2026-11-10, copied from [a4-notes/website-runs/](../../obsolete/a4-notes/website-runs/2026-11-10/): `website-2026-11-10-v4/` (format 3), `-v5/` (format 4 and the escape probe) and `-v8/` (format 5, the Round 1 build), tested by `website_fixtures.rs`, `website_v5_fixtures.rs` and `website_v8_fixtures.rs`.
 - CSV layout: [src/diary_csv.rs](src/diary_csv.rs).
 - Format: [examples/a4_switch/src/diary.rs](../../examples/a4_switch/src/diary.rs).

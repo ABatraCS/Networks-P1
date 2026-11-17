@@ -70,8 +70,9 @@ agreements, read `harness/common/Programmable-agreement-system-agent-pickup.md`.
 Our default submission lives in `examples/a4_switch/`; read its `README.md`
 before changing it. `make program` builds `submission/switch.wasm`, `make test`
 runs the switch tests, and `make practice` compares it with the supplied
-starter. `examples/our_switch/` is the A2 reference from PR #12;
-`examples/a4_starter/` is the supplied A4 baseline.
+starter. `examples/a4_starter/` is the supplied A4 baseline. Historical examples
+and notes live under `obsolete/`; the learning-switch SDK fixture lives under
+`tests/fixtures/learning_switch/`. Current notes are indexed in `a4-notes/README.md`.
 
 ## A4 rule book (standing context)
 

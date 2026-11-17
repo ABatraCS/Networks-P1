@@ -2,11 +2,12 @@
 
 Our A4 submission combines the supplied routing policy with our A2 switch from
 [PR #12](https://github.com/ABatraCS/Networks-P1/pull/12). All implementation
-modules live in `src/`; the starter and A2 reference remain separate.
+modules live in `src/`; the starter remains separate. The original A2 reference
+is archived under `obsolete/examples/our_switch/` and is not part of `make test`.
 
 ```sh
 make program         # submission/switch.wasm
-make test            # native A4 and original A2 tests
+make test            # native A4 tests
 make test-realistic  # actual WASM: peers, transit, outages, budgets, hardware
 make practice        # 16 runs across eight scenarios against starter
 make queue-bench     # mixed peers / demand sweep; see queue_bench.md
@@ -14,7 +15,7 @@ make test-fairness   # separate experimental build, native and actual-VM tests
 ```
 
 Upload `submission/switch.wasm` manually and check the website's dry run.
-No website actions are automated. Local `rules.json` remains provisional.
+No website actions are automated. Local `rules.json` has `provisional: false`; this does not verify later course updates.
 
 ## Integrated behavior
 
@@ -100,8 +101,8 @@ Unit tests in `src/tests.rs` (`w1_route_swap_*`) and the actual-WASM test
 `w1_route_swap_carries_as10_and_sector_0_through_our_crossing` in
 `tests/a4_transit_realistic.rs` (practice world, which has W1's seat layout)
 check the exports, settled routes and delivered AS paths `[10, 5, 3]` and
-`[3, 5, 10]`. The decision register entry under `a4-notes/` is left for a
-person to write.
+`[3, 5, 10]`. The [decision register](../../a4-notes/routing-policy.md) records the source
+behavior and keeps the proposed return direction distinct from confirmed terms.
 
 ## Experimental source-prefix policing
 

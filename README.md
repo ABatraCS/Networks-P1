@@ -2,7 +2,7 @@
 
 Our default submission is [`examples/a4_switch`](examples/a4_switch/README.md),
 which integrates our A2 class queues and internal link failover with A4 routing.
-Run `make program` to build `submission/switch.wasm`, `make test` for unit tests,
+Run `make program` to build `submission/switch.wasm`, `make test` for A4 unit tests,
 and `make practice` to compare it with the supplied starter in practice worlds.
 
 Your team runs one AS in each of four worlds. You write one program,
@@ -26,14 +26,15 @@ examples/a4_starter/         the supplied baseline (router.rs has the helpers,
                              policy.rs the usual routing policy)
 examples/a4_tier1/           the Tier-1's program: part of the world, not yours
 examples/a4_switch/          our A4 default: template routing, class queues, internal failover
-examples/our_switch/         our A2 switch from PR #12: class queues and fair-rate policing;
-                             reference implementation, not yet adapted to A4 routing
 examples/agreements/         agreement files to start from (Round 3 on): transit, peering,
-                             paid_peering, backup, ramp, club
-examples/hello_switch/  examples/learning_switch/   the A1 examples
+                             paid_peering, backup, ramp, club, joint_bid
+tests/fixtures/learning_switch/  A1 SDK/WASM integration fixture
+obsolete/                   historical examples, notes, snapshots and experiments
+harness/                    coaching workspace and per-world planning pads
+a4-notes/                   current references and original round evidence
 worlds/practice/             the practice world (practice.toml, a small ring) and full.toml (the
                              full ring you play on); failures/landslide.toml fails two crossings
-rules.json                   every number in the A4 rule book (may change until the game opens, Mon Nov 9, 18:00)
+rules.json                   local numerical rules (provisional: false; later updates still need supplied evidence)
 viewer/                      browser replay of a run
 docs/                        the A4 API guide and the simulator reference
 ```
@@ -107,7 +108,13 @@ make site
 
 Serves the team tools on <http://127.0.0.1:8356> (localhost only). The Money
 tab reads the statements and readings under `a4-notes/RoundLogs` and
-`runs/a4-r1` and ranks where each world lost dollars. `make test-site` runs its tests.
+`runs/a4-r1` and ranks where each world lost dollars. The microwave tab is a
+propagation model. Old agreement and Auction 1 hardware dashboards are archived
+under `obsolete/a4-notes/`. `make test-site` runs the active site tests.
+
+Start with [current notes](a4-notes/README.md) for maintained references; consult
+[the archive index](obsolete/README.md) for historical evidence. The harness does
+not replace the simulator, analysis tools or original downloads.
 
 ## Watch a run
 

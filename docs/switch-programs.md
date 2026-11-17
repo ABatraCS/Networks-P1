@@ -338,11 +338,11 @@ You can also fail the controller alone (`fail_cpu`) or the whole switch
 
 Two complete, working programs you can copy:
 
-- `examples/hello_switch/` — the starting point. It compiles, declares a
+- `obsolete/examples/hello_switch/` — the archived A1 starting point. It compiles, declares a
   table, runs, forwards nothing, and scores 0%. Read it for the shape of a
   program, then make it actually route.
 
-- `examples/learning_switch/` — minimal "install one route on first punt"
+- `tests/fixtures/learning_switch/` — SDK regression fixture: minimal "install one route on first punt"
   program. Driven by `tests/wasm_integration.rs`, which builds the wasm
   on demand and exercises a 2-switch topology under one owner.
 

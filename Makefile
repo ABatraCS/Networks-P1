@@ -7,7 +7,6 @@ program:
 
 test:
 	cargo test --locked --manifest-path examples/a4_switch/Cargo.toml
-	cargo test --locked --manifest-path examples/our_switch/Cargo.toml
 
 practice-programs: program
 	cargo build --locked --release --bin competitive_net_sim
@@ -27,7 +26,7 @@ test-realistic: practice-programs
 queue-bench: practice-programs
 	python3 examples/a4_switch/queue_bench.py $(QUEUE_BENCH_ARGS)
 
-# Website dry run only: escape probe and log fill (see a4-notes/diary-dry-run.md).
+# Website dry run only: escape probe and log fill (see a4-notes/log-design.md).
 # Never overwrites the default submission.
 program-probe:
 	A4_PROBE=1 cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml --target-dir examples/a4_switch/target/probe

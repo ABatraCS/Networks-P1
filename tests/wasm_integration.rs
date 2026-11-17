@@ -1,4 +1,4 @@
-//! End-to-end test: compile the `examples/learning_switch` SDK program to
+//! End-to-end test: compile the `tests/fixtures/learning_switch` SDK program to
 //! wasm, load it via `Simulator::install_program`, and run a topology where
 //! the switches' behavior is differentiated by `switch_id` inside one
 //! owner-supplied program.
@@ -22,7 +22,7 @@ use competitive_net_sim::wasm::WasmLimits;
 fn build_example_wasm() -> std::path::PathBuf {
     let manifest = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/examples/learning_switch/Cargo.toml"
+        "/tests/fixtures/learning_switch/Cargo.toml"
     );
     let status = Command::new(env!("CARGO"))
         .args([
@@ -39,7 +39,7 @@ fn build_example_wasm() -> std::path::PathBuf {
 
     std::path::PathBuf::from(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/examples/learning_switch/target/wasm32-unknown-unknown/release/learning_switch.wasm"
+        "/tests/fixtures/learning_switch/target/wasm32-unknown-unknown/release/learning_switch.wasm"
     ))
 }
 

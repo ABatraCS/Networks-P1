@@ -1,6 +1,6 @@
 //! The diary records of the sample aggregator: 16 `delivery` and 17
 //! `drop_causes`, cumulative since start-up, written by `snapshot`.
-//! Layouts: a4-notes/log-v3-spec.md.
+//! Layouts below; current diary reference: a4-notes/log-design.md.
 use crate::sample::Samples;
 use crate::snapshot::Entry;
 

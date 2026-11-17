@@ -8,15 +8,15 @@ generator. It never accesses the game website.
 **The local ports and offered routes match the logs exactly. Traffic, remote
 networks, and physical failure schedules remain approximations. These are
 experiments, not exact replays or predictions of graded score.** Findings and
-missing inputs: [Round 1 simulation report](../../a4-notes/round-1-simulation.md).
+missing inputs: [Round 1 simulation report](../../obsolete/a4-notes/round-1-simulation.md).
 
 ## Saved world pages and ledger
 
 `python3 tools/a4_round1/world_snapshots.py` reads the four local `Worlds*.html`
 files in `runs/a4-r1/` without executing JavaScript or accessing a URL. It writes
-the [seat index and per-world Markdown](../../a4-notes/worlds/seat-index.md),
-[known link endpoints](../../a4-notes/worlds/round2-links.md), JSON equivalents,
-and [cost comparisons](../../a4-notes/worlds/cost-comparisons.md). Ledger rows
+the [seat index and per-world Markdown](../../obsolete/a4-notes/worlds/seat-index.md),
+[known link endpoints](../../obsolete/a4-notes/worlds/round2-links.md), JSON equivalents,
+and [cost comparisons](../../obsolete/a4-notes/worlds/cost-comparisons.md). Ledger rows
 come from the Astra-reviewed `ledger_links.json`; W4 observed costs use the
 local `readings-w4-r1.csv` and statement when present.
 
@@ -38,7 +38,7 @@ copies stop generation; select exactly one file per world with four repeated
 02:21 saves include equivalent W3 payloads in `Worlds.html` and `Worlds3.html`.
 
 After refreshing the world references, regenerate the local agreement dashboard
-with `python3 a4-notes/agreement-dashboard/build.py`. This updates its local
+with `python3 obsolete/a4-notes/agreement-dashboard/build.py`. This updates its local
 `page.html` only; publishing a hosted copy is a separate action.
 
 These saved maps and ledger entries describe **Round 2 preparation**. They
