@@ -141,6 +141,12 @@ Save downloaded replays as `runs/replay-wN-rN.simlog`. The server searches
 `runs/` recursively; use `--replay-roots` to select other locations. To serve
 already saved data without refreshing the game API:
 
+The Traffic tab's **Transit and route exposure** panel compares buying, selling
+and peering against recorded routes, the usual export rule and our current local
+policy. It traces potential packet paths and checks a team-entered intended
+destination set. See [transit exposure](docs/transit-exposure.md) for evidence
+limits and offline build instructions.
+
 ```sh
 cargo build --locked --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --bin a4_traffic
 python3 tools/site/server.py --roots runs --replay-roots runs

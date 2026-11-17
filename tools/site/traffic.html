@@ -103,6 +103,11 @@
   </div>
 </div>
 
+<details open id="route-exposure" style="margin-top:24px;border-top:1px solid var(--grid);padding-top:16px">
+  <summary style="font-size:18px;cursor:pointer">Transit and route exposure</summary>
+  <div id="route-exposure-body" aria-live="polite">Loading route evidence…</div>
+</details>
+<script src="/assets/route-exposure.js" defer onerror="document.getElementById('route-exposure-body').textContent = 'Route viewer script could not load. Restart the local tools server and reload this page.';"></script>
 <script>
   const TIER1 = "100", INSIDE = "inside";
   const RELATIONS = [
@@ -727,7 +732,7 @@
     if (!rounds.includes(state.round)) state.round = rounds[rounds.length - 1];
     $("round").value = state.round;
   }
-  function refresh() { fillSelects(); labelLayers(); renderPanel(); draw(); }
+  function refresh() { fillSelects(); labelLayers(); renderPanel(); draw(); window.RouteExposure?.select(state.world, state.round); }
   function labelLayers() {   // the layer menu says what each layer is keyed by in this round (origin or next hop)
     if (state.layer === "opportunity") state.metric="dollars";
     else if (["replay","crossing","company"].includes(state.layer)) state.metric="mb";

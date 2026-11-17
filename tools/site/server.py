@@ -47,6 +47,11 @@ def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: li
                 return 200, JSON, state.read_bytes()
             if path == "/api/traffic":
                 return 200, JSON, json.dumps(traffic.build(roots, list(log_roots), replay_roots=list(replay_roots))).encode()
+            if path == "/assets/route-exposure.js":
+                return 200, "text/javascript; charset=utf-8", (REPO_ROOT / "tools/site/route-exposure.js").read_bytes()
+            if path == "/api/route-exposure":
+                from tools.traffic import routes
+                return 200, JSON, json.dumps(routes.build(roots, log_roots)).encode()
             if path == "/api/network":
                 from tools.network import build as network
                 return 200, JSON, json.dumps(network.build(roots, replay_roots=list(replay_roots))).encode()
