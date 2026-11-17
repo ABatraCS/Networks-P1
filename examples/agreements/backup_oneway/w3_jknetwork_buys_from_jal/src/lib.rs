@@ -4,7 +4,7 @@
 //! Every round, per traffic class (1 Web, 2 Video, 3 Calls, 4 Trading), over
 //! jknetwork's own traffic that JalebiStreet carried between jknetwork's towns (`returned`):
 //! - jknetwork pays the class price per Mb that arrived on time;
-//! - JalebiStreet pays jknetwork the same class price per Mb that arrived late.
+//! - JalebiStreet pays jknetwork the same class price per Mb that arrived late or was lost, except Trading.
 //! The platform caps what either side pays in a round at `cap`.
 use switch_program_sdk::wire::{self, SettleInput2W, SettleOutputW};
 
@@ -16,7 +16,8 @@ fn settle(input: &SettleInput2W) -> SettleOutputW {
     for r in input.readings.iter().filter(|r| r.from == buyer && r.to == seller) {
         if let Some((_, name)) = PRICES.iter().find(|(c, _)| *c == r.class) {
             let late = r.returned.saturating_sub(r.returned_on_time);
-            owed += wire::per_mb(input.term(name), r.returned_on_time) - wire::per_mb(input.term(name), late);
+            let refunded = if r.class == 4 { 0 } else { late }; // no refund on Trading
+            owed += wire::per_mb(input.term(name), r.returned_on_time) - wire::per_mb(input.term(name), refunded);
         }
     }
     let mut out = input.out();
@@ -29,8 +30,8 @@ switch_program_sdk::agreement_program! {
     world: 3,
     parties: ["jknetwork", "JalebiStreet"],
     links: [("jknetwork", "JalebiStreet", "backup")],
-    cap: 200,
-    rounds: 3,
+    cap: 100,
+    rounds: 1,
     terms: [
         ("price_web", "$/Mb", 0.80), ("price_video", "$/Mb", 0.80),
         ("price_calls", "$/Mb", 20.00), ("price_trading", "$/Mb", 5.00),
@@ -39,7 +40,7 @@ switch_program_sdk::agreement_program! {
         "jknetwork buys backup transit from JalebiStreet, between jknetwork's own two towns.",
         "No standby fee: jknetwork pays only in a round JalebiStreet actually carries its traffic.",
         "jknetwork pays per Mb of its own traffic JalebiStreet carried between its towns that arrived on time: Web $0.80, Video $0.80, Calls $20, Trading $5.",
-        "For every such Mb that arrived late, JalebiStreet pays jknetwork the same price back.",
-        "Each side pays at most $200 in a round. 3 rounds, then renews unless either side declines.",
+        "For every such Mb that arrived late or was lost, JalebiStreet pays jknetwork the same price back (Web, Video and Calls; not Trading).",
+        "Each side pays at most $100 in a round. 1 round, then renews unless either side declines.",
     ],
 }

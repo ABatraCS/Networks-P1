@@ -4,7 +4,7 @@
 //! Every round, per traffic class (1 Web, 2 Video, 3 Calls, 4 Trading), over
 //! JalebiStreet's own traffic that network carried between JalebiStreet's towns (`returned`):
 //! - JalebiStreet pays the class price per Mb that arrived on time;
-//! - network pays JalebiStreet the same class price per Mb that arrived late.
+//! - network pays JalebiStreet the same class price per Mb that arrived late or was lost.
 //! The platform caps what either side pays in a round at `cap`.
 use switch_program_sdk::wire::{self, SettleInput2W, SettleOutputW};
 
@@ -30,16 +30,16 @@ switch_program_sdk::agreement_program! {
     parties: ["JalebiStreet", "network"],
     links: [("JalebiStreet", "network", "backup")],
     cap: 200,
-    rounds: 3,
+    rounds: 1,
     terms: [
-        ("price_web", "$/Mb", 0.80), ("price_video", "$/Mb", 0.80),
-        ("price_calls", "$/Mb", 20.00), ("price_trading", "$/Mb", 5.00),
+        ("price_web", "$/Mb", 0.50), ("price_video", "$/Mb", 0.50),
+        ("price_calls", "$/Mb", 10.00), ("price_trading", "$/Mb", 3.00),
     ],
     reads: [
         "JalebiStreet buys backup transit from network, between JalebiStreet's own two towns.",
         "No standby fee: JalebiStreet pays only in a round network actually carries its traffic.",
-        "JalebiStreet pays per Mb of its own traffic network carried between its towns that arrived on time: Web $0.80, Video $0.80, Calls $20, Trading $5.",
-        "For every such Mb that arrived late, network pays JalebiStreet the same price back.",
-        "Each side pays at most $200 in a round. 3 rounds, then renews unless either side declines.",
+        "JalebiStreet pays per Mb of its own traffic network carried between its towns that arrived on time: Web $0.50, Video $0.50, Calls $10, Trading $3.",
+        "For every such Mb that arrived late or was lost, network pays JalebiStreet the same price back.",
+        "Each side pays at most $200 in a round. 1 round, then renews unless either side declines.",
     ],
 }
