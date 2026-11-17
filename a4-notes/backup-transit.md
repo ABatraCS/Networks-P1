@@ -155,7 +155,8 @@ for d in w*/; do (cd $d && cargo build --release --target wasm32-unknown-unknown
 
 Terms: per on-time Mb of the buyer's own returned traffic, Web $0.80,
 Video $0.80, Calls $20, Trading $5; the seller pays the same price back per
-late Mb; no standby fee; cap $200; 3 rounds. The per-late-Mb refund replaces a
+late Mb; no standby fee; cap $200; 3 rounds. The eight files chosen for Round
+3 differ: 1 round, and lower prices where we buy (§7). The per-late-Mb refund replaces a
 flat $60 refund, which a buyer could trip with a few late Mb of its own.
 Settlement checked in the kit for both a delivering seller (+$80.90 to
 seller) and a bouncing starter seller (−$80.58, seller pays).
@@ -206,7 +207,113 @@ Proposed split in W2: Burst Lanterns buys from us, we buy from bevo_baddies.
 Cutoff: Round 3 is Tue Nov 17 **22:00 CT** (2026-11-18 04:00 UTC), confirmed
 by the team on the website; `rules.json`'s 10:00 is out of date.
 
-## 7. Messages (a person sends them by hand)
+## 7. Round 3 offers to send (2026-11-17)
+
+Replaces the messages in §7a, which explain our kit tests, values and the
+starter warning. These say only what the file says. A person posts each file
+and sends each message by hand.
+
+### Files
+
+Built to `examples/agreements/backup_oneway/target/wasm32-unknown-unknown/release/backup_<dir>.wasm`.
+All eight: per on-time Mb, no standby fee, seller pays the same price back
+per Mb that is late or lost, **1 round**, renews. Buy files: cap $200.
+Sell files: cap $100, and no refund on Trading (its 30 ms target may make a
+detour late). Attach each file's `src/lib.rs` with the upload.
+
+| World | We buy from (upload now) | We sell to (upload only after the tie-break fix passes its dry run) |
+|---|---|---|
+| W1 | `w1_jal_buys_from_network` | `w1_stray_lanterns_buys_from_jal` |
+| W2 | `w2_jal_buys_from_bevo_baddies` | `w2_burst_lanterns_buys_from_jal` |
+| W3 | `w3_jal_buys_from_stray_otters` | `w3_jknetwork_buys_from_jal` |
+| W4 | `w4_jal_buys_from_anycast_owls` | `w4_boneless_buys_from_jal` |
+
+| Direction | Web | Video | Calls | Trading |
+|---|---|---|---|---|
+| We buy | $0.50 | $0.50 | $10 | $3 |
+| We buy, W3 (Stray Otters, raised 2026-11-17) | $0.60 | $0.60 | $15 | $4 |
+| We sell | $0.80 | $0.80 | $20 | $5 |
+
+### What not to say
+
+- No kit results, value estimates, or "worth it to you" numbers. Per-Mb
+  comparisons with public home prices (rules.json) are fine.
+- No company-share reasoning, no failure-rate estimates.
+- Nothing about one direction per pair, or our deal with their pass-mate.
+- No warning about the starter bouncing backup traffic.
+- If asked why one direction only: "We're keeping it to one direction per
+  team for now."
+
+### Internal limits (do not share)
+
+- Buy: up to $0.80 / $0.80 / $20 / $5 without re-checking (§1 break-even is
+  about $52–73 a round).
+- Sell: not below $0.50 / $0.50 / $10 / $3. At the §2 kit hit (Web+Video
+  25.1 Mb, Calls 3.0 Mb) that is about $43 per hit, against the ~$32 floor.
+- The Ledger is public (R1), so every team can see both price sets once
+  signed.
+
+### Messages
+
+**Sellers to us: network (W1), bevo_baddies (W2), Stray Otters (W3), Anycast
+Owls (W4)**
+
+> Hi <team>, JalebiStreet here. We'd like to buy backup transit from you in
+> World <N>, starting Round 3. No standby fee: you're paid only in a round
+> you actually carry our traffic between our two towns, per Mb that arrives
+> on time (Web and Video $0.50, Calls $10, Trading $3). Mb that arrive late
+> or are lost are paid back at the same price. Capped at $200 a round, one round, renewing unless
+> either side declines. We'll post the file for you to sign.
+
+**Buyers from us: Stray Lanterns (W1), jknetwork (W3), boneless (W4)**
+
+Every claim below is a public rule or is in the file. No kit numbers.
+
+The warm versions to send are in each sell folder's `MESSAGE.md`
+(`examples/agreements/backup_oneway/w*_buys_from_jal/`).
+
+> Hi <team>, JalebiStreet here. Round 3 failures are heavier, and when your
+> pass goes down, traffic between your two towns either pays the Tier-1
+> $1.50/Mb each way or misses its target and earns nothing. We're on the
+> other pass of your sector, so we're offering you backup transit in World
+> <N>:
+>
+> - No standby fee. A round your pass is fine costs you nothing.
+> - You pay only for traffic we deliver on time: Web and Video $0.80/Mb,
+>   Calls $20, Trading $5. Your homes pay you $1 per on-time Web or Video Mb
+>   and $35 per Calls Mb, so we charge less than your homes pay for the
+>   same traffic.
+> - Web, Video or Calls we carry that arrives late or is lost, we pay you
+>   back at the same price.
+> - At most $100 a round, one round, renewing unless either side declines.
+>
+> You only pay when it's working for you. The file's posted with its source
+> attached; happy to answer questions.
+
+**Burst Lanterns (W2), reply to #671**
+
+> Hi Burst Lanterns, thanks for #671. $1 plus $0.10/Mb doesn't work for us,
+> so we've posted a counter that only costs you when it pays you:
+>
+> - No standby fee. A round your pass is fine costs you nothing.
+> - You pay only for traffic we deliver on time: Web and Video $0.80/Mb,
+>   Calls $20, Trading $5. Your homes pay you $1 per on-time Web or Video Mb
+>   and $35 per Calls Mb, so we charge less than your homes pay for the
+>   same traffic.
+> - Web, Video or Calls we carry that arrives late or is lost, we pay you
+>   back at the same price.
+> - At most $100 a round, one round, renewing unless either side declines.
+>
+> Could you decline #671 once you've seen it?
+
+**If asked "how much will we make?"**
+
+> Depends on how often your pass fails and how much you send between your
+> towns, which you can see in your own statements better than we can. You
+> only ever pay for traffic that arrived on time, and for Web, Video and
+> Calls at less than your homes pay for it.
+
+## 7a. Earlier messages (superseded by §7)
 
 **W1, W3, W4, both south-pass teams** (replaces the earlier "mutual" pitch):
 
