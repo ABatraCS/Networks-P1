@@ -81,3 +81,105 @@ Before buying or selling one, simulate the impact on our loading:
   nothing.
 
 Status: idea only; no simulation run yet.
+
+## What we can sell besides a plain backup (2026-11-16)
+
+Fixed by the game: an agreement opens only `peer`, `transit` or `backup`
+links; backup routing is platform-defined (R25: the buyer's own blocks only,
+never ranked or announced); a settlement program sets only the money (R16).
+So we cannot change how a backup routes, but we can build other products:
+
+| Product | Built from | Buyer gets |
+|---|---|---|
+| Plain backup | `backup` link, template or own payment rule | its own blocks between its towns while its crossing is down |
+| Failover transit | `transit` link + payment rule that charges mostly when used (fixed fee + per Mb, higher in failure epochs; rule sees per-5 s readings and the failure log) | our announced routes, ranked last by *their* policy so used only when their own paths fail |
+| Partial transit | `transit` link + our `announce` restricted for that buyer | only the destinations we choose (announcing less is allowed; more is a leak, R23) |
+| Transit / peering / paid peering | templates | the usual |
+| Club / joint bid | agreement file (`club`, `joint_bid` starters) | shared cost or shared hardware |
+| Hardware we own | trade for credits (R32) | credits only, never dollars |
+
+Failover transit can carry far more than a backup (anything the buyer sends us
+during its outages), so simulate its load on the storm schedule before
+offering it. Prices stay subject to R33.
+
+## Gouge backup prices in W2 and W3: no competing seller (2026-11-16)
+
+A pass failure cuts both crossings in that pass, so an AS's pass-mate cannot
+be its backup; only the two ASes in the sector's other pass can (A4 handout,
+"Your AS"). The two ASes in the other pass in our sector therefore have
+exactly two possible backup sellers: us and our pass-mate.
+
+In W2 and W3 our pass-mate has not been active for a long time (team's
+observation as of 2026-11-16; check the ledger/agreements on the website
+before pricing). An inactive team makes no offers, so we are likely the only
+backup seller those two ASes will see, and can price above what we would ask
+with a competitor present. With failures heavier from Round 3, their value of
+a backup is also higher.
+
+Limits:
+
+- **Their alternative is not nothing.** Without a backup they fall back to
+  the Tier-1 (fee per Mb, R11) or to failover transit from someone else; our
+  price must stay below what that costs them, or they decline.
+- **R33.** Payments far from the value of the traffic metered get flagged.
+  Backup traffic is small (a few seconds of outage a round), so a large fixed
+  fee over a small metered volume is exactly what a reviewer looks at. Keep
+  the fee defensible from what a failure costs them (late home traffic, lost
+  company share, R9–R10).
+- **The pass-mate can come back.** Inactive teams keep their settings but can
+  return and undercut; terms are at most 3 rounds and they can decline
+  renewal.
+- **AI seats** in that pass decide by their own logic, not by attention.
+- Applies only in W2 and W3; in W1/W4 assume our pass-mate competes.
+
+Status: idea only; check pass-mate activity and the buyers' identities on
+the website first, then value with the storm simulation.
+
+## Ceiling on backup prices, per class (2026-11-16, rough estimates)
+
+The most a buyer will pay to have a Mb carried during its outage is what it
+loses on that Mb with its next-best option. The settlement readings are per
+class (`ReadingW.class`), so a custom program can price each class separately:
+sum `returned` over `input.readings` with `from` = buyer, `to` = seller, by
+class. (`input.sum` sums all classes and filters only by epoch.)
+
+The buyer's fallback during a crossing or pass failure is to hairpin through
+the Tier-1: W hub → Tier-1 → E hub. That costs 2 × `tier1_fee_per_mb` = $3/Mb
+(both Tier-1 links). Latency is about 6 + 32 + 32 + 6 = 76 ms before queueing,
+on 40 Mb/s links that already carry about 30 Mb/s of external content. The
+backup path is about 12 ms plus the seller's internal hops.
+
+| Class | Home $/Mb | Target | Via Tier-1? | Per-Mb ceiling | Proposed |
+|---|---|---|---|---|---|
+| Web | 1 | 200 ms | on time if capacity holds | ≈ $1 (dropping costs them $1; Tier-1 costs $3) | $0.99 |
+| Video | 1 | 400 ms | on time if capacity holds | ≈ $1 | $0.99 |
+| Calls | 35 | 80 ms | 76 ms + queueing, mostly late | ≈ $35, plus Zoom q | $17.50 (room up to ~$30) |
+| Trading | 0 | 30 ms | impossible | $0 home value; all value is in Jane Street q | $0.99 |
+
+Web/video at $0.99 is at the ceiling: any higher and the buyer is better off
+dropping the traffic, unless company q matters to them. Calls at $35/2 leaves
+half the surplus to them, which is easy to defend under R33.
+
+Trading is negligible as *revenue*, but it is not negligible to the buyer. No
+Tier-1 path meets 30 ms, so without a backup every trading packet across the
+cut is lost, and Jane Street pays $800 a sector by q². The same holds for
+Zoom ($1600 a sector). Most of a backup's value is company share, not per-Mb
+home pay. Per-Mb prices cannot capture that, because volumes are small: Zoom
+to/from one AS's E-town homes is about 0.4 Mb/s, so a 2.7 s outage is about
+1 Mb, or about $17 at $17.50/Mb. **The money is in the fixed fee.**
+
+Fixed-fee ceiling. A pass outage is 2.7 s of a 10 s run (practice
+`duration_ms`), so about 27% of the run. In the practice storm with starter
+programs, a pass hit cost AS 3 $105 and AS 4 $113. That is an upper anchor,
+since the backup does not fix everything (it carries only the buyer's own
+blocks; traffic to other ASes still needs the crossing). Over Rounds 3–9,
+6–7 of a world's 16 passes fail each round, each pass equally often, so a
+given AS's pass is hit about 0.4 times a round. Expected loss avoided:
+roughly 0.4 × (≤ $100) ≈ **$40 a round**. A fee near that is what a careful
+buyer would accept, and a buyer with no competing seller (W2, W3; see above)
+has no reason to refuse it.
+
+Before offering, run the storm with and without the backup for a buyer in a
+pass-hit seat (AS 3/4) to replace these estimates. Then set the fee from the
+measured difference × 0.4, and keep the per-class prices above as the
+per-Mb part.
