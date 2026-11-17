@@ -183,8 +183,8 @@ Open: W2 file #671, Burst Lanterns buys backup from us at $1 + $0.10 per
 on-time Mb, cap $40, 1 round; they signed. Do not sign (below our floor).
 Proposed split in W2: Burst Lanterns buys from us, we buy from bevo_baddies.
 
-Cutoff: `rules.json` says Round 3 is Tue Nov 17 10:00 CT; the API said
-2026-11-18 04:00 UTC (22:00 CT). Check on the website; plan to the earlier.
+Cutoff: Round 3 is Tue Nov 17 **22:00 CT** (2026-11-18 04:00 UTC), confirmed
+by the team on the website; `rules.json`'s 10:00 is out of date.
 
 ## 7. Messages (a person sends them by hand)
 
