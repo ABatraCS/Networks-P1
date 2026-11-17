@@ -11,6 +11,7 @@ measurements and artifact history remain in the
 | W2-EXPORT-001 | Our AS29, neighbour AS19: retain its routes internally; export them to nobody, and announce only our own destinations to AS19 | User requested connectivity for our attached homes/companies, not other ASes buying transit. Nov 12 evidence concerned R2; current agreement status is unverified. |
 | W1-EXPORT-001 | Our AS5: announce direct peer routes to AS1–4 to peer AS10 | Source records the forward LAN Lords swap as agreed. [Historical discussion](../obsolete/a4-notes/lanlords-w1-route-swap.md). |
 | W1-EXPORT-002 | Our AS5: announce the direct peer route to AS10 to sector-0 peers AS1–4 | Source still marks this return direction **proposed, not confirmed**, although it is implemented. Do not silently turn this into a confirmed agreement. |
+| MUTUAL-TRANSIT (mechanism) | `MUTUAL_TRANSIT` table, or a build with `A4_MUTUAL_TRANSIT=our_as:partner`: announce every route we use to that partner | **No partner agreed; table empty, default build unchanged.** For [mutual transit files](../examples/agreements/mutual_transit/README.md), which the game routes on the first link only. Add an entry only for a signed file, with its own ID here. |
 
 The swap rules require a direct peer path (`as_path == [dest]`) and a peer
 recipient. AS19's local-only restriction takes precedence. Ranking remains the

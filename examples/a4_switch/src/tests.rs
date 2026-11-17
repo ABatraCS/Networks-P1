@@ -610,3 +610,29 @@ fn the_drop_entries_sit_in_the_probe_table_and_the_pipeline_keeps_four_stages() 
     let want: Vec<u64> = (0..64).filter(|d| tier1::DROP & (1 << d) != 0).map(|d| tier1::KEY | d).collect();
     assert_eq!(drops, want);
 }
+
+#[test]
+fn mutual_transit_pairs_parse_and_match_only_exact_entries() {
+    use policy_rules::pairs_contain;
+    assert!(pairs_contain("1:3", 1, 3));
+    assert!(pairs_contain(" 5:10 , 1:3", 1, 3));
+    assert!(!pairs_contain("1:3", 3, 1), "a pair is one direction: our_as:partner");
+    assert!(!pairs_contain("1:3", 1, 30));
+    assert!(!pairs_contain("1:3:4,x:3,1", 1, 3), "malformed entries match nothing");
+    assert!(!pairs_contain("", 1, 3));
+}
+
+#[test]
+fn no_mutual_transit_partner_is_agreed_in_source() {
+    // The default build must export exactly as before. Add a table entry
+    // only for a signed agreement, with its register line in
+    // a4-notes/routing-policy.md.
+    assert!(policy_rules::MUTUAL_TRANSIT.is_empty());
+    if option_env!("A4_MUTUAL_TRANSIT").is_none() {
+        for as_id in [1, 5, 13, 29] {
+            for to in 1..=40 {
+                assert!(!policy_rules::mutual_transit(as_id, to));
+            }
+        }
+    }
+}
