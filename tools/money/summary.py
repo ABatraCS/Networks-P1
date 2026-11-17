@@ -2,7 +2,7 @@
 import logging
 from dataclasses import asdict
 
-from tools.money import diary, inputs, leaks, ledger, links
+from tools.money import diary, inputs, leaks, ledger, links, transit
 from tools.money.rules import Rules
 
 
@@ -45,6 +45,7 @@ def _build_summary(files: inputs.RoundFiles, rules: Rules) -> dict:
         + leaks.company_leaks(statement, rules)
         + leaks.fee_leaks(statement, readings, rules)
     )
+    link_rows = None if readings is None else links.link_table(readings, statement["as_id"], rules)
     return {
         "world": files.world,
         "round": files.round,
@@ -57,7 +58,8 @@ def _build_summary(files: inputs.RoundFiles, rules: Rules) -> dict:
         "alerts": _alerts(statement),
         "lines": [asdict(line) for line in lines],
         "leaks": [asdict(leak) for leak in sorted(found, key=lambda leak: leak.dollars, reverse=True)],
-        "links": None if readings is None else [asdict(row) for row in links.link_table(readings, statement["as_id"], rules)],
+        "links": None if link_rows is None else [asdict(row) for row in link_rows],
+        "settlement_history": transit.history(files, statement, link_rows),
     }
 
 

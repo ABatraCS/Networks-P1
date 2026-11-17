@@ -9,7 +9,7 @@ PAGE = Path(__file__).resolve().parent / "money.html"
 class MoneyPageTest(unittest.TestCase):
     def test_page_has_sections(self):
         html = PAGE.read_text()
-        for section_id in ("season", "top-leaks", "drilldown"):
+        for section_id in ("season", "transit-history", "top-leaks", "drilldown"):
             with self.subTest(section_id=section_id):
                 self.assertRegex(html, rf'id="{section_id}"')
 

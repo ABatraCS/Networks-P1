@@ -43,6 +43,7 @@
 <h1 style="font-size:18px;margin:0">Money</h1>
 
 <section id="season"><h2>Season scores</h2><div class="body">Loading...</div></section>
+<section id="transit-history"><h2>Transit and other agreement income · previous rounds</h2><div class="body">Loading...</div></section>
 <section id="top-leaks"><h2>Costs and missed revenue</h2><div class="body">Loading...</div></section>
 <section id="drilldown"><h2>World drill-down</h2><div class="body muted">Click a world in the season table.</div></section>
 
@@ -95,6 +96,63 @@
     body("top-leaks").replaceChildren(leakCaption(), rows.length
       ? table(["World", el("th", { class: "text" }, "Category"), el("th", { class: "text" }, "Item"), "$", el("th", { class: "text" }, "Evidence")], rows)
       : el("span", { class: "muted" }, "No leaks in the latest round."));
+  }
+
+  const mb = value => value === null || value === undefined ? "unknown" : value.toFixed(2);
+  const agreementText = row => row.agreements.length ? row.agreements.join("; ") : "agreement type not identified in saved state";
+
+  function renderTransitHistory() {
+    const valid = state.data.rounds.filter(entry => !entry.error);
+    const receipts = valid.flatMap(entry => (entry.settlement_history?.received || []).map(row => ({entry, row})));
+    const total = valid.reduce((sum, entry) => sum + (entry.settlement_history?.received_total || 0), 0);
+    const rows = receipts.map(({entry, row}) => {
+      const tr = el("tr", {class: "world-row", tabindex: "0", role: "button", title: "Open this world and round"},
+        el("td", {}, `W${entry.world} · R${entry.round}`), el("td", {class: "text"}, `AS ${row.neighbour} ${row.team}`),
+        el("td", {class: "text evidence"}, agreementText(row)), el("td", {}, money(row.received)),
+        el("td", {}, mb(row.in_mb)), el("td", {}, mb(row.out_mb)), el("td", {}, mb(row.on_time_mb)));
+      const open = () => { selectWorld(entry.world, entry.round); document.getElementById("drilldown").scrollIntoView({block: "start"}); };
+      tr.addEventListener("click", open);
+      tr.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } });
+      return tr;
+    });
+    body("transit-history").replaceChildren(
+      el("p", {}, `Recorded receipts across loaded, reconciled rounds: ${money(total)}. Already included in utility; not extra income.`),
+      el("p", {class: "muted"}, "Click a row for its round and border distribution. Receipts are statement totals by counterpart, not allocations to individual agreements. Meter volumes include all traffic with that neighbour; on time is end to end."),
+      rows.length ? table(["World / round", "Payer", "Matching saved agreements", "Received", "Inbound Mb", "Outbound Mb", "On-time Mb (both)"], rows)
+        : el("p", {class: "muted"}, "No agreement receipts in the loaded rounds."),
+      ...(state.data.rounds.some(entry => entry.error) ? [el("p", {class: "alert"}, "Rounds with reconciliation errors are excluded from this history.")] : []));
+  }
+
+  function volumeDetails(rows) {
+    return table(["Class", "Direction", "Mb", "On time", "Late", "Lost", "Returned"], rows.map(row => el("tr", {},
+      el("td", {}, row.class_name), el("td", {}, row.direction), el("td", {}, mb(row.mb)),
+      el("td", {}, mb(row.on_time_mb)), el("td", {}, mb(row.late_mb)), el("td", {}, mb(row.lost_mb)), el("td", {}, mb(row.returned_mb)))));
+  }
+
+  function settlementDetails(entry) {
+    const history = entry.settlement_history;
+    if (!history) return el("p", {class: "muted"}, "No settlement history in this response; restart the local site server.");
+    const receipts = history.received.map(row => el("details", {},
+      el("summary", {}, `AS ${row.neighbour} ${row.team}: received ${money(row.received)}; paid back ${money(row.paid)}; ${mb(row.in_mb)} Mb in / ${mb(row.out_mb)} Mb out`),
+      el("p", {class: "muted"}, agreementText(row)),
+      history.readings_source ? volumeDetails(row.classes) : el("p", {}, "No meter readings: volumes unknown.")));
+    const outgoing = history.outgoing;
+    return el("div", {},
+      el("p", {}, `${money(history.received_total)} received this round (statement paid_by). These receipts are already in the utility waterfall.`),
+      ...(receipts.length ? receipts : [el("p", {class: "muted"}, "No agreement income this round.")]),
+      el("p", {class: "muted"}, history.agreement_as_of
+        ? `Agreement labels match the round ranges in saved state as of ${history.agreement_as_of}; multiple agreements may share one counterpart total.`
+        : "No saved agreement state beside this statement: receipts remain known, agreement types are unknown."),
+      el("h4", {}, "Outgoing borders · all traffic, not customer-attributed"),
+      el("p", {class: "muted"}, "These are the observed neighbours and volumes our AS sent out, including our homes, companies and transit. Pair meters do not connect a paying customer's incoming packets to their onward peer, so these shares are not that customer's traffic distribution. A transit packet may be counted on both ingress and egress borders."),
+      outgoing === null ? el("p", {}, "No meter readings: outgoing distribution unknown.") : outgoing.length ? table(
+        ["Neighbour", "Matching saved agreements", "Outbound Mb", "Share of all outbound", "On-time Mb", "By class"],
+        outgoing.map(row => el("tr", {}, el("td", {class: "text"}, `AS ${row.neighbour} ${row.team}`),
+          el("td", {class: "text evidence"}, row.neighbour === 100 ? "Tier-1" : agreementText(row)),
+          el("td", {}, mb(row.mb)), el("td", {}, `${(row.share * 100).toFixed(1)}%`), el("td", {}, mb(row.on_time_mb)),
+          el("td", {class: "text"}, el("details", {}, el("summary", {}, "Volumes"), volumeDetails(row.classes))))))
+        : el("p", {class: "muted"}, "No outgoing traffic in the saved readings."),
+      el("p", {class: "muted"}, `Income source: ${history.statement_source}. Meter source: ${history.readings_source || "unavailable"}.`));
   }
 
   function waterfall(entry) {
@@ -151,10 +209,16 @@
     const leakRows = entry.leaks.map(leak => el("tr", leakRowAttrs(leak),
       el("td", { class: "text" }, leak.category), el("td", { class: "text" }, leak.item), el("td", {}, money(leak.dollars)),
       el("td", { class: "text evidence" }, leak.evidence)));
+    const roundPicker = el("select", {"aria-label": "Round for this world"},
+      ...state.data.rounds.filter(row => row.world === state.world).sort((a, b) => a.round - b.round)
+        .map(row => el("option", {value: row.round}, `Round ${row.round}`)));
+    roundPicker.value = state.round;
+    roundPicker.addEventListener("change", event => selectWorld(state.world, Number(event.target.value)));
     container.replaceChildren(
-      el("h3", {}, `W${entry.world} round ${entry.round}`),
+      el("h3", {}, `W${entry.world} round ${entry.round}`), roundPicker,
       ...(entry.alerts.length ? entry.alerts.map(alert => el("div", { class: "alert" }, alert)) : [el("div", { class: "muted" }, "No alerts.")]),
       el("h3", {}, "Utility lines"), waterfall(entry),
+      el("h3", {}, "Agreement receipts and traffic"), settlementDetails(entry),
       el("h3", {}, "Leaks"), leakCaption(), leakRows.length ? table([el("th", { class: "text" }, "Category"), el("th", { class: "text" }, "Item"), "$", el("th", { class: "text" }, "Evidence")], leakRows) : el("span", { class: "muted" }, "none"),
       el("h3", {}, "Links"), linkTable(entry));
   }
@@ -171,8 +235,8 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       return response.json();
     })
-    .then(data => { state.data = data; renderSeason(); renderTopLeaks(); })
-    .catch(error => { for (const id of ["season", "top-leaks"]) body(id).replaceChildren(el("div", { class: "alert" }, `failed to load season: ${error.message}`)); });
+    .then(data => { state.data = data; renderSeason(); renderTransitHistory(); renderTopLeaks(); })
+    .catch(error => { for (const id of ["season", "transit-history", "top-leaks"]) body(id).replaceChildren(el("div", { class: "alert" }, `failed to load season: ${error.message}`)); });
 </script>
 </body>
 </html>
