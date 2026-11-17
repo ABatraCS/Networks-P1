@@ -438,7 +438,7 @@ From `CS356-A2-Handout-2026-10-05.pdf`:
 
 **[user]** = the user decided; **[claude]** = Claude decided. D-rows are from the
 approved plan; C-rows were decided during implementation, where the plan was silent
-or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller). Bare file names (`control.rs`, `dataplane.rs`, ...) are under
+or inconsistent; B-rows are from the retired byte-count plan (available in Git history). Bare file names (`control.rs`, `dataplane.rs`, ...) are under
 `obsolete/examples/our_switch/src/` (section 15); `src/...` is the simulator.
 
 | # | Decision | By | Why |
@@ -482,7 +482,7 @@ or inconsistent; B-rows are from `PLAN_BYTES.md` (byte counts to the controller)
 | C18 | A customer port that turns out to greet gives back every prefix claimed on that port, not only the /24 of its latest source | **[claude]** | The port was never a customer's, so nothing claimed from it is ours. Identical on every practice world, where this never happens. |
 | C19 | A greeting shorter than 4 bytes is ignored entirely | **[claude]** | It names no neighbour. Before, it refreshed liveness for a neighbour it could not name. Ours are always 4 bytes. |
 | C20 | Link capacities and drop counts grouped as `Load`, still unread (D11) | **[claude]**, advisor | The main struct shows only the state that drives behaviour. |
-| D19 | Record the class-based queueing idea from industry (archetypes with their own queues) as the **Discrete Classification Algorithm** in a new `IDEAS.md`. An idea, not adopted | **[user]** | Keep options and their reasoning apart from decisions. `IDEAS.md` also records the measured drop signatures of AIMD and rate-matching that an A3 classifier could use. |
+| D19 | Record the class-based queueing idea from industry (archetypes with their own queues) as the **Discrete Classification Algorithm** in the former ideas document. An idea, not adopted | **[user]** | Keep options and their reasoning apart from decisions. That retired document (available in Git history) also recorded the measured drop signatures of AIMD and rate-matching that an A3 classifier could use. |
 | D20 | Get bytes per customer prefix to the controller, by punt or by timer, whichever is more convenient; least code; use the environment's primitives; customer-packet latency comes first, greetings and LSAs may do whatever it takes | **[user]** | The controller has no load signal but per-queue drop deltas; A3 needs per-customer demand. B1–B7 are how. |
 | B1 | The readout rides on greetings (punt path) | **[claude]** | `TimerEventW` carries only `port_drops`, and no action reads a register back, so a value `store`d into a punted packet's header is the only path out. Not: a timer path, which does not exist. |
 | B2 | Count in a 4th TinyVM stage after `T_CUST`, register array `a0` (`A_BYTES`, `dataplane.rs`), indexed by the `T_CUST` entry id (m2) | **[claude]** | Four stages cost the same latency as three (`docs/LIMITS.md:90`), so customer packets pay nothing. Not: a stage before `T_PROTO`, which makes five and costs every packet. |

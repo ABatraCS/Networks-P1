@@ -4,7 +4,7 @@
 > below describe the original date; they are not current instructions. See
 > [the archive index](../README.md).
 
-Practice runs to confirm the diary survives the website before we rely on it ([log-plan.md](log-plan.md) step 9).
+Practice runs to confirm the diary survives the website before we rely on it.
 A person does every website step by hand (R34). Written 2026-11-10; format 4 (escaping per the website fix) since 2026-11-10 ([log-design.md](../../a4-notes/log-design.md)).
 
 ## Run 1: probe build (once)

@@ -33,11 +33,6 @@ preserved in [obsolete findings](../obsolete/a4-notes/findings.md).
   Auction 1 results are historical observations, not current item valuations.
   See the [Round 3 brief](../Round-3-update-agent-pickup.md).
 
-## Follow-up work
-
-Unresolved analysis and verification tasks are consolidated in [plan.md](plan.md).
-Keep that list current instead of duplicating TODOs here or in archived plans.
-
 ## Superseded material
 
 | Historical item | Current location or status |

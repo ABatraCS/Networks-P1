@@ -7,7 +7,7 @@
 What goes in our 64 KiB `log_write` log versus what we take from the replay. Written 2026-11-10.
 Purpose: decide business relationships (agreements, prices, hardware) and switch changes.
 
-> Superseded in part (2026-11-10): the website gives us only our log, and its escaping and cap differ from the first-run notes below. The measured rules are in the next section; the format 3 plan is [log-v3-spec.md](log-v3-spec.md).
+> Superseded in part (2026-11-10): the website gives us only our log, and its escaping and cap differ from the first-run notes below. The measured rules are in the next section; the old format 3 plan is retained only in Git history.
 
 ## Facts we design around
 
