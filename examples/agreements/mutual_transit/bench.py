@@ -8,6 +8,9 @@ other cannot reach without the deal. Scenarios:
   peer13    plus free peering 1-3 (the plain alternative)
   mt-plain  plus mutual transit 1-3, our default switch (AS 1 listed first)
   mt        plus mutual transit 1-3, our switch built with A4_MUTUAL_TRANSIT=1:3
+  mt-nocap  as mt, with a cap that never binds
+
+`--only mt,mt-nocap` runs some scenarios; other arguments name worlds.
 
 Seeds 0, 17, 42 x load 1.5, 2: six runs per world and scenario, printed per
 run, never summed. Needs `make practice-programs` first. Output goes to the
@@ -55,9 +58,9 @@ def peer(a, b):
             f'program = "{PEERING}"\nterms = {{}}\ncaps = [1000, 1000]\n')
 
 
-def mutual(a, b):
+def mutual(a, b, cap=60):
     return (f'\n[[a4.agreement]]\nparties = [{a}, {b}]\nlinks = [[{a}, {b}, "transit"], [{b}, {a}, "transit"]]\n'
-            f'program = "{MUTUAL}"\nterms = {TERMS}\ncaps = [60, 60]\n')
+            f'program = "{MUTUAL}"\nterms = {TERMS}\ncaps = [{cap}, {cap}]\n')
 
 
 def world(name, seed, extra):
@@ -72,6 +75,8 @@ SCENARIOS = {
     "peer13": ("plain", peer(1, 3)),
     "mt-plain": ("plain", mutual(1, 3)),
     "mt": ("mutual", mutual(1, 3)),
+    # The same with a cap that never binds: what the rule itself would pay.
+    "mt-nocap": ("mutual", mutual(1, 3, cap=100000)),
 }
 
 
@@ -102,18 +107,25 @@ def run(name, scenario, seed, load, program):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     programs = switches()
-    worlds = sys.argv[1:] or ["practice", "full"]
+    args = sys.argv[1:]
+    only = list(SCENARIOS)
+    if "--only" in args:
+        i = args.index("--only")
+        only = args[i + 1].split(",")
+        args = args[:i] + args[i + 2:]
+    worlds = args or ["practice", "full"]
     results = []
     for name in worlds:
         for seed in SEEDS:
             for load in LOADS:
                 row = {"world": name, "seed": seed, "load": load}
-                for scenario, (switch, _) in SCENARIOS.items():
+                for scenario in only:
+                    switch = SCENARIOS[scenario][0]
                     r = run(name, scenario, seed, load, programs[switch])
                     row.update({f"{scenario}.{k}": v for k, v in r.items()})
                 results.append(row)
                 print(json.dumps(row), flush=True)
-    (OUT / "results.json").write_text(json.dumps(results, indent=1))
+    (OUT / f"results-{'-'.join(only)}.json").write_text(json.dumps(results, indent=1))
 
 
 if __name__ == "__main__":

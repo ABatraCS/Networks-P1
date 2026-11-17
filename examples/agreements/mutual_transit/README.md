@@ -74,6 +74,56 @@ of 1. What mutual transit adds is reach: each side gets the other's peers.
 - **Our side does not resell the partner's routes:** they stay provider
   routes, so we pass them only to our customers.
 
+## Kit results (Nov 17, branch head before this section)
+
+`bench.py`: AS 1 runs our switch, every other AS the starter. AS 1 peers
+with AS 2 and AS 3 with AS 4 in every case. Columns: no deal; free peering
+1-3; this file with our default switch (AS 3 gives us its full table, we
+give AS 3 only our own routes: "one-way"); this file with our switch built
+`A4_MUTUAL_TRANSIT=1:3` ("both ways"). Utility in dollars, per run, never
+summed. "Uncapped" is what the rule pays with a cap that never binds.
+
+### Practice world
+
+| Seed | Load | AS1 no deal | AS1 peering 1-3 | AS1 mutual, one-way | AS1 mutual, both ways | AS3 no deal | AS3 peering 1-3 | AS3 mutual, one-way | AS3 mutual, both ways | AS3 pays AS1 (cap $60) | Uncapped |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1.5 | 1,252 | 1,984 | 2,679 | 2,560 | 675 | 1,414 | 1,188 | 1,323 | 60 | 68 |
+| 0 | 2 | 1,570 | 2,472 | 3,344 | 3,191 | 1,075 | 1,995 | 1,760 | 2,090 | 60 | 90 |
+| 17 | 1.5 | 1,296 | 2,060 | 2,772 | 2,656 | 663 | 1,384 | 1,165 | 1,310 | 60 | 67 |
+| 17 | 2 | 1,628 | 2,567 | 3,444 | 3,292 | 995 | 1,884 | 1,649 | 1,965 | 60 | 89 |
+| 42 | 1.5 | 1,270 | 2,037 | 2,744 | 2,600 | 683 | 1,426 | 1,180 | 1,364 | 60 | 72 |
+| 42 | 2 | 1,620 | 2,579 | 3,443 | 3,296 | 967 | 1,867 | 1,628 | 1,947 | 60 | 93 |
+
+### Full world
+
+| Seed | Load | AS1 no deal | AS1 peering 1-3 | AS1 mutual, one-way | AS1 mutual, both ways | AS3 no deal | AS3 peering 1-3 | AS3 mutual, one-way | AS3 mutual, both ways | AS3 pays AS1 (cap $60) | Uncapped |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1.5 | 1,253 | 1,982 | 2,682 | 2,558 | 645 | 1,397 | 1,158 | 1,304 | 60 | 68 |
+| 0 | 2 | 1,566 | 2,466 | 3,335 | 3,187 | 1,039 | 1,957 | 1,721 | 2,044 | 60 | 90 |
+| 17 | 1.5 | 1,297 | 2,068 | 2,781 | 2,655 | 644 | 1,367 | 1,135 | 1,277 | 60 | 67 |
+| 17 | 2 | 1,617 | 2,552 | 3,428 | 3,287 | 1,035 | 1,925 | 1,689 | 2,005 | 60 | 89 |
+| 42 | 1.5 | 1,259 | 2,032 | 2,741 | 2,601 | 703 | 1,427 | 1,187 | 1,416 | 60 | 72 |
+| 42 | 2 | 1,613 | 2,568 | 3,431 | 3,291 | 1,064 | 1,973 | 1,740 | 2,063 | 60 | 93 |
+
+What the runs say, all 12 runs agreeing:
+
+- Both ways beats free peering for AS 1 by $575 to $725 a run. AS 3 does
+  about as well as with peering (-$91 to +$95).
+- For AS 1, one-way beats both ways by $116 to $153 a run. Selling AS 3
+  transit to AS 2 lifts AS 2, 3 and 4's company q, so AS 1's share of the
+  sector's company contracts falls by about $180 to $210 (R10). At $0.30/Mb
+  AS 3 pays $60 (capped; $67 to $93 uncapped), which does not cover it.
+  Home income is unchanged.
+- One-way leaves AS 3 $225 to $245 worse than plain peering, and the file
+  says we announce everything. Signing it without deploying the export rule
+  would not be the deal the file describes.
+- Payments are small because the traffic between the two is nearly
+  balanced: one-way nets under $3 a run.
+
+These are the kit's practice worlds with starter neighbours, AS 3 in our
+own sector. A partner in another sector, or a smarter partner switch, may
+change the company-share effect. Not tested with failures.
+
 ## Build and check
 
 ```sh
