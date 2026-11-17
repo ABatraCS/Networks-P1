@@ -52,6 +52,7 @@ of these files in full:
 8. `docs/a4-auction-2-items.md` — what each Auction 2 item does.
 9. `network-coach-auction.md` — how to coach the team on auction decisions;
    read it before discussing bids.
+10. `network-coach-stance.md` - how to coach team for round 3 onwards
 
 Use the complete handouts as standing context, not just a summary. Extract PDFs
 with `pdftotext -layout <file.pdf> -`; read in page ranges if output is truncated,
