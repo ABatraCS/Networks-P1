@@ -8,5 +8,6 @@ TABS: list[tuple[str, str, Path]] = [
     ("agreements", "Agreements", REPO_ROOT / "tools/site/agreements.html"),
     ("hardware", "Hardware", REPO_ROOT / "tools/site/hardware.html"),
     ("traffic", "Traffic 3D", REPO_ROOT / "tools/site/traffic.html"),
+    ("network", "Network", REPO_ROOT / "tools/site/network.html"),
     ("microwave", "Microwave map", REPO_ROOT / "a4-notes/microwave-map/page.html"),
 ]

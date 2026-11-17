@@ -107,16 +107,39 @@ make site
 ```
 
 Serves the team tools on <http://127.0.0.1:8356> (localhost only). The Money
-tab reads the statements and readings under `a4-notes/RoundLogs` and
-`runs/a4-r1` and ranks where each world lost dollars. `make site` also saves the
-read API's `/api/state` as `runs/api/state.json`; the Agreements tab shows who
+tab reads the statements and readings directly under `runs/` and ranks where
+each world lost dollars. `make site` also saves the
+read API's `/api/state` as `runs/state.json`; the Agreements tab shows who
 covers each neighbour next round and which files wait on a signature, and the
 Hardware tab shows credits, our items and the open lots with their winning bids.
-Both show when the data was read. The Traffic 3D tab draws each world's ring
-with every AS extruded by the home income at stake in our traffic with it
-(inbound by origin AS from the switch diaries, outbound by next-hop AS from the
-meters), and reconciles the total against the statement. The microwave tab is a
-propagation model. Old agreement and Auction 1 hardware dashboards are archived
+Both show when the data was read. Money also shows previous settlement receipts,
+counterpart traffic volumes, and aggregate outgoing traffic by neighbour.
+The Traffic 3D tab shows class-coloured traffic and customer income, with
+replay-based views for our homes and companies and our crossing between towns.
+**Ideal expected · rules** adds rule-defined home, company and external demand,
+with perfect delivery and equal company income shares. Its Mb bars count local
+home/company traffic once; its dollar bars show ideal own-home income, with
+company contract income separate. The observed comparison does not treat the
+difference from expected demand as measured loss. The company-only estimate
+remains available separately. The Network tab
+draws replay-observed links, average and peak usage, utilization, and local drops.
+Its drop totals and node badges exclude intentional Tier-1 cost drops identified
+from the recorded program, active routing/drop tables, and customer endpoint
+class. Those exclusions remain visible separately. Unrecognized policy drops,
+probe drops, and queue/network failures remain in the recorded-drop total.
+Peak rates depend on the selected time window. Replays show our local network;
+they do not establish remote delivery or dollars lost because of an outage.
+
+Save downloaded replays as `runs/replay-wN-rN.simlog`. The server searches
+`runs/` recursively; use `--replay-roots` to select other locations. To serve
+already saved data without refreshing the game API:
+
+```sh
+cargo build --locked --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --bin a4_traffic
+python3 tools/site/server.py --roots runs --replay-roots runs
+```
+
+The microwave tab is a propagation model. Old agreement and Auction 1 hardware dashboards are archived
 under `obsolete/a4-notes/`. `make test-site` runs the active site tests.
 
 Start with [current notes](a4-notes/README.md) for maintained references; consult

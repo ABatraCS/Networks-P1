@@ -1,0 +1,468 @@
+{
+  "stages": [
+    {
+      "instrs": [
+        {
+          "Const": {
+            "dst": 3,
+            "value": 0
+          }
+        },
+        {
+          "StoreMeta": {
+            "key": 0,
+            "src": 3
+          }
+        },
+        {
+          "StoreMeta": {
+            "key": 1,
+            "src": 3
+          }
+        },
+        {
+          "StoreMeta": {
+            "key": 2,
+            "src": 3
+          }
+        },
+        {
+          "StoreMeta": {
+            "key": 10,
+            "src": 3
+          }
+        },
+        {
+          "StoreMeta": {
+            "key": 11,
+            "src": 3
+          }
+        },
+        {
+          "StoreMeta": {
+            "key": 12,
+            "src": 3
+          }
+        },
+        {
+          "LoadField": {
+            "dst": 0,
+            "field": "IpProto"
+          }
+        },
+        {
+          "LoadField": {
+            "dst": 4,
+            "field": "IngressPort"
+          }
+        },
+        {
+          "Add": {
+            "dst": 4,
+            "a": 4,
+            "b": 4
+          }
+        },
+        {
+          "Add": {
+            "dst": 4,
+            "a": 4,
+            "b": 4
+          }
+        },
+        {
+          "Add": {
+            "dst": 4,
+            "a": 4,
+            "b": 4
+          }
+        },
+        {
+          "Add": {
+            "dst": 4,
+            "a": 4,
+            "b": 4
+          }
+        },
+        {
+          "Add": {
+            "dst": 4,
+            "a": 4,
+            "b": 4
+          }
+        },
+        {
+          "Add": {
+            "dst": 4,
+            "a": 4,
+            "b": 4
+          }
+        },
+        {
+          "Add": {
+            "dst": 4,
+            "a": 4,
+            "b": 4
+          }
+        },
+        {
+          "Add": {
+            "dst": 4,
+            "a": 4,
+            "b": 4
+          }
+        },
+        {
+          "Or": {
+            "dst": 0,
+            "a": 0,
+            "b": 4
+          }
+        },
+        {
+          "TableLookup": {
+            "table_id": 3,
+            "key_reg": 0,
+            "result_meta": 0
+          }
+        }
+      ],
+      "max_alu_ops": 12,
+      "max_memory_accesses": 1
+    },
+    {
+      "instrs": [
+        {
+          "LoadMeta": {
+            "dst": 0,
+            "key": 10
+          }
+        },
+        {
+          "BranchIf": {
+            "cond": 0,
+            "target": 4
+          }
+        },
+        {
+          "LoadField": {
+            "dst": 1,
+            "field": "IpDst"
+          }
+        },
+        {
+          "TableLookup": {
+            "table_id": 1,
+            "key_reg": 1,
+            "result_meta": 1
+          }
+        },
+        "Noop"
+      ],
+      "max_alu_ops": 4,
+      "max_memory_accesses": 1
+    },
+    {
+      "instrs": [
+        {
+          "LoadMeta": {
+            "dst": 0,
+            "key": 10
+          }
+        },
+        {
+          "BranchIf": {
+            "cond": 0,
+            "target": 4
+          }
+        },
+        {
+          "LoadField": {
+            "dst": 2,
+            "field": "IpDscp"
+          }
+        },
+        {
+          "TableLookup": {
+            "table_id": 2,
+            "key_reg": 2,
+            "result_meta": 2
+          }
+        },
+        "Noop"
+      ],
+      "max_alu_ops": 4,
+      "max_memory_accesses": 1
+    },
+    {
+      "instrs": [
+        {
+          "LoadMeta": {
+            "dst": 0,
+            "key": 10
+          }
+        },
+        {
+          "BranchIf": {
+            "cond": 0,
+            "target": 31
+          }
+        },
+        {
+          "LoadField": {
+            "dst": 1,
+            "field": "IngressPort"
+          }
+        },
+        {
+          "Add": {
+            "dst": 1,
+            "a": 1,
+            "b": 1
+          }
+        },
+        {
+          "Add": {
+            "dst": 1,
+            "a": 1,
+            "b": 1
+          }
+        },
+        {
+          "Add": {
+            "dst": 1,
+            "a": 1,
+            "b": 1
+          }
+        },
+        {
+          "Add": {
+            "dst": 1,
+            "a": 1,
+            "b": 1
+          }
+        },
+        {
+          "Add": {
+            "dst": 1,
+            "a": 1,
+            "b": 1
+          }
+        },
+        {
+          "Add": {
+            "dst": 1,
+            "a": 1,
+            "b": 1
+          }
+        },
+        {
+          "Add": {
+            "dst": 1,
+            "a": 1,
+            "b": 1
+          }
+        },
+        {
+          "Add": {
+            "dst": 1,
+            "a": 1,
+            "b": 1
+          }
+        },
+        {
+          "LoadField": {
+            "dst": 2,
+            "field": "IpDscp"
+          }
+        },
+        {
+          "Or": {
+            "dst": 1,
+            "a": 1,
+            "b": 2
+          }
+        },
+        {
+          "Const": {
+            "dst": 3,
+            "value": 4294967296
+          }
+        },
+        {
+          "Or": {
+            "dst": 1,
+            "a": 1,
+            "b": 3
+          }
+        },
+        {
+          "TableLookup": {
+            "table_id": 4,
+            "key_reg": 1,
+            "result_meta": 12
+          }
+        },
+        {
+          "LoadMeta": {
+            "dst": 9,
+            "key": 12
+          }
+        },
+        {
+          "Const": {
+            "dst": 10,
+            "value": 0
+          }
+        },
+        {
+          "Eq": {
+            "dst": 11,
+            "a": 9,
+            "b": 10
+          }
+        },
+        {
+          "BranchIf": {
+            "cond": 11,
+            "target": 21
+          }
+        },
+        "MarkTrace",
+        {
+          "LoadMeta": {
+            "dst": 5,
+            "key": 1
+          }
+        },
+        {
+          "And": {
+            "dst": 5,
+            "a": 5,
+            "b": 3
+          }
+        },
+        {
+          "Eq": {
+            "dst": 7,
+            "a": 5,
+            "b": 10
+          }
+        },
+        {
+          "BranchIf": {
+            "cond": 7,
+            "target": 29
+          }
+        },
+        {
+          "Add": {
+            "dst": 5,
+            "a": 5,
+            "b": 5
+          }
+        },
+        {
+          "Or": {
+            "dst": 5,
+            "a": 5,
+            "b": 2
+          }
+        },
+        {
+          "TableLookup": {
+            "table_id": 4,
+            "key_reg": 5,
+            "result_meta": 13
+          }
+        },
+        "Noop",
+        {
+          "Const": {
+            "dst": 4,
+            "value": 1
+          }
+        },
+        {
+          "BranchIf": {
+            "cond": 4,
+            "target": 44
+          }
+        },
+        {
+          "LoadField": {
+            "dst": 3,
+            "field": "IngressPort"
+          }
+        },
+        {
+          "LoadField": {
+            "dst": 4,
+            "field": "IpSrc"
+          }
+        },
+        {
+          "Const": {
+            "dst": 8,
+            "value": 4294901760
+          }
+        },
+        {
+          "And": {
+            "dst": 4,
+            "a": 4,
+            "b": 8
+          }
+        },
+        {
+          "Or": {
+            "dst": 5,
+            "a": 3,
+            "b": 4
+          }
+        },
+        {
+          "TableLookup": {
+            "table_id": 4,
+            "key_reg": 5,
+            "result_meta": 11
+          }
+        },
+        {
+          "LoadMeta": {
+            "dst": 6,
+            "key": 11
+          }
+        },
+        {
+          "BranchIf": {
+            "cond": 6,
+            "target": 40
+          }
+        },
+        "Drop",
+        {
+          "Const": {
+            "dst": 7,
+            "value": 0
+          }
+        },
+        {
+          "StoreField": {
+            "field": "IpTtl",
+            "src": 7
+          }
+        },
+        {
+          "SetQueue": {
+            "queue": 0
+          }
+        },
+        "MarkTrace",
+        "Noop"
+      ],
+      "max_alu_ops": 22,
+      "max_memory_accesses": 3
+    }
+  ]
+}

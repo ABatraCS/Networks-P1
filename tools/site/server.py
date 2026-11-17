@@ -20,7 +20,7 @@ JSON = "application/json"
 LOGGER = logging.getLogger("tools.site")
 
 
-def make_handler(roots: list[Path], log_roots: list[Path] = ()):
+def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: list[Path] = ()):
     tab_files = {slug: path for slug, _, path in tabs.TABS}
 
     class Handler(BaseHTTPRequestHandler):
@@ -46,7 +46,10 @@ def make_handler(roots: list[Path], log_roots: list[Path] = ()):
                     return 404, "text/plain; charset=utf-8", b"no state.json in the roots: run make site to read the API"
                 return 200, JSON, state.read_bytes()
             if path == "/api/traffic":
-                return 200, JSON, json.dumps(traffic.build(roots, list(log_roots))).encode()
+                return 200, JSON, json.dumps(traffic.build(roots, list(log_roots), replay_roots=list(replay_roots))).encode()
+            if path == "/api/network":
+                from tools.network import build as network
+                return 200, JSON, json.dumps(network.build(roots, replay_roots=list(replay_roots))).encode()
             if path == "/api/season":
                 data = summary.season(inputs.find_rounds(roots, log_roots), rules.load_rules(RULES_FILE))
                 return 200, JSON, json.dumps(data).encode()
@@ -63,8 +66,8 @@ def make_handler(roots: list[Path], log_roots: list[Path] = ()):
     return Handler
 
 
-def make_server(port: int, roots: list[Path], log_roots: list[Path] = ()) -> ThreadingHTTPServer:
-    handler = make_handler([Path(root) for root in roots], [Path(root) for root in log_roots])
+def make_server(port: int, roots: list[Path], log_roots: list[Path] = (), replay_roots: list[Path] = ()) -> ThreadingHTTPServer:
+    handler = make_handler([Path(root) for root in roots], [Path(root) for root in log_roots], [Path(root) for root in replay_roots])
     return ThreadingHTTPServer(("127.0.0.1", port), handler)
 
 
@@ -72,10 +75,11 @@ def main():
     logging.basicConfig(level=logging.INFO)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8356)
-    parser.add_argument("--roots", nargs="+", type=Path, required=True, help="folders of statement and readings files")
+    parser.add_argument("--roots", nargs="+", type=Path, default=[REPO_ROOT / "runs"], help="folders of statement and readings files (default: runs)")
     parser.add_argument("--log-roots", nargs="*", type=Path, default=[], help="folders searched for website logs")
+    parser.add_argument("--replay-roots", nargs="*", type=Path, default=[REPO_ROOT / "runs"], help="folders searched for downloaded replay files")
     args = parser.parse_args()
-    httpd = make_server(args.port, args.roots, args.log_roots)
+    httpd = make_server(args.port, args.roots, args.log_roots, args.replay_roots)
     print(f"serving on http://127.0.0.1:{httpd.server_address[1]}")
     httpd.serve_forever()
 

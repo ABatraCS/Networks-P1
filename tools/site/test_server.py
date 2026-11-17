@@ -3,6 +3,7 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -14,8 +15,8 @@ R2_LOGS = REPO_ROOT / "a4-notes" / "RoundLogs"
 
 
 class running_server:
-    def __init__(self, roots):
-        self.httpd = server.make_server(0, roots)
+    def __init__(self, roots, replay_roots=()):
+        self.httpd = server.make_server(0, roots, replay_roots=replay_roots)
 
     def __enter__(self):
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
@@ -90,6 +91,24 @@ class ServerTest(unittest.TestCase):
             status, _, body = fetch(base + "/api/game-state")
         self.assertEqual(status, 404)
         self.assertIn(b"make site", body)
+
+    def test_replay_pages_receive_explicit_replay_roots(self):
+        saved = Path("saved-replays")
+        for endpoint, builder in (("network", "tools.network.build.build"), ("traffic", "tools.traffic.build.build")):
+            with self.subTest(endpoint=endpoint), patch(builder, return_value={"rounds": [], "source": "saved replay"}) as build:
+                with running_server([], replay_roots=[saved]) as base:
+                    status, headers, body = fetch(base + "/api/" + endpoint)
+                self.assertEqual(status, 200)
+                self.assertEqual(headers["Content-Type"], "application/json")
+                self.assertEqual(json.loads(body)["source"], "saved replay")
+                self.assertEqual(build.call_args.kwargs["replay_roots"], [saved])
+
+    def test_network_tab_is_served(self):
+        with running_server([]) as base:
+            status, headers, body = fetch(base + "/tab/network")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Content-Type"], "text/html; charset=utf-8")
+        self.assertIn(b"/api/network", body)
 
     def test_binds_localhost(self):
         with running_server([]):
