@@ -1,5 +1,5 @@
-//! Based on the supplied A4 starter, with explicit local-only and route-swap
-//! export rules.
+//! Based on the supplied A4 starter, with explicit local-only, route-swap and
+//! mutual transit export rules.
 //! Ranking follows the usual rule; export restrictions are in policy_rules.
 //! A switch program that leaves out `policy_program!` gets the usual rule
 //! without those restrictions.
@@ -41,7 +41,8 @@ pub fn rank(input: &RankInputW) -> usize {
 /// everything; never pass a peer's or provider's route to another peer or
 /// provider, or you carry traffic between two other networks for free.
 /// Local-only neighbours further restrict exports in both directions; then
-/// agreed peer route swaps add a few peer-to-peer exports.
+/// agreed peer route swaps add a few peer-to-peer exports, and a mutual
+/// transit partner hears every route we use.
 pub fn announce(input: &AnnounceInputW) -> bool {
     if input.route.rel != wire::A4_OWN
         && crate::policy_rules::LOCAL_ONLY_NEIGHBOURS.iter().any(|rule| {
@@ -54,6 +55,7 @@ pub fn announce(input: &AnnounceInputW) -> bool {
     matches!(input.route.rel, wire::A4_OWN | wire::A4_CUSTOMER)
         || input.to_rel == wire::A4_CUSTOMER
         || peer_swap(input)
+        || crate::policy_rules::mutual_transit(input.as_id, input.to)
 }
 
 /// A route swap from `PEER_SWAP_EXPORTS`: a peer's own route, learned

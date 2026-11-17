@@ -43,3 +43,39 @@ pub const PEER_SWAP_EXPORTS: &[PeerSwapExport] = &[
     // entry above stands on its own.
     PeerSwapExport { our_as: 5, to: W1_SECTOR_0, dests: &[10] },
 ];
+
+/// A mutual transit partner (examples/agreements/mutual_transit): we sell it
+/// transit as well as buy it, so we announce every route we use to it, not
+/// only our own and our customers'. The game keeps one relationship per pair
+/// (the first peer/transit link listed), and with us listed first as buyer
+/// the partner is labelled our provider, so without this entry the usual
+/// rule would give it only our own and our customers' routes.
+/// `LOCAL_ONLY_NEIGHBOURS` takes precedence. Routes the partner gives us
+/// stay provider routes: we do not pass them to our peers or providers.
+pub struct MutualTransit {
+    pub our_as: u32,
+    pub partner: u32,
+}
+
+/// Agreed partners, in source. None is agreed yet. For local experiments,
+/// `A4_MUTUAL_TRANSIT=1:3,5:10 make program` adds pairs (our_as:partner) to
+/// a build without touching this table.
+pub const MUTUAL_TRANSIT: &[MutualTransit] = &[];
+
+const MUTUAL_TRANSIT_ENV: Option<&str> = option_env!("A4_MUTUAL_TRANSIT");
+
+/// Whether `partner` is a mutual transit partner of `our_as`, in the table
+/// or in the build's `A4_MUTUAL_TRANSIT` list.
+pub fn mutual_transit(our_as: u32, partner: u32) -> bool {
+    MUTUAL_TRANSIT.iter().any(|m| m.our_as == our_as && m.partner == partner)
+        || MUTUAL_TRANSIT_ENV.is_some_and(|s| pairs_contain(s, our_as, partner))
+}
+
+/// Whether the list `"a:b,c:d"` holds the pair (our_as, partner). A
+/// malformed entry matches nothing.
+pub fn pairs_contain(list: &str, our_as: u32, partner: u32) -> bool {
+    list.split(',').any(|pair| {
+        let mut it = pair.trim().split(':').map(|n| n.trim().parse::<u32>());
+        matches!((it.next(), it.next(), it.next()), (Some(Ok(a)), Some(Ok(b)), None) if a == our_as && b == partner)
+    })
+}
