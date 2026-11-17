@@ -15,6 +15,7 @@ from pathlib import Path
 
 from tools.money import inputs
 from tools.network.intentional import CostDropClassifier
+from tools.traffic.replay import endpoint
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "target/network-cache"
@@ -26,12 +27,26 @@ def node_key(node):
     return f"{kind.lower()}:{identifier}"
 
 
+def destination(ip):
+    """Describe the recorded IP endpoint, without guessing its next hop."""
+    if ip is None:
+        return {"ip": None, "as_id": None}
+    row = {"ip": ".".join(str((ip >> shift) & 255) for shift in (24, 16, 8, 0)), "as_id": None}
+    identity = endpoint(ip)
+    if identity:
+        row.update(as_id=identity[0], endpoint_class=identity[1], role=identity[2],
+                   town="east" if (ip >> 8) & 255 >= 128 else "west")
+    return row
+
+
 def analyze(frames, as_id, duration_s=None):
     nodes, links = {}, {}
     ports = {}
     directions = defaultdict(lambda: {"bytes": 0, "packets": 0, "bins": defaultdict(int)})
     node_drops = defaultdict(Counter)
     intentional_drops = defaultdict(Counter)
+    packet_destinations = {}
+    drop_destinations = defaultdict(lambda: defaultdict(Counter))
     classifier = CostDropClassifier()
     cost_candidates = {}
     failures = defaultdict(list)
@@ -67,7 +82,6 @@ def analyze(frames, as_id, duration_s=None):
         elif kind == "AppAdded":
             key = f"app:{e['id']}"
             ip = e["ip"]
-            from tools.traffic.replay import endpoint
             identity = endpoint(ip)
             subnet = (ip >> 8) & 255
             label = (f"{identity[1]} {identity[2]} · {'east' if subnet >= 128 else 'west'}"
@@ -88,6 +102,7 @@ def analyze(frames, as_id, duration_s=None):
             target = link["b"] if link["a"] == source else link["a"]
             add(e["link"], source, target, at, e["size_bytes"], "sent")
         elif kind == "PacketIngress":
+            packet_destinations[e["packet"]["id"]] = e["packet"].get("ip_dst")
             target = f"switch:{e['switch']}"
             if not nodes.get(target, {}).get("own"):
                 continue
@@ -108,6 +123,9 @@ def analyze(frames, as_id, duration_s=None):
             candidate = cost_candidates.pop((node, e["packet_id"]), None)
             if reason == "Policy" and candidate and candidate[0] == at:
                 intentional_drops[node][candidate[1]] += 1
+            else:
+                ip = packet_destinations.get(e["packet_id"])
+                drop_destinations[node][ip][reason] += 1
         elif kind == "LinkFailed":
             open_failures.setdefault(e["id"], at / 1e9)
         elif kind == "LinkRestored":
@@ -151,6 +169,10 @@ def analyze(frames, as_id, duration_s=None):
         remaining["Policy"] -= node["intentional_tier1_drop_count"]
         node["drops"] = dict(+remaining)
         node["drop_count"] = node["raw_drop_count"] - node["intentional_tier1_drop_count"]
+        node["drop_destinations"] = sorted(
+            [{**destination(ip), "count": sum(reasons.values()), "reasons": dict(reasons)}
+             for ip, reasons in drop_destinations[key].items()],
+            key=lambda row: (-row["count"], row["ip"] or ""))
         if node["kind"] == "app":
             node["own"] = any(nodes.get(l["a"] if l["b"] == key else l["b"], {}).get("own") for l in output_links if key in (l["a"], l["b"]))
         output_nodes.append(node)
@@ -164,6 +186,7 @@ def analyze(frames, as_id, duration_s=None):
                       "Own-switch directions count starts onto the wire. Incoming external/app directions count arrivals; packets lost before arrival are unseen.",
                       "Network totals sum link traversals, so the same packet can count on several links. Control and transit traffic are included.",
                       "Drops are attached to the recorded node, not guessed onto a link. Remote/internal events outside our AS are not visible.",
+                      "Drop destinations come from earlier packet ingress snapshots matched by packet ID. Endpoint class and town use the A4 address schema; these are final IP destinations, not inferred next hops. Missing packet snapshots remain unknown.",
                       "Drop totals and red node badges exclude inferred Tier-1 cost drops. These require the recognized replay-installed pipeline, active flagged LPM route and class-specific Drop entry, and an immediate same-switch Policy drop. Customer class is inferred from matching endpoint addresses because replay packets omit DSCP. Excluded counts remain separate in node details; unknown programs/classes and other Policy causes remain counted.",
                       "Peak rates use fixed time buckets; packet-start accounting can slightly exceed capacity for short buckets. No counterfactual loss or remote delivery is inferred."]}
 
@@ -207,6 +230,8 @@ def build(roots, replay_roots=()):
                         temporary.unlink(missing_ok=True)
             names = {s["as_id"]: s.get("team") for s in state.get("worlds", {}).get(str(files.world), {}).get("map", [])}
             for node in result["nodes"]:
+                for row in node["drop_destinations"]:
+                    row["team"] = names.get(row["as_id"])
                 if node["kind"] == "switch" and not node["own"]:
                     owner = node.get("owner")
                     node["label"] = f"AS {owner} {names.get(owner) or ('Tier-1' if owner == 100 else '')} · {node['number']}" if owner is not None else node["label"]

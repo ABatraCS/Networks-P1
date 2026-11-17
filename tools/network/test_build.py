@@ -74,6 +74,34 @@ class AccountingTest(unittest.TestCase):
         self.assertEqual(direction['bins_bytes'][-1],1000)
         self.assertAlmostEqual(direction['avg_mbps'],.008)
 
+    def test_drop_destinations_group_by_ip_and_reason_and_keep_unknown(self):
+        events = topology()
+        for pid, ip, reason in [(1, 0x0a068201, 'QueueFull'),
+                                (2, 0x0a068201, 'Policy'),
+                                (3, 0x0a072001, 'Ttl'),
+                                (4, 0x01020304, 'QueueFull')]:
+            arrival = ingress(51, 3, pid)
+            arrival['packet']['ip_dst'] = ip
+            events += [frame('PacketIngress', arrival, .1),
+                       frame('PacketDropped', {'at': {'Switch': 51}, 'packet_id': pid, 'reason': reason}, .2)]
+        # A snapshot from a different observed switch still establishes the final IP.
+        events += [frame('PacketDropped', {'at': {'Switch': 52}, 'packet_id': 1, 'reason': 'QueueFull'}, .3),
+                   frame('PacketDropped', {'at': {'Switch': 51}, 'packet_id': 99, 'reason': 'Policy'}, .4)]
+        result = analyze(complete(events), 5)
+        node = next(n for n in result['nodes'] if n['id'] == 'switch:51')
+        rows = node['drop_destinations']
+        self.assertEqual(sum(d['count'] for d in rows), node['drop_count'])
+        self.assertEqual(rows[0], {'ip': '10.6.130.1', 'as_id': 6, 'endpoint_class': 'Video',
+                                 'role': 'home', 'town': 'east', 'count': 2,
+                                 'reasons': {'QueueFull': 1, 'Policy': 1}})
+        by_ip = {d['ip']: d for d in rows}
+        self.assertEqual(by_ip['10.7.32.1']['role'], 'company')
+        self.assertEqual(by_ip['10.7.32.1']['endpoint_class'], 'Trading')
+        self.assertIsNone(by_ip['1.2.3.4']['as_id'])
+        self.assertEqual(by_ip[None]['count'], 1)
+        other = next(n for n in result['nodes'] if n['id'] == 'switch:52')
+        self.assertEqual(other['drop_destinations'][0]['ip'], '10.6.130.1')
+
     def test_rejects_unfinished_export(self):
         with self.assertRaisesRegex(ValueError,'completion summary'):
             analyze(topology()+[frame('PacketEgress',egress(51,1,1),1)],5)

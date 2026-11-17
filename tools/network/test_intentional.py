@@ -47,6 +47,7 @@ class IntentionalDropTest(unittest.TestCase):
         self.assertEqual(node['raw_drops'],{'Policy':1})
         self.assertEqual(node['intentional_tier1_drops'],{'Web':1})
         self.assertEqual(node['drop_count'],0)
+        self.assertEqual(node['drop_destinations'],[])
 
     def test_probe_control_unknown_and_disagreeing_classes_remain(self):
         for changes in [dict(ip_proto=90),dict(kind=1),dict(ip_src=0),dict(ip_src=0x0a050201),dict(ip_ttl=0)]:
@@ -58,7 +59,11 @@ class IntentionalDropTest(unittest.TestCase):
     def test_different_cause_switch_or_time_remains(self):
         for options in [dict(reason='QueueFull'),dict(reason='Ttl'),dict(drop_at=.200000001),dict(drop_switch=52)]:
             with self.subTest(options=options):
-                self.assertEqual(analyzed(**options)['total_drops'],1)
+                result = analyzed(**options)
+                self.assertEqual(result['total_drops'],1)
+                rows = [d for n in result['nodes'] for d in n['drop_destinations']]
+                self.assertEqual(len(rows), 1)
+                self.assertEqual((rows[0]['ip'], rows[0]['count']), ('10.6.1.1', 1))
 
     def test_no_flag_and_more_specific_local_route_remain(self):
         program=install(); program['tables'][0]['entries'][0]['id']=10

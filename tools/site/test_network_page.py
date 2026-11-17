@@ -9,6 +9,33 @@ PAGE=Path(__file__).with_name('network.html')
 
 
 class NetworkPageTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('node'), 'Node needed for detail panel tests')
+    def test_switch_details_render_destinations_reasons_and_unknowns(self):
+        script = re.search(r'<script>(.*?)</script>', PAGE.read_text(), re.S)[1].split("$('world').onchange")[0]
+        checks = r'''
+const assert=require('node:assert/strict');
+class Element {
+ constructor(tag){this.tag=tag;this.children=[];this.textContent='';}
+ append(...children){this.children.push(...children);}
+ replaceChildren(...children){this.children=children;}
+}
+const panel=new Element('aside');
+global.document={getElementById:()=>panel,createElement:tag=>new Element(tag),querySelectorAll:()=>[]};
+const node={label:'Switch 51',kind:'switch',drop_count:4,drops:{QueueFull:2,Policy:2},
+ raw_drop_count:104,intentional_tier1_drop_count:100,intentional_tier1_drops:{Web:100},
+ drop_destinations:[{ip:'10.6.130.1',as_id:6,team:'Partner <test>',endpoint_class:'Video',role:'home',town:'east',count:3,reasons:{QueueFull:2,Policy:1}},
+ {ip:null,as_id:null,count:1,reasons:{Policy:1}}]};
+showNode({label:node.label,drops:4,nodes:[node]},{});
+const text=n=>[n.textContent,...n.children.map(text)].join('\n');
+const rendered=text(panel);
+for(const expected of ['Where dropped packets were headed','AS 6 · Partner <test>','Video home · east','10.6.130.1 · 3 dropped packets','QueueFull','Other / unknown policy','Unknown destination','No matching packet snapshot · 1 dropped packets','100 inferred Tier-1 cost drops excluded'])assert.ok(rendered.includes(expected),expected);
+assert.equal(dropDestinationLabel({ip:'1.2.3.4',as_id:null}),'1.2.3.4');
+node.drop_count=0;node.drops={};node.drop_destinations=[];
+showNode({label:node.label,drops:0,nodes:[node]},{});
+assert.ok(!text(panel).includes('Where dropped packets were headed'));
+'''
+        subprocess.run(['node', '-e', script+'\n'+checks], check=True, capture_output=True, text=True)
+
     def test_local_api_and_error_display(self):
         page=PAGE.read_text()
         self.assertIn('fetch("/api/network")',page)
