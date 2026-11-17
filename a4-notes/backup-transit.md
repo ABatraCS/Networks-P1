@@ -19,8 +19,9 @@ backup. A person checks every website number before clicking.
   backup direction per pair). Per world: buy from one south-pass team, sell
   to the other.
 - **Our switch bounces backup traffic as a seller** (and so does the
-  starter): 2–51% on time. A one-line tie-break fix makes it 100%. **Do not
-  sell backup until that fix is deployed.**
+  starter): 2–51% on time. A one-line tie-break fix makes it 100%; it is
+  committed (`1b53131`, section 4). **Do not sell backup until a person has
+  uploaded the rebuilt switch.wasm and it passed the dry run.**
 - Files for both directions with every south-pass team are built in
   [examples/agreements/backup_oneway/](../examples/agreements/backup_oneway/).
 
@@ -107,7 +108,7 @@ hands the buyer's traffic straight back to the town it came from, and it
 ping-pongs. The ping-pong also shows up as `returned` traffic in **both**
 directions in the readings.
 
-Tested fix (not committed; team decision):
+Fix applied in `1b53131` ([user] decision, 2026-11-17):
 
 ```rust
 Some(2 * (inside as u64 + r.med as u64) + (r.med > 0) as u64)
@@ -115,10 +116,29 @@ Some(2 * (inside as u64 + r.med as u64) + (r.med > 0) as u64)
 
 Ties now go to the exit nearer the destination (lower MED). Side effect: on
 any tie for sector-peer traffic we now carry it over our crossing rather
-than hand it off at the near IXP. In the storm run without a backup this
-also raised utility (AS 1 +$38, AS 3 +$10), one seed only. Before deploying:
-`make test`, a regression test for the tied-MED case, five-load practice
-runs, then a person uploads it and checks the dry run.
+than hand it off at the near IXP. Regression test:
+`tied_exits_go_to_the_lower_med_not_the_lower_switch_id` (fails on the old
+rule). `make test` passes; `make test-realistic` passes except
+`a4_diary_volume` calls sampling, which fails identically on the old wasm.
+
+Measured utility change, new minus old, kit sim, one seed, loads
+0.5 / 1 / 1.5 / 2 / 2.5 (our program on the listed ASes, starter elsewhere):
+
+| Scenario | AS | Change ($) |
+|---|---|---|
+| practice, healthy | 1 | 0 at every load |
+| full, healthy | 1 | 0 at every load |
+| practice, peers 1-3 and 1-4, landslide | 1 | -7 / -5 / -5 / -4 / -9 |
+| practice, AS 1 buys backup from AS 3, landslide | 1 | +66 / +94 / +144 / +199 / +241 |
+| | 3 | +30 / +30 / +59 / +63 / +64 |
+| full + storm, sector 0 peered | 1 | +47 / +38 / +38 / +38 / +38 |
+| | 3 | -3 / +9 / +20 / +38 / +50 |
+| full + storm, sector 0 peered, AS 3 buys backup from AS 1 | 1 | +26 / +22 / +24 / +26 / +29 |
+| | 3 | +41 / +89 / +127 / +190 / +246 |
+
+At load 1 in the storm with backup: AS 1 $1732 -> $1754, AS 3 (the buyer)
+$1658 -> $1748. The only loss is the peered landslide case, under $10 (about
+0.3%). A person still uploads `submission/switch.wasm` and checks the dry run.
 
 ## 5. The files
 
