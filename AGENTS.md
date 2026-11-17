@@ -50,9 +50,9 @@ of these files in full:
 7. `Round-3-update-agent-pickup.md` — Round 3 changes (heavier failures,
    agreements as files, Auction 2) and how to test and value items.
 8. `docs/a4-auction-2-items.md` — what each Auction 2 item does.
-9. `network-coach-auction.md` — how to coach the team on auction decisions;
+9. `harness/common/network-coach-auction.md` — how to coach the team on auction decisions;
    read it before discussing bids.
-10. `network-coach-stance.md` - how to coach team for round 3 onwards
+10. `harness/common/network-coach-stance.md` — how to coach the team from Round 3 onwards.
 
 Use the complete handouts as standing context, not just a summary. Extract PDFs
 with `pdftotext -layout <file.pdf> -`; read in page ranges if output is truncated,
@@ -63,6 +63,9 @@ switch programs with other teams or access game servers or another team's AS
 except through the game.
 
 Read the other guides under `docs/` as needed for the specific implementation.
+Shared coaching documents live in `harness/common/`. For routing-policy work,
+read `harness/common/network-coach-routing-policy.md`; for programmable
+agreements, read `harness/common/Programmable-agreement-system-agent-pickup.md`.
 
 Our default submission lives in `examples/a4_switch/`; read its `README.md`
 before changing it. `make program` builds `submission/switch.wasm`, `make test`

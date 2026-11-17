@@ -48,7 +48,7 @@ worlds.
     ASes take more than 3 pass hits in a round. The Season page shows the
     commitment hash for Rounds 3 to 9.
 - **Agreements are files from the Round 3 cutoff.** See
-  `Programmable-agreement-system-agent-pickup.md` if the team has not set
+  `harness/common/Programmable-agreement-system-agent-pickup.md` if the team has not set
   that up.
 - **Auction 2: opens Mon Nov 16, closes Wed Nov 18 at 8:00 PM Central.**
   - New items: a content cache, a shared cache at an IXP and low-latency
@@ -120,7 +120,7 @@ nothing else.
 
 This section is the mechanics. Deciding what to bid for, in which world and
 at what top price is the team's call: coach it with
-`network-coach-auction.md` (with `network-coach-stance.md`), and do not
+`harness/common/network-coach-auction.md` (with `harness/common/network-coach-stance.md`), and do not
 propose bids or prices yourself.
 
 ## 4. Joint bids
@@ -164,7 +164,7 @@ the end of the season. Section 7 of the agreements brief applies.
       before the Round 3 cutoff (Tue Nov 17, 10:00 AM).
 - [ ] Old-form agreements the team wants to keep re-signed as files
       before the same cutoff.
-- [ ] A decision sheet (`network-coach-auction.md`, section 5) with a top
+- [ ] A decision sheet (`harness/common/network-coach-auction.md`, section 5) with a top
       price and a reason for every lot the team bids on.
 - [ ] Bids placed, and joint bids signed by every team, before Auction 2
       closes (Wed Nov 18, 8:00 PM).
