@@ -11,6 +11,21 @@ Trading q fixed. Calculation: `w4_ro_value` (below).
 Rapid Otters**. They have made no other offer. Our $0.70 transit offer #1136
 lapsed. The old-form peering (#14) ends at the Round 3 cutoff (22:00 CT).
 
+**Summary (per round, over free peering unless stated):**
+
+| Deal | Value | Notes |
+|---|---|---|
+| Peer, #636 (vs nothing) | ≈$140–180 | Sign first. |
+| Sell them transit | ≈+$100–160 at $0.50–0.80 | Cap above $160. |
+| Buy transit from them | +$72 at $0.50, +$36 at $0.70, $0 at $0.90 | Only if Toyotathon and networkarena are *not* their customers (§3a). |
+| Both buy and sell | — | Don't: one label routes, both bill (§4). |
+
+**Ask Rapid Otters:** sign #636, and say whether Toyotathon (#383) and
+networkarena (#706) buy from them or not.
+
+**Also expiring at tonight's cutoff:** #509 (123455 buys from us) and #555
+(dinnyrob19 sells to us at $1.20) are both unsigned by us (§3a).
+
 ### Where Rapid Otters sits
 
 - Sector 4, slot 1. Its west hub meets our east hub at IXP 4.
@@ -58,7 +73,10 @@ $0.50/Mb. Rapid Otters would get the same sector-2 reach, so expect
   same path and was almost all on time, which supports a separate, higher
   Trading price.
 
-### 3. Buying transit from Rapid Otters: ≈−$40 to $0 unless it reaches sector 5
+### 3. Buying transit from Rapid Otters: general model
+
+Before we knew their partners, the estimate was ≈−$40 to $0. They do reach
+sector 5, so see §3a for the current number.
 
 - **Every Mb on the border is billed**, including the ≈121 Mb that is free
   under peering: ≈$85 a round at $0.70 before any gain.
