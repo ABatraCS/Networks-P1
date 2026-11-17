@@ -183,3 +183,52 @@ Before offering, run the storm with and without the backup for a buyer in a
 pass-hit seat (AS 3/4) to replace these estimates. Then set the fee from the
 measured difference × 0.4, and keep the per-class prices above as the
 per-Mb part.
+
+## Transit bills peer traffic too (2026-11-17)
+
+A transit file's settlement sums every byte on the link between the two
+parties (`input.sum(0,1,..)` in the `transit` starter). The meter has no
+destination field, so a transit file also charges for direct traffic between
+our customers and the seller's, which free peering carries at $0.
+
+Data: `runs/readings-w{2,4}-r{1,2}.csv`, `runs/statement-w*-r*.json`; offers
+from `runs/badgers-w1/live-state.json` (API `as_of` 2026-11-17T06:12:47Z).
+Readings are bytes; ×8/1e6 gives Mb.
+
+- **W4, #555 (dinnyrob19, $1.20/Mb, cap $2000).** Its "would have paid"
+  $89.18 for R2 is exactly our R2 *free-peering* traffic with dinnyrob19
+  (74 Mb, symmetric) × $1.20. Signing turns free traffic into paid. It pays
+  off only if they also carry traffic that now goes to the Tier-1, and each
+  such Mb saves just $1.50 − $1.20 = $0.30: break-even ≈ 300 Mb a round,
+  more than any neighbour link carried for us in R2. Our R1–R2 peering with
+  dinnyrob19 (old form) has ended and no R3 peering file exists, so traffic
+  with them stops at the R3 cutoff unless one is signed.
+- **W2, #434/#498 (123455, RedBull, $0.85/Mb).** Both sit in sectors 3/4,
+  across the ring from us (sector 7), reached over an auctioned link. Each
+  link carried ≈190 Mb in R2; direct traffic with a non-sector neighbour is
+  ≈37 Mb (4.7 MB), so ≈20% direct, ≈80% beyond.
+
+**Rule of thumb:** transit is worth buying when
+`price < $1.50 (Tier-1 fee) × share of its traffic that goes beyond the seller`.
+At 80% beyond: $1.20, so $0.85 is under it. Ignores on-time quality effects.
+
+**Limit:** R1→R2 Tier-1 traffic fell about as much in W4 (no transit bought,
+126 → 61 MB) as in W2 (two transits, 153 → 57 MB), so the switch changes did
+most of the work. The W2 transit saving was perhaps $50–100 a round, not
+$574 − $315.
+
+**Side finding, unchecked:** in R2 we sent 0 MB *out* on the Tier-1 in
+every world, and on-time share fell (W4 92% → 78%, W1 88.5% → 74%). If the
+switch drops traffic it has no peer route for, that costs home income.
+
+**Counter-offer shapes that avoid paying for peer traffic:**
+
+1. Free allowance: the transit price applies only above ≈40 Mb a round.
+2. Separate free peering file for direct traffic, plus a transit file that
+   charges only the excess over a ratio (paid-peering style).
+3. A lower flat price meeting the rule of thumb (for a neighbour-sector
+   seller with little traffic beyond, well under $0.50).
+
+Selling side (#509, we sell to 123455 in W4): the same effect works for us,
+since 123 pays for direct traffic too. Team choice for a counter: keep the
+flat $50 refund but trigger it only below 75% on time.
