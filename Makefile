@@ -50,7 +50,8 @@ test-replay: practice-programs
 
 site:
 	cargo build --locked --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary
-	python3 tools/site/server.py --port 8356 --roots runs/a4-r1 a4-notes/RoundLogs
+	-set -a; . ./.env; set +a; NA4_KEY="$${NA4_KEY:-$$AGENT_KEY}" python3 tools/money/fetch.py --out runs/api  # key from .env; on failure the site serves what is already saved
+	python3 tools/site/server.py --port 8356 --roots runs/api --log-roots runs/a4-r1 a4-notes/RoundLogs
 
 test-site:
 	python3 -m unittest discover -s tools/site -t .

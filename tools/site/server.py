@@ -19,7 +19,7 @@ JSON = "application/json"
 LOGGER = logging.getLogger("tools.site")
 
 
-def make_handler(roots: list[Path]):
+def make_handler(roots: list[Path], log_roots: list[Path] = ()):
     tab_files = {slug: path for slug, _, path in tabs.TABS}
 
     class Handler(BaseHTTPRequestHandler):
@@ -40,7 +40,7 @@ def make_handler(roots: list[Path]):
             if path.startswith("/tab/") and path[len("/tab/"):] in tab_files:
                 return 200, HTML, tab_files[path[len("/tab/"):]].read_bytes()
             if path == "/api/season":
-                data = summary.season(inputs.find_rounds(roots), rules.load_rules(RULES_FILE))
+                data = summary.season(inputs.find_rounds(roots, log_roots), rules.load_rules(RULES_FILE))
                 return 200, JSON, json.dumps(data).encode()
             return 404, "text/plain; charset=utf-8", b"not found"
 
@@ -55,17 +55,19 @@ def make_handler(roots: list[Path]):
     return Handler
 
 
-def make_server(port: int, roots: list[Path]) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer(("127.0.0.1", port), make_handler([Path(root) for root in roots]))
+def make_server(port: int, roots: list[Path], log_roots: list[Path] = ()) -> ThreadingHTTPServer:
+    handler = make_handler([Path(root) for root in roots], [Path(root) for root in log_roots])
+    return ThreadingHTTPServer(("127.0.0.1", port), handler)
 
 
 def main():
     logging.basicConfig(level=logging.INFO)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8356)
-    parser.add_argument("--roots", nargs="+", type=Path, required=True)
+    parser.add_argument("--roots", nargs="+", type=Path, required=True, help="folders of statement and readings files")
+    parser.add_argument("--log-roots", nargs="*", type=Path, default=[], help="folders searched for website logs")
     args = parser.parse_args()
-    httpd = make_server(args.port, args.roots)
+    httpd = make_server(args.port, args.roots, args.log_roots)
     print(f"serving on http://127.0.0.1:{httpd.server_address[1]}")
     httpd.serve_forever()
 

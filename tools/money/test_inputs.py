@@ -31,6 +31,14 @@ class InputsTest(unittest.TestCase):
         self.assertIn(first, str(caught.exception))
         self.assertIn(second, str(caught.exception))
 
+    def test_log_found_in_log_roots(self):
+        with tempfile.TemporaryDirectory() as api, tempfile.TemporaryDirectory() as logs:
+            (Path(api) / "statement-w2-r3.json").write_text("{}")
+            (Path(logs) / "sub").mkdir()
+            (Path(logs) / "sub" / "log-w2-r3.log").write_text("")
+            (found,) = inputs.find_rounds([Path(api)], log_roots=[Path(logs)])
+        self.assertEqual(found.log, Path(logs) / "sub" / "log-w2-r3.log")
+
     def test_reading_units(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "readings-w1-r1.csv"

@@ -33,7 +33,8 @@ class Reading:
     returned_mb: float
 
 
-def find_rounds(roots: list[Path]) -> list[RoundFiles]:
+def find_rounds(roots: list[Path], log_roots: list[Path] = ()) -> list[RoundFiles]:
+    """Rounds from statements under roots; a log is beside its statement or anywhere under log_roots."""
     found: dict[tuple[int, int], RoundFiles] = {}
     for root in roots:
         for statement in sorted(Path(root).rglob("statement-w*-r*.json")):
@@ -42,11 +43,10 @@ def find_rounds(roots: list[Path]) -> list[RoundFiles]:
                 continue
             world, round_number = int(match[1]), int(match[2])
             readings = statement.with_name(f"readings-w{world}-r{round_number}.csv")
-            log = statement.with_name(f"log-w{world}-r{round_number}.log")
             entry = RoundFiles(
                 world, round_number, statement,
                 readings if readings.exists() else None,
-                log if log.exists() else None,
+                _find_log(statement.parent, log_roots, f"log-w{world}-r{round_number}.log"),
             )
             earlier = found.get((world, round_number))
             if earlier:
@@ -56,6 +56,11 @@ def find_rounds(roots: list[Path]) -> list[RoundFiles]:
                 )
             found[(world, round_number)] = entry
     return sorted(found.values(), key=lambda entry: (entry.round, entry.world))
+
+
+def _find_log(beside: Path, log_roots: list[Path], name: str) -> Path | None:
+    candidates = [beside / name] + [path for root in log_roots for path in sorted(Path(root).rglob(name))]
+    return next((path for path in candidates if path.exists()), None)
 
 
 def load_statement(path: Path) -> dict:

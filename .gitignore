@@ -31,6 +31,7 @@ __pycache__/
 
 # Environment file
 .env
+.na4.env
 
 # macOS metadata.
 .DS_Store
