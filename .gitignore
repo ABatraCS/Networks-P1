@@ -2,6 +2,8 @@
 target/
 *.wasm
 /viewer/web/pkg/
+# Flattened single-file copies of agreement crates' src/lib.rs, for upload.
+/examples/agreements/*/*.rs
 
 # Simulation output and local experiment worktrees.
 /runs/*
