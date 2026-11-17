@@ -54,6 +54,15 @@ it in the kit before choosing.
 
 ## Backup transit value (2026-11-17)
 
+> **Superseded by [backup-transit.md](backup-transit.md)** for values,
+> prices and files. Kept as the record of these runs. Two corrections:
+> - The seller in these runs ran our current switch, which sends much of the
+>   buyer's traffic back to the town it came from (backup-transit.md §4).
+>   The +$53 and −$21.5 figures, and the prices built on them, are for that
+>   switch, not a fixed one.
+> - Mutual backup does not work in the kit: only one backup direction per
+>   pair is used (backup-transit.md §3).
+
 ### Setup
 
 - Kit run: `competitive_net_sim run-a4 worlds/practice/full.toml` with
@@ -103,13 +112,6 @@ it in the kit before choosing.
 - Tier-1: $1.50/Mb per link, so $3/Mb for a detour between our towns.
 - At these transit prices, selling a backup at market price is below the
   sell floor, and buying one is below the buy ceiling.
-
-### Mutual backup (untested)
-
-- An AS in the other pass can back us up while we back it up, at no fee.
-- Each side expects +$23 − $9.5 ≈ +$14 per round, and no money changes
-  hands.
-- Not yet run in the kit: every case above had one direction only.
 
 ### Limits
 
