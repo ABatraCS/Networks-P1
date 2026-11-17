@@ -51,3 +51,69 @@ harness pads and `harness/common/team.md`, not here.
 
 What a third party adds over two 2-party transit files, in our seating. Test
 it in the kit before choosing.
+
+## Backup transit value (2026-11-17)
+
+### Setup
+
+- Kit run: `competitive_net_sim run-a4 worlds/practice/full.toml` with
+  `--failures worlds/practice/failures/storm.toml`.
+- `submission/switch.wasm` (our switch) runs in both the buyer's and the
+  seller's seat unless a row says otherwise.
+- Backup agreement block: `parties [buyer, seller]`,
+  `links [[buyer, seller, "backup"]]`, every term 0, built from
+  `examples/agreements/backup`.
+- Buyer and seller also peer (`examples/agreements/peering`), both with and
+  without the backup.
+  - Without that peering, the backup link becomes a free direct path between
+    the two ASes and inflates the gain to about $400.
+  - That traffic is not failover, so it carries R23/R33 risk.
+
+### Measured (one storm run per case)
+
+| Case | Buyer $ (no backup → backup) | Seller $ | Returned Mb |
+|---|---|---|---|
+| Pass down 2.7 s (AS 3 buys from AS 1) | 1100 → 1154 (+54) | 1192 → 1171 (−21) | ~18 |
+| Crossing alone down 3 s (AS 6 buys from AS 5) | 1066 → 1118 (+52) | 1198 → 1176 (−22) | ~19 |
+| No failures | no change | no change | 0 |
+| Pass down, seller runs the starter | 1040 → 1051 (+11) | 755 → 752 (−3) | 18 |
+
+### Break-even prices
+
+- Chance our crossing is hit in a world-round under Round 3 failures: ≈0.44.
+  - Passes: 6–7 of 16, so ≈0.41.
+  - Crossing alone: 1 of 32 ASes, so ≈0.03.
+  - Source: `Round-3-update-agent-pickup.md`, `rules.json` `world`.
+- Buy ceiling (seller with a switch like ours):
+  - flat fee: 0.44 × $53 ≈ $23 per round;
+  - price alone: $53 / 18 Mb ≈ $2.90 per returned Mb;
+  - combined: fee + 8 × price ≤ $23.
+- Buy ceiling (seller on the starter): ≈$5 per round, or $0.60/Mb.
+- Sell floor: 0.44 × $21.5 ≈ $10 per round, or $21.5 / 18 ≈ $1.20/Mb.
+  Selling costs nothing in rounds when the buyer is not hit.
+- A backup from a pass-mate is worth $0, because it fails with us.
+  Only the 2 ASes in the other pass of our sector can sell us one.
+
+### Market context (API state as_of 2026-11-17T04:05:49Z)
+
+- Our R2 transit buys: $0.25, $0.70, $0.80, $0.85 per Mb.
+- Our W4 transit sale: $0.50/Mb.
+- Open W4 transit offers: $1.20 and $1.25 per Mb.
+- No backup was ever signed, so there is no backup price yet.
+- Tier-1: $1.50/Mb per link, so $3/Mb for a detour between our towns.
+- At these transit prices, selling a backup at market price is below the
+  sell floor, and buying one is below the buy ceiling.
+
+### Mutual backup (untested)
+
+- An AS in the other pass can back us up while we back it up, at no fee.
+- Each side expects +$23 − $9.5 ≈ +$14 per round, and no money changes
+  hands.
+- Not yet run in the kit: every case above had one direction only.
+
+### Limits
+
+- One practice map, one storm, one seat pair per case.
+- IXP-port outages are not tested.
+- The buyer's gain depends on the seller's switch: +$53 with ours, +$11 with
+  the starter.
