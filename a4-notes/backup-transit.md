@@ -154,6 +154,29 @@ four. Only the south pass (slots 2–3) can back us up or buy from us.
 | W3 | AS13, sector 3 | jknetwork (AS15), Stray Otters (AS16) | Net_doesnt_work |
 | W4 | AS13, sector 3 | Anycast Owls (AS15), boneless (AS16) | Lucky Comets |
 
+### Weaker and stronger south-pass neighbours
+
+From the website's Teams page (Standings after Round 2 of 9), saved by hand.
+World score is the sum of R1 and R2, so par is 200. Our season total is 544
+(#7).
+
+| World | Stronger (world score, season rank) | Weaker (world score, season rank) | Us | Pass-mate |
+|---|---|---|---|---|
+| W1 | network (143, #14) | Stray Lanterns (103, #17) | 133 | Bmobile 131 |
+| W2 | bevo_baddies (146, #4) | Burst Lanterns (107, #11) | 131 | Anycast Badgers 26 |
+| W3 | Stray Otters (123, #12) | jknetwork (99, #13) | 116 | Net_doesnt_work −30 |
+| W4 | Anycast Owls (140, #16) | boneless (83, #18) | 165 | Lucky Comets 110 |
+
+Caveats:
+- The score is a hint about switch quality, not a failover measurement. We
+  saw no crossing failures in R2, so no team's failover has been tested.
+- A seller's quality sets what a backup is worth to the buyer: in the kit,
+  +$53 a hit with our switch as seller, +$11 with the starter (§2 and
+  `INSIGHTS.md`).
+- Our cost as seller to a weak buyer versus a strong one is not measured.
+- Selling to a close rival also raises their score: bevo_baddies is #4
+  (573), 29 points ahead of us.
+
 Open: W2 file #671, Burst Lanterns buys backup from us at $1 + $0.10 per
 on-time Mb, cap $40, 1 round; they signed. Do not sign (below our floor).
 Proposed split in W2: Burst Lanterns buys from us, we buy from bevo_baddies.
