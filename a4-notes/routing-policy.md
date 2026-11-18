@@ -12,6 +12,9 @@ measurements and artifact history remain in the
 | W1-EXPORT-001 | Our AS5: announce direct peer routes to AS1–4 to peer AS10 | Source records the forward LAN Lords swap as agreed. [Historical discussion](../obsolete/a4-notes/lanlords-w1-route-swap.md). |
 | W1-EXPORT-002 | Our AS5: announce the direct peer route to AS10 to sector-0 peers AS1–4 | Source still marks this return direction **proposed, not confirmed**, although it is implemented. Do not silently turn this into a confirmed agreement. |
 
+| W4-EXPORT-001 | Our AS13: announce direct peer routes to AS9–12 and AS14–16 to peer AS18 (Rapid Otters) | Rapid Otters buys transit from us in file #873 (proposed 2026-11-18 01:43Z, $0.50/Mb, cap $300), beside signed peering #636. If the platform routes the pair as peers, this gives them the routes they pay for. **Only valid while #873 is signed.** Also fires in W3 (AS18 = Lucky Comets) if W3 peering #809 is signed. |
+| W4-EXPORT-002 | Our AS13: announce the direct peer route to AS18 to peers AS9–12 and AS14–16 | Return direction promised in our chat to Rapid Otters (2026-11-17 19:46 CT). Same conditions as W4-EXPORT-001. |
+
 The swap rules require a direct peer path (`as_path == [dest]`) and a peer
 recipient. AS19's local-only restriction takes precedence. Ranking remains the
 usual customer/peer/provider order with Tier-1 last; these are export exceptions.
