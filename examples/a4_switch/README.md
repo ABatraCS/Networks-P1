@@ -136,6 +136,18 @@ budgets, burst depletion/refill, urgent bypass, route remapping, and incomplete
 configuration. Successful behavior tests establish those semantics, not a
 competitive advantage or guaranteed fairness to individual IP addresses.
 
+## Selected-route logs
+
+The format 7 diary reserves AS-wide log space for every selected prefix/exit,
+including relationship, MED and AS path, before budgeting periodic telemetry.
+The lowest-numbered switch writes the snapshot once at startup; larger route
+tables shorten telemetry history. At least 1 KiB per switch remains for other
+diagnostics. If the routes exceed the reservation, the startup manifest and
+coverage report exact omissions. Decode with the updated `a4_diary` and inspect
+`selected_routes.csv` and `route_snapshot.csv`; the historical
+`routes_offered.csv` remains an alias. These are the platform's selected routes,
+not the alternatives rejected by `rank`. See [log design](../../a4-notes/log-design.md).
+
 ## Reproducible local evidence
 
 `practice.py` retains statements, worlds and diagnostics under

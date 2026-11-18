@@ -45,6 +45,21 @@ class DiaryRoutesTest(unittest.TestCase):
         self.assertTrue(any("omitted" in note for note in notes))
         self.assertTrue(any("conflicting" in note for note in notes))
 
+    def test_manifest_notes_report_saved_omitted_and_incomplete_routes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "routes_offered.csv").write_text("prefix,rel,as_path\n")
+            (root / "ports.csv").write_text("peer_as,rel\n")
+            for status, total, saved, omitted in [("complete", 0, 0, 0), ("truncated", 2000, 1500, 500), ("incomplete", 2000, 0, 0)]:
+                (root / "route_snapshot.csv").write_text(
+                    "status,total_routes,decoded_routes,omitted_routes,total_ports,decoded_ports\n"
+                    f"{status},{total},{saved},{omitted},2,2\n")
+                _, _, notes = routes.selected_routes(root, 1)
+                self.assertIn(f"snapshot {status}", notes[0])
+                self.assertIn(f"{saved} of {total} routes saved", notes[0])
+                self.assertIn(f"{omitted} omitted", notes[0])
+                self.assertTrue(any("rejected offers" in n for n in notes))
+
 
 @unittest.skipUnless(routes.EVALUATOR.is_file(), f"Build native policy evaluator: {routes.BUILD}")
 class ExportPolicyTest(unittest.TestCase):

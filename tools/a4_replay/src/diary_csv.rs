@@ -74,6 +74,9 @@ fn rows(record: &Record) -> Vec<Row> {
         Record::DropCauses(causes) => vec![row("drop_causes", "", format!("count={}", causes.len()))],
         Record::LinkDelay(ports) => vec![row("link_delay", "", format!("count={}", ports.len()))],
         Record::BorderRtt(ports) => vec![row("border_rtt", "", format!("count={}", ports.len()))],
+        Record::RouteSnapshot { total_routes, written_routes, total_ports, written_ports } => vec![row(
+            "route_snapshot", "", format!("selected_routes={written_routes}/{total_routes} omitted_routes={} ports={written_ports}/{total_ports} omitted_ports={}",
+                total_routes - written_routes, total_ports - written_ports))],
         Record::RoutesOffered(routes) => vec![row("routes_offered", "", format!("count={}", routes.len()))],
         Record::Ports { queue_bytes, borders } => {
             vec![row("ports", "", format!("queue_bytes={queue_bytes} count={}", borders.len()))]

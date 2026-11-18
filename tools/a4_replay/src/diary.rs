@@ -7,8 +7,8 @@
 //! interleave.
 use crate::website_log;
 
-/// The newest diary format; formats 3 and 4 also decode.
-pub const VERSION: u8 = 6;
+/// The newest diary format; formats 3 through 6 also decode.
+pub const VERSION: u8 = 7;
 /// One wasm memory page, the unit of the selfcheck's memory reading.
 pub const WASM_PAGE_BYTES: u64 = 65_536;
 
@@ -30,12 +30,15 @@ pub enum Record {
     /// Cumulative; `first_trace_ms` 0 means no trace reply came back.
     /// `memory_pages`: the program's wasm memory in 64 KiB pages; `None` before format 6.
     SelfCheck { counters_seen: bool, first_trace_ms: u64, rejected_replies: u64, inject_refusals: u64, memory_pages: Option<u64> },
-    /// Cumulative records omitted, as (record kind, count).
+    /// Cumulative omissions as (kind, count): entries for 14/15, records otherwise.
     Coverage(Vec<(u8, u64)>),
     /// DSCPs the switch drops at a Tier-1 exit, one bit each.
     Tier1Drop { dscp_mask: u64 },
-    /// Every route a neighbour offered our AS (cut at the end if too long).
+    /// Post-policy selected routes, expanded into prefixes/exits (possibly cut).
+    /// Historical name: this does not include rejected policy offers.
     RoutesOffered(Vec<OfferedRoute>),
+    /// Format 7 startup manifest, even when no routes were selected.
+    RouteSnapshot { total_routes: u64, written_routes: u64, total_ports: u64, written_ports: u64 },
     /// Cumulative sampled traces by class, direction, our port and remote switch.
     Delivery(Vec<DeliveryRow>),
     /// Cumulative drops among sampled traces.
@@ -241,6 +244,7 @@ pub fn kind_label(kind: u8) -> String {
         19 => "border_rtt",
         20 => "coverage",
         21 => "tier1_drop",
+        22 => "route_snapshot",
         other => return other.to_string(),
     }
     .to_string()
@@ -610,6 +614,14 @@ impl Reader<'_> {
                     .collect::<Result<_, Stop>>()?,
             ),
             21 => Record::Tier1Drop { dscp_mask: self.varint()? },
+            22 => {
+                let (total_routes, written_routes, total_ports, written_ports) =
+                    (self.varint()?, self.varint()?, self.varint()?, self.varint()?);
+                if written_routes > total_routes || written_ports > total_ports {
+                    return self.bad(at, "route snapshot written count exceeds total".into());
+                }
+                Record::RouteSnapshot { total_routes, written_routes, total_ports, written_ports }
+            }
             _ => return self.bad(at, format!("unknown record kind {kind}")),
         })
     }
@@ -973,6 +985,18 @@ pub(crate) mod tests {
         let text = [b"5 11 \x01".to_vec(), vec![0xef, 0xbf, 0xbd], b"\x01\x00\n".to_vec()].concat();
         let err = decode(&text).unwrap_err();
         assert!(err.contains("offset 6") && err.contains("0xef"), "{err}");
+    }
+
+    #[test]
+    fn format_seven_snapshot_counts_decode_and_invalid_counts_are_rejected() {
+        let header = line(0, 11, &[0, 7, 0, 1, 1, 1, 1, 1]);
+        let text = [header.clone(), line(0, 11, &[22, 0x80, 1, 100, 2, 1])].concat();
+        assert_eq!(decode(&text).unwrap()[1].record, Record::RouteSnapshot {
+            total_routes: 128, written_routes: 100, total_ports: 2, written_ports: 1,
+        });
+        for counts in [[22, 1, 2, 0, 0], [22, 0, 0, 1, 2]] {
+            assert!(decode(&[header.clone(), line(0, 11, &counts)].concat()).is_err());
+        }
     }
 
     #[test]

@@ -249,7 +249,7 @@ fn run_practice(candidate: &[u8]) -> (World, Writes, Truth) {
 }
 
 #[test]
-fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
+fn diaries_reserve_routes_and_decode_as_format_7_through_repeated_failures() {
     let candidate = std::env::var_os("A4_TEST_PROGRAM")
         .map(|path| std::fs::read(path).expect("read A4_TEST_PROGRAM"))
         .unwrap_or_else(|| build("examples/a4_switch", "a4_switch"));
@@ -267,9 +267,12 @@ fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
     std::fs::write(&text_path, website_text).expect("write the website log text");
     let headers = decode_headers(&text_path);
     assert_eq!(headers.len(), ours.len(), "one decoded header per switch: {headers:?}");
-    assert!(headers.iter().all(|h| h.contains("version=6")), "format 6: {headers:?}");
+    assert!(headers.iter().all(|h| h.contains("version=7")), "format 7: {headers:?}");
     assert!(headers.iter().all(|h| h.contains("every=1/1/1/1")), "packets per sample for web, video, calls, trading: {headers:?}");
-    let share = website_log::CAP_BYTES / ours.len();
+    let snapshot_bytes: usize = writes.iter()
+        .filter(|(_, s, b)| ours.contains(s) && [14, 15, 22].contains(&b[0]))
+        .map(|(_, _, b)| b.len()).sum();
+    let share = (website_log::CAP_BYTES - snapshot_bytes) / ours.len();
     eprintln!("switch writes raw   esc    B/s   header link border period routes offer selfck cover full  (share {share} B, {RUN_S} s)");
     for &id in &ours {
         let w: Vec<_> = writes.iter().filter(|(_, s, _)| *s == id).collect();
@@ -299,6 +302,8 @@ fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
         assert!(kinds(&[12]) >= 1 && kinds(&[20]) >= 1, "switch {id} writes its selfcheck and coverage");
         let offered = if Some(&id) == ours.iter().min() { 2 } else { 0 };
         assert_eq!(kinds(&[14, 15]), offered, "only the lowest switch offers its routes and ports, once");
+        assert_eq!(kinds(&[22]), if offered == 2 { 1 } else { 0 }, "one snapshot manifest");
+        let share = share + if offered == 2 { snapshot_bytes } else { 0 };
         assert!(bytes <= share, "switch {id} stored {bytes} of {share} raw B");
         // A short practice run on the website lasts 5 s (8 s with a landslide).
         let upto = |end_s: u64| -> (usize, usize) {
@@ -328,6 +333,58 @@ fn diaries_stay_unspent_and_decode_as_format_5_through_repeated_failures() {
     assert!(of_kind(7) > 0, "failures must leave route changes");
 }
 
+/// Exercise reservation and manifest in the real VM, including AS paths with
+/// multi-byte varints. Long paths force truncation without huge FIBs.
+#[test]
+fn selected_route_snapshots_survive_actual_wasm_startup_with_full_and_oversized_tables() {
+    use competitive_net_sim::wasm::load_program_observed;
+    use switch_program_types::{A4BorderW, A4InfoW, A4RouteW, A4_PEER};
+    let candidate = std::env::var_os("A4_TEST_PROGRAM")
+        .map(|path| std::fs::read(path).expect("read A4_TEST_PROGRAM"))
+        .unwrap_or_else(|| build("examples/a4_switch", "a4_switch"));
+    for path_len in [2, 32] {
+        let info = A4InfoW {
+            as_id: 1, switches: vec![11, 12, 13], queue_bytes: 125_000,
+            borders: vec![A4BorderW { switch: 11, port: 0, peer_as: 2, rel: A4_PEER }],
+            routes: (0..2000).map(|i| A4RouteW {
+                addr: i << 8, len: 24, switch: 11, port: 0, rel: A4_PEER, med: 1,
+                as_path: (128..128 + path_len).collect(),
+            }).collect(),
+            ..Default::default()
+        };
+        let mut loaded = load_program_observed(&candidate, 11, vec![0], vec![1_000_000_000], vec![],
+            None, None, Some(info), WasmLimits {
+                fuel_per_call: 400_000_000, max_output_bytes: 1 << 20,
+                max_table_entries: 1 << 16, ..Default::default()
+            }).expect("startup within WASM fuel/memory limits");
+        let actions = loaded.controller.on_timer(Duration::ZERO);
+        assert!(loaded.controller.failure().is_none(), "{:?}", loaded.controller.failure());
+        let logs: Vec<_> = actions.iter().filter_map(|a| match a {
+            ControllerAction::LogWrite { bytes } => Some(bytes), _ => None,
+        }).collect();
+        let status = logs.iter().find(|b| b[0] == 22).expect("snapshot manifest");
+        let status = varints(&status[1..]);
+        assert_eq!(status[0], 2000);
+        let routes = logs.iter().find(|b| b[0] == 14).expect("selected routes");
+        let routes = varints(&routes[1..]);
+        assert_eq!(routes[0], status[1]);
+        assert!(status[1] > 0);
+        for (i, row) in routes[1..].chunks(7 + path_len as usize).enumerate() {
+            assert_eq!(&row[..7], &[i as u64 * 256, 24, 11, 0, A4_PEER as u64, 1, path_len as u64]);
+            assert_eq!(row[7..], (128..128 + path_len as u64).collect::<Vec<_>>());
+        }
+        if path_len == 2 {
+            assert_eq!(status, [2000, 2000, 1, 1]);
+        } else {
+            assert!(status[1] < 2000, "oversized table must report a cut");
+            let coverage = logs.iter().find(|b| b[0] == 20).expect("startup coverage");
+            let fields = varints(&coverage[1..]);
+            assert!(fields[1..].chunks(2).any(|r| r == [14, 2000 - status[1]]));
+        }
+        assert!(logs.iter().map(|b| b.len()).sum::<usize>() < website_log::CAP_BYTES);
+    }
+}
+
 /// The header rows a4_diary decodes from the log text; its exit status must be 0.
 fn decode_headers(log: &std::path::Path) -> Vec<String> {
     let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("a4_diary_volume_csv");
@@ -349,6 +406,11 @@ fn decode_headers(log: &std::path::Path) -> Vec<String> {
         .output()
         .expect("run a4_diary");
     assert!(result.status.success(), "a4_diary: {}", String::from_utf8_lossy(&result.stderr));
+    let snapshot = std::fs::read_to_string(out.join("route_snapshot.csv")).expect("route_snapshot.csv");
+    assert_eq!(snapshot.lines().count(), 2, "one AS snapshot: {snapshot}");
+    assert!(snapshot.lines().nth(1).unwrap().ends_with(",complete"), "{snapshot}");
+    assert_eq!(std::fs::read(out.join("selected_routes.csv")).unwrap(),
+               std::fs::read(out.join("routes_offered.csv")).unwrap());
     let csv = std::fs::read_to_string(out.join("diary.csv")).expect("diary.csv");
     csv.lines().filter(|l| l.contains(",header,")).map(str::to_owned).collect()
 }
