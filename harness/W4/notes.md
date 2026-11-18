@@ -199,3 +199,80 @@ Formulas:
 - Jane Street income: `800·q²/(q² + 0.1073)`, with q = (on-time
   destinations)/28.
 - Sell: `s × 199`.
+
+## Rapid Otters transit: how the deal went (2026-11-16 to 2026-11-17)
+
+Times are Central unless marked Z (UTC). API reads by `na4.py`, key loaded
+from `.env`.
+
+### Timeline
+
+| When | Who | What |
+|---|---|---|
+| R1–R2 | both | Old-form peering #14; it ends at the Round 3 cutoff. Our offer #1136 (we buy at $0.70) lapsed. |
+| Mon Nov 16 21:57 | Rapid Otters (chat) | "Will you be willing to take a transit agreement in world 4, with us buying 0.5 per mb, cap 300 from you? … We will also be willing to do a swap transit with the same terms." We missed this message. |
+| Tue Nov 17 day | us | Valued the options (sections above). |
+| Tue Nov 17 18:26 (00:26Z) | Rapid Otters | Signed our peer file #636 (Rounds 3–5). |
+| Tue Nov 17 18:38 | Rapid Otters (chat) | "nvm, we'll sign a free peering for this round, but let us know if you'd accept that for r4!" |
+| Tue Nov 17 19:43 (01:43Z) | us | Uploaded #873, `w4_rapid_otters_buys_from_jal.wasm`. |
+| Tue Nov 17 19:46 | us (chat) | Offered to export routes both ways if they sign before 21:30 (text in PR #50). |
+| Tue Nov 17 ~19:50 | us | Opened PR #50, `w4-rapid-otters-export`: W4-EXPORT-001/002. |
+| Tue Nov 17 20:22 (02:22Z) | Rapid Otters | Proposed their own file #876, `world-4-rapid-otters-buys-jalebistreet-t`, signed by them. |
+| Tue Nov 17 20:26 | us | Validated #876 (below). |
+
+#873 terms: $0.50/Mb on all traffic either way, cap $300, 3 rounds,
+renewing. Its `would_have_paid` is R1 $37.92 and R2 $60.36. The source is in
+`submission/transit_sell/`, gitignored, and the crate in
+`examples/agreements/transit_sell/`.
+
+### Decisions and why
+
+- **Peering first.** It is worth ≈$140–180 a round vs nothing. Done (#636).
+- **Sell transit at $0.50, yes.** It is worth ≈+$90–100 a round over
+  peering. Their probable ceiling is ≈$0.90, but there was no time to
+  counter before the cutoff.
+- **Two transit files at the same price ("swap"), no.** Payments cancel,
+  only one relationship routes, and R33 flags offsetting payments.
+- **Peer and transit together: allowed, but routing may follow the peer
+  file.** The kit's `rel()` (`src/a4/mod.rs:333`) uses the first peer or
+  transit link for a pair. If #636 wins, the usual rule would not give
+  Rapid Otters the routes they pay for. Fix: PR #50 exports them explicitly
+  in our policy, whichever label wins.
+- **Known side effect of PR #50.** Our seat is AS13 in W3 too, where AS18 is
+  Lucky Comets. If W3 peering #809 is signed, they get the same exports
+  there, unpaid.
+
+### Validation of #876
+
+Local copy: `runs/0a7954ebd0d7.wasm`.
+
+- **Integrity.** The sha256 `0a7954eb…72b36` matches the API. No imports;
+  exports `memory`, `settle2`, `settle_buffer`; ABI 2.
+- **Deal.** The embedded deal matches the website: W4, Rapid Otters buys
+  transit from JalebiStreet, $0.50 per Mb on time, either way, every class,
+  cap $300, 1 round.
+- **Real readings (kit).** Run on our W4 readings, it pays R1 $37.92 and R2
+  $59.36, Rapid Otters to us. That equals our own on-time calculation; the
+  $1 below #873 in R2 is the 2 Mb late or lost.
+- **Edge cases.** All $0 or clamped as they should be:
+  - Late or lost traffic: $0.
+  - Trading and Calls: $0.50/Mb.
+  - Rows involving other teams: ignored.
+  - u64-size readings: clamped to $300, no trap.
+  - No rows: $0.
+- **Differences from #873.**
+  - On-time billing: we earn nothing for late traffic; fair.
+  - 1 round, then it must be renewed.
+  - The attached source name is truncated, so the wasm itself was tested.
+- The temporary test file was deleted after the run.
+
+### To-click list before the 22:00 cutoff (a person does each)
+
+1. Sign #876.
+2. Withdraw #873, or two paid files would both bill.
+3. `git switch w4-rapid-otters-export && make program`. Upload
+   `submission/switch.wasm` and wait for its dry run. If it misses the
+   cutoff, tell Rapid Otters at once.
+4. Decide on W3 #809 (Lucky Comets peering) given PR #50's side effect.
+5. Before Round 4 (1-round file): decide whether to renew #876 and at what
+   price.
