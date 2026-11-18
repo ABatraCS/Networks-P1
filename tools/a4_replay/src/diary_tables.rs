@@ -216,6 +216,29 @@ pub fn coverage_csv(entries: &[Entry]) -> String {
     csv
 }
 
+/// Explicit startup coverage; compare the manifest to decoded rows as well
+/// as encoder counts, so missing log lines cannot masquerade as complete.
+/// Empty output means unknown (old format or missing logging switch).
+pub fn route_snapshot_csv(entries: &[Entry]) -> String {
+    let mut csv = "t_ms,switch,total_routes,written_routes,omitted_routes,decoded_routes,total_ports,written_ports,omitted_ports,decoded_ports,status\n".to_string();
+    for e in by_time_then_switch(entries) {
+        let Record::RouteSnapshot { total_routes, written_routes, total_ports, written_ports } = e.record else { continue };
+        let same = || entries.iter().filter(|r| r.switch == e.switch && r.t_ms == e.t_ms);
+        let routes: usize = same().filter_map(|r| match &r.record { Record::RoutesOffered(rows) => Some(rows.len()), _ => None }).sum();
+        let ports: usize = same().filter_map(|r| match &r.record { Record::Ports { borders, .. } => Some(borders.len()), _ => None }).sum();
+        let status = if routes as u64 != written_routes || ports as u64 != written_ports {
+            "incomplete"
+        } else if total_routes != written_routes || total_ports != written_ports {
+            "truncated"
+        } else {
+            "complete"
+        };
+        csv.push_str(&format!("{},{},{total_routes},{written_routes},{},{routes},{total_ports},{written_ports},{},{ports},{status}\n",
+            e.t_ms, e.switch, total_routes - written_routes, total_ports - written_ports));
+    }
+    csv
+}
+
 pub fn routes_offered_csv(entries: &[Entry]) -> String {
     let mut csv = "t_ms,switch,prefix,border_switch,port,rel,med,as_path\n".to_string();
     for e in by_time_then_switch(entries) {
@@ -304,6 +327,21 @@ mod tests {
              10000,11,inject,2,2\n\
              10000,11,routes_offered,1,0\n"
         );
+    }
+
+    #[test]
+    fn snapshot_status_distinguishes_truncation_missing_lines_empty_and_legacy() {
+        let route = OfferedRoute { addr: 0, len: 0, switch: 11, port: 3, rel: 5, med: Some(0), as_path: vec![99] };
+        let manifest = |total, written| at(0, 11, Record::RouteSnapshot {
+            total_routes: total, written_routes: written, total_ports: 0, written_ports: 0,
+        });
+        let rows = at(0, 11, Record::RoutesOffered(vec![route]));
+        assert!(route_snapshot_csv(&[rows.clone(), manifest(1, 1)]).ends_with("0,11,1,1,0,1,0,0,0,0,complete\n"));
+        assert!(route_snapshot_csv(&[rows.clone(), manifest(3, 1)]).ends_with("0,11,3,1,2,1,0,0,0,0,truncated\n"));
+        assert!(route_snapshot_csv(&[manifest(1, 1)]).ends_with(",incomplete\n"));
+        assert!(route_snapshot_csv(&[rows.clone(), rows.clone(), manifest(1, 1)]).ends_with(",incomplete\n"));
+        assert!(route_snapshot_csv(&[manifest(0, 0)]).ends_with(",complete\n"));
+        assert_eq!(route_snapshot_csv(&[rows]).lines().count(), 1, "legacy completeness is unknown");
     }
 
     #[test]

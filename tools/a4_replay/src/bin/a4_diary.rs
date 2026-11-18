@@ -105,6 +105,17 @@ fn run(args: &Args) -> Result<(), String> {
     write(args.out.join("link_delay.csv"), diary_tables::link_delay_csv(&entries))?;
     write(args.out.join("border_rtt.csv"), diary_tables::border_rtt_csv(&entries))?;
     write(args.out.join("routes_offered.csv"), diary_tables::routes_offered_csv(&entries))?;
+    write(args.out.join("selected_routes.csv"), diary_tables::routes_offered_csv(&entries))?;
+    let snapshot = diary_tables::route_snapshot_csv(&entries);
+    for row in snapshot.lines().skip(1) {
+        let fields: Vec<_> = row.split(',').collect();
+        eprintln!("a4_diary: selected-route snapshot {} (switch {}, {} ms): {}/{} routes saved, {} omitted; {}/{} ports saved, {} omitted",
+            fields[10], fields[1], fields[0], fields[5], fields[2], fields[4], fields[9], fields[6], fields[8]);
+    }
+    if snapshot.lines().count() == 1 {
+        eprintln!("a4_diary: selected-route completeness unknown (no format 7 snapshot manifest)");
+    }
+    write(args.out.join("route_snapshot.csv"), snapshot)?;
     write(args.out.join("ports.csv"), diary_tables::ports_csv(&entries))?;
     let full: Vec<u32> = entries
         .iter()

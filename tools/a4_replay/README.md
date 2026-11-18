@@ -35,7 +35,8 @@ cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --
 | `link_delay.csv` | per internal port and snapshot: hellos, sum and mean one-way delay (us) with changes, max since the last snapshot | Link latency, congestion on control traffic, hello deficits during failures |
 | `border_rtt.csv` | per logging switch, border port and snapshot: probes sent, replies, round-trip sum and mean (us) with changes, max | Border liveness and round trip; the helper's row has `sent`, the border switch's has `replied` |
 | `coverage.csv` | per coverage record and omitted record kind: cumulative count and change | What the log left out |
-| `routes_offered.csv` | per route our policy chose (`input.a4.routes`; routes offered but not chosen are not in the log): prefix, border switch, port, relationship, MED (format 6, else empty), AS path | Which agreements carry traffic; other ASes' deals, inferred from AS paths |
+| `route_snapshot.csv` | format 7 startup totals, written/omitted counts, decoded counts and complete/truncated/incomplete status | Whether the selected-route and border-port lists are fully captured; no row means unknown |
+| `selected_routes.csv` / `routes_offered.csv` (compatibility alias) | per route our policy chose (`input.a4.routes`; routes offered but not chosen are not in the log): prefix, border switch, port, relationship, MED (format 6, else empty), AS path | Which agreements carry traffic; other ASes' deals, inferred from AS paths |
 | `ports.csv` | per border port: queue bytes, peer AS, relationship | Border map; whether buffer hardware is installed |
 | `failover.csv` | per true outage and our end: failed/restored, first local down and up, cause, detect/recover ms; then local downs no outage explains | Detection lag and false alarms |
 
@@ -47,3 +48,10 @@ cargo run --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --
 - `src/website_log.rs` frames the website's lines (prefix, escapes, end marker). Real website logs of 2026-11-10, copied from [a4-notes/website-runs/](../../obsolete/a4-notes/website-runs/2026-11-10/): `website-2026-11-10-v4/` (format 3), `-v5/` (format 4 and the escape probe) and `-v8/` (format 5, the Round 1 build), tested by `website_fixtures.rs`, `website_v5_fixtures.rs` and `website_v8_fixtures.rs`.
 - CSV layout: [src/diary_csv.rs](src/diary_csv.rs).
 - Format: [examples/a4_switch/src/diary.rs](../../examples/a4_switch/src/diary.rs).
+
+Format 7 reserves the selected-route snapshot before dividing the remaining log
+space among switches. Route growth reduces periodic history; at least 1 KiB per
+switch is retained for diagnostics. The decoder reports snapshot counts on
+stderr and checks decoded row counts against the manifest. Formats 3–6 remain
+readable, but without a manifest their completeness is unknown. No rejected
+routing-policy offers can be recovered from the live switch API.

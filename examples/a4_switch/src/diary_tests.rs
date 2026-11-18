@@ -172,7 +172,7 @@ fn the_first_period_write_comes_at_500_ms_and_carries_nonzero_counts_and_nothing
     let early = s.on_timer(timer(FIRST_PERIOD_NS - 1));
     assert!(records(&early).iter().all(|(kind, _)| ![3, 5, 6].contains(kind)));
     let due = records(&s.on_timer(timer(FIRST_PERIOD_NS)));
-    assert_eq!(due.iter().map(|r| r.0).collect::<Vec<_>>(), vec![12, 3, 20], "selfcheck, period, coverage");
+    assert_eq!(due.iter().map(|r| r.0).collect::<Vec<_>>(), vec![12, 3], "selfcheck, period; coverage was written at startup");
     assert_period(&due[1], &[3, 1, Counter::StatusRejected as u8, 1]);
     let quiet = records(&s.on_timer(timer(SECOND_PERIOD_NS)));
     assert!(quiet.is_empty(), "{quiet:?}");
@@ -264,7 +264,7 @@ fn samples_are_written_ahead_of_the_period_and_only_when_they_changed() {
     s.on_punt(sampled_reply(false, 8_000_000));
     // Silent neighbours also produce link and route records; ignore them.
     let kinds = |acts: &[Action]| records(acts).iter().map(|r| r.0).filter(|k| ![1, 2, 7].contains(k)).collect::<Vec<_>>();
-    assert_eq!(kinds(&s.on_timer(timer(FIRST_PERIOD_NS))), vec![12, 16, 17, 20]);
+    assert_eq!(kinds(&s.on_timer(timer(FIRST_PERIOD_NS))), vec![12, 16, 17]);
     assert!(kinds(&s.on_timer(timer(SECOND_PERIOD_NS))).is_empty(), "unchanged samples are not rewritten");
     s.on_punt(sampled_reply(true, 11_000_000_000));
     assert_eq!(kinds(&s.on_timer(timer(THIRD_PERIOD_NS))), vec![16]);
@@ -282,10 +282,12 @@ fn only_the_lowest_numbered_switch_writes_the_offered_routes_and_ports_once() {
     routes.extend(route(12));
     assert_eq!(of_kind(&first, 14), vec![(14, routes)]);
     let border = |switch: u8| vec![switch, 3, 99, 5];
-    let mut ports = vec![0xd4, 97, 2];
+    let mut ports = vec![0xd4, 0xe1, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0, 2];
     ports.extend(border(11));
     ports.extend(border(12));
     assert_eq!(of_kind(&first, 15), vec![(15, ports)]);
+    assert_eq!(of_kind(&first, 22), vec![(22, vec![2, 2, 2, 2])]);
+    assert_eq!(of_kind(&first, 20), vec![(20, vec![0])]);
     let later = lowest.on_timer(timer(control::TICK_NS));
     assert!(of_kind(&later, 14).is_empty() && of_kind(&later, 15).is_empty());
     for other in [12, 13, 14] {

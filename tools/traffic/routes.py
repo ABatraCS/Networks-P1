@@ -62,6 +62,16 @@ def selected_routes(directory, our_as):
             roles.setdefault(peer, set()).add(rel)
     roles = {peer: sorted(values) for peer, values in roles.items()}
     notes = ["Logged selected routes may be incomplete; an absent destination is unknown, not proof of no route."]
+    snapshot_path = directory / "route_snapshot.csv"
+    if snapshot_path.is_file():
+        snapshots = read_csv(snapshot_path)
+        if snapshots:
+            notes = [
+                f"Selected-route snapshot {r['status']}: {r['decoded_routes']} of {r['total_routes']} routes saved; "
+                f"{r['omitted_routes']} omitted by the switch. Border ports: {r['decoded_ports']} of {r['total_ports']} saved."
+                for r in snapshots
+            ]
+            notes.append("These are post-policy selections; rejected offers and later forwarding changes are not included.")
     if (directory / "coverage.csv").is_file():
         if any(r["kind"] == "routes_offered" and int(r["omitted"]) > 0 for r in read_csv(directory / "coverage.csv")):
             notes.append("The diary explicitly reports omitted route records.")
@@ -75,7 +85,7 @@ def decode(log):
     if log is None or not diary.DECODER.is_file():
         raise ValueError("No saved switch log or a4_diary decoder; selected routes are unknown.")
     out = diary.CACHE / hashlib.sha256(log.read_bytes()).hexdigest()[:16]
-    if not all((out / name).is_file() for name in ("routes_offered.csv", "ports.csv")):
+    if not all((out / name).is_file() for name in ("routes_offered.csv", "ports.csv", "route_snapshot.csv")):
         result = subprocess.run([str(diary.DECODER), "--log", str(log), "--out", str(out)], capture_output=True, text=True, timeout=30)
         if result.returncode:
             raise ValueError(f"Diary decode failed: {result.stderr[-300:]}")

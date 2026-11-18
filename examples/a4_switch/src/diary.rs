@@ -1,7 +1,7 @@
 //! Diary: controller state the replay cannot show, written with `log_write`.
-//! Design: a4-notes/log-design.md. The AS log is 64 KiB per world; each of
-//! our switches gets an equal share, so the log works whether the website
-//! keeps every switch's writes or only one logging switch's.
+//! Design: a4-notes/log-design.md. The AS log is 64 KiB per world; the
+//! selected-route snapshot reserves space first; the remainder is split
+//! equally among switches for telemetry and events.
 //!
 //! The website stores each write as one line, `<t_ms> <switch> <payload>\n`,
 //! escaping every byte like Python repr (printable ASCII as is, `\\`, `\t`,
@@ -28,9 +28,11 @@
 //!              hellos and sum cumulative, max since the last snapshot
 //!  19 border_rtt n v, then n x (switch v, port v, sent v, replied v,
 //!              sum us v, max us v); same cumulative and max rules
-//!  20 coverage n v, then n x (kind byte, records omitted v); cumulative
+//!  20 coverage n v, then n x (kind byte, omitted v); cumulative
+//!              kinds 14/15 count entries, other kinds count records
 //!  21 tier1_drop DSCP mask v (bit d: DSCP d is dropped at a Tier-1 exit,
 //!              tier1.rs); written once, after the header
+//!  22 route_snapshot total routes v, written routes v, total ports v, written ports v
 //! Kinds 9, 10, 13 and 92 are unused: tab, LF, CR and backslash.
 //! Records 3, 5 and 6 are periodic and share one write per period (`next_period_after`), after
 //! the selfcheck and before the coverage when those have changed. Records
@@ -40,7 +42,7 @@ use crate::snapshot::{Entry, Pending, Snapshots};
 use std::collections::BTreeMap;
 use switch_program_sdk::*;
 
-pub const VERSION: u8 = 6;
+pub const VERSION: u8 = 7;
 /// Set by `A4_BUILD=<n> make program` to tie a log to a build; 0 if unset.
 pub const BUILD: u32 = match option_env!("A4_BUILD") {
     Some(s) => match u32::from_str_radix(s, 10) {
@@ -190,12 +192,13 @@ pub fn probes() -> Vec<Action> {
 }
 
 pub struct Diary {
-    me: u32,
     share: usize,
     used: usize,
+    periodic_limit: usize,
+    route_snapshot: Option<offered::Snapshot>,
     periodic_stopped: bool,
     full: bool,
-    /// Records not written, by kind.
+    /// Records not written, by kind; kinds 14/15 count omitted list entries.
     omitted: BTreeMap<u8, u64>,
     coverage_written: Option<BTreeMap<u8, u64>>,
     selfcheck_written: Option<SelfCheck>,
@@ -204,11 +207,20 @@ pub struct Diary {
 
 impl Diary {
     pub fn new(info: &wire::A4InfoW, me: u32) -> Self {
-        let share = LOG_CAP_BYTES / info.switches.len().max(1);
+        let switches = info.switches.len().max(1);
+        // Preserve basic diagnostics (headers, events, final coverage) on every
+        // switch. Route growth consumes the rest before periodic telemetry.
+        let telemetry_floor = 1024.min(LOG_CAP_BYTES / (switches + 1));
+        let snapshot = offered::snapshot(info, LOG_CAP_BYTES - switches * telemetry_floor);
+        let telemetry = (LOG_CAP_BYTES - snapshot.size()) / switches;
+        let writer = info.switches.iter().min() == Some(&me);
+        let reserved = if writer { snapshot.size() } else { 0 };
+        let share = telemetry + reserved;
         Self {
-            me,
             share,
             used: 0,
+            periodic_limit: reserved + telemetry * 3 / 4,
+            route_snapshot: writer.then_some(snapshot),
             periodic_stopped: false,
             full: false,
             omitted: BTreeMap::new(),
@@ -302,22 +314,22 @@ impl Diary {
         self.write_snapshots(records, pending)
     }
 
-    /// The routes and border ports we are offered, from the lowest-numbered
-    /// switch only, within a quarter of its share; entries cut are omissions.
-    pub fn offered(&mut self, info: &wire::A4InfoW) -> Vec<Action> {
-        if info.switches.iter().min() != Some(&self.me) {
-            return vec![];
+    /// Write the reserved selected-route snapshot before any periodic records.
+    /// Coverage is immediate, so a later timer is not needed to expose cuts.
+    pub fn offered(&mut self, _info: &wire::A4InfoW) -> Vec<Action> {
+        let Some(snapshot) = self.route_snapshot.take() else { return vec![] };
+        for (kind, cut) in [(offered::KIND_ROUTES_OFFERED, snapshot.cut_routes),
+                            (offered::KIND_PORTS, snapshot.cut_ports)] {
+            if cut > 0 {
+                self.omitted.insert(kind, cut);
+            }
         }
-        let [ports, routes] = offered::records(info, self.share / 4);
-        [ports, routes]
-            .into_iter()
-            .flat_map(|(record, cut)| {
-                if cut > 0 {
-                    *self.omitted.entry(record[0]).or_default() += cut;
-                }
-                self.write(vec![record], false)
-            })
-            .collect()
+        let mut out = Vec::new();
+        for record in snapshot.records {
+            out.extend(self.write(vec![record], false));
+        }
+        out.extend(self.coverage());
+        out
     }
 
     /// Written when it differs from what was last written.
@@ -388,7 +400,7 @@ impl Diary {
         }
     }
 
-    /// Periodic writes stop at 3/4 of the share (marker scope 0) so events
+    /// Periodic writes stop at 3/4 of the telemetry share (scope 0) so events
     /// keep the rest; any write that would leave no room for the final
     /// coverage and marker (scope 1) ends the diary. Each marker is
     /// preceded by the coverage that says what was left out.
@@ -404,7 +416,7 @@ impl Diary {
         }
         let bytes = records.concat();
         let cost = stored(&bytes);
-        if periodic && self.used + cost > self.share * 3 / 4 {
+        if periodic && self.used + cost > self.periodic_limit {
             self.periodic_stopped = true;
             self.omit(&records);
             return (self.marker(0), false);
@@ -604,24 +616,79 @@ mod tests {
         assert!(diary.used <= diary.share);
     }
 
+    fn crowded_info(routes: u32) -> wire::A4InfoW {
+        let mut info = info(7);
+        info.routes = (0..routes).map(|i| wire::A4RouteW {
+            addr: i << 8, len: 24, switch: 11, port: 3, rel: 2, as_path: vec![7, 8], med: 1,
+        }).collect();
+        info
+    }
+
     #[test]
-    fn offered_routes_beyond_a_quarter_of_the_share_are_cut_and_counted_in_coverage() {
-        let mut crowded = info(4);
-        crowded.routes = (0..2000)
-            .map(|i| wire::A4RouteW { addr: i << 8, len: 24, switch: 11, port: 3, rel: 2, as_path: vec![7, 8], med: 0 })
-            .collect();
-        let mut diary = Diary::new(&crowded, 11);
-        let writes = written(diary.offered(&crowded));
-        let routes = writes.iter().find(|w| w[0] == 14).expect("routes record");
-        let total: usize = writes.iter().map(Vec::len).sum();
-        assert!(total <= diary.share() / 4, "{total} bytes");
-        let kept = routes[1] as u64 & 0x7f | (routes[2] as u64 & 0x7f) << 7;
-        assert!(kept > 100 && kept < 2000, "kept {kept}");
-        let coverage = written(diary.coverage());
-        assert_eq!(coverage.len(), 1);
-        let mut expected = vec![KIND_COVERAGE, 1, 14];
-        varint(&mut expected, 2000 - kept);
-        assert_eq!(coverage[0], expected);
+    fn routes_take_space_from_telemetry_and_fit_beyond_the_old_quarter_share() {
+        let info = crowded_info(2000);
+        let mut diary = Diary::new(&info, 11);
+        let snapshot_size = diary.route_snapshot.as_ref().unwrap().size();
+        assert!(snapshot_size > LOG_CAP_BYTES / 7 / 4);
+        let telemetry = Diary::new(&info, 12).share;
+        assert!(telemetry < LOG_CAP_BYTES / 7);
+        assert_eq!(diary.share, telemetry + snapshot_size);
+        assert!(diary.header(BUILD, 250, &[1; 4]).len() == 1);
+        diary.tier1_drop(11);
+        let writes = written(diary.offered(&info));
+        let mut status = vec![22];
+        for n in [2000, 2000, 0, 0] { varint(&mut status, n); }
+        assert!(writes.contains(&status));
+        assert!(diary.omitted.is_empty());
+        assert!(diary.offered(&info).is_empty(), "snapshot is written once");
+    }
+
+    #[test]
+    fn local_buffer_upgrades_do_not_change_the_shared_route_reservation() {
+        for count in [0, 2000, 20_000] {
+            let mut info = crowded_info(count);
+            let baseline = Diary::new(&info, 12).share;
+            for queue_bytes in [0, 12_500, 125_000, u64::MAX] {
+                info.queue_bytes = queue_bytes;
+                assert_eq!(Diary::new(&info, 12).share, baseline);
+            }
+        }
+    }
+
+    #[test]
+    fn oversized_routes_report_exact_cuts_at_startup_and_all_switches_stay_in_as_cap() {
+        let info = crowded_info(20_000);
+        let mut total = 0;
+        let mut shares = 0;
+        for &me in &info.switches {
+            let mut diary = Diary::new(&info, me);
+            shares += diary.share;
+            diary.header(BUILD, 250, &[1; 4]);
+            diary.tier1_drop(11);
+            let writes = written(diary.offered(&info));
+            if me == 11 {
+                let cut = diary.omitted[&14];
+                assert!(cut > 0 && cut < 20_000);
+                let mut status = vec![22];
+                for n in [20_000, 20_000 - cut, 0, 0] { varint(&mut status, n); }
+                assert!(writes.contains(&status));
+                let mut coverage = vec![20, 1, 14];
+                varint(&mut coverage, cut);
+                assert!(writes.contains(&coverage), "cuts visible immediately");
+            } else {
+                assert!(writes.is_empty());
+            }
+            for _ in 0..20_000 {
+                diary.period(&BTreeMap::from([(Counter::HelloRefused, 3)]), &Drops::new(), vec![]);
+            }
+            assert!(diary.periodic_stopped);
+            assert!(!diary.link(1, false, Cause::Hello, 0).is_empty());
+            for _ in 0..20_000 { diary.link(1, true, Cause::Hello, 0); }
+            assert!(diary.used <= diary.share);
+            total += diary.used;
+        }
+        assert!(shares <= LOG_CAP_BYTES);
+        assert!(total <= LOG_CAP_BYTES);
     }
 
     #[test]
@@ -640,9 +707,14 @@ mod tests {
     }
 
     #[test]
-    fn each_switch_gets_an_equal_share_of_the_as_log() {
-        assert_eq!(Diary::new(&info(4), 11).share(), 16 * 1024);
-        assert_eq!(Diary::new(&info(10), 11).share(), 6_553);
+    fn telemetry_shares_are_equal_after_the_snapshot_reservation() {
+        for count in [4, 10] {
+            let info = info(count);
+            let first = Diary::new(&info, 11);
+            let rest = Diary::new(&info, 12);
+            assert_eq!(first.share - first.route_snapshot.as_ref().unwrap().size(), rest.share);
+            assert!(first.share + (count - 1) * rest.share <= LOG_CAP_BYTES);
+        }
     }
 
     #[test]
@@ -656,7 +728,7 @@ mod tests {
         assert_eq!(writes.last().unwrap(), &vec![KIND_FULL, 0], "periodic stop marker");
         assert_eq!(writes.iter().filter(|w| w[0] == KIND_FULL).count(), 1);
         let final_records = stored(&[20, 2, KIND_COUNTS, 1, KIND_INJECT, 1]) + stored(&[KIND_FULL, 0]);
-        assert!(diary.used <= diary.share * 3 / 4 + final_records);
+        assert!(diary.used <= diary.periodic_limit + final_records);
         assert!(!written(diary.link(1, false, Cause::Hello, 0)).is_empty(), "events still fit");
     }
 
