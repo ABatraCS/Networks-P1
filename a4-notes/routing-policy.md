@@ -9,11 +9,12 @@ measurements and artifact history remain in the
 | ID | Selector and behavior | Recorded status / rationale |
 |---|---|---|
 | W2-EXPORT-001 | Our AS29, neighbour AS19: retain its routes internally; export them to nobody, and announce only our own destinations to AS19 | User requested connectivity for our attached homes/companies, not other ASes buying transit. Nov 12 evidence concerned R2; current agreement status is unverified. |
+| W2-EXPORT-002 | Our AS29, neighbour AS14 (RedBull, microwave cross-ring provider, file #498): same restriction as W2-EXPORT-001 | [user] 2026-11-17: we pay $0.85/Mb, so no customer's traffic may reach RedBull through us. Added before any W2 customer exists, so no effect on Round 3; deploy for Round 4. |
 | W1-EXPORT-001 | Our AS5: announce direct peer routes to AS1–4 to peer AS10 | Source records the forward LAN Lords swap as agreed. [Historical discussion](../obsolete/a4-notes/lanlords-w1-route-swap.md). |
 | W1-EXPORT-002 | Our AS5: announce the direct peer route to AS10 to sector-0 peers AS1–4 | Source still marks this return direction **proposed, not confirmed**, although it is implemented. Do not silently turn this into a confirmed agreement. |
 
 The swap rules require a direct peer path (`as_path == [dest]`) and a peer
-recipient. AS19's local-only restriction takes precedence. Ranking remains the
+recipient. The AS19 and AS14 local-only restrictions take precedence. Ranking remains the
 usual customer/peer/provider order with Tier-1 last; these are export exceptions.
 
 ## Limits and validation

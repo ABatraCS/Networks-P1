@@ -342,18 +342,20 @@ fn standard_policy_does_not_export_a_peer_to_another_peer() {
 
 #[test]
 fn w2_local_only_provider_keeps_own_routes_and_blocks_both_transit_directions() {
-    // W2-EXPORT-001: cover every normal neighbour relationship, including
-    // a future transit customer, and both direct and downstream destinations.
+    // W2-EXPORT-001 (AS19) and W2-EXPORT-002 (AS14): cover every normal
+    // neighbour relationship, including a future transit customer, and both
+    // direct and downstream destinations.
+    for (provider, downstream) in [(19, 20), (14, 13)] {
     for learned_rel in [A4_PEER, A4_PROVIDER, A4_CUSTOMER] {
         for to_rel in [A4_PEER, A4_PROVIDER, A4_CUSTOMER] {
-            for dest in [19, 20] {
+            for dest in [provider, downstream] {
                 let input = AnnounceInputW {
                     as_id: 29,
                     dest,
                     route: PolicyRouteW {
-                        neighbour: 19,
+                        neighbour: provider,
                         rel: learned_rel,
-                        as_path: if dest == 19 { vec![19] } else { vec![19, dest] },
+                        as_path: if dest == provider { vec![provider] } else { vec![provider, dest] },
                     },
                     to: 30,
                     to_rel,
@@ -364,7 +366,7 @@ fn w2_local_only_provider_keeps_own_routes_and_blocks_both_transit_directions() 
                 as_id: 29,
                 dest: 30,
                 route: PolicyRouteW { neighbour: 30, rel: learned_rel, as_path: vec![30] },
-                to: 19,
+                to: provider,
                 to_rel,
             };
             assert!(!policy::announce(&reverse), "{reverse:?}");
@@ -376,13 +378,14 @@ fn w2_local_only_provider_keeps_own_routes_and_blocks_both_transit_directions() 
             assert!(policy::announce(&own), "return routes must remain advertised");
         }
     }
+    }
 }
 
 #[test]
 fn local_only_exception_does_not_change_other_seats_neighbours_or_ranking() {
     for as_id in [1, 5, 13, 29] {
-        for neighbour in [14, 19, 30] {
-            for to in [19, 31] {
+        for neighbour in [14, 19, 26, 30] {
+            for to in [14, 19, 31] {
                 for rel in [A4_OWN, A4_CUSTOMER, A4_PEER, A4_PROVIDER] {
                     for to_rel in [A4_CUSTOMER, A4_PEER, A4_PROVIDER] {
                         let input = AnnounceInputW {
@@ -396,7 +399,8 @@ fn local_only_exception_does_not_change_other_seats_neighbours_or_ranking() {
                             to,
                             to_rel,
                         };
-                        if as_id != 29 || (neighbour != 19 && to != 19) || rel == A4_OWN {
+                        let local_only = |n: u32| n == 14 || n == 19;
+                        if as_id != 29 || (!local_only(neighbour) && !local_only(to)) || rel == A4_OWN {
                             assert_eq!(policy::announce(&input), usual_announce(&input), "{input:?}");
                         }
                     }

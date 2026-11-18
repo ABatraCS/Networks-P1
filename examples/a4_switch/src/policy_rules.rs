@@ -15,6 +15,11 @@ pub const LOCAL_ONLY_NEIGHBOURS: &[LocalOnlyNeighbour] = &[
     // W2-EXPORT-001: W2 JalebiStreet -> 123455, ordinary cross-ring provider.
     // W4 also has neighbour AS19, but our seat there is AS13.
     LocalOnlyNeighbour { our_as: 29, neighbour: 19 },
+    // W2-EXPORT-002: W2 JalebiStreet -> RedBull, microwave cross-ring
+    // provider (file #498, $0.85/Mb). Same reason: we pay per Mb, so its
+    // routes serve only our own homes/companies. W3/W4 also have an AS14,
+    // but our seat there is AS13.
+    LocalOnlyNeighbour { our_as: 29, neighbour: 14 },
 ];
 
 /// A route swap with a peer: an export the usual rule forbids (a peer's
