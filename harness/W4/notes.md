@@ -20,6 +20,23 @@ lapsed. The old-form peering (#14) ends at the Round 3 cutoff (22:00 CT).
 | Buy transit from them | +$72 at $0.50, +$36 at $0.70, $0 at $0.90 | Only if Toyotathon and networkarena are *not* their customers (§3a). |
 | Both buy and sell | — | Don't: one label routes, both bill (§4). |
 
+**Their offer (chat, Mon Nov 16 21:57):** they buy transit from us at
+$0.50/Mb, cap $300, or "swap transit" on the same terms.
+
+- **Selling at $0.50: take it.** It is worth ≈+$90–100 a round over peering.
+  As their provider we also get their customers' routes. If Toyotathon and
+  networkarena are their customers, that gives us sector 5 too, and they pay
+  for that traffic.
+- **Sign the transit file instead of #636, not as well.** If the peer link
+  is read first, routing stays peering while the file still bills. Withdraw
+  #636 once the transit file is up.
+- **Swap as two $0.50 files: no.** The payments cancel to $0, only one label
+  routes (§4), and R33 flags offsetting payments.
+  - If Toyotathon and networkarena are their peers (not customers), a swap
+    is worth ≈$160 to us vs ≈$100 for selling alone.
+  - Do it as #636 plus export exceptions in both routing policies (like
+    W1-EXPORT-001), not as two transit files.
+
 **Ask Rapid Otters:** sign #636, and say whether Toyotathon (#383) and
 networkarena (#706) buy from them or not.
 
