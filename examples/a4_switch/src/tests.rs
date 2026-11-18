@@ -615,7 +615,7 @@ const W4_REACH: [u32; 7] = [9, 10, 11, 12, 14, 15, 16];
 
 #[test]
 fn w4_rapid_otters_gets_our_direct_peer_routes_to_sectors_2_and_3() {
-    // W4-EXPORT-001: AS18 is labelled a peer (#636) but buys transit (#873).
+    // W4-EXPORT-001: AS18 is labelled a peer (#636) but buys transit (#876, Round 3 only).
     for dest in W4_REACH {
         let input = swap_input(13, dest, dest, A4_PEER, &[dest], 18, A4_PEER);
         assert!(!usual_announce(&input), "usual rule would withhold {input:?}");

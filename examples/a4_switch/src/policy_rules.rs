@@ -42,10 +42,14 @@ pub const PEER_SWAP_EXPORTS: &[PeerSwapExport] = &[
     // AS10 through us. If AS10 declines, delete this one entry; the forward
     // entry above stands on its own.
     PeerSwapExport { our_as: 5, to: W1_SECTOR_0, dests: &[10] },
-    // W4-EXPORT-001 (Rapid Otters, AS18, buys transit from us in file #873
-    // beside peering #636): tell AS18 our direct peer routes to sectors 2
-    // and 3, so it reaches them through us even if the platform labels it a
-    // peer. If it is labelled our customer, the usual rule already does this.
+    // ROUND 3 ONLY. Policy input has no round number, so this cannot expire
+    // itself: delete both W4 entries before the Round 4 cutoff unless a
+    // transit file with Rapid Otters is in force for that round.
+    // W4-EXPORT-001 (Rapid Otters, AS18, buys transit from us in file #876,
+    // Round 3 only, beside peering #636, Rounds 3-5): tell AS18 our direct
+    // peer routes to sectors 2 and 3, so it reaches them through us even if
+    // the platform labels it a peer. If it is labelled our customer, the
+    // usual rule already does this.
     // Our seat is AS13 in W3 too, where AS18 is Lucky Comets: this fires
     // there only if W3 peering #809 with Lucky Comets is signed.
     PeerSwapExport { our_as: 13, to: &[18], dests: W4_RAPID_OTTERS_REACH },
