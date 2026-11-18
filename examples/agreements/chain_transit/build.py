@@ -37,6 +37,28 @@ DRAFTS = [
         "world": 2,
         "parties": ["JalebiStreet", "RedBull", "123455", "Burst Lanterns"],
     },
+    # World 1, through Rapid Otters' microwave (X3 -> X7). We (S1A, X1/X2) do not meet Rapid Otters, so every
+    # option needs a party before the link that meets us at X2 and Rapid Otters at X3. Ranked on the microwave tab
+    # (2026-11-17): Silent Falcons first under sector-mate and no peering, 123455 first if everyone peers.
+    {
+        # $515 a round in the model (sector-mate peering); LAN Lords or networkarena tie with Claude 2 as last party.
+        "name": "w1_silent_falcons_rapid_otters_claude2",
+        "world": 1,
+        "parties": ["JalebiStreet", "Silent Falcons", "Rapid Otters", "Claude 2"],
+    },
+    {
+        # $423, the most Trading value ($208); one signer fewer, no AI seat.
+        "name": "w1_silent_falcons_rapid_otters",
+        "world": 1,
+        "parties": ["JalebiStreet", "Silent Falcons", "Rapid Otters"],
+    },
+    {
+        # Best only if every AS peers with all neighbours ($1,356 with Claude 2 after it); 123455 is already our W1
+        # peer and meets Rapid Otters at X4 over its own ordinary link (X0 -> X4).
+        "name": "w1_123455_rapid_otters",
+        "world": 1,
+        "parties": ["JalebiStreet", "123455", "Rapid Otters"],
+    },
 ]
 
 

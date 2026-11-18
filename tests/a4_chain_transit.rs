@@ -34,7 +34,8 @@ fn module(name: &str) -> &'static [u8] {
     match name {
         THREE => M3.get_or_init(|| build(THREE)),
         FOUR => M4.get_or_init(|| build(FOUR)),
-        _ => unreachable!(),
+        // Other drafts are only checked once, in embedded_deals_match_the_drafts.
+        _ => Box::leak(build(name).into_boxed_slice()),
     }
 }
 
@@ -66,11 +67,11 @@ fn pay_as(m: &[u8], ids: &[u32], rows: Vec<ReadingW>) -> Vec<f64> {
 fn pay3(rows: Vec<ReadingW>) -> Vec<f64> { pay_as(module(THREE), &[J, R, C], rows) }
 fn pay4(rows: Vec<ReadingW>) -> Vec<f64> { pay_as(module(FOUR), &[J, R, C, T], rows) }
 
-fn check_deal(name: &str, parties: &[&str]) {
+fn check_deal(name: &str, world: u32, parties: &[&str]) {
     let m = module(name);
     let d = Deal::read(m).unwrap();
     assert_eq!(d.abi, 2);
-    assert_eq!(d.world, 2);
+    assert_eq!(d.world, world);
     assert_eq!(d.parties, parties);
     let links: Vec<(String, String, String)> =
         parties.windows(2).map(|w| (w[0].into(), w[1].into(), "transit".into())).collect();
@@ -88,8 +89,12 @@ fn check_deal(name: &str, parties: &[&str]) {
 
 #[test]
 fn embedded_deals_match_the_drafts() {
-    check_deal(THREE, &["JalebiStreet", "RedBull", "Claude 1"]);
-    check_deal(FOUR, &["JalebiStreet", "RedBull", "123455", "Burst Lanterns"]);
+    check_deal(THREE, 2, &["JalebiStreet", "RedBull", "Claude 1"]);
+    check_deal(FOUR, 2, &["JalebiStreet", "RedBull", "123455", "Burst Lanterns"]);
+    // World 1, through Rapid Otters' microwave.
+    check_deal("w1_silent_falcons_rapid_otters_claude2", 1, &["JalebiStreet", "Silent Falcons", "Rapid Otters", "Claude 2"]);
+    check_deal("w1_silent_falcons_rapid_otters", 1, &["JalebiStreet", "Silent Falcons", "Rapid Otters"]);
+    check_deal("w1_123455_rapid_otters", 1, &["JalebiStreet", "123455", "Rapid Otters"]);
 }
 
 #[test]

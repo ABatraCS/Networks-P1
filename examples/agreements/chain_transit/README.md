@@ -1,4 +1,4 @@
-# Ordered-chain transit (World 2 drafts)
+# Ordered-chain transit (World 1 and World 2 drafts)
 
 A transit chain of 3 or 4 parties in one file. The parties are in order:
 P0, the buyer at the head (us), then P1, P2 and optionally P3, and each buys
@@ -15,6 +15,20 @@ map tab (chain view, World 2, other ASes peering with sector-mates only):
 - **`w2_after_redbull_claude1` (≈$570): JalebiStreet → RedBull → Claude 1**,
   after the microwave. Claude 1 (S2A, AI) meets RedBull at X3 and adds
   sector 1.
+
+World 1 drafts, through **Rapid Otters' microwave (X3 → X7)**. We are S1A
+(X1, X2) and do not meet Rapid Otters, so each chain needs a party before
+the link that meets us at X2 and Rapid Otters at X3:
+
+- **`w1_silent_falcons_rapid_otters_claude2`, top in W1 under sector-mate
+  peering (≈$515 a round): JalebiStreet → Silent Falcons → Rapid Otters →
+  Claude 2 (AI).** Also top if nobody else peers ($280). LAN Lords or
+  networkarena tie with Claude 2 as the last party.
+- **`w1_silent_falcons_rapid_otters` (≈$423):** the same without a fourth
+  party. It has the most Trading value ($208), one signer fewer and no AI seat.
+- **`w1_123455_rapid_otters`:** best only if every AS peers with all its
+  neighbours ($1,356 with Claude 2 after it). 123455 is already our W1 peer
+  and meets Rapid Otters at X4 over its own ordinary link.
 
 The model's numbers are estimates with stated assumptions (see the tab).
 
@@ -78,8 +92,11 @@ table, not the generated crates.
 |---|---|---|
 | `w2_after_redbull_claude1` | 2 | JalebiStreet, RedBull, Claude 1 |
 | `w2_redbull_123455_burst_lanterns` | 2 | JalebiStreet, RedBull, 123455, Burst Lanterns |
+| `w1_silent_falcons_rapid_otters_claude2` | 1 | JalebiStreet, Silent Falcons, Rapid Otters, Claude 2 |
+| `w1_silent_falcons_rapid_otters` | 1 | JalebiStreet, Silent Falcons, Rapid Otters |
+| `w1_123455_rapid_otters` | 1 | JalebiStreet, 123455, Rapid Otters |
 
-Both: `price` 0.60, `far_price` 0.40, `trading_price` 3.00 $/Mb; cap $300;
+All: `price` 0.60, `far_price` 0.40, `trading_price` 3.00 $/Mb; cap $300;
 3 rounds, then renews.
 
 ## Checks
@@ -89,7 +106,7 @@ python3 examples/agreements/chain_transit/build.py
 cargo test --offline --locked --release --features wasm --test a4_chain_transit -- --nocapture
 ```
 
-The tests (9, all passing on 2026-11-17) check both embedded deals
+The tests (9, all passing on 2026-11-17) check all five embedded deals
 (parties, consecutive transit links, terms, cap, rounds, ABI 2, no imports,
 size), the arithmetic (near leg only, Trading at `trading_price`, late Mb
 free, 3-party and 4-party reimbursement, epoch/class pairing, the known
