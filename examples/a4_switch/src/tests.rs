@@ -614,3 +614,59 @@ fn the_drop_entries_sit_in_the_probe_table_and_the_pipeline_keeps_four_stages() 
     let want: Vec<u64> = (0..64).filter(|d| tier1::DROP & (1 << d) != 0).map(|d| tier1::KEY | d).collect();
     assert_eq!(drops, want);
 }
+
+const W4_REACH: [u32; 7] = [9, 10, 11, 12, 14, 15, 16];
+
+#[test]
+fn w4_rapid_otters_gets_our_direct_peer_routes_to_sectors_2_and_3() {
+    // W4-EXPORT-001: AS18 is labelled a peer (#636) but buys transit (#876, Round 3 only).
+    for dest in W4_REACH {
+        let input = swap_input(13, dest, dest, A4_PEER, &[dest], 18, A4_PEER);
+        assert!(!usual_announce(&input), "usual rule would withhold {input:?}");
+        assert!(policy::announce(&input), "{input:?}");
+    }
+}
+
+#[test]
+fn w4_our_peers_get_our_direct_route_to_rapid_otters() {
+    // W4-EXPORT-002: our direct route to AS18, to those peers.
+    for to in W4_REACH {
+        let input = swap_input(13, 18, 18, A4_PEER, &[18], to, A4_PEER);
+        assert!(!usual_announce(&input), "usual rule would withhold {input:?}");
+        assert!(policy::announce(&input), "{input:?}");
+    }
+}
+
+#[test]
+fn w4_rapid_otters_export_near_misses_follow_the_usual_rule() {
+    let mut cases = Vec::new();
+    for dest in W4_REACH {
+        // Other seats, longer paths, routes learned via someone else.
+        for as_id in [5, 29] {
+            cases.push(swap_input(as_id, dest, dest, A4_PEER, &[dest], 18, A4_PEER));
+        }
+        cases.push(swap_input(13, dest, 17, A4_PEER, &[17, dest], 18, A4_PEER));
+        // Provider and Tier-1 routes never leave.
+        cases.push(swap_input(13, dest, dest, A4_PROVIDER, &[dest], 18, A4_PEER));
+        cases.push(swap_input(13, dest, 100, A4_TIER1, &[100, dest], 18, A4_PEER));
+        // Not towards a neighbour the rule names.
+        cases.push(swap_input(13, dest, dest, A4_PEER, &[dest], 19, A4_PEER));
+        cases.push(swap_input(13, dest, dest, A4_PEER, &[dest], 20, A4_PEER));
+        // Routes AS18 gives us for third parties are not passed on.
+        cases.push(swap_input(13, 21, 18, A4_PEER, &[18, 21], dest, A4_PEER));
+    }
+    // Destinations outside the rule, and AS18's route to other neighbours.
+    for dest in [17, 19, 20, 21, 24] {
+        cases.push(swap_input(13, dest, dest, A4_PEER, &[dest], 18, A4_PEER));
+    }
+    for to in [17, 19, 20] {
+        cases.push(swap_input(13, 18, 18, A4_PEER, &[18], to, A4_PEER));
+    }
+    for input in &cases {
+        assert!(!policy::announce(input), "{input:?}");
+        assert_eq!(policy::announce(input), usual_announce(input), "{input:?}");
+    }
+    // If the platform labels AS18 our customer, the usual rule exports both ways.
+    assert!(policy::announce(&swap_input(13, 9, 9, A4_PEER, &[9], 18, A4_CUSTOMER)));
+    assert!(policy::announce(&swap_input(13, 21, 18, A4_CUSTOMER, &[18, 21], 9, A4_PEER)));
+}

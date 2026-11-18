@@ -6,7 +6,9 @@ old theories, snapshot dashboards and one-off experiments are in
 
 | File | Purpose |
 |---|---|
+| [round-decisions.md](round-decisions.md) | Running log of each round's decisions, reasons and follow-ups |
 | [insight.md](insight.md) | Strategy ideas and their rule limits |
+| [dubious-practices.md](dubious-practices.md) | Hardball tactics, their rule status, and decisions per case |
 | [findings.md](findings.md) | Current mechanics and implementation status |
 | [INSIGHTS.md](INSIGHTS.md) | Game facts worked out from docs and kit source (multi-party files, transit chains, backup value, reciprocal backup) |
 | [routing-policy.md](routing-policy.md) | Active coded export exceptions and their agreement/deployment caveats |

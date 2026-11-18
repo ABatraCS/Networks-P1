@@ -47,4 +47,22 @@ pub const PEER_SWAP_EXPORTS: &[PeerSwapExport] = &[
     // AS10 through us. If AS10 declines, delete this one entry; the forward
     // entry above stands on its own.
     PeerSwapExport { our_as: 5, to: W1_SECTOR_0, dests: &[10] },
+    // ROUND 3 ONLY. Policy input has no round number, so this cannot expire
+    // itself: delete both W4 entries before the Round 4 cutoff unless a
+    // transit file with Rapid Otters is in force for that round.
+    // W4-EXPORT-001 (Rapid Otters, AS18, buys transit from us in file #876,
+    // Round 3 only, beside peering #636, Rounds 3-5): tell AS18 our direct
+    // peer routes to sectors 2 and 3, so it reaches them through us even if
+    // the platform labels it a peer. If it is labelled our customer, the
+    // usual rule already does this.
+    // Our seat is AS13 in W3 too, where AS18 is Lucky Comets: this fires
+    // there only if W3 peering #809 with Lucky Comets is signed.
+    PeerSwapExport { our_as: 13, to: &[18], dests: W4_RAPID_OTTERS_REACH },
+    // W4-EXPORT-002, return direction: tell those peers our direct route to
+    // AS18, so they reach Rapid Otters through us.
+    PeerSwapExport { our_as: 13, to: W4_RAPID_OTTERS_REACH, dests: &[18] },
 ];
+
+/// W4: our sector-2 peers (GPT 2, Bmobile, Network Champions, Stray Otters)
+/// and sector-3 sector-mates (Lucky Comets, Anycast Owls, boneless).
+const W4_RAPID_OTTERS_REACH: &[u32] = &[9, 10, 11, 12, 14, 15, 16];

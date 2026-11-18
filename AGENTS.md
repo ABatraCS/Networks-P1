@@ -78,6 +78,15 @@ of these files in full:
 9. `harness/common/network-coach-auction.md` — how to coach the team on auction decisions;
    read it before discussing bids.
 10. `harness/common/network-coach-stance.md` — how to coach the team from Round 3 onwards.
+11. `a4-notes/round-decisions.md` — the running log of what the team decided
+    each round and what must be undone or revisited.
+
+Keep `a4-notes/round-decisions.md` up to date: whenever the team makes or
+changes a decision (an agreement offered, signed, withdrawn or declined, a
+switch rule added or removed, a bid, a principle), add or update its row in
+the current round's section, with the reason, the file # or commit, and any
+follow-up. At the start of a new round, add its section and carry forward
+every open "Revisit" item.
 
 Use the complete handouts as standing context, not just a summary. Extract PDFs
 with `pdftotext -layout <file.pdf> -`; read in page ranges if output is truncated,
