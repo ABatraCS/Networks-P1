@@ -114,6 +114,27 @@ covers each neighbour next round and which files wait on a signature, and the
 Hardware tab shows credits, our items and the open lots with their winning bids.
 Both show when the data was read.
 
+Hardware also compares all six Auction 2 items in two passes: direct dollar
+effects and conditional service/Trading scenarios. It uses the latest downloaded
+round per world, reconciles replay bytes to billing meters, and distinguishes
+measured exposure from modeled gains. Price, shared-cache partner count, and
+repeat-round controls let the team inspect assumptions. See the
+[Auction 2 dollar analysis](a4-notes/auction-2-dollar-analysis.md) for formulas
+and limitations; no bids or program changes are made by this view.
+
+The Hardware tab's **Shared-cache partners** view compares both installation
+IXPs in each of the four worlds (three sector-mates and four adjacent-sector
+seats at each). It joins the user-supplied Round 3 standings to exact team names,
+then shows private-cache owners, private-cache funders, shared-cache partners,
+other-world cache bids, and visible bid/signature activity. Ranks are a dated
+performance snapshot, not a login/activity measure. **Refresh bids from read
+API** makes one `na4.py state` read and updates the saved auction snapshot;
+opening the page and changing filters use saved data without an API call.
+Refreshes are manual and limited to one per 30 seconds. Failed refreshes retain
+an explicitly labeled saved snapshot. The API reveals current winning bids,
+not full bid history or other teams' owned inventory. Standings source:
+`a4-notes/auction-2-standings-r3.json`; ranks do not refresh through the API.
+
 **Urgent!** checks live state through the read-only API when opened or manually
 refreshed. It lists missing/pending agreements in the team's priority order:
 sector peering, other-neighbour peering, then at least one backup purchase in

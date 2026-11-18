@@ -31,11 +31,53 @@
   .pill.warn { color: var(--warn); background: var(--warn-bg); }
   .pill.bad { color: var(--bad); background: var(--bad-bg); }
   .mine { font-weight: 700; color: var(--ok); }
+  .body { overflow-x: auto; }
+  .controls { display:flex; gap:20px; flex-wrap:wrap; margin:14px 0; }
+  input { width:70px; }
+  details { margin:12px 0; }
+  p { max-width:1100px; line-height:1.5; }
+  .placement-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,650px),1fr)); gap:14px; }
+  .placement-card { border:1px solid var(--grid); border-radius:8px; padding:12px; min-width:0; }
+  .placement-card h3 { margin-top:0; }
+  .placement-card table { width:100%; font-size:13px; }
+  .placement-card td { padding:8px 6px; }
+  .placement-card td:first-child { min-width:120px; }
+  .bid-line { display:block; margin-bottom:5px; }
+  #partner-search { width:180px; }
+  button,select,input { font:inherit; padding:5px; }
 </style>
 </head>
 <body>
 <h1>Hardware</h1>
 <div id="asof" class="muted">Loading...</div>
+
+<section id="partner-view">
+<h2>Shared-cache partners · compare both IXPs in every world</h2>
+<div class="controls">
+<button id="partner-refresh" type="button">Refresh bids from read API</button>
+<label>World <select id="partner-world"><option value="all">All four worlds</option><option value="1">World 1</option><option value="2">World 2</option><option value="3">World 3</option><option value="4">World 4</option></select></label>
+<label>Find team <input id="partner-search" type="search" placeholder="Team name or AS number"></label>
+<label><input id="partner-human" type="checkbox"> Human teams only</label>
+</div>
+<p id="partner-status" aria-live="polite" class="muted">Loading saved auction snapshot…</p>
+<p id="partner-rank-source" class="muted"></p>
+<div id="partner-cards"></div>
+<p id="partner-limits" class="muted"></p>
+</section>
+
+<section id="analysis">
+<h2>Auction 2 · dollars per round</h2>
+<p>Two passes: direct effects under our cost-drop architecture, then opportunities that require new agreements or better delivery. These are conditional calculations from downloaded rounds, not simulated counterfactuals. Dollar utility and auction credits are separate; values across items overlap and must not be added.</p>
+<div class="controls">
+<label>Service price $/Mb <input id="service-price" type="number" min="0" max="5" step="0.05" value="0.90"></label>
+<label>Shared-cache partners <input id="cache-partners" type="number" min="1" max="3" step="1" value="3"></label>
+<label>Display <select id="horizon"><option value="1">One round</option><option value="season">Rounds remaining · same conditions repeated</option></select></label>
+</div>
+<div id="analysis-status" class="muted">Reading saved evidence…</div>
+<h3>Pass 1 · direct effects</h3><div id="direct" class="body"></div>
+<h3>Pass 2 · advanced scenarios</h3><div id="advanced" class="body"></div>
+<div id="evidence"></div>
+</section>
 
 <section id="summary"><h2>Every world</h2><div class="body">Loading...</div></section>
 <section id="items"><h2>Our items</h2><div class="body">Loading...</div></section>
@@ -59,6 +101,133 @@
   const installed = item => String(item.state || "").startsWith("installed");
   const worlds = state => Object.keys(state.worlds).sort();
   const leading = lot => (lot.wins || []).some(w => w.mine);
+  let analysisData;
+  let partnerData;
+  function cacheBidText(b) {
+    const kind=b.key === "shared_cache" ? "Shared cache" : "Private cache";
+    const role=b.role === "owner" ? `owner · ${b.amount} cr bid` :
+      `${b.key === "shared_cache" ? "partner" : "funder only"} with ${b.owner} · ${b.share ?? "?"} cr share of ${b.amount} cr bid`;
+    return `${kind}: ${role}${b.at ? " · " + b.at + " CT" : ""}`;
+  }
+  function jointBidText(b) {
+    return `W${b.world} · ${b.lot} · ${b.role === "owner" ? "Owner / lead" : "Partner of " + b.owner}` +
+      ` · with ${b.co_bidders.join(", ")} · ${b.amount} cr bid` +
+      (b.share === null || b.share === undefined ? " · own share not provided" : ` · own share ${b.share} cr`) +
+      (b.partner_status ? ` · ${b.partner_status}` : "") + (b.at ? ` · ${b.at} CT` : "");
+  }
+  function renderPartners(data) {
+    partnerData=data;
+    const root=document.getElementById("partner-cards");root.replaceChildren();
+    const selected=document.getElementById("partner-world").value;
+    const search=document.getElementById("partner-search").value.trim().toLowerCase();
+    const human=document.getElementById("partner-human").checked;
+    document.getElementById("partner-rank-source").textContent=`Ranks: ${data.standings.as_of}, user-pasted standings; these do not refresh through the API. World points are cumulative through R${data.standings.round}. ${data.ranks_stale ? "Newer rounds exist: these ranks are outdated. " : ""}Rank measures performance; activity evidence is shown separately.`;
+    document.getElementById("partner-limits").textContent=data.limits + " A joint bid permits owner + at most three partners at the selected IXP. Sector-mates appear in both placements. A private-cache co-bid funds its owner; it does not automatically cache the funder's homes. Check the website before bidding.";
+    for(const w of data.worlds) {
+      if(selected !== "all" && selected !== String(w.world))continue;
+      root.append(el("h3",{},`World ${w.world} · our AS ${w.seat.as_id} · sector ${w.seat.sector}`));
+      const grid=el("div",{class:"placement-grid"});root.append(grid);
+      for(const placement of w.placements) {
+        const card=el("article",{class:"placement-card"});grid.append(card);
+        card.append(el("h3",{},`If installed at IXP ${placement.ixp} · ${placement.side} hub`));
+        card.append(el("p",{class:"muted"},`${placement.candidates.length} eligible seats · ${placement.humans} human teams · ${placement.without_visible_cache_service_bid} named teams without a visible same-world cache-service bid. Counts include both humans and AI unless specified.`));
+        const rows=placement.candidates.filter(p=>(!human || (!p.ai && p.team)) &&
+          (!search || `${p.team||"unclaimed"} AS${p.as_id}`.toLowerCase().includes(search)));
+        if(!rows.length){card.append(el("p",{class:"muted"},"No candidates match these filters."));continue;}
+        card.append(table(["Partner",`Season rank / W${w.world} pts`,"Cache bids in this world","Activity / connection"],rows.map(p=>{
+          const name=el("div",{},el("strong",{},p.team||"Unclaimed seat"),el("div",{class:"muted"},`AS ${p.as_id} · ${p.ai ? "AI" : p.team ? "Human" : "Starter"}`),
+            pill(p.sector_mate ? "ok" : "warn",p.sector_mate ? "Sector-mate" : "IXP neighbour"));
+          if(p.joint_bids?.length)name.append(el("div",{},pill("warn",`${p.joint_bids.length} joint bid(s) here`)));
+          const rank=el("div",{},p.rank===null ? "Rank unavailable" : el("strong",{},`#${p.rank} · ${p.season_points} season pts`),
+            el("div",{class:"muted"},p.world_points===null ? "World points unknown" : `${p.world_points} pts in W${w.world}`));
+          const cache=el("div",{});
+          for(const b of p.cache_bids)cache.append(el("span",{class:"bid-line"},cacheBidText(b)));
+          if(!p.cache_bids.length)cache.append(el("span",{class:"muted"},"No visible winning cache bid"));
+          if(p.private_cache_owner_units)cache.append(el("div",{class:"muted"},`${p.private_cache_owner_units} private unit(s) leading; not yet owned/installed.`));
+          if(p.shared_cache_bid_units)cache.append(el("div",{class:"muted"},"Shared-cache benefit depends on its installation IXP."));
+          if(p.other_world_cache_bids.length)cache.append(el("details",{},el("summary",{},`${p.other_world_cache_bids.length} cache bid(s) in other worlds`),
+            ...p.other_world_cache_bids.map(b=>el("p",{},`W${b.world}: ${cacheBidText(b)}`))));
+          const activity=el("div",{},pill(p.activity === "No visible signal" ? "warn" : "ok",p.activity));
+          activity.append(el("div",{class:"muted"},`${p.all_world_bid_count} winning bid participation(s), all worlds`));
+          const joints=p.joint_bids||[], otherJoints=p.other_world_joint_bids||[];
+          if(joints.length)activity.append(el("details",{open:""},el("summary",{},`Joint bids here · ${joints.length}`),
+            ...joints.map(b=>el("p",{},jointBidText(b)))));
+          else activity.append(el("div",{class:"muted"},"No visible winning joint bid here"));
+          if(otherJoints.length)activity.append(el("details",{},el("summary",{},`Joint bids in other worlds · ${otherJoints.length}`),
+            ...otherJoints.map(b=>el("p",{},jointBidText(b)))));
+          if(p.other_bids.length)activity.append(el("details",{},el("summary",{},`${p.other_bids.length} other winning lot(s) here`),
+            ...p.other_bids.map(b=>el("p",{},`${b.lot} · ${b.role} · ${b.amount} cr · ${b.at||"time unknown"}`))));
+          if(p.signed_files_with_us.length)activity.append(el("div",{},`Signed file(s) with us: ${p.signed_files_with_us.map(id=>"#"+id).join(", ")}`));
+          activity.append(el("div",{class:"muted"},p.active_links.length ? `In signed term: ${p.active_links.map(l=>l.kind+" #"+l.id).join(", ")}` : "No explicit next-round link term in snapshot; check renewals."));
+          if(p.pending_links.length)activity.append(el("div",{class:"muted"},`Pending: ${p.pending_links.map(l=>l.kind+" #"+l.id).join(", ")}`));
+          return [name,rank,cache,activity];
+        })));
+      }
+    }
+  }
+  async function loadPartners(refresh=false) {
+    const button=document.getElementById("partner-refresh");button.disabled=true;
+    const status=document.getElementById("partner-status");
+    if(refresh)status.textContent="Reading the approved API once…";
+    try {
+      const response=await fetch("/api/cache-partners"+(refresh ? "?refresh=1" : ""),{cache:"no-store"});
+      const result=JSON.parse(await response.text());
+      if(result.report) {
+        renderPartners(result.report);
+        if(result.live)render(result.report.hardware_state);
+        status.textContent=`${result.live ? "Live read succeeded" : result.error ? "Live read failed / limited; saved data shown" : "Saved snapshot; press Refresh for live bids"} · bids as of ${central(result.report.as_of)}. ${result.error||""} Refresh is manual; no polling.`;
+      } else status.textContent=result.error||"No saved state; use Refresh to read the API.";
+    } catch(error) {status.textContent=`Live read unavailable; any displayed rows are from the previous snapshot. ${String(error)}`;}
+    finally {button.disabled=false;}
+  }
+  const usd = n => n === null || n === undefined ? "unknown" : new Intl.NumberFormat("en-US", {style:"currency",currency:"USD",maximumFractionDigits:1}).format(n);
+  const range = (a,b,m=1) => Math.abs(a-b)<0.05 ? usd(a*m) : `${usd(a*m)}–${usd(b*m)}`;
+  function renderAnalysis(data) {
+    analysisData=data;
+    const price=Math.max(0,Math.min(5,Number(document.getElementById("service-price").value)||0));
+    const partners=Math.max(1,Math.min(3,Math.floor(Number(document.getElementById("cache-partners").value)||1)));
+    const multiplier=document.getElementById("horizon").value === "season" ? data.rounds_remaining : 1;
+    const ws=data.worlds.filter(w=>!w.error);
+    document.getElementById("analysis-status").textContent=`${data.basis} ${multiplier>1 ? multiplier+' repeated rounds; this is an extrapolation.' : 'Per round.'} ` + data.worlds.filter(w=>w.error).map(w=>`W${w.world}: ${w.error}`).join(" ");
+    const headers=["Item / assumption",...ws.map(w=>`W${w.world} · R${w.round} evidence`)];
+    document.getElementById("direct").replaceChildren(table(headers,[
+      ["Content cache · first unit, fees less east-town outage exposure",...ws.map(w=>range(w.cache.conditional_low,w.cache.conditional_high,multiplier))],
+      ["Shared cache · owner's own benefit, before service income",...ws.map(w=>range(w.cache.conditional_low,w.cache.conditional_high,multiplier))],
+      ["Microwave · no far agreement / all 8 far ASes peer, best hub (Web/Video only)",...ws.map(w=>`${usd(0)} / ${usd(Math.max(...w.cross_ring.map(l=>l.conditional_home_fee_gain))*multiplier)} conditional`)],
+      ["Ordinary link · same Web/Video scenario; more capacity, more delay",...ws.map(w=>`${usd(0)} / ${usd(Math.max(...w.cross_ring.map(l=>l.conditional_home_fee_gain))*multiplier)} conditional`)],
+      ["Repair crew · home drops in the half-outage it removes (exposure, not gain)",...ws.map(w=>w.already_has_crew ? "$0 for a second crew" : `${usd(w.observed.crew_recovery_window_dropped_home_value*multiplier)} exposed; ${w.observed.failures.length} observed failures`)],
+      ["Low-latency access · home late-income ceiling (not a forecast)",...ws.map(w=>range(0,w.low_latency_home_ceiling,multiplier))],
+    ]));
+    const shared = w=>w.expected_cache_mb*price*partners;
+    document.getElementById("advanced").replaceChildren(table(headers,[
+      ["Private cache · second unit adds 24% of original external content",...ws.map(w=>range(w.second_cache.conditional_low,w.second_cache.conditional_high,multiplier))],
+      [`Shared cache · own benefit + ${partners} partners at ${usd(price)}/Mb, perfect service`,...ws.map(w=>range(w.cache.conditional_low+shared(w),w.cache.conditional_high+shared(w),multiplier))],
+      ["Microwave · additional Jane Street ceiling, west hub, rivals fixed",...ws.map(w=>usd(w.cross_ring[0].trading.microwave.conditional_company_gain===null ? null : w.cross_ring[0].trading.microwave.conditional_company_gain*multiplier))],
+      ["Ordinary · additional Jane Street ceiling, west hub, rivals fixed",...ws.map(w=>usd(w.cross_ring[0].trading.ordinary.conditional_company_gain===null ? null : w.cross_ring[0].trading.ordinary.conditional_company_gain*multiplier))],
+      ["Repair crew · backup service gross per 1 Mb/s recovered for 1.5 s",...ws.map(w=>`${usd(price*1.5*multiplier)}; subtract costs/refunds`) ],
+      ["Low-latency · Zoom q→1 income headroom, rivals fixed (loose ceiling)",...ws.map(w=>usd(w.company_headroom.Zoom===null ? null : w.company_headroom.Zoom*multiplier))],
+    ]));
+    const evidence=document.getElementById("evidence");evidence.replaceChildren();
+    evidence.append(el("p",{},`Shared service: about ${usd(120*price)} per partner per 10-second round at 12 Mb/s. A partner retaining the same home income saves about ${usd(180-120*price)} after paying you. Gross receipts require an adequate signed cap and successful delivery. Only 2–4 joint bidders qualify; merely signing transit does not extend cache eligibility.`));
+    evidence.append(el("p",{},`Cross-ring transit: an assumed customer exchanging 240 Mb with eight far ASes would pay ${usd(240*price)} per 10-second round. Three such customers plus our comparable load consume about 48 Mb/s each way before Trading/control traffic: near a 50 Mb/s microwave's limit. Seven plus us consume 96 Mb/s each way: near a 100 Mb/s ordinary link's limit. These are capacity scenarios, not measured demand or promises of sale.`));
+    evidence.append(el("p",{},"Caches replace external Web/Video only. Our outbound Web/Video/Trading cost drops remain useful; incoming external traffic already incurs Tier-1 fees. The first cache saves 40% of external fees, not 40% of the entire Tier-1 bill. A private cache serves only our homes. Selling a shared cache means selling service: jointly won hardware cannot be sold or moved after installation."));
+    evidence.append(el("p",{},"Shared-cache service and ordinary transit must be priced separately in the model: the other 60% of external content still comes through each customer's Tier-1. The platform does not export Tier-1 default routes. Do not count 90¢/Mb on that content as available transit revenue. Existing pair meters aggregate classes and traffic types; Web/Video readings alone do not identify cached content. A payment formula needs a justified baseline/allowance or another auditable service rule; two files can bill the same bytes twice."));
+    evidence.append(el("p",{},"Low-latency access removes 4 ms per traversal of our hub–access link. It does not repair loss or directly speed company-to-company Trading, which uses hub-attached company endpoints. Only late packets within that 4 ms window (8 ms if crossing both of our access links) can become timely without routing changes. Meter totals do not reveal that window. The home ceiling includes all relevant metered late volume, even unrelated transit, and is capped by missing home income; Zoom q→1 is a separate loose ceiling that also includes losses this upgrade cannot fix."));
+    evidence.append(el("p",{},"Repair crews shorten our own failures, not partner failures. A crew can preserve company share, reduce backup purchases/refunds, and enable backup sales during recovered time; it can also reduce the other's settlement receipts. R3 had no recorded own failures in W2–W4, so zero historical exposure there is not zero future value. A second crew adds nothing. Cross-ring links do not fail themselves; their far neighbour's IXP port can fail."));
+    evidence.append(el("p",{},"Trading ceilings assume newly timely traffic in both directions, no congestion, and unchanged rivals' q². Microwave can nominally reach eight far company sites from our west hub; ordinary can reach four within 30 ms. Existing timely routes reduce the incremental gain, and reverse announcements/queues can eliminate it. Do not add this ceiling to a different hub's Web/Video scenario without checking the same placement."));
+    for(const w of ws){
+      const r=w.observed;
+      const detail=el("details",{},el("summary",{},`W${w.world} · measurements, placement and partners`));
+      detail.append(el("p",{},`R${w.round} utility ${usd(w.utility)}; Tier-1 bill ${usd(w.tier1_fee)}. External content observed entering our AS: ${r.external_mb.toFixed(2)} Mb; delivered (timeliness unknown): ${r.external_delivered_mb.toFixed(2)} Mb. Fee-saving component: ${usd(w.cache.fee_saving)}. Crossing down ${r.crossing_outage_s.toFixed(2)} s / ${r.duration_s} s. Billing scale ${r.mb_scale}; replay/meter difference ${(r.meter_difference_fraction*100).toFixed(3)}%.`));
+      detail.append(table(["Cross-ring placement", "Far IXP", "Cost-dropped own-home Mb", "Tier-1 inbound home Mb", "Conditional Web/Video Δ utility", "Far peers required"],w.cross_ring.map(l=>[l.hub,l.far_ixp,l.recoverable_outbound_home_mb.toFixed(2),l.incoming_tier1_home_mb.toFixed(2),usd(l.conditional_home_fee_gain),l.partners.map(p=>`AS${p.as_id} ${p.team||'starter'}`).join(", ")])));
+      detail.append(el("p",{},"Link calculation = observed cost-dropped outgoing home Mb × $1 + incoming far-home Tier-1 Mb × $1.50. Assumes those packets become timely and incoming traffic moves to the new link without losing revenue. All eight far ASes peer, routes select our new link, and no paid upstream is used. Fees currently paid to other providers are excluded; W2 may gain separately by replacing its paid paths. Missing incoming traffic and changed congestion are excluded."));
+      detail.append(el("p",{},"Cache range = 40% × observed external Mb × $1.50, less zero to 40% × observed external Mb × ½ × crossing-outage fraction × $1. Assumes retained baseline home delivery, no other new loss, uniform demand, and no extra gain from relieved congestion. A working backup reduces the east-town loss, but its settlement must be deducted. Shared service adds extra access/IXP/crossing load and partner outages; its optimistic receipts do not model those losses."));
+      for(const x of w.shared_cache_ixps)detail.append(el("p",{},`Shared cache at IXP ${x.ixp}: choose at most three eligible partners from ${x.candidates.map(p=>`AS${p.as_id} ${p.team||'starter'}`).join(", ")}. This is location eligibility, not agreement acceptance.`));
+      for(const warning of w.warnings)detail.append(el("p",{class:"alert"},warning));
+      detail.append(el("p",{class:"muted"},`Sources: ${w.statement}; ${w.replay}. Replay SHA-256 ${w.replay_sha256}. Rules SHA-256 ${data.rules_sha256}; local provisional=${data.rules_provisional}. Auction state read ${central(data.as_of)}. Hardware semantics: docs/a4-auction-2-items.md, tools/try-hardware.py; forwarding: examples/a4_switch/src/tier1.rs.`));
+      evidence.append(detail);
+    }
+  }
 
   function render(state) {
     document.getElementById("asof").textContent =
@@ -109,7 +278,20 @@
     }
     render(await response.json());
   }
-  load();
+
+  async function loadAnalysis() {
+    try {
+      const response=await fetch("/api/hardware-analysis");
+      if(!response.ok)throw new Error(await response.text());
+      renderAnalysis(await response.json());
+    } catch(error) { document.getElementById("analysis-status").textContent=String(error); }
+  }
+  for(const id of ["service-price","cache-partners","horizon"])document.getElementById(id).addEventListener("change",()=>{if(analysisData)renderAnalysis(analysisData);});
+  load().catch(error=>{document.getElementById("asof").textContent=String(error);});
+  loadAnalysis();
+  for(const id of ["partner-world","partner-search","partner-human"])document.getElementById(id).addEventListener("input",()=>{if(partnerData)renderPartners(partnerData);});
+  document.getElementById("partner-refresh").addEventListener("click",()=>loadPartners(true));
+  loadPartners();
 </script>
 </body>
 </html>

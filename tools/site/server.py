@@ -5,6 +5,7 @@ import logging
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # let `python3 tools/site/server.py` import tools.*
 
@@ -23,6 +24,8 @@ LOGGER = logging.getLogger("tools.site")
 def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: list[Path] = ()):
     from tools.site.urgent import LiveCheck
     urgent_check = LiveCheck(roots)
+    from tools.site.cache_partners import PartnerCheck
+    partner_check = PartnerCheck(roots)
     tab_files = {slug: path for slug, _, path in tabs.TABS}
 
     class Handler(BaseHTTPRequestHandler):
@@ -46,11 +49,18 @@ def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: li
             if path == "/api/urgent":
                 status, result = urgent_check.get()
                 return status, JSON, json.dumps(result).encode()
+            if path == "/api/cache-partners":
+                refresh = parse_qs(urlsplit(self.path).query).get("refresh") == ["1"]
+                status, result = partner_check.get(refresh=refresh)
+                return status, JSON, json.dumps(result).encode()
             if path == "/api/game-state":
                 state = next((root / "state.json" for root in roots if (root / "state.json").is_file()), None)
                 if state is None:
                     return 404, "text/plain; charset=utf-8", b"no state.json in the roots: run make site to read the API"
                 return 200, JSON, state.read_bytes()
+            if path == "/api/hardware-analysis":
+                from tools.site import hardware
+                return 200, JSON, json.dumps(hardware.build(roots, replay_roots=replay_roots)).encode()
             if path == "/api/traffic":
                 return 200, JSON, json.dumps(traffic.build(roots, list(log_roots), replay_roots=list(replay_roots))).encode()
             if path == "/assets/route-exposure.js":
