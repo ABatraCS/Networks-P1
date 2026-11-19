@@ -12,6 +12,7 @@
 pub mod deal;
 pub mod meter;
 pub mod policy;
+pub mod readings_csv;
 pub mod replay;
 #[cfg(feature = "wasm")]
 pub mod settle;
