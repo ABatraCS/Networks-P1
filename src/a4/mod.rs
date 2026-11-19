@@ -16,6 +16,8 @@ pub mod readings_csv;
 pub mod replay;
 #[cfg(feature = "wasm")]
 pub mod settle;
+#[cfg(feature = "wasm")]
+pub mod settle_check;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::Duration;
