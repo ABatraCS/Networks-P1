@@ -1,4 +1,4 @@
-.PHONY: site test-site program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay
+.PHONY: site test-site program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay rule-audit
 
 program:
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml
@@ -53,6 +53,10 @@ site:
 	cargo build --locked --release --no-default-features --bin a4_export_audit
 	-python3 tools/money/fetch.py --out runs  # harness reads NA4_KEY from the environment or ignored .env
 	python3 tools/site/server.py --port 8356 --roots runs --replay-roots runs
+
+rule-audit:
+	cargo build --locked --release --no-default-features --bin a4_export_audit
+	python3 -m tools.site.rule_audit
 
 test-site:
 	cargo build --locked --release --no-default-features --bin a4_export_audit
