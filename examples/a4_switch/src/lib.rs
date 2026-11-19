@@ -16,6 +16,8 @@ mod link_delay;
 mod lsa;
 mod offered;
 mod policy;
+#[cfg(test)]
+mod policy_rule_meta;
 mod policy_rules;
 mod queues;
 mod router;
