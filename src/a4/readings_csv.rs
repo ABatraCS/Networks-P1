@@ -102,6 +102,14 @@ mod tests {
     }
 
     #[test]
+    fn parses_crlf_line_endings_like_the_downloaded_files() {
+        let csv = format!("{HEAD}13,JalebiStreet,18,Rapid Otters,0,0,5,1,Web,1000,900,50,50,0,0\n").replace('\n', "\r\n");
+        let r = parse(&csv).unwrap();
+        assert_eq!((r.our_as, r.readings[0].bytes, r.readings[0].returned_on_time), (13, 1000, 0));
+        assert_eq!(r.teams["Rapid Otters"], 18);
+    }
+
+    #[test]
     fn rejects_wrong_header() {
         assert!(parse("a,b\n1,2\n").unwrap_err().contains("header"));
     }

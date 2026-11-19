@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 
 use competitive_net_sim::a4::readings_csv::RoundReadings;
 use competitive_net_sim::a4::settle::SettleLimits;
-use competitive_net_sim::a4::settle_check::{check_rounds, load_deal, party_ids, render};
+use competitive_net_sim::a4::deal::Deal;
+use competitive_net_sim::a4::settle_check::{check_rounds, load_deal, merge_teams, party_ids, render, round_input};
 use switch_program_types::ReadingW;
 
 mod common;
@@ -35,7 +36,11 @@ fn round(mb_each_way: u64, on_time_fraction: f64) -> RoundReadings {
 }
 
 fn run(rounds: &[RoundReadings], limits: &SettleLimits) -> (Vec<competitive_net_sim::a4::settle_check::RoundResult>, String) {
-    let module = template("transit");
+    run_template("transit", rounds, limits)
+}
+
+fn run_template(name: &str, rounds: &[RoundReadings], limits: &SettleLimits) -> (Vec<competitive_net_sim::a4::settle_check::RoundResult>, String) {
+    let module = template(name);
     let deal = load_deal(&module).unwrap();
     let ids = party_ids(&deal, &teams(), &BTreeMap::new()).unwrap();
     let numbered: Vec<_> = rounds.iter().cloned().enumerate().map(|(i, r)| (i as u32 + 1, r)).collect();
@@ -80,6 +85,64 @@ fn refund_applies_below_min_on_time() {
 }
 
 #[test]
+fn ramp_price_falls_after_a_good_round_because_state_is_threaded() {
+    let (results, _) = run_template("ramp", &[round(50, 1.0), round(50, 1.0)], &SettleLimits::default());
+    assert_close(&results[0].pay, &[40.0, -40.0]);
+    assert_close(&results[1].pay, &[35.0, -35.0]);
+}
+
+fn pair_deal() -> Deal {
+    load_deal(&template("transit")).unwrap()
+}
+
+fn reading(from: u32, to: u32) -> ReadingW {
+    ReadingW { from, to, bytes: MB, on_time: MB, ..Default::default() }
+}
+
+#[test]
+fn round_input_keeps_only_readings_between_the_parties() {
+    let readings = RoundReadings { readings: vec![reading(1, 2), reading(2, 100), reading(1, 1)], ..round(1, 1.0) };
+    let input = round_input(&pair_deal(), &[1, 2], 0, &[], &readings);
+    assert_eq!(input.readings.len(), 1);
+    assert_eq!((input.readings[0].from, input.readings[0].to), (1, 2));
+}
+
+#[test]
+fn round_input_carries_round_index_and_state() {
+    let readings = round(1, 1.0);
+    let first = round_input(&pair_deal(), &[1, 2], 0, &[], &readings);
+    let second = round_input(&pair_deal(), &[1, 2], 1, &[7], &readings);
+    assert_eq!((first.rounds_run, first.state.clone()), (0, vec![]));
+    assert_eq!((second.rounds_run, second.state.clone()), (1, vec![7]));
+}
+
+#[test]
+fn duplicate_party_ids_are_refused_naming_the_codes() {
+    let deal = pair_deal();
+    let overrides = BTreeMap::from([("AAA".to_string(), 13), ("BBB".to_string(), 13)]);
+    let error = party_ids(&deal, &BTreeMap::new(), &overrides).unwrap_err();
+    assert!(error.contains("AAA") && error.contains("BBB") && error.contains("13"), "{error}");
+}
+
+#[test]
+fn teams_are_merged_across_rounds() {
+    let early = RoundReadings { teams: BTreeMap::from([("A".to_string(), 1)]), ..round(1, 1.0) };
+    let late = RoundReadings { teams: BTreeMap::from([("A".to_string(), 1), ("B".to_string(), 2)]), ..round(1, 1.0) };
+    let merged = merge_teams(&[(1, early), (2, late)]).unwrap();
+    assert_eq!(merged, BTreeMap::from([("A".to_string(), 1), ("B".to_string(), 2)]));
+}
+
+#[test]
+fn a_team_with_two_ids_is_refused_naming_name_ids_and_rounds() {
+    let first = RoundReadings { teams: BTreeMap::from([("A".to_string(), 1)]), ..round(1, 1.0) };
+    let second = RoundReadings { teams: BTreeMap::from([("A".to_string(), 9)]), ..round(1, 1.0) };
+    let error = merge_teams(&[(1, first), (3, second)]).unwrap_err();
+    for expected in ["\"A\"", "1", "9", "round 1", "round 3"] {
+        assert!(error.contains(expected), "{expected} missing from {error}");
+    }
+}
+
+#[test]
 fn unmatched_party_lists_known_teams() {
     let deal = load_deal(&template("transit")).unwrap();
     let error = party_ids(&deal, &BTreeMap::from([("Alpha".to_string(), 1)]), &BTreeMap::new()).unwrap_err();
@@ -112,6 +175,12 @@ fn fuel_exhaustion_pays_nothing_and_continues() {
 }
 
 #[test]
+fn report_explains_the_sign_of_pays() {
+    let (_, report) = run(&[round(50, 1.0)], &SettleLimits::default());
+    assert!(report.contains("pays (negative: receives)"), "{report}");
+}
+
+#[test]
 fn third_party_outside_readings_is_flagged() {
     let deal = load_deal(&template("transit")).unwrap();
     let report = render(&deal, &[1, 2, 7], 1, &[]);
@@ -119,6 +188,10 @@ fn third_party_outside_readings_is_flagged() {
 }
 
 fn run_cli(name: &str, rounds: &str, wasm: &[u8]) -> std::process::Output {
+    run_cli_with(name, rounds, wasm, &["--world", "1"])
+}
+
+fn run_cli_with(name: &str, rounds: &str, wasm: &[u8], extra: &[&str]) -> std::process::Output {
     let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::create_dir_all(&dir).unwrap();
     let header = "from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,on_time,late,lost,returned,returned_on_time";
@@ -126,7 +199,8 @@ fn run_cli(name: &str, rounds: &str, wasm: &[u8]) -> std::process::Output {
     std::fs::write(dir.join("readings-w1-r1.csv"), format!("{header}\n{}\n", rows.join("\n"))).unwrap();
     std::fs::write(dir.join("deal.wasm"), wasm).unwrap();
     std::process::Command::new(env!("CARGO_BIN_EXE_a4_settle_check"))
-        .args(["--wasm", dir.join("deal.wasm").to_str().unwrap(), "--world", "1", "--rounds", rounds, "--runs", dir.to_str().unwrap()])
+        .args(["--wasm", dir.join("deal.wasm").to_str().unwrap(), "--rounds", rounds, "--runs", dir.to_str().unwrap()])
+        .args(extra)
         .output()
         .unwrap()
 }
@@ -153,4 +227,18 @@ fn cli_wasm_without_deal_section_exits_1() {
     let output = run_cli("cli_no_deal", "1", b"\0asm\x01\0\0\0");
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("no na.deal section: build it with agreement_program!"));
+}
+
+#[test]
+fn cli_world_defaults_to_the_deals_world() {
+    let output = run_cli_with("cli_default_world", "1", &template("transit"), &[]);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn cli_world_mismatch_names_both_worlds() {
+    let output = run_cli_with("cli_world_mismatch", "1", &template("transit"), &["--world", "4"]);
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("--world 4") && stderr.contains("world 1"), "{stderr}");
 }

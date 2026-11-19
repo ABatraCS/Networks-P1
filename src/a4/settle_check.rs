@@ -7,6 +7,7 @@ use super::deal::Deal;
 use super::hex;
 use super::readings_csv::RoundReadings;
 use super::settle::{settle, SettleLimits};
+use switch_program_types as wire;
 
 const CAP_TOLERANCE: f64 = 0.005;
 
@@ -28,9 +29,24 @@ pub fn load_deal(module: &[u8]) -> Result<Deal, String> {
     })
 }
 
+/// Team name to AS over every round; one name with two ids is an error.
+pub fn merge_teams(rounds: &[(u32, RoundReadings)]) -> Result<BTreeMap<String, u32>, String> {
+    let mut merged: BTreeMap<String, (u32, u32)> = BTreeMap::new();
+    for (round, readings) in rounds {
+        for (team, id) in &readings.teams {
+            let (first_id, first_round) = *merged.entry(team.clone()).or_insert((*id, *round));
+            if first_id != *id {
+                return Err(format!("team {team:?} is AS {first_id} in round {first_round} but AS {id} in round {round}"));
+            }
+        }
+    }
+    Ok(merged.into_iter().map(|(team, (id, _))| (team, id)).collect())
+}
+
 /// One AS id per party, in deal order: an override, else the team of that name.
 pub fn party_ids(deal: &Deal, teams: &BTreeMap<String, u32>, overrides: &BTreeMap<String, u32>) -> Result<Vec<u32>, String> {
-    deal.parties
+    let ids = deal
+        .parties
         .iter()
         .map(|code| {
             overrides.get(code).or_else(|| teams.get(code)).copied().ok_or_else(|| {
@@ -38,7 +54,23 @@ pub fn party_ids(deal: &Deal, teams: &BTreeMap<String, u32>, overrides: &BTreeMa
                 format!("party {code} matches no team in the readings (known: {}); pass --as {code}=ID", known.join(", "))
             })
         })
-        .collect()
+        .collect::<Result<Vec<u32>, String>>()?;
+    for (index, id) in ids.iter().enumerate() {
+        if let Some(other) = ids[..index].iter().position(|earlier| earlier == id) {
+            return Err(format!("parties {} and {} share AS {id}", deal.parties[other], deal.parties[index]));
+        }
+    }
+    Ok(ids)
+}
+
+/// What the program reads in one round: the readings between its parties
+/// only (as the simulator's `settle_inputs` does), no outages.
+pub fn round_input(deal: &Deal, ids: &[u32], rounds_run: u32, state: &[u8], readings: &RoundReadings) -> wire::SettleInput2W {
+    let mut agreement = deal.agreement(ids);
+    agreement.rounds_run = rounds_run;
+    agreement.state = hex(state);
+    let between_parties = readings.readings.iter().filter(|r| r.from != r.to && ids.contains(&r.from) && ids.contains(&r.to)).copied().collect();
+    agreement.input(readings.epoch_ms, readings.round_ms, between_parties, Vec::new())
 }
 
 /// Settle each round in order, handing each round's state to the next.
@@ -51,10 +83,7 @@ pub fn check_rounds(module: &[u8], deal: &Deal, ids: &[u32], rounds: &[(u32, Rou
         .iter()
         .enumerate()
         .map(|(index, (round, readings))| {
-            let mut agreement = deal.agreement(ids);
-            agreement.rounds_run = index as u32;
-            agreement.state = hex(&state);
-            let input = agreement.input(readings.epoch_ms, readings.round_ms, readings.readings.clone(), Vec::new());
+            let input = round_input(deal, ids, index as u32, &state, readings);
             let outcome = settle(module, &input, &capped, limits)
                 .and_then(|(pay, next)| settle(module, &input, &uncapped_caps, limits).map(|(uncapped, _)| (pay, uncapped, next)));
             match outcome {
@@ -81,7 +110,7 @@ pub fn render(deal: &Deal, ids: &[u32], our_as: u32, results: &[RoundResult]) ->
             report += &format!("  paid nothing: {error}\n");
             continue;
         }
-        report += "  party | AS | pays | uncapped\n";
+        report += "  party | AS | pays (negative: receives) | uncapped\n";
         for (index, code) in deal.parties.iter().enumerate() {
             report += &format!("  {code} | {} | {:.2} | {:.2}\n", ids[index], result.pay[index], result.uncapped[index]);
         }

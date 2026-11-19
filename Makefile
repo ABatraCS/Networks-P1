@@ -64,7 +64,7 @@ renewals:
 
 settle-check:
 	cargo build --locked --release --bin a4_settle_check
-	target/release/a4_settle_check --wasm $(WASM) --world $(W) --rounds $(R) $(ARGS)
+	target/release/a4_settle_check --wasm $(WASM) $(if $(W),--world $(W)) --rounds $(R) $(ARGS)
 
 test-site:
 	cargo build --locked --release --no-default-features --bin a4_export_audit
