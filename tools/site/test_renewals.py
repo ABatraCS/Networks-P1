@@ -1,7 +1,14 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from tools.site.renewals import cutoff_text, renewals
+import io
+from contextlib import redirect_stdout
 
+from tools.site.renewals import cutoff_text, main, notices, renewals, rule_dependencies
+
+RULES_PATH = Path(__file__).resolve().parents[2] / 'rules.json'
 RULES = {'schedule': {'timezone': 'America/Chicago', 'round_cutoffs': [
     '2026-11-%02dT10:00' % day for day in (2, 6, 10, 20, 30)] + ['2026-12-%02dT10:00' % day for day in (4, 8, 12, 16)]}}
 
@@ -20,8 +27,9 @@ def old_agreement(agreement_id, rounds, declined=False, ends_before=None, world=
             'rounds': list(rounds), 'declined': declined, 'ends_before': ends_before}
 
 
-def state_with(files=(), old=(), next_round=(4, '2026-11-20T04:00:00Z')):
-    return {'next_round': {'n': next_round[0], 'cutoff': next_round[1]},
+def state_with(files=(), old=(), next_round=(4, '2026-11-20T04:00:00Z'), race_control=()):
+    return {'team': 'JalebiStreet', 'as_of': '2026-11-18T20:27:06Z', 'race_control': list(race_control),
+            'next_round': {'n': next_round[0], 'cutoff': next_round[1]},
             'agreement_files': list(files), 'agreements': list(old)}
 
 
@@ -87,6 +95,83 @@ class RenewalsTest(unittest.TestCase):
     def test_round_10_cutoff_is_after_season(self):
         [row] = renewals(state_with([agreement_file(3, (8, 9), rounds=2)]), RULES)
         self.assertEqual(row.decide_by, 'after season')
+
+
+NOTICE_876 = {'n': 1366, 'at': '2026-11-18T19:24:00Z', 'kind': 'site', 'flag': 'y', 'only_you': True,
+              'text': 'Rapid Otters declined to renew agreement No. 876 in World 4. '
+                      'It ends after Round 3 unless they undo it before that cutoff.'}
+NOTICE_PROPOSED = {'n': 1, 'at': '2026-11-18T02:22:36Z', 'kind': 'site', 'flag': 'y', 'only_you': True,
+                   'text': 'Rapid Otters proposed agreement No. 876 in World 4 and named you.'}
+NOTICE_NO_WORLD = {'n': 2, 'at': '2026-11-18T03:00:00Z', 'kind': 'site', 'flag': 'y', 'only_you': True,
+                   'text': 'A party took back its decline of an agreement.'}
+
+FILE_876 = agreement_file(876, (3, 3), declined_by='Rapid Otters', world=4,
+                          teams=('Rapid Otters', 'JalebiStreet'), labels=('transit',))
+FILE_498 = agreement_file(498, (3, 4), world=2, rounds=2, teams=('JalebiStreet', 'RedBull'), labels=('transit',))
+
+
+def export_rule(rule_id, world, partner_team, needs_label='transit'):
+    return {'id': rule_id, 'world': world, 'partner_as': 1, 'partner_team': partner_team,
+            'needs_label': needs_label, 'kind': 'x', 'also_fires_in': [3]}
+
+
+class NoticesTest(unittest.TestCase):
+    def test_notice_for_876_lands_in_world_4(self):
+        state = state_with(race_control=[NOTICE_876, NOTICE_PROPOSED])
+        self.assertEqual(notices(state), {4: ['2026-11-18T19:24:00Z ' + NOTICE_876['text']]})
+
+    def test_notice_without_a_world_is_keyed_none(self):
+        self.assertEqual(list(notices(state_with(race_control=[NOTICE_NO_WORLD]))), [None])
+
+    def test_matching_is_case_insensitive(self):
+        shouting = dict(NOTICE_876, text='DECLINED in World 2.')
+        self.assertEqual(list(notices(state_with(race_control=[shouting]))), [2])
+
+
+class RuleDependenciesTest(unittest.TestCase):
+    def test_w4_export_rules_must_go_when_876_declined(self):
+        rules = [export_rule('W4-EXPORT-001', 4, 'Rapid Otters'), export_rule('W4-EXPORT-002', 4, 'Rapid Otters')]
+        result = rule_dependencies(rules, state_with([FILE_876]), RULES)
+        self.assertEqual([(rule, world) for rule, world, _ in result], [('W4-EXPORT-001', 4), ('W4-EXPORT-002', 4)])
+        for _, _, verdict in result:
+            self.assertTrue(verdict.startswith('DELETE BEFORE 2026-11-20 04:00Z'), verdict)
+
+    def test_w2_export_002_ok_while_498_in_force(self):
+        result = rule_dependencies([export_rule('W2-EXPORT-002', 2, 'RedBull')], state_with([FILE_498]), RULES)
+        self.assertEqual(result, [('W2-EXPORT-002', 2, 'ok: #498')])
+
+    def test_agreement_in_another_world_does_not_count(self):
+        result = rule_dependencies([export_rule('W3-EXPORT-001', 3, 'RedBull')], state_with([FILE_498]), RULES)
+        self.assertTrue(result[0][2].startswith('DELETE BEFORE'))
+
+
+class CliTest(unittest.TestCase):
+    def run_cli(self, state, rules):
+        state_path = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'state.json'
+        state_path.write_text(json.dumps(state))
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = main(['--state', str(state_path), '--rules', str(RULES_PATH)], load_rules=lambda: rules)
+        return code, out.getvalue()
+
+    def test_cli_exits_1_when_a_rule_must_go(self):
+        code, _ = self.run_cli(state_with([FILE_876], race_control=[NOTICE_876]),
+                               [export_rule('W4-EXPORT-001', 4, 'Rapid Otters')])
+        self.assertEqual(code, 1)
+
+    def test_cli_exits_0_when_every_rule_is_covered(self):
+        code, _ = self.run_cli(state_with([FILE_498]), [export_rule('W2-EXPORT-002', 2, 'RedBull')])
+        self.assertEqual(code, 0)
+
+    def test_cli_first_line_is_as_of(self):
+        _, output = self.run_cli(state_with([FILE_498]), [])
+        self.assertEqual(output.splitlines()[0], 'as_of 2026-11-18T20:27:06Z')
+
+    def test_cli_prints_notice_and_rule_table(self):
+        _, output = self.run_cli(state_with([FILE_876], race_control=[NOTICE_876]),
+                                 [export_rule('W4-EXPORT-001', 4, 'Rapid Otters')])
+        self.assertIn('declined to renew agreement No. 876', output)
+        self.assertIn('W4-EXPORT-001', output)
 
 
 if __name__ == '__main__':

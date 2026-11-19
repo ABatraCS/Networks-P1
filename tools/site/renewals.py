@@ -1,7 +1,19 @@
 """Renewal rows: when each agreement renews or ends, and the cutoff to decide by (R19)."""
+import argparse
+import json
+import re
+import sys
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
+
+from tools.site.agreements_in_force import in_force
+from tools.site.rule_audit import load_rules
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+NOTICE_WORDS = ('renew', 'declin', 'withdraw')
 
 NO_DECISION = '—'
 
@@ -63,3 +75,72 @@ def renewals(state, rules):
             if entry.get('status') == 'signed']
     rows += [_old_row(entry, state) for entry in state.get('agreements', [])]
     return sorted(rows, key=lambda row: (row.world, row.id))
+
+
+def notices(state):
+    by_world = {}
+    for item in state.get('race_control', []):
+        if not any(word in item['text'].lower() for word in NOTICE_WORDS): continue
+        found = re.search(r'World (\d+)', item['text'])
+        by_world.setdefault(int(found.group(1)) if found else None, []).append(f"{item['at']} {item['text']}")
+    return by_world
+
+
+def rule_dependencies(rules, state, game_rules):
+    next_n = state['next_round']['n']
+    result = []
+    for rule in rules:
+        ids = in_force(state, rule['world'], rule['partner_team'], next_n, label=rule['needs_label'])
+        verdict = 'ok: ' + ', '.join(f'#{i}' for i in ids) if ids else \
+            f'DELETE BEFORE {cutoff_text(next_n, state, game_rules)}'
+        result.append((rule['id'], rule['world'], verdict))
+    return result
+
+
+def _table(header, body):
+    widths = [max(len(str(line[i])) for line in [header, *body]) for i in range(len(header))]
+    return [' | '.join(str(cell).ljust(w) for cell, w in zip(line, widths)).rstrip() for line in [header, *body]]
+
+
+def _footer(state, world):
+    counts = Counter(entry['status'] for entry in state.get('agreement_files', [])
+                     if int(entry['world']) == world and entry['status'] != 'signed')
+    return 'not signed: ' + (', '.join(f'{n} {status}' for status, n in sorted(counts.items())) or 'none')
+
+
+def _world_section(world, rows, state, notice_lines):
+    header = ('id', 'form', 'teams', 'labels', 'rounds', 'outcome', 'decide by', 'declined by')
+    body = [(f'#{r.id}', r.form, ' / '.join(r.teams), ', '.join(r.labels), f'{r.first}-{r.last}', r.outcome,
+             r.decide_by, r.declined_by or '') for r in rows]
+    return [f'World {world}', *_table(header, body), *(f'  {line}' for line in notice_lines), _footer(state, world), '']
+
+
+def format_report(state, game_rules, dependencies):
+    rows, by_world_notes = renewals(state, game_rules), notices(state)
+    worlds = sorted({r.world for r in rows} | {int(e['world']) for e in state.get('agreement_files', [])})
+    lines = [f"as_of {state['as_of']}", '']
+    for world in worlds:
+        lines += _world_section(world, [r for r in rows if r.world == world], state, by_world_notes.get(world, []))
+    if None in by_world_notes: lines += ['Notices without a world', *(f'  {n}' for n in by_world_notes[None]), '']
+    lines += [f"Rule dependencies for round {state['next_round']['n']}",
+              *_table(('rule', 'world', 'status'), [(rule, f'W{world}', verdict) for rule, world, verdict in dependencies])]
+    return '\n'.join(lines)
+
+
+def main(argv=None, load_rules=load_rules):
+    parser = argparse.ArgumentParser(description='Show agreement renewals and export-rule dependencies.')
+    parser.add_argument('--state', default=str(REPO_ROOT / 'runs/state.json'))
+    parser.add_argument('--rules', default=str(REPO_ROOT / 'rules.json'))
+    args = parser.parse_args(argv)
+    try:
+        state = json.loads(Path(args.state).read_text())
+        game_rules = json.loads(Path(args.rules).read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        raise SystemExit(f"cannot read state or rules ({args.state}, {args.rules}): {error}")
+    dependencies = rule_dependencies(load_rules(), state, game_rules)
+    print(format_report(state, game_rules, dependencies))
+    return 1 if any(verdict.startswith('DELETE BEFORE') for _, _, verdict in dependencies) else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

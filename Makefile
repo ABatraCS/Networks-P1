@@ -1,4 +1,4 @@
-.PHONY: site test-site program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay rule-audit
+.PHONY: site test-site program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay rule-audit renewals
 
 program:
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml
@@ -57,6 +57,10 @@ site:
 rule-audit:
 	cargo build --locked --release --no-default-features --bin a4_export_audit
 	python3 -m tools.site.rule_audit
+
+renewals:
+	cargo build --locked --release --no-default-features --bin a4_export_audit
+	python3 -m tools.site.renewals
 
 test-site:
 	cargo build --locked --release --no-default-features --bin a4_export_audit
