@@ -1,4 +1,4 @@
-.PHONY: site test-site program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay rule-audit renewals settle-check round-diff cache-ixp
+.PHONY: site test-site program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay rule-audit renewals settle-check round-diff cache-ixp value-agreement
 
 program:
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml
@@ -78,3 +78,8 @@ round-diff:
 
 cache-ixp:
 	python3 -m tools.valuation.cache_ixp $(ARGS)
+
+value-agreement:
+	cargo build --locked --release --bin competitive_net_sim
+	cargo build --locked --release --bin a4_settle_check
+	python3 -m tools.valuation.sweep $(ARGS)
