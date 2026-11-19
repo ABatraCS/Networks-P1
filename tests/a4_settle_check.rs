@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use competitive_net_sim::a4::readings_csv::RoundReadings;
 use competitive_net_sim::a4::settle::SettleLimits;
 use competitive_net_sim::a4::deal::Deal;
-use competitive_net_sim::a4::settle_check::{check_rounds, load_deal, merge_teams, party_ids, render, round_input};
+use competitive_net_sim::a4::settle_check::{check_rounds, load_deal, merge_teams, party_ids, render, round_input, world_block};
 use switch_program_types::ReadingW;
 
 mod common;
@@ -241,4 +241,34 @@ fn cli_world_mismatch_names_both_worlds() {
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("--world 4") && stderr.contains("world 1"), "{stderr}");
+}
+
+#[test]
+fn world_block_for_transit_template() {
+    let deal = load_deal(&template("transit")).unwrap();
+    let block = world_block(&deal, &[3, 5], "agreements/transit \"x\".wasm").unwrap();
+    for expected in ["[[a4.agreement]]", "parties = [3, 5]", "links = [[3, 5, \"transit\"]]", "price = 0.3", "refund = 10", "caps = [60, 60]", "program = \"agreements/transit \\\"x\\\".wasm\""] {
+        assert!(block.contains(expected), "{expected} missing from {block}");
+    }
+}
+
+#[test]
+fn world_block_rejects_wrong_party_count() {
+    let deal = load_deal(&template("transit")).unwrap();
+    let error = world_block(&deal, &[3], "x.wasm").unwrap_err();
+    assert!(error.contains("2 parties"), "{error}");
+}
+
+#[test]
+fn cli_world_block_needs_no_readings() {
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("cli_world_block");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("deal.wasm"), template("transit")).unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_a4_settle_check"))
+        .args(["--wasm", dir.join("deal.wasm").to_str().unwrap(), "--world-block", "3,5", "--program-path", "x.wasm", "--runs", dir.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(stdout.starts_with("[[a4.agreement]]"), "{stdout}");
 }

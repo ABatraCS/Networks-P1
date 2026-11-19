@@ -29,6 +29,25 @@ pub fn load_deal(module: &[u8]) -> Result<Deal, String> {
     })
 }
 
+/// The deal as a practice-world `[[a4.agreement]]` block, one AS id per party.
+pub fn world_block(deal: &Deal, ids: &[u32], program_path: &str) -> Result<String, String> {
+    if ids.len() != deal.parties.len() {
+        return Err(format!("the deal has {} parties; got {} AS id{}", deal.parties.len(), ids.len(), if ids.len() == 1 { "" } else { "s" }));
+    }
+    let agreement = deal.agreement(ids);
+    let list = |items: Vec<String>| format!("[{}]", items.join(", "));
+    let links = agreement.links.iter().map(|(x, y, kind)| format!("[{x}, {y}, \"{kind}\"]")).collect();
+    let terms: Vec<String> = agreement.terms.iter().map(|(name, value)| format!("{name} = {value}")).collect();
+    let path = program_path.replace('\\', "\\\\").replace('"', "\\\"");
+    Ok(format!(
+        "[[a4.agreement]]\nparties = {}\nlinks = {}\nprogram = \"{path}\"\nterms = {{ {} }}\ncaps = {}\n",
+        list(agreement.parties.iter().map(u32::to_string).collect()),
+        list(links),
+        terms.join(", "),
+        list(agreement.caps.iter().map(f64::to_string).collect()),
+    ))
+}
+
 /// Team name to AS over every round; one name with two ids is an error.
 pub fn merge_teams(rounds: &[(u32, RoundReadings)]) -> Result<BTreeMap<String, u32>, String> {
     let mut merged: BTreeMap<String, (u32, u32)> = BTreeMap::new();

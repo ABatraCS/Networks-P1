@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use clap::Parser;
 use competitive_net_sim::a4::readings_csv::{parse, RoundReadings};
 use competitive_net_sim::a4::settle::SettleLimits;
-use competitive_net_sim::a4::settle_check::{check_rounds, load_deal, merge_teams, party_ids, render};
+use competitive_net_sim::a4::settle_check::{check_rounds, load_deal, merge_teams, party_ids, render, world_block};
 
 #[derive(Parser)]
 #[command(about = "Run an agreement wasm on downloaded readings, round by round")]
@@ -20,8 +20,14 @@ struct Args {
     #[arg(long)]
     world: Option<u32>,
     /// Rounds to settle, in order (for example 2,3)
-    #[arg(long, value_delimiter = ',', required = true)]
+    #[arg(long, value_delimiter = ',', required_unless_present = "world_block")]
     rounds: Vec<u32>,
+    /// Print the deal as a practice-world agreement block for these AS ids (one per party), then exit
+    #[arg(long, value_delimiter = ',', requires = "program_path")]
+    world_block: Option<Vec<u32>>,
+    /// Path written to the block's `program` (with --world-block)
+    #[arg(long)]
+    program_path: Option<String>,
     #[arg(long, default_value = "runs")]
     runs: PathBuf,
     /// Map a party code to an AS id (CODE=ID), repeatable
@@ -45,6 +51,9 @@ fn run(args: &Args) -> Result<String, String> {
     let overrides: BTreeMap<String, u32> = args.overrides.iter().map(|text| parse_override(text)).collect::<Result<_, _>>()?;
     let module = std::fs::read(&args.wasm).map_err(|error| format!("{}: {error}", args.wasm.display()))?;
     let deal = load_deal(&module)?;
+    if let Some(ids) = &args.world_block {
+        return world_block(&deal, ids, args.program_path.as_deref().unwrap_or_default());
+    }
     let world = match args.world {
         Some(requested) if requested != deal.world => {
             return Err(format!("--world {requested} does not match the deal's world {}", deal.world));
