@@ -117,7 +117,8 @@ def _world_section(world, rows, state, notice_lines):
 
 def format_report(state, game_rules, dependencies):
     rows, by_world_notes = renewals(state, game_rules), notices(state)
-    worlds = sorted({r.world for r in rows} | {int(e['world']) for e in state.get('agreement_files', [])})
+    worlds = sorted({r.world for r in rows} | {int(e['world']) for e in state.get('agreement_files', [])}
+                    | set(by_world_notes) - {None})
     lines = [f"as_of {state['as_of']}", '']
     for world in worlds:
         lines += _world_section(world, [r for r in rows if r.world == world], state, by_world_notes.get(world, []))

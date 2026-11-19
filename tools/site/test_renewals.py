@@ -167,6 +167,11 @@ class CliTest(unittest.TestCase):
         _, output = self.run_cli(state_with([FILE_498]), [])
         self.assertEqual(output.splitlines()[0], 'as_of 2026-11-18T20:27:06Z')
 
+    def test_cli_shows_notice_for_world_with_no_agreement_files(self):
+        world_3 = dict(NOTICE_876, text='Someone declined to renew agreement No. 5 in World 3.')
+        _, output = self.run_cli(state_with([FILE_498], race_control=[world_3]), [])
+        self.assertIn('declined to renew agreement No. 5 in World 3', output)
+
     def test_cli_prints_notice_and_rule_table(self):
         _, output = self.run_cli(state_with([FILE_876], race_control=[NOTICE_876]),
                                  [export_rule('W4-EXPORT-001', 4, 'Rapid Otters')])
