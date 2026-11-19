@@ -3,6 +3,7 @@
 //! matches; the tests pin that set of worlds to the one declared here.
 
 /// Our AS number in W1..W4.
+#[allow(dead_code)] // read by tests
 pub const OUR_AS_BY_WORLD: [u32; 4] = [5, 29, 13, 13];
 
 pub struct RuleMeta {

@@ -5,13 +5,48 @@ pub use switch_program_types as wire;
 
 #[path = "../../examples/a4_switch/src/policy_rules.rs"]
 mod policy_rules;
+#[path = "../../examples/a4_switch/src/policy_rule_meta.rs"]
+mod policy_rule_meta;
 #[allow(dead_code)]
 #[path = "../../examples/a4_switch/src/policy.rs"]
 mod policy;
 
 use std::io::{self, Read};
 
+fn rule_json(
+    id: &str,
+    kind: &str,
+    our_as: u32,
+    extra: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let meta = policy_rule_meta::RULE_META
+        .iter()
+        .find(|meta| meta.id == id)
+        .ok_or_else(|| format!("rule {id} has no entry in RULE_META"))?;
+    let mut rule = serde_json::json!({
+        "id": id, "kind": kind, "our_as": our_as, "world": meta.world,
+        "also_fires_in": meta.also_fires_in, "partner_as": meta.partner_as,
+        "partner_team": meta.partner_team, "needs_label": meta.needs_label,
+    });
+    rule.as_object_mut().expect("object").extend(extra.as_object().expect("object").clone());
+    Ok(rule)
+}
+
+fn all_rules_json() -> Result<Vec<serde_json::Value>, String> {
+    let local_only = policy_rules::LOCAL_ONLY_NEIGHBOURS.iter().map(|rule| {
+        rule_json(rule.id, "local_only", rule.our_as, serde_json::json!({ "neighbour": rule.neighbour }))
+    });
+    let peer_swap = policy_rules::PEER_SWAP_EXPORTS.iter().map(|rule| {
+        rule_json(rule.id, "peer_swap", rule.our_as, serde_json::json!({ "to": rule.to, "dests": rule.dests }))
+    });
+    local_only.chain(peer_swap).collect()
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::args().skip(1).any(|arg| arg == "--rules") {
+        println!("{}", serde_json::to_string(&all_rules_json()?)?);
+        return Ok(());
+    }
     let mut input = String::new();
     io::stdin().read_to_string(&mut input)?;
     let queries: Vec<wire::AnnounceInputW> = serde_json::from_str(&input)?;
