@@ -1,0 +1,17 @@
+use switch_program_sdk::wire::{self, SettleInput2W, SettleOutputW};
+
+const PRICES: [(u8, &str); 4] = [(1, "price_web"), (2, "price_video"), (3, "price_calls"), (4, "price_trading")];
+
+fn settle(input: &SettleInput2W) -> SettleOutputW {
+    let (buyer, seller) = (input.as_id(0), input.as_id(1));
+    let mut owed = 0i64;
+    for r in input.readings.iter().filter(|r| r.from == buyer && r.to == seller) {
+        if let Some((_, name)) = PRICES.iter().find(|(c, _)| *c == r.class) {
+            let late = r.returned.saturating_sub(r.returned_on_time);
+            owed += wire::per_mb(input.term(name), r.returned_on_time) - wire::per_mb(input.term(name), late);
+        }
+    }
+    let mut out = input.out();
+    out.pay(0, 1, owed);
+    out
+}

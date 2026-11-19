@@ -1,0 +1,14 @@
+use switch_program_sdk::wire::{self, SettleInput2W, SettleOutputW};
+
+fn settle(input: &SettleInput2W) -> SettleOutputW {
+    let (up, down) = (input.sum(0, 1, |_| true), input.sum(1, 0, |_| true));
+    let bytes = up.bytes + down.bytes;
+    let mut owed = wire::per_mb(input.term("price"), bytes);
+    let on_time = (up.on_time + down.on_time) as i128;
+    if bytes > 0 && on_time * 1_000_000 < input.term("min_on_time") as i128 * bytes as i128 {
+        owed -= input.term("refund");
+    }
+    let mut out = input.out();
+    out.pay(0, 1, owed);
+    out
+}

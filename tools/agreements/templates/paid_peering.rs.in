@@ -1,0 +1,13 @@
+use switch_program_sdk::wire::{self, SettleInput2W, SettleOutputW};
+
+fn settle(input: &SettleInput2W) -> SettleOutputW {
+    let a_sends = input.sum(0, 1, |_| true).bytes as i128;
+    let b_sends = input.sum(1, 0, |_| true).bytes as i128;
+    let ratio = input.term("ratio") as i128;
+    // Excess over ratio x received; the ratio is in millionths.
+    let excess = |sent: i128, got: i128| ((sent * 1_000_000 - ratio * got) / 1_000_000).max(0) as u64;
+    let mut out = input.out();
+    out.pay(0, 1, wire::per_mb(input.term("price"), excess(a_sends, b_sends)));
+    out.pay(1, 0, wire::per_mb(input.term("price"), excess(b_sends, a_sends)));
+    out
+}
