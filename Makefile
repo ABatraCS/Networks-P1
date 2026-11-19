@@ -1,4 +1,4 @@
-.PHONY: site test-site program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay rule-audit renewals settle-check
+.PHONY: site test-site program program-probe test practice practice-programs test-realistic queue-bench program-fairness test-fairness test-replay rule-audit renewals settle-check round-diff
 
 program:
 	cargo build --locked --release --target wasm32-unknown-unknown --manifest-path examples/a4_switch/Cargo.toml
@@ -72,3 +72,6 @@ test-site:
 	python3 -m unittest discover -s tools/site -t .
 	python3 -m unittest discover -s tools/traffic -t .
 	python3 -m unittest discover -s tools/network -t .
+
+round-diff:
+	python3 -m tools.money.round_diff --round $(R)

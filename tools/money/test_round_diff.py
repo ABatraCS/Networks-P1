@@ -101,5 +101,127 @@ class RoundDiffTest(unittest.TestCase):
         self.assertIsNone(round_diff.r33_reason(row, self.rules))
 
 
+class DiffReportTest(unittest.TestCase):
+    def setUp(self):
+        self.rules = rules.load_rules(ROOT / "rules.json")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = json.loads((ROOT / "runs/statement-w4-r3.json").read_text())
+
+    def write(self, world, round_n, utility_shift=0.0, reconciled=True, readings_rows=None, **overrides):
+        statement = dict(self.base, **overrides)
+        statement["value"] = self.base["value"] + utility_shift
+        company = next(iter(self.base["companies"]))
+        statement["companies"] = dict(self.base["companies"], **{company: self.base["companies"][company] + utility_shift})
+        statement["utility"] = self.base["utility"] + utility_shift + (0 if reconciled else 5)
+        directory = Path(self.tmp.name)
+        (directory / f"statement-w{world}-r{round_n}.json").write_text(json.dumps(statement))
+        if readings_rows is not None:
+            (directory / f"readings-w{world}-r{round_n}.csv").write_text(HEADER + "".join(readings_rows))
+
+    def diff(self, round_n):
+        return round_diff.diff_round(round_n, [Path(self.tmp.name)], self.rules)
+
+    def test_delta_against_previous_round(self):
+        self.write(4, 2, utility_shift=-120.0)
+        self.write(4, 3)
+        (diff,) = self.diff(3)
+        text = round_diff.render_world(diff)
+        self.assertIn("| Δ | +120.00 | +120.00 |", text)
+
+    def test_round_1_has_no_delta(self):
+        self.write(4, 1)
+        (diff,) = self.diff(1)
+        self.assertIsNone(diff.before)
+        self.assertIn("\n| Δ | — | — | — | — | — | — |", round_diff.render_world(diff))
+
+    def test_missing_previous_world_round_has_no_delta(self):
+        self.write(4, 3)
+        self.write(2, 2)
+        self.write(2, 3)
+        diffs = {diff.now.world: diff for diff in self.diff(3)}
+        self.assertIsNone(diffs[4].before)
+        self.assertIsNotNone(diffs[2].before)
+
+    def test_reconcile_error_isolated(self):
+        self.write(4, 3, reconciled=False)
+        self.write(2, 3)
+        diffs = self.diff(3)
+        bad = next(diff for diff in diffs if diff.error)
+        self.assertIsNone(bad.now)
+        text = round_diff.render(diffs, 3)
+        self.assertIn("## World 2\n\n| ", text)
+        self.assertIn("## World 4\n\n", text)
+        self.assertIn(bad.error, text)
+
+    def test_cli_exits_1_when_a_world_errors(self):
+        self.write(4, 3, reconciled=False)
+        out = Path(self.tmp.name) / "report.md"
+        code = round_diff.main(["--round", "3", "--roots", self.tmp.name, "--rules", str(ROOT / "rules.json"), "--out", str(out)])
+        self.assertEqual(code, 1)
+        self.assertIn("## World 4", out.read_text())
+
+    def test_cli_exits_0_when_all_worlds_render(self):
+        self.write(4, 3)
+        out = Path(self.tmp.name) / "report.md"
+        code = round_diff.main(["--round", "3", "--roots", self.tmp.name, "--rules", str(ROOT / "rules.json"), "--out", str(out)])
+        self.assertEqual(code, 0)
+
+    def test_errored_previous_round_gives_no_delta(self):
+        self.write(4, 2, reconciled=False)
+        self.write(4, 3)
+        (diff,) = self.diff(3)
+        self.assertIsNone(diff.before)
+        self.assertIsNone(diff.error)
+
+    def test_missing_readings_says_no_readings(self):
+        self.write(4, 3)
+        (diff,) = self.diff(3)
+        self.assertIsNone(diff.partners)
+        self.assertIn("no readings", round_diff.render_world(diff))
+
+    def test_partner_in_both_directions_shows_net_and_gross(self):
+        rows = [round_diff.PartnerRow(4, 19, "Peer", 30.0, 10.0, 0.0, 100.0, None)]
+        line = round_diff.partner_table(rows)[2]
+        self.assertEqual([cell.strip() for cell in line.strip("|").split("|")][:7],
+                         ["19", "Peer", "30.00", "10.00", "+20.00", "0.0", "100.0"])
+        self.assertIn("0.40", line)
+
+    def test_review_flag_prints_r33_reason(self):
+        rows = [round_diff.PartnerRow(4, 19, "Peer", 30.0, 0.0, 0.0, 0.0, "$30.00 with no metered traffic")]
+        self.assertIn("review (R33): $30.00 with no metered traffic", round_diff.partner_table(rows)[2])
+
+    def test_zero_mb_partner_shows_dash_price(self):
+        rows = [round_diff.PartnerRow(4, 19, "Peer", 0.0, 0.0, 0.0, 0.0, None)]
+        cells = [cell.strip() for cell in round_diff.partner_table(rows)[2].strip("|").split("|")]
+        self.assertEqual(cells[7], "—")
+
+    def test_on_time_class_missing_before_shows_dash_delta(self):
+        now = round_diff.WorldRound(4, 3, 1, 1, 0, 0, 0, 50, {"Web": 0.8, "Video": 0.5}, [])
+        before = round_diff.WorldRound(4, 2, 1, 1, 0, 0, 0, 50, {"Web": 0.7}, [])
+        text = round_diff.render_world(round_diff.WorldDiff(now, before, None, None))
+        self.assertIn("| Web | 80.0% | +10.0 pp |", text)
+        self.assertIn("| Video | 50.0% | — |", text)
+
+    def test_season_table_sums_scores_over_rounds_found(self):
+        self.write(4, 1)
+        self.write(4, 3)
+        diffs = self.diff(3)
+        scores = {round_n: score for round_n, score in diffs[0].season.items()}
+        text = round_diff.render(diffs, 3)
+        total = scores[1] + scores[3]
+        self.assertIn("| world | R1 | R3 | total |", text)
+        self.assertIn(f"| 4 | {scores[1]:.1f} | {scores[3]:.1f} | {total:.1f} |", text)
+
+    def test_season_table_leaves_errored_round_out_of_total(self):
+        self.write(4, 1, reconciled=False)
+        self.write(4, 3)
+        self.write(2, 1)
+        self.write(2, 3)
+        text = round_diff.render(self.diff(3), 3)
+        self.assertIn("| 4 | — | 95.1 | 95.1 |", text)
+        self.assertIn("| 2 | 95.1 | 95.1 | 190.1 |", text)
+
+
 if __name__ == "__main__":
     unittest.main()

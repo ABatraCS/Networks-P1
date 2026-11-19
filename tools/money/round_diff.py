@@ -1,10 +1,13 @@
-# Per-world round figures and partner money rows for the round diff.
+# Per-world round figures, partner money rows and the Markdown round-over-round diff.
+import argparse
+import sys
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 from tools.money import inputs, ledger, links
 from tools.money.inputs import RoundFiles
-from tools.money.rules import Rules
+from tools.money.rules import Rules, load_rules
 from tools.money.summary import alerts
 
 TIER1_TEAM = "Tier-1"
@@ -97,3 +100,163 @@ def r33_reason(row: PartnerRow, rules: Rules) -> str | None:
     if megabits > 0 and money / megabits > rules.tier1_fee_per_mb:
         return f"${money / megabits:.2f}/Mb above the Tier-1 fee ${rules.tier1_fee_per_mb:.2f}/Mb"
     return None
+
+
+@dataclass(frozen=True)
+class WorldDiff:
+    now: WorldRound | None
+    before: WorldRound | None
+    partners: list[PartnerRow] | None
+    error: str | None
+    world: int = 0
+    season: dict[int, float | None] = field(default_factory=dict)
+
+
+def _score_or_none(files: RoundFiles, rules: Rules) -> WorldRound | None:
+    try:
+        return world_round(files, rules)
+    except ledger.ReconcileError:
+        return None
+
+
+def diff_round(round_n: int, roots: list[Path], rules: Rules) -> list[WorldDiff]:
+    found = {(files.world, files.round): files for files in inputs.find_rounds(roots)}
+    diffs = []
+    for world, round_found in sorted(found):
+        if round_found != round_n:
+            continue
+        files = found[(world, round_n)]
+        season = {
+            number: (lambda played: played.score if played else None)(_score_or_none(other, rules))
+            for (other_world, number), other in sorted(found.items())
+            if other_world == world and number <= round_n
+        }
+        previous = found.get((world, round_n - 1))
+        before = _score_or_none(previous, rules) if previous else None
+        try:
+            now = world_round(files, rules)
+        except ledger.ReconcileError as error:
+            diffs.append(WorldDiff(None, before, None, f"W{world} R{round_n}: {error}", world, season))
+            continue
+        diffs.append(WorldDiff(now, before, partner_rows(files, rules), None, world, season))
+    return diffs
+
+
+def _money(value: float) -> str:
+    return f"{value:.2f}"
+
+
+def _signed(value: float, decimals: int = 2) -> str:
+    return f"{value:+.{decimals}f}"
+
+
+def _table(header: list[str], rows: list[list[str]]) -> list[str]:
+    line = lambda cells: "| " + " | ".join(cells) + " |"
+    return [line(header), line(["---"] * len(header))] + [line(row) for row in rows]
+
+
+def _figures(world: WorldRound) -> list[float]:
+    return [world.utility, world.value, world.settlements_in, world.settlements_out, world.tier1_fee]
+
+
+def _figure_table(now: WorldRound, before: WorldRound | None) -> list[str]:
+    header = ["", "utility", "value", "in", "out", "Tier-1 fee", "score"]
+    now_row = ["now"] + [_money(figure) for figure in _figures(now)] + [f"{now.score:.1f}"]
+    if before is None:
+        delta_row = ["Δ"] + ["—"] * 6
+    else:
+        delta_row = (
+            ["Δ"]
+            + [_signed(a - b) for a, b in zip(_figures(now), _figures(before))]
+            + [_signed(now.score - before.score, 1)]
+        )
+    return _table(header, [now_row, delta_row])
+
+
+def _on_time_table(now: WorldRound, before: WorldRound | None) -> list[str]:
+    names = sorted(set(now.on_time_share) | set(before.on_time_share if before else {}))
+    rows = []
+    for name in names:
+        current = now.on_time_share.get(name)
+        earlier = before.on_time_share.get(name) if before else None
+        share = f"{current * 100:.1f}%" if current is not None else "—"
+        delta = _signed((current - earlier) * 100, 1) + " pp" if current is not None and earlier is not None else "—"
+        rows.append([name, share, delta])
+    return _table(["class", "on time", "Δ"], rows)
+
+
+def _price(row: PartnerRow) -> str:
+    megabits = row.mb_in + row.mb_out
+    return _money((row.received + row.paid) / megabits) if megabits else "—"
+
+
+def partner_table(rows: list[PartnerRow]) -> list[str]:
+    header = ["AS", "team", "received", "paid", "net", "Mb in", "Mb out", "$/Mb", "review"]
+    body = [
+        [
+            str(row.as_id), row.team, _money(row.received), _money(row.paid),
+            _signed(row.received - row.paid), f"{row.mb_in:.1f}", f"{row.mb_out:.1f}", _price(row),
+            f"review (R33): {row.review}" if row.review else "",
+        ]
+        for row in rows
+    ]
+    return _table(header, body)
+
+
+def render_world(diff: WorldDiff) -> str:
+    lines = [f"## World {diff.now.world if diff.now else diff.world}", ""]
+    if diff.error or diff.now is None:
+        return "\n".join(lines + [f"error: {diff.error}"]) + "\n"
+    lines += _figure_table(diff.now, diff.before) + [""]
+    if diff.now.on_time_share or (diff.before and diff.before.on_time_share):
+        lines += _on_time_table(diff.now, diff.before) + [""]
+    if diff.now.flags:
+        lines += [f"flags: {'; '.join(diff.now.flags)}", ""]
+    if diff.partners is None:
+        lines += ["partners: no readings"]
+    elif diff.partners:
+        lines += partner_table(diff.partners)
+    else:
+        lines += ["partners: none"]
+    return "\n".join(lines) + "\n"
+
+
+def _season_table(diffs: list[WorldDiff]) -> list[str]:
+    rounds = sorted({number for diff in diffs for number in diff.season})
+    rows = []
+    for diff in sorted(diffs, key=lambda entry: entry.now.world if entry.now else entry.world):
+        scores = [diff.season.get(number) for number in rounds]
+        total = sum(score for score in scores if score is not None)
+        world = diff.now.world if diff.now else diff.world
+        rows.append([str(world)] + [f"{score:.1f}" if score is not None else "—" for score in scores] + [f"{total:.1f}"])
+    return _table(["world"] + [f"R{number}" for number in rounds] + ["total"], rows)
+
+
+def render(diffs: list[WorldDiff], round_n: int) -> str:
+    sections = [f"# Round {round_n} vs Round {round_n - 1}\n"]
+    sections += [render_world(diff) for diff in diffs]
+    sections.append("\n".join(["## Season so far", ""] + _season_table(diffs)) + "\n")
+    return "\n".join(sections)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Round-over-round diff of statements and partner money.")
+    parser.add_argument("--round", type=int, required=True)
+    parser.add_argument("--roots", type=Path, nargs="+", default=[Path("runs")])
+    parser.add_argument("--rules", type=Path, default=Path("rules.json"))
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args(argv)
+    diffs = diff_round(args.round, args.roots, load_rules(args.rules))
+    if not diffs:
+        print(f"no statements for round {args.round} under {', '.join(map(str, args.roots))}", file=sys.stderr)
+        return 1
+    text = render(diffs, args.round)
+    if args.out:
+        args.out.write_text(text)
+    else:
+        print(text)
+    return 1 if any(diff.error for diff in diffs) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
