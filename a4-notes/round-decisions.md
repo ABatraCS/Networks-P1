@@ -23,7 +23,7 @@ Auction 2 lot state as of 2026-11-18T22:47:06Z. Auction close moved to
 | W1 | West IXP 1: 123455 + Bmobile (75 cr); east IXP 2: Bmobile (50 cr) | Min 50; west serves both partners | `w1_west_ixp1`, `w1_east_ixp2` | Built | — |
 | W2 | West IXP 7: Rapid Otters + Burst Lanterns (75 cr); east IXP 0: Burst Lanterns + spatulameow (75 cr) | Min 55; both files clear it. Rapid Otters is served only at the west IXP, spatulameow (sector 0) only at the east | `w2_west_ixp7`, `w2_east_ixp0` | Built | Pick one file |
 | W3 | West IXP 3: jknetwork (50 cr); east IXP 4: jknetwork + spatulameow (75 cr) | Min 50; spatulameow (sector 4) is served only at the east IXP | `w3_west_ixp3`, `w3_east_ixp4` | Built | East serves both partners |
-| W4 | West IXP 3: Bmobile; east IXP 4: 123455 (50 cr each) | Min 55: both are below it. No single IXP serves both partners | `w4_west_ixp3`, `w4_east_ixp4` | Built; would be refused at 50 | Raise shares or add a third party |
+| W4 | West IXP 3: Bmobile; east IXP 4: 123455; 50 cr per party, 100 cr total | Min 55; raised from 25 each (50 total), which would have been refused. No single IXP serves both partners. We had 185 cr free at 22:47Z | `w4_west_ixp3`, `w4_east_ixp4` | Built | Pick one file; the partner must have 50 cr free |
 
 ### Carried forward from Round 3
 
