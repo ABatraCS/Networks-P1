@@ -60,6 +60,7 @@ rule-audit:
 
 test-site:
 	cargo build --locked --release --no-default-features --bin a4_export_audit
+	cargo test --locked --release --no-default-features --test a4_export_audit_rules
 	python3 -m unittest discover -s tools/site -t .
 	python3 -m unittest discover -s tools/traffic -t .
 	python3 -m unittest discover -s tools/network -t .

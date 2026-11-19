@@ -73,6 +73,25 @@ mod tests {
     }
 
     #[test]
+    fn every_partner_as_is_a_neighbour_the_rule_names() {
+        let named_ases = |id: &str| -> Vec<u32> {
+            if let Some(rule) = LOCAL_ONLY_NEIGHBOURS.iter().find(|rule| rule.id == id) {
+                return vec![rule.neighbour];
+            }
+            let rule = PEER_SWAP_EXPORTS.iter().find(|rule| rule.id == id).expect("rule exists");
+            rule.to.iter().chain(rule.dests).copied().collect()
+        };
+        for meta in RULE_META {
+            assert!(
+                named_ases(meta.id).contains(&meta.partner_as),
+                "{}: partner_as {} is not in the rule's neighbour, to or dests",
+                meta.id,
+                meta.partner_as
+            );
+        }
+    }
+
+    #[test]
     fn ids_are_unique() {
         let ids: Vec<&str> = rule_ids_and_seats().iter().map(|(id, _)| *id).collect();
         let unique: BTreeSet<&str> = ids.iter().copied().collect();

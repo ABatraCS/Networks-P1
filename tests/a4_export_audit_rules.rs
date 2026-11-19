@@ -1,4 +1,8 @@
 //! `a4_export_audit --rules` dumps the export exception rules with metadata.
+#[allow(dead_code)]
+#[path = "../examples/a4_switch/src/policy_rules.rs"]
+mod policy_rules;
+
 use serde_json::Value;
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -16,21 +20,36 @@ fn run_audit(args: &[&str], stdin_text: &str) -> Value {
     serde_json::from_slice(&output.stdout).expect("stdout is only JSON")
 }
 
+const META_KEYS: [&str; 6] = ["id", "kind", "our_as", "world", "also_fires_in", "partner_as"];
+
 #[test]
 fn rules_flag_dumps_every_rule_with_meta() {
     let rules = run_audit(&["--rules"], "");
     let rules = rules.as_array().expect("array");
-    assert_eq!(rules.len(), 6);
-    let find = |id: &str| rules.iter().find(|rule| rule["id"] == id).unwrap_or_else(|| panic!("{id} missing"));
-    let swap = find("W4-EXPORT-001");
-    assert_eq!(swap["kind"], "peer_swap");
-    assert_eq!(swap["to"], serde_json::json!([18]));
-    assert_eq!(swap["also_fires_in"], serde_json::json!([3]));
-    assert!(swap.get("neighbour").is_none());
-    let local = find("W2-EXPORT-002");
-    assert_eq!(local["kind"], "local_only");
-    assert_eq!(local["neighbour"], 14);
-    assert!(local.get("to").is_none() && local.get("dests").is_none());
+    assert_eq!(rules.len(), policy_rules::LOCAL_ONLY_NEIGHBOURS.len() + policy_rules::PEER_SWAP_EXPORTS.len());
+    for rule in rules {
+        for key in META_KEYS.iter().chain(&["partner_team", "needs_label"]) {
+            assert!(rule.get(key).is_some(), "{rule} lacks {key}");
+        }
+        let (present, absent): (&[&str], &[&str]) = match rule["kind"].as_str().expect("kind is a string") {
+            "local_only" => (&["neighbour"], &["to", "dests"]),
+            "peer_swap" => (&["to", "dests"], &["neighbour"]),
+            other => panic!("unknown kind {other} in {rule}"),
+        };
+        assert!(present.iter().all(|key| rule.get(key).is_some()), "{rule} lacks one of {present:?}");
+        assert!(absent.iter().all(|key| rule.get(key).is_none()), "{rule} has one of {absent:?}");
+    }
+}
+
+#[test]
+fn unknown_argument_fails_and_names_it() {
+    let output = Command::new(env!("CARGO_BIN_EXE_a4_export_audit"))
+        .arg("--rule")
+        .stdin(Stdio::null())
+        .output()
+        .expect("spawn a4_export_audit");
+    assert!(!output.status.success(), "unknown argument must exit non-zero");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--rule"));
 }
 
 #[test]

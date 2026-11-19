@@ -43,7 +43,12 @@ fn all_rules_json() -> Result<Vec<serde_json::Value>, String> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    if std::env::args().skip(1).any(|arg| arg == "--rules") {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(unknown) = args.iter().find(|arg| arg.as_str() != "--rules") {
+        eprintln!("a4_export_audit: unknown argument {unknown:?}; the only option is --rules");
+        std::process::exit(2);
+    }
+    if !args.is_empty() {
         println!("{}", serde_json::to_string(&all_rules_json()?)?);
         return Ok(());
     }
