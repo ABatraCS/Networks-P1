@@ -10,7 +10,7 @@ log = logging.getLogger(__name__)
 UNEXPECTED_ERRORS = (KeyError, ValueError, TypeError, ZeroDivisionError)
 
 
-def _alerts(statement: dict) -> list[str]:
+def alerts(statement: dict) -> list[str]:
     alerts = []
     if statement["program_failed"] is not None:
         alerts.append(f"program_failed: {statement['program_failed']}")
@@ -55,7 +55,7 @@ def _build_summary(files: inputs.RoundFiles, rules: Rules) -> dict:
         "par": statement["par"],
         "score": ledger.score(statement, rules),
         "gap_to_par": statement["par"] - statement["utility"],
-        "alerts": _alerts(statement),
+        "alerts": alerts(statement),
         "lines": [asdict(line) for line in lines],
         "leaks": [asdict(leak) for leak in sorted(found, key=lambda leak: leak.dollars, reverse=True)],
         "links": None if link_rows is None else [asdict(row) for row in link_rows],
