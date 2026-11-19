@@ -7,6 +7,7 @@ from pathlib import Path
 from tools.money import inputs, ledger, rules, round_diff
 
 ROOT = Path(__file__).resolve().parents[2]
+STATEMENT_W4_R3 = ROOT / "a4-notes/RoundLogs/r3/statement-w4-r3.json"
 HEADER = "from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,on_time,late,lost,returned,returned_on_time\n"
 BYTES_PER_MB = 1e6 / 8
 
@@ -23,7 +24,7 @@ class RoundDiffTest(unittest.TestCase):
         self.rules = rules.load_rules(ROOT / "rules.json")
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.statement = json.loads((ROOT / "runs/statement-w4-r3.json").read_text())
+        self.statement = json.loads((STATEMENT_W4_R3).read_text())
 
     def files(self, statement=None, reading_rows=None):
         directory = Path(self.tmp.name)
@@ -87,6 +88,11 @@ class RoundDiffTest(unittest.TestCase):
         (row,) = rows
         self.assertEqual((row.received, row.paid), (5.0, 3.0))
 
+    def test_partner_named_tier1_is_still_a_partner(self):
+        self.statement["paid_by"] = {}
+        rows = round_diff.partner_rows(self.files(self.statement, [reading_row(13, 18, 10.0, team="Tier-1")]), self.rules)
+        self.assertEqual([row.as_id for row in rows], [18])
+
     def test_tier1_is_not_a_partner(self):
         self.statement["paid_by"] = {}
         rows = round_diff.partner_rows(
@@ -106,7 +112,7 @@ class DiffReportTest(unittest.TestCase):
         self.rules = rules.load_rules(ROOT / "rules.json")
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.base = json.loads((ROOT / "runs/statement-w4-r3.json").read_text())
+        self.base = json.loads((STATEMENT_W4_R3).read_text())
 
     def write(self, world, round_n, utility_shift=0.0, reconciled=True, readings_rows=None, **overrides):
         statement = dict(self.base, **overrides)
@@ -174,6 +180,73 @@ class DiffReportTest(unittest.TestCase):
         self.assertIsNone(diff.before)
         self.assertIsNone(diff.error)
 
+    def write_raw(self, name, text):
+        (Path(self.tmp.name) / name).write_text(text)
+
+    def run_cli(self, round_n):
+        out = Path(self.tmp.name) / "report.md"
+        code = round_diff.main(["--round", str(round_n), "--roots", self.tmp.name, "--rules", str(ROOT / "rules.json"), "--out", str(out)])
+        return code, out.read_text()
+
+    def test_off_by_five_previous_round_is_reported_and_exits_1(self):
+        self.write(4, 2, reconciled=False)
+        self.write(4, 3)
+        code, text = self.run_cli(3)
+        self.assertEqual(code, 1)
+        self.assertIn("previous round: W4 R2:", text)
+        self.assertIn("| Δ | — | — |", text)
+
+    def test_truncated_statement_in_earlier_round_leaves_other_worlds_rendering(self):
+        self.write(4, 1)
+        self.write_raw("statement-w2-r1.json", '{"utility": 1')
+        for world in (2, 4):
+            self.write(world, 3)
+        code, text = self.run_cli(3)
+        self.assertEqual(code, 1)
+        self.assertIn("## World 2\n\n| ", text)
+        self.assertIn("## World 4\n\n| ", text)
+        self.assertIn("| 2 | — | 95.1 | 95.1 |", text)
+        self.assertIn("statement-w2-r1.json", text)
+
+    def test_truncated_readings_in_current_round_become_world_error(self):
+        self.write(4, 3, readings_rows=["13,Us,18\n"])
+        self.write(2, 3)
+        code, text = self.run_cli(3)
+        self.assertEqual(code, 1)
+        (bad,) = [diff for diff in self.diff(3) if diff.error]
+        self.assertIsNone(bad.now)
+        self.assertIn("readings-w4-r3.csv", bad.error)
+        self.assertIn("## World 2\n\n| ", text)
+
+    def test_world_without_current_statement_says_so_and_keeps_season_row(self):
+        self.write(4, 2)
+        self.write(2, 2)
+        self.write(2, 3)
+        code, text = self.run_cli(3)
+        self.assertEqual(code, 1)
+        self.assertIn("## World 4\n\nerror: no statement for round 3\n", text)
+        self.assertIn("| 4 | 95.1 | — | 95.1 |", text)
+
+    def test_season_table_ends_with_grand_total(self):
+        for world in (2, 4):
+            self.write(world, 3)
+        text = round_diff.render(self.diff(3), 3)
+        self.assertIn("| total |  | 190.1 |", text)
+
+    def test_partner_table_end_to_end(self):
+        self.write(4, 3, paid_by={"19": 30}, paid_to={"19": 10},
+                   readings_rows=[reading_row(13, 19, 50.0), reading_row(19, 13, 50.0)])
+        path = Path(self.tmp.name) / "statement-w4-r3.json"
+        statement = json.loads(path.read_text())
+        statement["utility"] += 20.0 - (sum(self.base["paid_by"].values()) - sum(self.base["paid_to"].values()))
+        path.write_text(json.dumps(statement))
+        (diff,) = self.diff(3)
+        (row,) = diff.partners
+        self.assertEqual(row.as_id, 19)
+        text = round_diff.render_world(diff)
+        self.assertEqual(text.count("| 19 |"), 1)
+        self.assertIn("| 19 | Peer | 30.00 | 10.00 | +20.00 |", text)
+
     def test_missing_readings_says_no_readings(self):
         self.write(4, 3)
         (diff,) = self.diff(3)
@@ -199,7 +272,7 @@ class DiffReportTest(unittest.TestCase):
     def test_on_time_class_missing_before_shows_dash_delta(self):
         now = round_diff.WorldRound(4, 3, 1, 1, 0, 0, 0, 50, {"Web": 0.8, "Video": 0.5}, [])
         before = round_diff.WorldRound(4, 2, 1, 1, 0, 0, 0, 50, {"Web": 0.7}, [])
-        text = round_diff.render_world(round_diff.WorldDiff(now, before, None, None))
+        text = round_diff.render_world(round_diff.WorldDiff(now, before, None, None, 4))
         self.assertIn("| Web | 80.0% | +10.0 pp |", text)
         self.assertIn("| Video | 50.0% | — |", text)
 

@@ -8,9 +8,9 @@ from pathlib import Path
 from tools.money import inputs, ledger, links
 from tools.money.inputs import RoundFiles
 from tools.money.rules import Rules, load_rules
-from tools.money.summary import alerts
+from tools.money.leaks import TIER1_AS
+from tools.money.summary import UNEXPECTED_ERRORS, alerts
 
-TIER1_TEAM = "Tier-1"
 UNKNOWN_TEAM = "?"
 
 
@@ -69,7 +69,7 @@ def partner_rows(files: RoundFiles, rules: Rules) -> list[PartnerRow] | None:
     teams: dict[int, str] = {}
     megabits: dict[int, dict[str, float]] = defaultdict(lambda: {"in": 0.0, "out": 0.0})
     for row in links.link_table(readings, statement["as_id"], rules):
-        if row.team == TIER1_TEAM:
+        if row.neighbour == TIER1_AS:
             continue
         teams[row.neighbour] = row.team
         megabits[row.neighbour][row.direction] += row.mb
@@ -108,37 +108,55 @@ class WorldDiff:
     before: WorldRound | None
     partners: list[PartnerRow] | None
     error: str | None
-    world: int = 0
+    world: int
     season: dict[int, float | None] = field(default_factory=dict)
+    previous_error: str | None = None
+    season_errors: list[str] = field(default_factory=list)
 
 
-def _score_or_none(files: RoundFiles, rules: Rules) -> WorldRound | None:
+def load_round(files: RoundFiles, rules: Rules) -> WorldRound | str:
     try:
         return world_round(files, rules)
-    except ledger.ReconcileError:
-        return None
+    except ledger.ReconcileError as error:
+        return f"W{files.world} R{files.round}: {error}"
+    except UNEXPECTED_ERRORS as error:
+        return f"W{files.world} R{files.round}: {type(error).__name__}: {error} (statement {files.statement})"
+
+
+def _load_partners(files: RoundFiles, rules: Rules) -> tuple[list[PartnerRow] | None, str | None]:
+    try:
+        return partner_rows(files, rules), None
+    except UNEXPECTED_ERRORS as error:
+        return None, f"W{files.world} R{files.round}: {type(error).__name__}: {error} (readings {files.readings})"
 
 
 def diff_round(round_n: int, roots: list[Path], rules: Rules) -> list[WorldDiff]:
     found = {(files.world, files.round): files for files in inputs.find_rounds(roots)}
     diffs = []
-    for world, round_found in sorted(found):
-        if round_found != round_n:
-            continue
-        files = found[(world, round_n)]
-        season = {
-            number: (lambda played: played.score if played else None)(_score_or_none(other, rules))
+    for world in sorted({world for world, number in found if number <= round_n}):
+        loaded = {
+            number: load_round(other, rules)
             for (other_world, number), other in sorted(found.items())
             if other_world == world and number <= round_n
         }
-        previous = found.get((world, round_n - 1))
-        before = _score_or_none(previous, rules) if previous else None
-        try:
-            now = world_round(files, rules)
-        except ledger.ReconcileError as error:
-            diffs.append(WorldDiff(None, before, None, f"W{world} R{round_n}: {error}", world, season))
+        season = {number: (None if isinstance(result, str) else result.score) for number, result in loaded.items()}
+        season_errors = [result for result in loaded.values() if isinstance(result, str)]
+        previous = loaded.get(round_n - 1)
+        before = None if previous is None or isinstance(previous, str) else previous
+        previous_error = previous if isinstance(previous, str) else None
+        now = loaded.get(round_n)
+        if now is None:
+            error = f"no statement for round {round_n}"
+            diffs.append(WorldDiff(None, before, None, error, world, season, previous_error, season_errors))
             continue
-        diffs.append(WorldDiff(now, before, partner_rows(files, rules), None, world, season))
+        partners, partner_error = (None, None)
+        if not isinstance(now, str):
+            partners, partner_error = _load_partners(found[(world, round_n)], rules)
+        error = now if isinstance(now, str) else partner_error
+        diffs.append(WorldDiff(
+            None if error else now, before, None if error else partners, error, world, season,
+            previous_error, season_errors,
+        ))
     return diffs
 
 
@@ -204,10 +222,12 @@ def partner_table(rows: list[PartnerRow]) -> list[str]:
 
 
 def render_world(diff: WorldDiff) -> str:
-    lines = [f"## World {diff.now.world if diff.now else diff.world}", ""]
+    lines = [f"## World {diff.world}", ""]
     if diff.error or diff.now is None:
         return "\n".join(lines + [f"error: {diff.error}"]) + "\n"
     lines += _figure_table(diff.now, diff.before) + [""]
+    if diff.previous_error:
+        lines += [f"previous round: {diff.previous_error}", ""]
     if diff.now.on_time_share or (diff.before and diff.before.on_time_share):
         lines += _on_time_table(diff.now, diff.before) + [""]
     if diff.now.flags:
@@ -224,18 +244,21 @@ def render_world(diff: WorldDiff) -> str:
 def _season_table(diffs: list[WorldDiff]) -> list[str]:
     rounds = sorted({number for diff in diffs for number in diff.season})
     rows = []
-    for diff in sorted(diffs, key=lambda entry: entry.now.world if entry.now else entry.world):
+    grand_total = 0.0
+    for diff in sorted(diffs, key=lambda entry: entry.world):
         scores = [diff.season.get(number) for number in rounds]
         total = sum(score for score in scores if score is not None)
-        world = diff.now.world if diff.now else diff.world
-        rows.append([str(world)] + [f"{score:.1f}" if score is not None else "—" for score in scores] + [f"{total:.1f}"])
+        grand_total += total
+        rows.append([str(diff.world)] + [f"{score:.1f}" if score is not None else "—" for score in scores] + [f"{total:.1f}"])
+    rows.append(["total"] + [""] * len(rounds) + [f"{grand_total:.1f}"])
     return _table(["world"] + [f"R{number}" for number in rounds] + ["total"], rows)
 
 
 def render(diffs: list[WorldDiff], round_n: int) -> str:
     sections = [f"# Round {round_n} vs Round {round_n - 1}\n"]
     sections += [render_world(diff) for diff in diffs]
-    sections.append("\n".join(["## Season so far", ""] + _season_table(diffs)) + "\n")
+    season_errors = [f"season: {error}" for diff in diffs for error in diff.season_errors]
+    sections.append("\n".join(["## Season so far", ""] + _season_table(diffs) + [""] + season_errors).rstrip() + "\n")
     return "\n".join(sections)
 
 
@@ -255,7 +278,7 @@ def main(argv: list[str] | None = None) -> int:
         args.out.write_text(text)
     else:
         print(text)
-    return 1 if any(diff.error for diff in diffs) else 0
+    return 1 if any(diff.error or diff.previous_error or diff.season_errors for diff in diffs) else 0
 
 
 if __name__ == "__main__":
