@@ -1,7 +1,8 @@
 """Audit each export-policy exception rule in every world it fires in.
 
 Rules come from `target/release/a4_export_audit --rules`; teams and agreements from runs/state.json.
-Run: python3 -m tools.site.rule_audit [--state runs/state.json] [--round N]
+Run: make rule-audit (rebuilds the binary first; running the module directly uses whatever is built)
+Options: python3 -m tools.site.rule_audit [--state runs/state.json] [--round N]
 """
 import argparse
 import json
@@ -14,7 +15,7 @@ from tools.site.agreements_in_force import in_force, team_at
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 AUDIT_BINARY = REPO_ROOT / 'target/release/a4_export_audit'
-FAILING_STATUSES = {'TEAM MISMATCH', 'LEAK RISK', 'NO AGREEMENT'}
+FAILING_STATUSES = {'TEAM MISMATCH', 'LEAK RISK', 'NO AGREEMENT', 'no state'}
 BUILD_HINT = 'build it with: cargo build --locked --release --no-default-features --bin a4_export_audit'
 
 

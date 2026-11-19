@@ -22,19 +22,23 @@ def _file_links(entry):
 def _old_runs_in(entry, round_n):
     first, last = entry['rounds']
     ends_before = entry.get('ends_before')
-    return (first <= round_n and (round_n <= last or not entry.get('declined'))
-            and (ends_before is None or round_n < ends_before))
+    return first <= round_n <= last and (ends_before is None or round_n < ends_before)
+
+
+def _links_us_with(team, ours, a, b):
+    return {a, b} == {team, ours}
 
 
 def in_force(state, world, team, round_n, label=None):
-    """Ids of agreements with `team` in `world` that run in `round_n`."""
+    """Ids of agreements between our team and `team` in `world` that run in `round_n`."""
+    ours = state['team']
     ids = []
     for entry in state.get('agreement_files', []):
         if str(entry['world']) != str(world) or not _file_runs_in(entry, round_n): continue
-        if any(team in (a, b) and label in (None, kind) for a, b, kind in _file_links(entry)):
+        if any(_links_us_with(team, ours, a, b) and label in (None, kind) for a, b, kind in _file_links(entry)):
             ids.append(entry['id'])
     for entry in state.get('agreements', []):
         if str(entry['world']) != str(world) or not _old_runs_in(entry, round_n): continue
-        if team in (entry['a'], entry['b']) and label in (None, entry['kind']):
+        if _links_us_with(team, ours, entry['a'], entry['b']) and label in (None, entry['kind']):
             ids.append(entry['id'])
     return ids
