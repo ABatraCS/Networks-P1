@@ -40,3 +40,8 @@ path = "src/lib.rs"
 [[bin]]
 name = "competitive_net_sim"
 path = "src/main.rs"
+
+[[bin]]
+name = "a4_settle_check"
+path = "src/bin/a4_settle_check.rs"
+required-features = ["wasm"]

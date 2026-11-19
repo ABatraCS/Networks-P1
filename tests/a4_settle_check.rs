@@ -117,3 +117,40 @@ fn third_party_outside_readings_is_flagged() {
     let report = render(&deal, &[1, 2, 7], 1, &[]);
     assert!(report.contains("readings cover only links touching AS 1"), "{report}");
 }
+
+fn run_cli(name: &str, rounds: &str, wasm: &[u8]) -> std::process::Output {
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    let header = "from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,on_time,late,lost,returned,returned_on_time";
+    let rows = ["1,AAA,2,BBB,0,0.0,5.0,1,Web,6250000,6250000,0,0,0,0", "2,BBB,1,AAA,0,0.0,5.0,1,Web,6250000,6250000,0,0,0,0"];
+    std::fs::write(dir.join("readings-w1-r1.csv"), format!("{header}\n{}\n", rows.join("\n"))).unwrap();
+    std::fs::write(dir.join("deal.wasm"), wasm).unwrap();
+    std::process::Command::new(env!("CARGO_BIN_EXE_a4_settle_check"))
+        .args(["--wasm", dir.join("deal.wasm").to_str().unwrap(), "--world", "1", "--rounds", rounds, "--runs", dir.to_str().unwrap()])
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn cli_prints_contract_and_payments() {
+    let output = run_cli("cli_ok", "1", &template("transit"));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    for expected in ["AAA buys transit from BBB", "30.00", "outages: none supplied"] {
+        assert!(stdout.contains(expected), "{expected} missing from {stdout}");
+    }
+}
+
+#[test]
+fn cli_missing_csv_names_the_path() {
+    let output = run_cli("cli_missing", "9", &template("transit"));
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("readings-w1-r9.csv"));
+}
+
+#[test]
+fn cli_wasm_without_deal_section_exits_1() {
+    let output = run_cli("cli_no_deal", "1", b"\0asm\x01\0\0\0");
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("no na.deal section: build it with agreement_program!"));
+}
