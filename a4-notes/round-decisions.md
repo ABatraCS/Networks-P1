@@ -10,6 +10,40 @@ the website before clicking.
 Agents: add a row whenever a decision is made or its status changes, and move
 every open "Revisit" item into the next round's section when that round starts.
 
+## Round 4 (cutoff 2026-11-20T04:00Z)
+
+Auction 2 lot state as of 2026-11-18T22:47:06Z. Auction close moved to
+9 PM CT on 2026-11-18 (per the team's chat with Rapid Otters; check the site).
+
+### Auction 2
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| All | Joint bids on the shared cache, 25 cr per party, JalebiStreet owns and installs; no links, no payments after the auction (`cap: 0`) | Partners agreed in chat; a shared cache serves only parties at its install IXP, so one file per IXP was built | `examples/agreements/shared_cache/`, one crate per world and IXP | Built. **To do**: upload one file per world; every party signs before close | Install at the IXP the signed file names; it cannot be moved |
+| W1 | West IXP 1: 123455 + Bmobile (75 cr); east IXP 2: Bmobile (50 cr) | Min 50; west serves both partners | `w1_west_ixp1`, `w1_east_ixp2` | Built | — |
+| W2 | West IXP 7: Rapid Otters + Burst Lanterns (75 cr); east IXP 0: Burst Lanterns (50 cr) | Min 55: the east file is below it and would be refused | `w2_west_ixp7`, `w2_east_ixp0` | Built | Raise shares if east is wanted |
+| W3 | jknetwork at either IXP (50 cr each) | Min 50; files differ only in the stated IXP | `w3_west_ixp3`, `w3_east_ixp4` | Built | — |
+| W4 | West IXP 3: Bmobile; east IXP 4: 123455 (50 cr each) | Min 55: both are below it. No single IXP serves both partners | `w4_west_ixp3`, `w4_east_ixp4` | Built; would be refused at 50 | Raise shares or add a third party |
+
+### Carried forward from Round 3
+
+Status of the Round 3 "to do" rows is not confirmed; check the website.
+
+- W1: re-offer backup (#710, #880) if unsigned; restore or confirm the
+  #880 crate revert.
+- W2: re-offer backup (#881, #716) if unsigned; decide whether #434 renews;
+  remove W2-EXPORT-002 if #498 ends after Round 4.
+- W3: #849, #713 renew unless declined; re-offer Lucky Comets peering
+  (#809) once the W4 rules are gone.
+- W4: delete W4-EXPORT-001/002 before this cutoff unless #876 renews;
+  decide whether #509 renews.
+- W2, W4: confirm #806, #811 were withdrawn; price local traffic inside the
+  transit file instead.
+- All: re-offer unsigned peering (#804–#812); check who #634 is with (W1).
+- Switch: rerun the cross-world rule audit, the peer+transit end-to-end run
+  and the practice regression; settle the diary format numbering before
+  merging PR #49 or #51; attach `switch-v15.wasm` to release `v3.0.0`.
+
 ## Round 3 (cutoff 2026-11-18T04:00Z)
 
 Agreement status as of 2026-11-18T03:30:18Z.
