@@ -24,6 +24,5 @@ switch_program_sdk::agreement_program! {
     reads: [
         "A joint bid of 75 cr on the shared cache: JalebiStreet 25, Burst Lanterns 25, spatulameow 25.",
         "JalebiStreet owns the cache and will install it at IXP 0 (its east IXP), where it serves Burst Lanterns and spatulameow.",
-        "No payments between the parties after the auction, in any round.",
     ],
 }

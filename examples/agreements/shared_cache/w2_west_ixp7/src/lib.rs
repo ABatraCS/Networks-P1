@@ -24,6 +24,5 @@ switch_program_sdk::agreement_program! {
     reads: [
         "A joint bid of 75 cr on the shared cache: JalebiStreet 25, Rapid Otters 25, Burst Lanterns 25.",
         "JalebiStreet owns the cache and will install it at IXP 7 (its west IXP), where it serves Rapid Otters and Burst Lanterns.",
-        "No payments between the parties after the auction, in any round.",
     ],
 }

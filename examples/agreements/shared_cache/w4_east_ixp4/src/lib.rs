@@ -23,6 +23,5 @@ switch_program_sdk::agreement_program! {
     reads: [
         "A joint bid of 50 cr on the shared cache: JalebiStreet 25, 123455 25.",
         "JalebiStreet owns the cache and will install it at IXP 4 (its east IXP), where it serves 123455.",
-        "No payments between the parties after the auction, in any round.",
     ],
 }

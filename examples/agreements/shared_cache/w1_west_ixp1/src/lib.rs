@@ -24,6 +24,5 @@ switch_program_sdk::agreement_program! {
     reads: [
         "A joint bid of 75 cr on the shared cache: JalebiStreet 25, 123455 25, Bmobile 25.",
         "JalebiStreet owns the cache and will install it at IXP 1 (its west IXP), where it serves 123455 and Bmobile.",
-        "No payments between the parties after the auction, in any round.",
     ],
 }
