@@ -3,7 +3,6 @@ import argparse
 import json
 import re
 import sys
-from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,9 +12,10 @@ from tools.site.agreements_in_force import in_force
 from tools.site.rule_audit import load_rules
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-NOTICE_WORDS = ('renew', 'declin', 'withdraw')
+NOTICE_WORDS = ('renew', 'declined', 'withdraw')
 
 NO_DECISION = '—'
+OUTCOME_ORDER = {'ends': 0, 'renews': 1, 'ended': 2}
 
 
 @dataclass(frozen=True)
@@ -43,8 +43,10 @@ def cutoff_text(round_n, state, rules):
         return _format(datetime.fromisoformat(next_round['cutoff'].replace('Z', '+00:00')))
     cutoffs = rules['schedule']['round_cutoffs']
     if not 1 <= round_n <= len(cutoffs): return 'after season'
-    local = datetime.fromisoformat(cutoffs[round_n - 1]).replace(tzinfo=ZoneInfo(rules['schedule']['timezone']))
-    return _format(local.astimezone(timezone.utc)) + ' (rules.json)'
+    zone = ZoneInfo(rules['schedule']['timezone'])
+    next_time = datetime.fromisoformat(next_round['cutoff'].replace('Z', '+00:00')).astimezone(zone).time()
+    local = datetime.combine(datetime.fromisoformat(cutoffs[round_n - 1]).date(), next_time, tzinfo=zone)
+    return _format(local.astimezone(timezone.utc)) + f' (rules.json date, {next_time:%H:%M} CT per next cutoff)'
 
 
 def _file_row(entry, state, rules):
@@ -59,7 +61,8 @@ def _file_row(entry, state, rules):
         outcome = 'ends' if last >= last_ended else 'ended'
     labels = list(dict.fromkeys(label for _, _, label in entry['links']))
     return Renewal(int(entry['world']), entry['id'], 'file', [p['team'] for p in entry['parties']], labels,
-                   first, last, outcome, cutoff_text(last + 1, state, rules), declined_by)
+                   first, last, outcome, NO_DECISION if outcome == 'ended' else cutoff_text(last + 1, state, rules),
+                   declined_by)
 
 
 def _old_row(entry, state):
@@ -74,7 +77,7 @@ def renewals(state, rules):
     rows = [_file_row(entry, state, rules) for entry in state.get('agreement_files', [])
             if entry.get('status') == 'signed']
     rows += [_old_row(entry, state) for entry in state.get('agreements', [])]
-    return sorted(rows, key=lambda row: (row.world, row.id))
+    return sorted(rows, key=lambda row: (row.world, OUTCOME_ORDER[row.outcome], row.id))
 
 
 def notices(state):
@@ -90,9 +93,16 @@ def rule_dependencies(rules, state, game_rules):
     next_n = state['next_round']['n']
     result = []
     for rule in rules:
-        ids = in_force(state, rule['world'], rule['partner_team'], next_n, label=rule['needs_label'])
-        verdict = 'ok: ' + ', '.join(f'#{i}' for i in ids) if ids else \
-            f'DELETE BEFORE {cutoff_text(next_n, state, game_rules)}'
+        file_ids = in_force({**state, 'agreements': []}, rule['world'], rule['partner_team'], next_n, label=rule['needs_label'])
+        old_ids = in_force({**state, 'agreement_files': []}, rule['world'], rule['partner_team'], next_n, label=rule['needs_label'])
+        open_ids = {row.id for row in renewals(state, game_rules)
+                    if row.form == 'file' and row.outcome == 'renews' and row.last == next_n - 1}
+        if not file_ids and not old_ids:
+            verdict = f'DELETE BEFORE {cutoff_text(next_n, state, game_rules)}'
+        else:
+            verdict = 'ok: ' + ', '.join([f'#{i}' for i in file_ids] + [f'old #{i}' for i in old_ids])
+            if not old_ids and set(file_ids) <= open_ids:
+                verdict += f' (only if it renews; decide by {cutoff_text(next_n, state, game_rules)})'
         result.append((rule['id'], rule['world'], verdict))
     return result
 
@@ -103,14 +113,17 @@ def _table(header, body):
 
 
 def _footer(state, world):
-    counts = Counter(entry['status'] for entry in state.get('agreement_files', [])
-                     if int(entry['world']) == world and entry['status'] != 'signed')
-    return 'not signed: ' + (', '.join(f'{n} {status}' for status, n in sorted(counts.items())) or 'none')
+    ids_by_status = {}
+    for entry in state.get('agreement_files', []):
+        if int(entry['world']) == world and entry['status'] != 'signed':
+            ids_by_status.setdefault(entry['status'], []).append(entry['id'])
+    return 'not signed: ' + (', '.join(f"{len(ids)} {status} ({' '.join(f'#{i}' for i in sorted(ids))})"
+                                       for status, ids in sorted(ids_by_status.items())) or 'none')
 
 
 def _world_section(world, rows, state, notice_lines):
     header = ('id', 'form', 'teams', 'labels', 'rounds', 'outcome', 'decide by', 'declined by')
-    body = [(f'#{r.id}', r.form, ' / '.join(r.teams), ', '.join(r.labels), f'{r.first}-{r.last}', r.outcome,
+    body = [(f'old #{r.id}' if r.form == 'old' else f'#{r.id}', r.form, ' / '.join(r.teams), ', '.join(r.labels), f'{r.first}-{r.last}', r.outcome,
              r.decide_by, r.declined_by or '') for r in rows]
     return [f'World {world}', *_table(header, body), *(f'  {line}' for line in notice_lines), _footer(state, world), '']
 

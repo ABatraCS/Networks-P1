@@ -37,8 +37,10 @@ class CutoffTextTest(unittest.TestCase):
     def test_next_round_uses_state_cutoff_in_utc_and_central(self):
         self.assertEqual(cutoff_text(4, state_with(), RULES), '2026-11-20 04:00Z (2026-11-19 22:00 CT)')
 
-    def test_other_round_converts_rules_json_central_time_to_utc(self):
-        self.assertEqual(cutoff_text(5, state_with(), RULES), '2026-11-30 16:00Z (2026-11-30 10:00 CT) (rules.json)')
+    def test_other_round_uses_rules_json_date_with_the_next_cutoffs_central_time(self):
+        rules = {'schedule': {'timezone': 'America/Chicago', 'round_cutoffs': ['2026-11-20T10:00'] * 4 + ['2026-12-02T10:00']}}
+        self.assertEqual(cutoff_text(5, state_with(), rules),
+                         '2026-12-03 04:00Z (2026-12-02 22:00 CT) (rules.json date, 22:00 CT per next cutoff)')
 
     def test_round_beyond_the_season_is_after_season(self):
         self.assertEqual(cutoff_text(10, state_with(), RULES), 'after season')
@@ -53,8 +55,8 @@ class RenewalsTest(unittest.TestCase):
     def test_undeclined_498_renews_at_round_5_cutoff(self):
         [row] = renewals(state_with([agreement_file(498, (3, 4), rounds=2)]), RULES)
         self.assertEqual((row.outcome, row.first, row.last), ('renews', 3, 4))
-        self.assertIn('2026-11-30', row.decide_by)
-        self.assertIn('(rules.json)', row.decide_by)
+        self.assertIn('2026-11-30 22:00 CT', row.decide_by)
+        self.assertIn('(rules.json date', row.decide_by)
 
     def test_renewing_file_whose_term_is_past_rolls_forward_by_its_length(self):
         [row] = renewals(state_with([agreement_file(7, (1, 2), rounds=2)]), RULES)
@@ -63,7 +65,7 @@ class RenewalsTest(unittest.TestCase):
 
     def test_past_declined_is_ended(self):
         [row] = renewals(state_with([agreement_file(5, (1, 2), declined_by='Rapid Otters', rounds=2)]), RULES)
-        self.assertEqual((row.outcome, row.last), ('ended', 2))
+        self.assertEqual((row.outcome, row.last, row.decide_by), ('ended', 2, '—'))
 
     def test_file_teams_and_labels_come_from_parties_and_links_deduplicated(self):
         [row] = renewals(state_with([agreement_file(8, (3, 3), labels=('transit', 'transit', 'peer'))]), RULES)
@@ -87,10 +89,14 @@ class RenewalsTest(unittest.TestCase):
         [row] = renewals(state_with(old=[old_agreement(10, (1, 6))]), RULES)
         self.assertEqual((row.outcome, row.last), ('ends', 6))
 
-    def test_rows_are_sorted_by_world_then_id(self):
-        files = [agreement_file(2, (3, 3), world=2), agreement_file(9, (3, 3), world=1), agreement_file(1, (3, 3), world=2)]
+    def test_rows_are_sorted_by_world_then_outcome_then_id(self):
+        files = [agreement_file(2, (3, 3), world=2), agreement_file(9, (3, 3), world=1), agreement_file(1, (3, 3), world=2),
+                 agreement_file(4, (3, 4), world=1, rounds=2), agreement_file(8, (1, 2), declined_by='X', world=1, rounds=2),
+                 agreement_file(3, (3, 3), declined_by='X', world=1)]
         rows = renewals(state_with(files, old=[old_agreement(5, (1, 6), world=1)]), RULES)
-        self.assertEqual([(r.world, r.id) for r in rows], [(1, 5), (1, 9), (2, 1), (2, 2)])
+        self.assertEqual([(r.world, r.id, r.outcome) for r in rows],
+                         [(1, 3, 'ends'), (1, 5, 'ends'), (1, 4, 'renews'), (1, 9, 'renews'), (1, 8, 'ended'),
+                          (2, 1, 'renews'), (2, 2, 'renews')])
 
     def test_round_10_cutoff_is_after_season(self):
         [row] = renewals(state_with([agreement_file(3, (8, 9), rounds=2)]), RULES)
@@ -101,9 +107,10 @@ NOTICE_876 = {'n': 1366, 'at': '2026-11-18T19:24:00Z', 'kind': 'site', 'flag': '
               'text': 'Rapid Otters declined to renew agreement No. 876 in World 4. '
                       'It ends after Round 3 unless they undo it before that cutoff.'}
 NOTICE_PROPOSED = {'n': 1, 'at': '2026-11-18T02:22:36Z', 'kind': 'site', 'flag': 'y', 'only_you': True,
-                   'text': 'Rapid Otters proposed agreement No. 876 in World 4 and named you.'}
+                   'text': 'Rapid Otters proposed agreement No. 876 in World 4 and named you. '
+                           'Read it and sign or decline on Agreements; unsigned, it lapses at the Round 3 cutoff.'}
 NOTICE_NO_WORLD = {'n': 2, 'at': '2026-11-18T03:00:00Z', 'kind': 'site', 'flag': 'y', 'only_you': True,
-                   'text': 'A party took back its decline of an agreement.'}
+                   'text': 'A party took back its decline of an agreement; it renews.'}
 
 FILE_876 = agreement_file(876, (3, 3), declined_by='Rapid Otters', world=4,
                           teams=('Rapid Otters', 'JalebiStreet'), labels=('transit',))
@@ -119,6 +126,10 @@ class NoticesTest(unittest.TestCase):
     def test_notice_for_876_lands_in_world_4(self):
         state = state_with(race_control=[NOTICE_876, NOTICE_PROPOSED])
         self.assertEqual(notices(state), {4: ['2026-11-18T19:24:00Z ' + NOTICE_876['text']]})
+
+    def test_taking_back_a_decline_is_kept(self):
+        undone = dict(NOTICE_876, text='Rapid Otters took back its decline of agreement No. 876 in World 4; it renews.')
+        self.assertEqual(list(notices(state_with(race_control=[undone]))), [4])
 
     def test_notice_without_a_world_is_keyed_none(self):
         self.assertEqual(list(notices(state_with(race_control=[NOTICE_NO_WORLD]))), [None])
@@ -139,6 +150,17 @@ class RuleDependenciesTest(unittest.TestCase):
     def test_w2_export_002_ok_while_498_in_force(self):
         result = rule_dependencies([export_rule('W2-EXPORT-002', 2, 'RedBull')], state_with([FILE_498]), RULES)
         self.assertEqual(result, [('W2-EXPORT-002', 2, 'ok: #498')])
+
+    def test_ok_says_when_the_only_support_is_a_renewal_still_open_at_the_cutoff(self):
+        open_renewal = agreement_file(434, (3, 3), world=2, teams=('JalebiStreet', 'RedBull'), labels=('transit',))
+        result = rule_dependencies([export_rule('W2-EXPORT-001', 2, 'RedBull')], state_with([open_renewal]), RULES)
+        self.assertEqual(result, [('W2-EXPORT-001', 2, 'ok: #434 (only if it renews; decide by '
+                                   '2026-11-20 04:00Z (2026-11-19 22:00 CT))')])
+
+    def test_old_form_support_is_named_old_and_never_open(self):
+        old = dict(old_agreement(613, (1, 6), world=2), a='JalebiStreet', b='RedBull', kind='transit')
+        result = rule_dependencies([export_rule('W2-EXPORT-001', 2, 'RedBull')], state_with(old=[old]), RULES)
+        self.assertEqual(result, [('W2-EXPORT-001', 2, 'ok: old #613')])
 
     def test_agreement_in_another_world_does_not_count(self):
         result = rule_dependencies([export_rule('W3-EXPORT-001', 3, 'RedBull')], state_with([FILE_498]), RULES)
@@ -171,6 +193,16 @@ class CliTest(unittest.TestCase):
         world_3 = dict(NOTICE_876, text='Someone declined to renew agreement No. 5 in World 3.')
         _, output = self.run_cli(state_with([FILE_498], race_control=[world_3]), [])
         self.assertIn('declined to renew agreement No. 5 in World 3', output)
+
+    def test_cli_footer_names_the_ids_of_unsigned_files(self):
+        files = [agreement_file(806, None, status='withdrawn'), agreement_file(811, None, status='withdrawn'),
+                 agreement_file(904, None, status='lapsed'), agreement_file(5, (3, 3))]
+        _, output = self.run_cli(state_with(files), [])
+        self.assertIn('not signed: 1 lapsed (#904), 2 withdrawn (#806 #811)', output)
+
+    def test_cli_marks_old_form_rows_in_the_id_column(self):
+        _, output = self.run_cli(state_with(old=[old_agreement(613, (1, 6))]), [])
+        self.assertIn('old #613', output)
 
     def test_cli_prints_notice_and_rule_table(self):
         _, output = self.run_cli(state_with([FILE_876], race_control=[NOTICE_876]),
