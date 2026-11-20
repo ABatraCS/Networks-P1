@@ -147,8 +147,9 @@ def reads(f):
         if f["reach"]:
             lines.append(f"As of {FACT_DATE}, {me} holds agreements in this world with {len(f['reach'])} other networks.")
         if f["far"]:
-            ases = [FAR_ASES[(f["world"], prov)] for prov in f["far"] if (f["world"], prov) in FAR_ASES]
-            lines.append(f"{me} buys transit that reaches across the ring" + (f" (ASes {', '.join(ases)} when last measured)." if ases else "."))
+            count = sum(len(FAR_ASES[(f["world"], prov)].split(",")) for prov in f["far"] if (f["world"], prov) in FAR_ASES)
+            lines.append(f"{me} buys transit that reaches {count} networks across the ring (when last measured)." if count
+                         else f"{me} buys transit that reaches across the ring.")
         elif f["far_peers"]:
             lines.append(f"{me} peers with a network on the far side of the ring.")
         lines += [f"{me} announces these networks' routes to its transit customers; traffic to them through {me} is billed at the same price.",
