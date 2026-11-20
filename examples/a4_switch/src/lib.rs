@@ -25,6 +25,10 @@ mod snapshot;
 mod sampler;
 mod selfcheck;
 #[cfg(test)]
+mod signed_list;
+#[cfg(test)]
+mod signed_tests;
+#[cfg(test)]
 mod tests;
 mod tier1;
 

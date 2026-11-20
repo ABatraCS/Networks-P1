@@ -22,6 +22,7 @@ No website actions are automated. Local `rules.json` has `provisional: false`; t
 | Feature | Implementation |
 |---|---|
 | Peering / ordinary transit | `policy.rs`: customer > peer > provider > Tier-1; usual exports with explicit `policy_rules.rs` exceptions ([decision register](../../a4-notes/routing-policy.md)) |
+| Signed transit buyers | `signed.txt` -> `build.rs` -> `policy_rules::SIGNED`: a listed buyer is a customer whatever its label, within a price-versus-cost test against `PAID_PROVIDERS`; see below |
 | W1 route swap with AS10 | `policy_rules.rs` `PEER_SWAP_EXPORTS`: as AS5, give peer AS10 our direct peer routes to sector 0 (ASes 1-4), and (proposed, separately removable) give sector-0 peers our direct route to AS10; see below |
 | Forwarding / backup | `router.rs`: platform-selected prefixes, internal hop distance plus neighbour MED (`exit_rank` in `lib.rs`; ties go to the lower MED, see below), route diffs and backup routes during partitions |
 | Five DRR queues | `queues.rs`: control, Trading, Calls drain each visit; Web / Video split remaining service equally; caps start on the static split and a per-port `QueueSizer` moves packet slots toward the queue whose drops cost most, always within the port's byte budget |
@@ -101,8 +102,8 @@ See [queue benchmark measurements](queue_bench.md) and
   the destination (`as_path == [dest]`) and both the route and the
   neighbour we announce to are peers. Routes AS10 gives us for third
   parties (e.g. sector 3) are never passed on; Tier-1 and provider routes
-  never leave; customers keep the usual rule. `LOCAL_ONLY_NEIGHBOURS` is
-  checked first and keeps precedence.
+  never leave; customers keep the usual rule. Local-only entries in
+  `PAID_PROVIDERS` are checked first and keep precedence.
 - [claude] `rank` is unchanged: its first sort key is "is the Tier-1", so
   any peer route, including `[10, 13]`, beats the Tier-1.
 
@@ -112,6 +113,60 @@ Unit tests in `src/tests.rs` (`w1_route_swap_*`) and the actual-WASM test
 check the exports, settled routes and delivered AS paths `[10, 5, 3]` and
 `[3, 5, 10]`. The [decision register](../../a4-notes/routing-policy.md) records the source
 behavior and keeps the proposed return direction distinct from confirmed terms.
+
+## Signed transit buyers (`signed.txt`)
+
+A person lists the transit agreements the website shows signed by both sides
+in [`signed.txt`](signed.txt): a sell-file name (`w2_network_transit`, at its
+README price) or `transit w2 AS25 $0.50/Mb` for any other one. `build.rs`
+resolves each line through the tracked `submission/sell/README.md` and writes
+`policy_rules::SIGNED`; any mistake (unknown or misspelled name, peer or
+cache-access file, two lines for one buyer, the W3/W4 seat clash below) fails
+`make program` and `make test`. Empty, the switch decides every policy question
+as before (unit grid test, plus an actual-WASM comparison with the base build
+in `tests/a4_signed_buyers.rs` when `A4_BASE_WASM` is set).
+
+- [user] The platform labels a team holding both a peer file and a transit file
+  with us "peer" (Round 3 logs), while the transit file bills every Mb, either
+  way, every class. Our transit files tell buyers we announce the routes of
+  every network we hold an agreement with in that world except RedBull.
+- [claude] So a listed buyer is a customer whatever its label: it ranks as a
+  customer (traffic to it earns its price), it hears our own, customers',
+  buyers' and peers' routes, and its routes go to our peers and customers.
+  `a_buyer_gets_every_network_its_transit_file_names` checks every name in
+  every transit file's list.
+- [user] Never advertise transit that would lose money; equal is fine. Each
+  paid provider has a cost in `PAID_PROVIDERS` (millionths of a dollar per Mb):
+  W2 123455 (AS19) $0.85, W2 RedBull (AS14) $0.85, W1 Network Champions (AS27)
+  $0.80 (assumed, #1139; #1233 would be $0.70), and a commented, ready row for
+  W2 GPT 1 (AS1) $0.65 (#1273). A provider's routes go to a buyer, and a buyer's
+  routes to a provider, only if the buyer's price is at least that cost.
+- [user] RedBull is never resold, at any price (`never_resold`; its microwave
+  link is full with our own traffic). Set it to `false` to let the price test
+  decide.
+- [claude] A provider with no row has no known cost, so neither direction is
+  announced for buyers (ordinary customers keep the usual rule). Listing a
+  customer-labelled buyer can therefore remove routes it had before, from any
+  provider without a row.
+- [claude] A route is never announced back to the neighbour it came from or
+  into a path that already holds the recipient. The platform already skips
+  those calls (`src/a4/mod.rs`, `fixed_point`), and the buyer branch refuses
+  them as well.
+- [claude] World 3 and World 4: our seat is AS13 in both, and the policy input
+  has no world id, nor anything else that tells them apart on every call (the
+  neighbour sets differ only by AS3 in W3 and AS30 in W4, and those show up
+  only in calls about routes through them). So a W3 or W4 transit line for AS n
+  applies to whoever is AS n in the other world. The build refuses it unless
+  that team is listed too (same price), or the line `shared-seat-ok <name>`
+  records that a person checked we hold no peer or transit agreement with that
+  other team.
+- Limits: `announce` sees only the route we use. If our best route to a
+  destination is RedBull's or an unknown-cost provider's, buyers get nothing
+  for it, even if a free or resellable route exists (rank breaks equal provider
+  routes by path, and AS14 sorts before AS19). Profit is judged against our
+  next hop only; the buyer's $600 cap is invisible (Mb past it earn nothing
+  while the provider still bills). Cache access was dropped [user]: nothing
+  gates cache traffic, and cache-access files cannot be listed.
 
 ## Experimental source-prefix policing
 

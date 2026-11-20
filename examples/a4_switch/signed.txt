@@ -1,0 +1,30 @@
+# Signed transit buyers: the switch treats these teams as customers.
+#
+# Add a line only after the website shows the file signed by BOTH sides and
+# in term for the next round. Anything after # is a comment: put the
+# agreement number and the date you read it there. Two kinds of line:
+#
+#   w2_network_transit              # a _transit file from submission/sell,
+#                                   # at its README price ($0.85)
+#   transit w2 AS25 $0.50/Mb        # any other transit agreement in which
+#                                   # that AS buys from us (e.g. an older,
+#                                   # cheaper file such as #894)
+#
+# The price decides which provider routes the buyer gets: only those of
+# providers whose cost (src/policy_rules.rs, PAID_PROVIDERS) is at or below
+# it. Listing a sell file whose README price is not the signed price gives
+# the wrong answer: use the explicit line instead.
+#
+# Then: make test && make program, and a person uploads submission/switch.wasm.
+# Remove the line (and rebuild) when the agreement ends or is cancelled.
+#
+# Only transit changes the switch: peer and cache-access files fail the
+# build, as do a misspelled name or two lines for the same buyer.
+#
+# World 3 and World 4: our seat is AS13 in both and the switch cannot tell
+# them apart, so a line for AS n there also applies to whoever is AS n in
+# the other world. The build fails unless that team is listed too (same
+# price), or you add `shared-seat-ok <name>` on its own line after checking
+# we hold no peer or transit agreement with that other team (or accepting
+# that it would get our routes without paying). For an explicit line the
+# name is world:AS, e.g. `shared-seat-ok w4:AS18`.
