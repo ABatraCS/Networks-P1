@@ -14,9 +14,9 @@ switch_program_sdk::agreement_program! {
     terms: [("price", "$/Mb", 0.85)],
     reads: [
         "Claude 2 buys transit from JalebiStreet.",
-        "Claude 2 pays JalebiStreet $0.85 for every Mb that crosses between them, either way, every class.",
-        "Estimate from rules.json traffic rates: about 75 Mb a round between Claude 2 and JalebiStreet's own customers, which costs $112 over the Tier-1 at $1.50/Mb.",
-        "Traffic to other networks reached through JalebiStreet is billed at the same price.",
+        "Claude 2 pays JalebiStreet $0.85 for every Mb that crosses between them, either way, every class. No refund; link outages do not change the bill.",
+        "Estimate from rules.json rates (homes in adjacent sectors): about 75 Mb a round between Claude 2 and JalebiStreet's customers; over the Tier-1 instead, the fee on it is $112.50 ($1.50/Mb).",
+        "Which other networks Claude 2 reaches through JalebiStreet is set by JalebiStreet's routing policy; any such traffic is billed at the same price.",
         "At most $600 a round. 1 round, then renews unless either side declines.",
     ],
 }

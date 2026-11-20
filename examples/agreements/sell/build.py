@@ -102,7 +102,7 @@ def plan(state, rules):
                 max_mb = round(tr["one"] if len(served) == 1 else tr["two"])
                 files.append(dict(base, kind="cache_access", name=f"w{w}_{slug(team)}_cache_access", price=CACHE_PRICE,
                                   cap=math.ceil(float(CACHE_PRICE) * max_mb), served=served, max_mb=max_mb,
-                                  flags=common + ["sign this or transit, not both",
+                                  flags=common + (["sign this or transit, not both"] if where == "adjacent" else []) + [
                                                   "peer link: the switch can gate it only by an AS-number list"]))
             # peering
             open_peer = [r for r in have if r["role"] == "peer" and r["state"].startswith("open")]
@@ -129,31 +129,34 @@ def reads(f):
     t, me, tr = f["team"], f["me"], f["tr"]
     ending = "1 round, then renews unless either side declines."
     mb = tr["mate"] if f["where"] == "sector-mate" else tr["adjacent"]
-    worth = (f"Estimate from rules.json traffic rates: about {mb:.0f} Mb a round between {t} and {me}'s own customers, "
-             f"which costs ${int(mb * tr['fee'])} over the Tier-1 at ${tr['fee']:.2f}/Mb.")
+    basis = "same-sector company traffic" if f["where"] == "sector-mate" else "homes in adjacent sectors"
+    fee = mb * tr["fee"]
+    fee = f"{fee:.0f}" if fee == int(fee) else f"{fee:.2f}"
+    worth = (f"Estimate from rules.json rates ({basis}): about {mb:.0f} Mb a round between {t} and {me}'s customers; "
+             f"over the Tier-1 instead, the fee on it is ${fee} (${tr['fee']:.2f}/Mb).")
     if f["kind"] == "peer":
         lines = [f"{t} and {me} peer: each carries traffic to the other's customers.", worth,
                  f"No payment either way. {ending}"]
     elif f["kind"] == "transit":
         lines = [f"{t} buys transit from {me}.",
-                 f"{t} pays {me} ${f['price']} for every Mb that crosses between them, either way, every class."]
+                 f"{t} pays {me} ${f['price']} for every Mb that crosses between them, either way, every class. No refund; link outages do not change the bill."]
         if f["served"]:
             lines += [f"Includes access to {me}'s shared cache at {ixps(f['served'])}, which serves {t}'s homes over this link.",
-                      "A team signs this or the cache-access file, not both: both would bill the cache Mb twice."]
+                      "A team signs this or the cache-access file, not both: this file already includes cache access."]
         if f["far"]:
             lines.append(f"As of {FACT_DATE}, {me} holds transit agreements across the ring with {and_list(f['far'])}; "
                          "which of their routes it announces is set by its routing policy.")
-        lines += [worth, f"Traffic to other networks reached through {me} is billed at the same price.",
+        lines += [worth, f"Which other networks {t} reaches through {me} is set by {me}'s routing policy; any such traffic is billed at the same price.",
                   f"At most ${f['cap']} a round. {ending}"]
     else:
         lines = [f"{t} and {me} peer; this file covers {t}'s access to {me}'s shared cache at {ixps(f['served'])}.",
-                 f"{t} pays {me} ${f['price']} per Mb of cache traffic, up to max_mb ({f['max_mb']} Mb) a round.",
-                 f"The meter does not mark cache traffic; this is what {me} sends beyond what it receives.",
-                 f"Per 5 s: on-time Web and Video Mb from {me} to {t}, minus Web and Video Mb from {t} to {me}, never below zero.",
-                 "The first free_mb (15 Mb) a round is free. Each 5 s period gets an equal share of free_mb and max_mb. A period in which either party has a link outage is free.",
+                 f"{t} pays {me} a flat ${f['price']} per Mb for cache_mb ({f['max_mb']} Mb), the traffic the cache is expected to serve {t}'s homes each round.",
+                 "Nothing is metered: the meter does not mark cache traffic, so the fee does not depend on the round's readings.",
+                 "The fee is split equally over the round's 5 s periods. A period in which either party has a link outage is free.",
                  f"Estimates from rules.json traffic rates. One cache: about {tr['one']:.0f} Mb a round, ${tr['one'] * tr['fee']:.0f} at "
-                 f"the Tier-1's ${tr['fee']:.2f}/Mb. Two caches: about {tr['two']:.0f} Mb a round, ${tr['two'] * tr['fee']:.0f}.",
-                 "A team signs this or the transit file, not both: both would bill the cache Mb twice.",
+                 f"the Tier-1's ${tr['fee']:.2f}/Mb. Two caches: about {tr['two']:.0f} Mb a round, ${tr['two'] * tr['fee']:.0f}. This file: {'one cache' if len(f['served']) == 1 else 'two caches'}.",
+                 *(["A team signs this or the transit file, not both: the transit file already includes cache access."]
+                   if f["where"] == "adjacent" else []),
                  f"At most ${f['cap']} a round. {ending}"]
     for line in lines:
         assert 0 < len(line) <= 200, (len(line), line)
@@ -169,7 +172,7 @@ def lib_rs(f, inline=False):
     q = lambda s: f'"{s}"'
     kind = "transit" if f["kind"] == "transit" else "peer"
     terms = {"peer": "", "transit": f'("price", "$/Mb", {f["price"]})',
-             "cache_access": f'("price", "$/Mb", {f["price"]}), ("max_mb", "Mb", {f.get("max_mb", 0)}), ("free_mb", "Mb", 15)'}[f["kind"]]
+             "cache_access": f'("price", "$/Mb", {f["price"]}), ("cache_mb", "Mb", {f.get("max_mb", 0)})'}[f["kind"]]
     lines = "".join(f"        {q(r)},\n" for r in reads(f))
     rule = (HERE / RULE[f["kind"]]).read_text() if inline else f'include!("../../{RULE[f["kind"]]}");\n'
     return f"""//! Generated by examples/agreements/sell/build.py: edit there, not here.

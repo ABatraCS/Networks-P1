@@ -14,7 +14,7 @@ In every file JalebiStreet can only be paid. All run 1 round, then renew unless 
 | 1 | 123455 | 3 | adjacent | `w1/w1_123455_transit.wasm` | transit | $0.85/Mb | $600 | label stays peer while peer file #420 runs (in term through round 5): buyer is billed but gets no customer routes or label-gated cache access until that peer file ends or both sides cancel it; sign this or cache access, not both |
 | 1 | boneless | 4 | adjacent | `w1/w1_boneless_peer.wasm` | peer | free | $0 | spare: peer #610 already covers the next round (in term) |
 | 1 | boneless | 4 | adjacent | `w1/w1_boneless_transit.wasm` | transit | $0.85/Mb | $600 | label stays peer while peer file #610 runs (in term through round 5): buyer is billed but gets no customer routes or label-gated cache access until that peer file ends or both sides cancel it |
-| 1 | Bmobile | 6 | sector-mate | `w1/w1_bmobile_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
+| 1 | Bmobile | 6 | sector-mate | `w1/w1_bmobile_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 | peer link: the switch can gate it only by an AS-number list |
 | 1 | Bmobile | 6 | sector-mate | `w1/w1_bmobile_peer.wasm` | peer | free | $0 | spare: peer #571 already covers the next round (renews) |
 | 1 | Stray Lanterns | 7 | sector-mate | `w1/w1_stray_lanterns_peer.wasm` | peer | free | $0 | spare: peer #613 already covers the next round (in term) |
 | 1 | network | 8 | sector-mate | `w1/w1_network_peer.wasm` | peer | free | $0 | no peer file covers the next round |
@@ -45,9 +45,9 @@ In every file JalebiStreet can only be paid. All run 1 round, then renew unless 
 | 2 | network | 28 | adjacent | `w2/w2_network_peer.wasm` | peer | free | $0 | no peer file covers the next round |
 | 2 | network | 28 | adjacent | `w2/w2_network_transit.wasm` | transit | $0.85/Mb | $600 |  |
 | 2 | Anycast Badgers | 30 | sector-mate | `w2/w2_anycast_badgers_peer.wasm` | peer | free | $0 | spare: peer #616 already covers the next round (in term) |
-| 2 | Burst Lanterns | 31 | sector-mate | `w2/w2_burst_lanterns_cache_access.wasm` | cache access | $0.75/Mb up to 192 Mb | $144 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
+| 2 | Burst Lanterns | 31 | sector-mate | `w2/w2_burst_lanterns_cache_access.wasm` | cache access | $0.75/Mb up to 192 Mb | $144 | peer link: the switch can gate it only by an AS-number list |
 | 2 | Burst Lanterns | 31 | sector-mate | `w2/w2_burst_lanterns_peer.wasm` | peer | free | $0 | spare: peer #454 already covers the next round (renews) |
-| 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_cache_access.wasm` | cache access | $0.75/Mb up to 192 Mb | $144 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
+| 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_cache_access.wasm` | cache access | $0.75/Mb up to 192 Mb | $144 | peer link: the switch can gate it only by an AS-number list |
 | 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_peer.wasm` | peer | free | $0 | spare: peer #330 already covers the next round (in term) |
 | 3 | Claude 2 | 9 | adjacent | `w3/w3_claude_2_peer.wasm` | peer | free | $0 | AI seat: acts after results, not before tonight's cutoff; spare: peer #625 already covers the next round (in term) |
 | 3 | Claude 2 | 9 | adjacent | `w3/w3_claude_2_transit.wasm` | transit | $0.85/Mb | $600 | AI seat: acts after results, not before tonight's cutoff; label stays peer while peer file #625 runs (in term through round 5): buyer is billed but gets no customer routes or label-gated cache access until that peer file ends or both sides cancel it |
@@ -58,7 +58,7 @@ In every file JalebiStreet can only be paid. All run 1 round, then renew unless 
 | 3 | fastnetworkteam | 12 | adjacent | `w3/w3_fastnetworkteam_peer.wasm` | peer | free | $0 | spare: peer #627 already covers the next round (in term) |
 | 3 | fastnetworkteam | 12 | adjacent | `w3/w3_fastnetworkteam_transit.wasm` | transit | $0.85/Mb | $600 | label stays peer while peer file #627 runs (in term through round 5): buyer is billed but gets no customer routes or label-gated cache access until that peer file ends or both sides cancel it |
 | 3 | Net_doesnt_work | 14 | sector-mate | `w3/w3_net_doesnt_work_peer.wasm` | peer | free | $0 | no peer file covers the next round |
-| 3 | jknetwork | 15 | sector-mate | `w3/w3_jknetwork_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
+| 3 | jknetwork | 15 | sector-mate | `w3/w3_jknetwork_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 | peer link: the switch can gate it only by an AS-number list |
 | 3 | jknetwork | 15 | sector-mate | `w3/w3_jknetwork_peer.wasm` | peer | free | $0 | spare: peer #841 already covers the next round (renews) |
 | 3 | Stray Otters | 16 | sector-mate | `w3/w3_stray_otters_peer.wasm` | peer | free | $0 | spare: peer #633 already covers the next round (in term) |
 | 3 | Claude 1 | 17 | adjacent | `w3/w3_claude_1_peer.wasm` | peer | free | $0 | AI seat: acts after results, not before tonight's cutoff; spare: peer #624 already covers the next round (in term) |

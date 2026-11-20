@@ -14,11 +14,11 @@ switch_program_sdk::agreement_program! {
     terms: [("price", "$/Mb", 0.85)],
     reads: [
         "spatulameow buys transit from JalebiStreet.",
-        "spatulameow pays JalebiStreet $0.85 for every Mb that crosses between them, either way, every class.",
+        "spatulameow pays JalebiStreet $0.85 for every Mb that crosses between them, either way, every class. No refund; link outages do not change the bill.",
         "Includes access to JalebiStreet's shared cache at IXP 4, which serves spatulameow's homes over this link.",
-        "A team signs this or the cache-access file, not both: both would bill the cache Mb twice.",
-        "Estimate from rules.json traffic rates: about 75 Mb a round between spatulameow and JalebiStreet's own customers, which costs $112 over the Tier-1 at $1.50/Mb.",
-        "Traffic to other networks reached through JalebiStreet is billed at the same price.",
+        "A team signs this or the cache-access file, not both: this file already includes cache access.",
+        "Estimate from rules.json rates (homes in adjacent sectors): about 75 Mb a round between spatulameow and JalebiStreet's customers; over the Tier-1 instead, the fee on it is $112.50 ($1.50/Mb).",
+        "Which other networks spatulameow reaches through JalebiStreet is set by JalebiStreet's routing policy; any such traffic is billed at the same price.",
         "At most $600 a round. 1 round, then renews unless either side declines.",
     ],
 }

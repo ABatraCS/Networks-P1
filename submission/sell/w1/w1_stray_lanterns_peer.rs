@@ -20,7 +20,7 @@ switch_program_sdk::agreement_program! {
     terms: [],
     reads: [
         "Stray Lanterns and JalebiStreet peer: each carries traffic to the other's customers.",
-        "Estimate from rules.json traffic rates: about 150 Mb a round between Stray Lanterns and JalebiStreet's own customers, which costs $225 over the Tier-1 at $1.50/Mb.",
+        "Estimate from rules.json rates (same-sector company traffic): about 150 Mb a round between Stray Lanterns and JalebiStreet's customers; over the Tier-1 instead, the fee on it is $225 ($1.50/Mb).",
         "No payment either way. 1 round, then renews unless either side declines.",
     ],
 }

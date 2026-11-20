@@ -81,13 +81,17 @@ actions were taken. Round 4 cutoff in this API snapshot: November 19, 22:00 CT.
   replay shows what cache packets look like in the game.
 - [user, 2026-11-19 ~20:00 CT] Revised prices and built files: transit
   **$0.85/Mb** (includes cache access for cache parties), cache access
-  **$0.75/Mb** up to the expected Mb with outage periods free, and free
+  **$0.75/Mb** on the expected Mb with outage periods free, and free
   peering. 84 files in `submission/sell/` (index `README.md`), generator
   `examples/agreements/sell/build.py`, test `tests/a4_sell_files.rs` (4/4
-  pass: JalebiStreet never pays in any file). Nothing uploaded. [claude]
-  added a 15 Mb/round free allowance to the cache rule, because ordinary
-  traffic imbalance billed Bmobile (W4) $11 on Round 3 readings with no
-  cache; no transit files for sector-mates (logged rule) or for teams we
+  pass: JalebiStreet never pays in any file). Nothing uploaded. [user]
+  the cache fee is **flat**, not metered: $0.75 x the expected Mb ($90 for
+  one cache, $144 for two), with each 5 s outage period free; the earlier
+  metered estimate and its 15 Mb allowance were removed. Twelve Haiku
+  reviewers checked every built file against its words; their valid
+  findings (exact $112.50 fee, basis of the 150 Mb sector-mate figure, "no
+  refund" on transit, no promise of routes) are applied. [claude]
+  no transit files for sector-mates (logged rule) or for teams we
   buy from.
 - Round 3 switch logs: a team holding both a peer file and a transit file
   with us is labelled **peer** (W2 GPT 2, W4 GPT 2, W4 Rapid Otters); only

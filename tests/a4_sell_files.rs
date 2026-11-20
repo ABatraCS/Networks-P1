@@ -73,9 +73,9 @@ fn embedded_deals_are_as_specified() {
             "peer" => { assert_eq!(d.cap, 0, "{n}"); assert!(terms.is_empty(), "{n}"); }
             "transit" => { assert_eq!(d.cap, 600, "{n}"); assert_eq!(terms, [("price", 850_000)], "{n}"); }
             _ => {
-                let max_mb = term(&f, "max_mb");
-                assert!(max_mb == 120_000_000 || max_mb == 192_000_000, "{n}: max_mb {max_mb}");
-                assert_eq!(terms, [("price", 750_000), ("max_mb", max_mb), ("free_mb", 15_000_000)], "{n}");
+                let max_mb = term(&f, "cache_mb");
+                assert!(max_mb == 120_000_000 || max_mb == 192_000_000, "{n}: cache_mb {max_mb}");
+                assert_eq!(terms, [("price", 750_000), ("cache_mb", max_mb)], "{n}");
                 assert_eq!(d.cap as i64, (750_000 * (max_mb / 1_000_000) + 999_999) / 1_000_000, "{n}: cap = ceil(0.75 x max_mb)");
                 assert!(d.reads.iter().any(|r| r.contains("One cache: about 120 Mb") && r.contains("$180") && r.contains("Two caches: about 192 Mb") && r.contains("$288")), "{n}");
             }
@@ -115,7 +115,7 @@ fn rule_arithmetic() {
     for f in files() {
         let n = name(&f);
         let p = |rows, out| pay(&f, [T, J], rows, out);
-        assert_eq!(p(vec![], vec![]), [0.0, 0.0], "{n}");
+        if f.kind != "cache_access" { assert_eq!(p(vec![], vec![]), [0.0, 0.0], "{n}"); } // the cache fee is flat
         match f.kind {
             "peer" => assert_eq!(p(vec![rd(J, T, 0, 1, 500, 0, 0), rd(T, J, 1, 2, 300, 9, 9)], vec![]), [0.0, 0.0], "{n}"),
             "transit" => {
@@ -127,21 +127,12 @@ fn rule_arithmetic() {
             }
             _ => {
                 let cap = f.deal.cap as f64;
-                // Symmetric traffic: no cache Mb.
-                assert_eq!(p(vec![rd(J, T, 0, 1, 60, 0, 0), rd(T, J, 0, 1, 60, 0, 0), rd(J, T, 1, 2, 9, 0, 0), rd(T, J, 1, 2, 9, 0, 0)], vec![]), [0.0, 0.0], "{n}");
-                // 60 Mb of on-time excess in each 5 s, less 7.5 Mb free in each: 105 Mb x $0.75 = $78.75.
-                assert_eq!(p(vec![rd(J, T, 0, 2, 17, 0, 0), rd(T, J, 0, 2, 10, 0, 0), rd(J, T, 1, 1, 7, 0, 0)], vec![]), [0.0, 0.0], "{n}: a gap inside free_mb is free");
-                let excess = || vec![rd(J, T, 0, 2, 70, 0, 0), rd(T, J, 0, 2, 10, 0, 0), rd(J, T, 1, 1, 60, 0, 0)];
-                assert_eq!(p(excess(), vec![]), [78.75, -78.75], "{n}");
-                // Excess over max_mb is not billed.
-                assert_eq!(p(vec![rd(J, T, 0, 2, 900, 0, 0), rd(J, T, 1, 2, 900, 0, 0)], vec![]), [cap, -cap], "{n}");
+                // A flat fee: the same whatever crossed, or nothing at all.
+                assert_eq!(p(vec![], vec![]), [cap, -cap], "{n}");
+                assert_eq!(p(vec![rd(J, T, 0, 2, 900, 0, 0), rd(T, J, 1, 1, 500, 9, 9)], vec![]), [cap, -cap], "{n}");
                 // A 5 s period with an outage of either party is free; the other still bills.
-                assert_eq!(p(excess(), vec![outage(T, 2, 1_000, 2_000)]), [39.375, -39.375], "{n}");
-                assert_eq!(p(excess(), vec![outage(J, 1, 4_999, 5_001)]), [0.0, 0.0], "{n}");
-                // Late or lost excess is free, and so are Calls and Trading.
-                assert_eq!(p(vec![rd(J, T, 0, 2, 0, 60, 30), rd(J, T, 1, 3, 60, 0, 0), rd(J, T, 1, 4, 60, 0, 0)], vec![]), [0.0, 0.0], "{n}");
-                // What the team sends us beyond what it receives is never billed to us.
-                assert_eq!(p(vec![rd(T, J, 0, 2, 500, 0, 0)], vec![]), [0.0, 0.0], "{n}");
+                assert_eq!(p(vec![], vec![outage(T, 2, 1_000, 2_000)]), [cap / 2.0, -cap / 2.0], "{n}");
+                assert_eq!(p(vec![], vec![outage(J, 1, 4_999, 5_001)]), [0.0, 0.0], "{n}");
             }
         }
     }
@@ -169,7 +160,6 @@ fn real(world: u32, team: &str) -> Option<(u32, u32, Vec<ReadingW>)> {
 #[test]
 fn bills_on_saved_round_3_readings() {
     println!("{:<44} {:>9} {:>10}", "file", "Mb", "would pay");
-    let mut over = vec![];
     for f in files() {
         let Some((them, us, rows)) = real(f.world, &f.deal.parties[0]) else {
             println!("{:<44} {:>9} {:>10}", name(&f), "-", "no readings");
@@ -182,9 +172,38 @@ fn bills_on_saved_round_3_readings() {
         match f.kind {
             "peer" => assert_eq!(team, 0.0, "{}", name(&f)),
             "transit" => assert!((team - (0.85 * mb).min(600.0)).abs() < 0.01, "{}: {team} for {mb} Mb", name(&f)),
-            _ => if team >= 10.0 { over.push((name(&f), team)); },
+            _ => assert_eq!(team, f.deal.cap as f64, "{}: flat fee", name(&f)),
         }
     }
-    // No cache existed in Round 3, so the cache rule should bill about nothing on those readings.
-    assert!(over.is_empty(), "cache files billing $10 or more on Round 3 readings: {over:?}");
+}
+
+/// For review by a person or an agent: writes target/sell-review/<name>.txt with what the built wasm
+/// itself holds (embedded deal) and what it pays on fixed scenarios. Run with `-- --ignored dump_for_review`.
+#[test]
+#[ignore]
+fn dump_for_review() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/sell-review");
+    std::fs::create_dir_all(&dir).unwrap();
+    for f in files() {
+        let d = &f.deal;
+        let mut t = format!("FILE {}.wasm ({} bytes)\nEMBEDDED DEAL (read from the wasm)\nworld: {}\nparties: {:?}\nlinks (first buys from second for transit): {:?}\ncap: ${} a round per party\nrounds: {}\nterms: {:?}\nreads:\n",
+            name(&f), f.wasm.len(), d.world, d.parties, d.links, d.cap, d.rounds,
+            d.terms.iter().map(|x| format!("{} = {} {}", x.0, x.2, x.1)).collect::<Vec<_>>());
+        for r in &d.reads { t += &format!("  - {r}\n"); }
+        t += "\nPAYMENTS (the wasm's settle run in the kit; a round is two 5 s periods; dollars; positive = pays, negative = receives)\n";
+        let cases: Vec<(&str, Vec<ReadingW>, Vec<OutageW>)> = vec![
+            ("nothing crossed, no outage", vec![], vec![]),
+            ("100 Mb Web team->JalebiStreet on time", vec![rd(T, J, 0, 1, 100, 0, 0)], vec![]),
+            ("100 Mb Video JalebiStreet->team on time", vec![rd(J, T, 1, 2, 100, 0, 0)], vec![]),
+            ("50 Mb Calls each way, of which 20 Mb late each way", vec![rd(T, J, 0, 3, 30, 20, 0), rd(J, T, 0, 3, 30, 20, 0)], vec![]),
+            ("5000 Mb Video team->JalebiStreet on time", vec![rd(T, J, 0, 2, 5000, 0, 0)], vec![]),
+            ("100 Mb Web team->JalebiStreet on time; the team has a link outage in the first 5 s period only", vec![rd(T, J, 0, 1, 100, 0, 0)], vec![outage(T, 2, 1_000, 3_000)]),
+            ("100 Mb Web team->JalebiStreet on time; JalebiStreet has a link outage for the whole round", vec![rd(T, J, 0, 1, 100, 0, 0)], vec![outage(J, 2, 0, 10_000)]),
+        ];
+        for (label, rows, outs) in cases {
+            let p = pay(&f, [T, J], rows, outs);
+            t += &format!("  {label}: team {:.2}, JalebiStreet {:.2}\n", p[0], p[1]);
+        }
+        std::fs::write(dir.join(format!("{}.txt", name(&f))), t).unwrap();
+    }
 }

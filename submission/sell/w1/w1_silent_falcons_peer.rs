@@ -20,7 +20,7 @@ switch_program_sdk::agreement_program! {
     terms: [],
     reads: [
         "Silent Falcons and JalebiStreet peer: each carries traffic to the other's customers.",
-        "Estimate from rules.json traffic rates: about 75 Mb a round between Silent Falcons and JalebiStreet's own customers, which costs $112 over the Tier-1 at $1.50/Mb.",
+        "Estimate from rules.json rates (homes in adjacent sectors): about 75 Mb a round between Silent Falcons and JalebiStreet's customers; over the Tier-1 instead, the fee on it is $112.50 ($1.50/Mb).",
         "No payment either way. 1 round, then renews unless either side declines.",
     ],
 }
