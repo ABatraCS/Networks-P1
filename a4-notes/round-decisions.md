@@ -30,13 +30,20 @@ Round 4. Rows further down hold the reasoning; this is the summary.
 | W2 | **Ended**: old-form peering with network (#635); its peer file was not signed | — | — |
 | W2 | **Renewed**: we buy from 123455 (#434, $0.85); GPT 2 buys from us (#894, $0.50); BLA peer (#454). RedBull transit #498 runs to Round 4 | #434, #894, #454, #498 | #498 ends after Round 4: remove RedBull from `PAID_PROVIDERS`/`LAST_RESORT_PROVIDERS` then |
 | W3 | **New**: peering with Net_doesnt_work (#1256), Lucky Comets (#1257), 123455 (#1060), Rounds 4–6; we buy backup from jknetwork (#1272), Round 4 | #1256, #1257, #1060, #1272 | — |
-| W3 | **Renewed**: jknetwork backup to us (#713) and peer (#841); our backup buy from Stray Otters (#849) | #713, #841, #849 | #713/#849 keep Round 3 terms |
+| W3 | **Renewed**: we sell backup to jknetwork (#713) and peer with it (#841); mutual backup with Stray Otters (#849, each buys from the other at $0.60/0.60/15/4, cap $150) | #713, #841, #849 | #713/#849 keep Round 3 terms. #713's refund billed our own looping packets in Round 4 ($37.44): rewrite or decline before it renews ([round-4-findings.md](round-4-findings.md)) |
 | W3 | **Hardware**: low-latency access (#178) installed from Round 4 | hardware #178 | Measure the gain after the round |
 | W4 | **New**: we buy transit from Rapid Otters (AS18), $0.50/Mb on time, cap $200, Round 4; peering with Lucky Comets (#1277, Rounds 4–6) and LAN Lords (#1101, Round 4) | #1278, #1277, #1101 | AS18 is labelled peer (peer #636 beside #1278), so we rank its routes as free though they cost $0.50 |
 | W4 | **Ended**: Rapid Otters buying from us (#876, they declined) | — | — |
-| W4 | **Renewed**: we buy from 123455 (#509, $0.50); GPT 2 buys from us (#897, $0.50); GPT 1 (#82) and BMO (#594) peers; boneless backup to us (#714) | #509, #897, #82, #594, #714 | GPT 2 still gets no customer routes in W4 (shared seat) |
+| W4 | **Renewed**: 123455 buys from us (#509, $0.50 every Mb either way, $50 refund under 90% on time, cap $400); GPT 2 buys from us (#897, $0.50); GPT 1 (#82) and BMO (#594) peers; we sell backup to boneless (#714) | #509, #897, #82, #594, #714 | GPT 2 still gets no customer routes in W4 (shared seat). 123455 as customer outranks Lucky Comets' direct peer route: all our traffic to AS14 went through 123455 in Round 4 ([round-4-findings.md](round-4-findings.md)) |
 | All | **Hardware**: a repair crew in every world (#126, #131, #135, #138); shared caches won in Auction 2 and installed: W1 IXP 1 (#90: 123455, Bmobile), W2 IXP 0 (#123) and IXP 7 (#124), W3 IXP 4 (#92: jknetwork, spatulameow), W4 IXP 3 (#94: Bmobile). Joint-bid files #990, #991, #996, #998, #999 run Rounds 4–9 at $0 | hardware list; joint-bid files | Measure cache hits after the round. The caches need a peer agreement with each partner, all in force |
 | All | **Switch** (release 4.0.0, sha256 `174ac107…`): GPT 2 listed as a W2 signed buyer; GPT 1 added in W2, never resold; RedBull ranked last among W2 providers; Network Champions back at $0.80 in W1; W4 Rapid Otters swaps deleted | Switch table below | Upload not confirmed through the API: a person checks which wasm the website shows. RedBull last moves far-sector W2 traffic off the 12 ms microwave link onto 22 ms links (Trading target 30 ms): check W2 Trading on-time rate |
+
+### Round 4 results
+
+What the Round 4 statements, readings and replays show (read API `as_of`
+2026-11-20T05:24:59Z), each finding labelled business or switch:
+[round-4-findings.md](round-4-findings.md). Its recommendations are
+**proposed**, not decided.
 
 ### Urgent viewer renewal support
 

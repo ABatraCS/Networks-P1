@@ -7,6 +7,7 @@ old theories, snapshot dashboards and one-off experiments are in
 | File | Purpose |
 |---|---|
 | [round-decisions.md](round-decisions.md) | Running log of each round's decisions, reasons and follow-ups |
+| [round-4-findings.md](round-4-findings.md) | Round 4 results by world, each finding labelled business or switch; scripts in [tools/replay_analysis/](../tools/replay_analysis/) |
 | [insight.md](insight.md) | Strategy ideas and their rule limits |
 | [dubious-practices.md](dubious-practices.md) | Hardball tactics, their rule status, and decisions per case |
 | [findings.md](findings.md) | Current mechanics and implementation status |
