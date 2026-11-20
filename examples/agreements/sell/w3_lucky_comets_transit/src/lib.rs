@@ -15,9 +15,8 @@ switch_program_sdk::agreement_program! {
     reads: [
         "Lucky Comets buys transit from JalebiStreet. At most $600 a round. 1 round, then renews unless either side declines.",
         "Lucky Comets pays JalebiStreet $0.85 for every Mb that crosses between them, either way, every class. No refund; link outages do not change the bill.",
-        "As of 2026-11-19, JalebiStreet holds agreements in this world with 10 other networks: 123455, Anycast Badgers, Claude 1, Claude 2, fastnetworkteam, jknetwork, Network Champions, networkarena,",
-        "spatulameow, Stray Otters.",
-        "123455 sits on the far side of the ring; JalebiStreet peers with it.",
+        "As of 2026-11-19, JalebiStreet holds agreements in this world with 10 other networks.",
+        "JalebiStreet peers with a network on the far side of the ring.",
         "JalebiStreet announces these networks' routes to its transit customers; traffic to them through JalebiStreet is billed at the same price.",
         "Estimate from rules.json rates (homes in adjacent sectors): about 75 Mb a round between Lucky Comets and JalebiStreet's customers; over the Tier-1 instead, the fee on it is $112.50 ($1.50/Mb).",
     ],

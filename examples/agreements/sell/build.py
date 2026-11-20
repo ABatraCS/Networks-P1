@@ -117,18 +117,7 @@ def plan(state, rules):
                                   cap=math.ceil(float(CACHE_PRICE) * max_mb), served=served, max_mb=max_mb,
                                   flags=common + (["sign this or transit, not both"] if where == "adjacent" else []) + [
                                                   "peer link: the switch can gate it only by an AS-number list"]))
-            # peering
-            open_peer = [r for r in have if r["role"] == "peer" and r["state"].startswith("open")]
-            live_peer = [r for r in live if r["role"] == "peer"]
-            selling = [r for r in live if r["role"] == "we sell"]
-            if open_peer:
-                skipped.append((w, team, "peer", f"their own peer file #{open_peer[0]['id']} is open to us: sign theirs instead"))
-            elif selling and not live_peer:
-                skipped.append((w, team, "peer", f"pays us for transit (#{selling[0]['id']}) with no peer file: free peering would let it drop the transit"))
-            else:
-                flags = common + ([f"spare: peer #{live_peer[0]['id']} already covers the next round ({live_peer[0]['state']})"]
-                                  if live_peer else ["no peer file covers the next round"])
-                files.append(dict(base, kind="peer", name=f"w{w}_{slug(team)}_peer", price="0", cap=0, flags=flags))
+            # Peering files are not built here: a teammate handles peering offers (user, 2026-11-19).
     order = lambda f: (0 if (f["world"] == 2 and f["kind"] == "transit") else 1 if f["kind"] == "cache_access" else 2,
                        f["world"], f["name"])
     return sorted(files, key=order), skipped
@@ -156,20 +145,12 @@ def reads(f):
         if f["served"]:
             lines.append(f"Includes access to {me}'s shared cache at {ixps(f['served'])}, which serves {t}'s homes over this link.")
         if f["reach"]:
-            head = f"As of {FACT_DATE}, {me} holds agreements in this world with {len(f['reach'])} other networks: "
-            chunk = head
-            for i, name in enumerate(f["reach"]):
-                piece = name + ("." if i == len(f["reach"]) - 1 else ", ")
-                if len(chunk) + len(piece) > 198:
-                    lines.append(chunk.rstrip()); chunk = ""
-                chunk += piece
-            lines.append(chunk)
-        for prov in f["far"]:
-            ases = FAR_ASES.get((f["world"], prov))
-            lines.append(f"{prov} reaches across the ring" + (f" (ASes {ases} when last measured)" if ases else "") +
-                         f"; {me} buys transit from it.")
-        for peer in f["far_peers"]:
-            lines.append(f"{peer} sits on the far side of the ring; {me} peers with it.")
+            lines.append(f"As of {FACT_DATE}, {me} holds agreements in this world with {len(f['reach'])} other networks.")
+        if f["far"]:
+            ases = [FAR_ASES[(f["world"], prov)] for prov in f["far"] if (f["world"], prov) in FAR_ASES]
+            lines.append(f"{me} buys transit that reaches across the ring" + (f" (ASes {', '.join(ases)} when last measured)." if ases else "."))
+        elif f["far_peers"]:
+            lines.append(f"{me} peers with a network on the far side of the ring.")
         lines += [f"{me} announces these networks' routes to its transit customers; traffic to them through {me} is billed at the same price.",
                   worth]
     else:
