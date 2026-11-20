@@ -1,0 +1,2 @@
+# Fixture for tests/a4_signed_buyers.rs: W1 Silent Falcons (AS11) signed transit.
+w1_silent_falcons_transit

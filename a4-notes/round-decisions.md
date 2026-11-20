@@ -113,6 +113,21 @@ actions were taken. Round 4 cutoff in this API snapshot: November 19, 22:00 CT.
   transit-only 123455 (W4) was customer. The transit file still bills. The
   switch part (user: to be done by hand later) needs a per-AS "treat as
   customer" list, as the W4 Rapid Otters swap rule already does.
+- Signed-buyer switch rules, built on a side branch, not merged or uploaded.
+  [user, 2026-11-19 evening CT] Treat signed transit buyers as customers;
+  never advertise unprofitable transit, equal is fine; RedBull never resold;
+  W1 Network Champions counts as signed at $0.80 (#1139; $0.70 if #1233 was
+  the one signed); W2 GPT 1 (#1273, $0.65) ready to enable; cache access
+  dropped. [claude] `examples/a4_switch/signed.txt` lists signed transit
+  files (or `transit w2 AS25 $0.50/Mb` lines); `build.rs` turns it into
+  per-seat tables, costs live in `PAID_PROVIDERS`. A listed buyer ranks as
+  a customer; a provider with no cost row is not resold to buyers either
+  way. W3/W4 share seat AS13 and the policy cannot tell them apart, so the
+  build refuses a W3/W4 line unless the same AS's team in the other world is
+  listed or `shared-seat-ok` is written. The list starts empty: identical
+  decisions to the base build, checked on a grid in native code and in WASM.
+  Revisit: once a buyer is listed, W4-EXPORT-001/002 are redundant for
+  Rapid Otters and should be deleted with their tests.
 - **To do before 04:00Z:** old-form peerings ended with Round 3 and do not
   renew: W1 LAN Lords (#613), W1 network (#634), W2 network (#635). Sign a
   file with each or Round 4 runs with no link to them.
