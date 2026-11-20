@@ -28,3 +28,5 @@
 # we hold no peer or transit agreement with that other team (or accepting
 # that it would get our routes without paying). For an explicit line the
 # name is world:AS, e.g. `shared-seat-ok w4:AS18`.
+
+transit w2 AS25 $0.50/Mb    # GPT 2, #894 (renews into R4; peer #617 beside it), read 21:12 CT 2026-11-19

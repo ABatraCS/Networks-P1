@@ -1,6 +1,6 @@
 //! Signed transit buyers and the signed list (signed.txt -> SIGNED).
 use crate::policy::{self, Tables};
-use crate::policy_rules::{Buyer, PaidProvider, PAID_PROVIDERS, PEER_SWAP_EXPORTS, SIGNED};
+use crate::policy_rules::{Buyer, PaidProvider, LAST_RESORT_PROVIDERS, PAID_PROVIDERS, PEER_SWAP_EXPORTS, SIGNED};
 use crate::signed_list;
 use switch_program_sdk::wire::*;
 
@@ -9,23 +9,20 @@ use switch_program_sdk::wire::*;
 // policy.rs + policy_rules.rs), to prove an empty list changes nothing.
 mod before {
     use switch_program_sdk::wire::{self, AnnounceInputW, RankInputW};
-    const LOCAL_ONLY: &[(u32, u32)] = &[(29, 19), (29, 14)];
-    const SWAPS: &[(u32, &[u32], &[u32])] = &[
-        (5, &[10], &[1, 2, 3, 4]),
-        (5, &[1, 2, 3, 4], &[10]),
-        (13, &[18], &[9, 10, 11, 12, 14, 15, 16]),
-        (13, &[9, 10, 11, 12, 14, 15, 16], &[18]),
-    ];
+    // Synced to the Round 4 rule tables (GPT 1 added, W4 swaps gone, W2 RedBull last).
+    const LOCAL_ONLY: &[(u32, u32)] = &[(29, 19), (29, 14), (29, 1)];
+    const SWAPS: &[(u32, &[u32], &[u32])] = &[(5, &[10], &[1, 2, 3, 4]), (5, &[1, 2, 3, 4], &[10])];
     pub fn rank(input: &RankInputW) -> usize {
         let cost = |rel: u8| match rel {
             wire::A4_CUSTOMER => 1,
             wire::A4_PEER => 2,
             _ => 3,
         };
+        let last = |r: &wire::PolicyRouteW| input.as_id == 29 && r.neighbour == 14 && r.rel == wire::A4_PROVIDER;
         (0..input.routes.len())
             .min_by_key(|&i| {
                 let r = &input.routes[i];
-                (r.rel == wire::A4_TIER1, cost(r.rel), r.as_path.len(), r.as_path.clone())
+                (r.rel == wire::A4_TIER1, cost(r.rel) + last(r) as u8, r.as_path.len(), r.as_path.clone())
             })
             .unwrap_or(0)
     }
@@ -56,7 +53,7 @@ mod before {
 const EMPTY: &[Buyer] = &[];
 
 fn tables<'a>(signed: &'a [Buyer]) -> Tables<'a> {
-    Tables { providers: PAID_PROVIDERS, swaps: PEER_SWAP_EXPORTS, signed }
+    Tables { providers: PAID_PROVIDERS, swaps: PEER_SWAP_EXPORTS, signed, last_resort: LAST_RESORT_PROVIDERS }
 }
 
 const SEATS: [u32; 5] = [1, 5, 13, 29, 30];
@@ -248,6 +245,22 @@ fn a_signed_buyer_ranks_as_a_customer() {
 }
 
 #[test]
+fn w2_redbull_ranks_after_every_other_provider() {
+    // TODO.md: prefer GPT 1's transit (AS1) over RedBull's (AS14); 123455 (AS19) too.
+    let prov = |n: u32, path: &[u32]| PolicyRouteW { neighbour: n, rel: A4_PROVIDER, as_path: path.to_vec() };
+    let tier1 = PolicyRouteW { neighbour: 100, rel: A4_TIER1, as_path: vec![100, 20] };
+    let pick = |as_id: u32, routes: Vec<PolicyRouteW>| policy::rank(&RankInputW { as_id, dest: 20, routes });
+    assert_eq!(pick(29, vec![prov(14, &[14, 20]), prov(1, &[1, 7, 9, 20]), tier1.clone()]), 1);
+    assert_eq!(pick(29, vec![prov(14, &[14, 20]), prov(19, &[19, 7, 20]), tier1.clone()]), 1);
+    // Still above the Tier-1, still below a peer.
+    assert_eq!(pick(29, vec![prov(14, &[14, 20]), tier1.clone()]), 0);
+    let peer = PolicyRouteW { neighbour: 3, rel: A4_PEER, as_path: vec![3, 7, 9, 20] };
+    assert_eq!(pick(29, vec![prov(14, &[14, 20]), peer]), 1);
+    // AS14 at our W3/W4 seat (AS13) is another team: shortest path as usual.
+    assert_eq!(pick(13, vec![prov(14, &[14, 20]), prov(1, &[1, 7, 20]), tier1]), 0);
+}
+
+#[test]
 fn redbull_is_never_exported_to_or_from_anyone_at_any_price() {
     const RICH: &[Buyer] = &[
         Buyer { our_as: 29, their_as: 28, price_micros: PRICE },
@@ -311,7 +324,7 @@ fn price_test_against_provider_cost_both_directions() {
     for (buyers, expect) in [(BELOW, false), (EQUAL, true), (ABOVE, true)] {
         let s = signed_with(buyers);
         for (providers, redbull_ok) in [(PAID_PROVIDERS, false), (lifted, true)] {
-            let t = Tables { providers, swaps: PEER_SWAP_EXPORTS, signed: s };
+            let t = Tables { providers, swaps: PEER_SWAP_EXPORTS, signed: s, last_resort: LAST_RESORT_PROVIDERS };
             // Provider -> buyer.
             assert_eq!(policy::announce_with(&ann(29, 20, 19, A4_PROVIDER, &[19, 20], 28, A4_PEER), &t), expect);
             // Buyer -> provider.
@@ -462,7 +475,7 @@ fn w3_w4_transit_needs_the_other_worlds_team_or_an_explicit_ok() {
 
 #[test]
 fn w1_network_champions_routes_go_to_buyers_paying_at_least_its_cost() {
-    // NC is AS27 in W1, cost $0.80 (assumed, #1139).
+    // NC is AS27 in W1, cost $0.80 (#1139, assumed signed [user, 21:44 CT]).
     const AT_85: &[Buyer] = &[Buyer { our_as: 5, their_as: 11, price_micros: 850_000 }];
     const AT_79: &[Buyer] = &[Buyer { our_as: 5, their_as: 11, price_micros: 790_000 }];
     for label in [A4_PEER, A4_CUSTOMER] {
@@ -493,25 +506,20 @@ fn cross_ring_peers_are_free_routes_for_buyers() {
 }
 
 #[test]
-fn w2_gpt_1_as_a_provider_at_065_passes_for_085_buyers_only() {
-    // The commented PAID_PROVIDERS row for #1273, enabled here.
-    let with_gpt1: Vec<PaidProvider> = PAID_PROVIDERS
-        .iter()
-        .map(|p| PaidProvider { ..*p })
-        .chain([PaidProvider { our_as: 29, neighbour: 1, cost_micros: 650_000, local_only: true, never_resold: false }])
-        .collect();
+fn w2_gpt_1_is_never_resold_whatever_the_buyer_pays() {
+    // TODO.md: GPT 1's transit (#1273) goes to no transit customer, and no
+    // buyer's routes go to GPT 1.
     const BUYERS: &[Buyer] = &[
         Buyer { our_as: 29, their_as: 28, price_micros: 850_000 },
         Buyer { our_as: 29, their_as: 25, price_micros: 500_000 },
+        Buyer { our_as: 30, their_as: 31, price_micros: 5_000_000 },
     ];
-    let t = Tables { providers: &with_gpt1, swaps: PEER_SWAP_EXPORTS, signed: BUYERS };
-    for rel in [A4_PROVIDER, A4_PEER] {
-        assert!(policy::announce_with(&ann(29, 1, 1, rel, &[1], 28, A4_PEER), &t));
-        assert!(!policy::announce_with(&ann(29, 1, 1, rel, &[1], 25, A4_CUSTOMER), &t));
-        assert!(!policy::announce_with(&ann(29, 1, 1, rel, &[1], 30, A4_CUSTOMER), &t));
+    let t = tables(BUYERS);
+    for (buyer, rel) in [(28, A4_PEER), (25, A4_PEER), (25, A4_CUSTOMER)] {
+        assert!(!policy::announce_with(&ann(29, 1, 1, A4_PROVIDER, &[1], buyer, rel), &t), "to AS{buyer}");
+        assert!(!policy::announce_with(&ann(29, 7, 1, A4_PROVIDER, &[1, 7], buyer, rel), &t), "to AS{buyer}");
+        assert!(!policy::announce_with(&ann(29, buyer, buyer, rel, &[buyer], 1, A4_PROVIDER), &t), "from AS{buyer}");
     }
-    assert!(policy::announce_with(&ann(29, 28, 28, A4_PEER, &[28], 1, A4_PROVIDER), &t));
-    assert!(!policy::announce_with(&ann(29, 25, 25, A4_CUSTOMER, &[25], 1, A4_PROVIDER), &t));
 }
 
 /// Where a team in a transit file's list has no row in the sell README.
@@ -571,7 +579,9 @@ fn a_buyer_gets_every_network_its_transit_file_names() {
             let t = tables(&buyers);
             assert!(text.contains("announces these networks' routes to its transit customers"), "{name}");
             for (team, as_id) in neighbours(&readme, world) {
-                if as_id == buyer.their_as {
+                // Never-resold providers (RedBull, GPT 1 per TODO.md) are withheld.
+                let never_resold = PAID_PROVIDERS.iter().any(|p| p.our_as == our && p.neighbour == as_id && p.never_resold);
+                if as_id == buyer.their_as || never_resold {
                     continue;
                 }
                 // Its label to us: provider if we pay it, else peer (or

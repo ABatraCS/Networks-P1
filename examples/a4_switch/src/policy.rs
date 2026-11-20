@@ -26,12 +26,14 @@ pub struct Tables<'a> {
     pub providers: &'a [PaidProvider],
     pub swaps: &'a [PeerSwapExport],
     pub signed: &'a [Buyer],
+    pub last_resort: &'a [(u32, u32)],
 }
 
 pub const LIVE: Tables<'static> = Tables {
     providers: crate::policy_rules::PAID_PROVIDERS,
     swaps: crate::policy_rules::PEER_SWAP_EXPORTS,
     signed: crate::policy_rules::SIGNED,
+    last_resort: crate::policy_rules::LAST_RESORT_PROVIDERS,
 };
 
 impl Tables<'_> {
@@ -63,8 +65,8 @@ pub fn announce(input: &AnnounceInputW) -> bool {
     announce_with(input, &LIVE)
 }
 
-/// Gao-Rexford: customer, then peer, then provider (cheapest first), with
-/// the Tier-1 last; then the shortest AS path; then the lowest AS path, so
+/// Gao-Rexford: customer, then peer, then provider (last-resort providers
+/// after the others), with the Tier-1 last; then the shortest AS path; then the lowest AS path, so
 /// the choice never depends on the order of the list. A signed transit
 /// buyer's routes count as a customer's whatever their label: carrying
 /// traffic to it earns its price, as a customer's does.
@@ -73,7 +75,8 @@ pub fn rank_with(input: &RankInputW, t: &Tables) -> usize {
         _ if t.buyer(input.as_id, r.neighbour, r.rel).is_some() => 1,
         wire::A4_CUSTOMER => 1, // a customer pays you to carry it
         wire::A4_PEER => 2,     // free
-        _ => 3,                 // a provider charges you
+        wire::A4_PROVIDER if t.last_resort.contains(&(input.as_id, r.neighbour)) => 4,
+        _ => 3, // a provider charges you
     };
     (0..input.routes.len())
         .min_by_key(|&i| {

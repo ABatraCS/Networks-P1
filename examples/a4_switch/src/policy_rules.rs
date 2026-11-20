@@ -37,19 +37,25 @@ pub const PAID_PROVIDERS: &[PaidProvider] = &[
     // (never_resold: false) to let the price test decide instead. W3/W4
     // also have an AS14, but our seat there is AS13.
     PaidProvider { our_as: 29, neighbour: 14, cost_micros: 850_000, local_only: true, never_resold: true },
-    // W1 JalebiStreet -> Network Champions (AS27, sector 6, cross-ring).
-    // [user] treat as signed. Two open buy files: #1233 at $0.70/Mb and
-    // #1139 at $0.80/Mb (both on-time only); $0.80 assumed until a person
-    // says which was signed: change cost_micros here. Not local-only, so
-    // with no buyers listed nothing changes from the usual rule.
+    // W2 JalebiStreet -> GPT 1 (AS1), #1273 at $0.65/Mb (on-time Mb only,
+    // $200 cap), signed by both 2026-11-20 02:33Z, in force Round 4. Peer
+    // #71 ends after Round 3 (GPT 1 declined it). [user, TODO.md] never
+    // resold to our transit customers, whatever they pay.
+    PaidProvider { our_as: 29, neighbour: 1, cost_micros: 650_000, local_only: true, never_resold: true },
+    // W1 JalebiStreet -> Network Champions (AS27), #1139 at $0.80/Mb, 3
+    // rounds, $600 cap. [user, 21:44 CT] assumed signed: at the 03:42:59Z
+    // read Network Champions had signed and we had not. Not local-only, so
+    // with no W1 buyers nothing changes from the usual rule.
     PaidProvider { our_as: 5, neighbour: 27, cost_micros: 800_000, local_only: false, never_resold: false },
-    // W2 JalebiStreet -> GPT 1 (AS1), open buy offer #1273 at $0.65/Mb.
-    // READY TO ENABLE once a person sees #1273 signed: uncomment. Local-only
-    // like 123455, so only signed buyers paying at least $0.65 get its routes
-    // (GPT 2 on #894 at $0.50 would otherwise get them as a customer). Note:
-    // local-only also stops our customers' routes going to GPT 1 under the
-    // peer file #71 if that still runs beside the transit.
-    // PaidProvider { our_as: 29, neighbour: 1, cost_micros: 650_000, local_only: true, never_resold: false },
+];
+
+/// Providers ranked after every other provider, still before the Tier-1:
+/// their routes are used only when no other provider offers one.
+/// Pairs of (our seat, neighbour).
+pub const LAST_RESORT_PROVIDERS: &[(u32, u32)] = &[
+    // W2 RedBull (AS14, #498). [user, TODO.md] prefer GPT 1's transit over
+    // RedBull's; 123455's routes also win over it.
+    (29, 14),
 ];
 
 /// A route swap with a peer: an export the usual rule forbids (a peer's
@@ -77,26 +83,10 @@ pub const PEER_SWAP_EXPORTS: &[PeerSwapExport] = &[
     // AS10 through us. If AS10 declines, delete this one entry; the forward
     // entry above stands on its own.
     PeerSwapExport { our_as: 5, to: W1_SECTOR_0, dests: &[10] },
-    // ROUND 3 ONLY. Policy input has no round number, so this cannot expire
-    // itself: delete both W4 entries before the Round 4 cutoff unless a
-    // transit file with Rapid Otters is in force for that round.
-    // W4-EXPORT-001 (Rapid Otters, AS18, buys transit from us in file #876,
-    // Round 3 only, beside peering #636, Rounds 3-5): tell AS18 our direct
-    // peer routes to sectors 2 and 3, so it reaches them through us even if
-    // the platform labels it a peer. If it is labelled our customer, the
-    // usual rule already does this.
-    // Our seat is AS13 in W3 too, where AS18 is Lucky Comets: this fires
-    // there only if W3 peering #809 with Lucky Comets is signed.
-    // (Superseded by listing w4_rapid_otters_transit in signed.txt.)
-    PeerSwapExport { our_as: 13, to: &[18], dests: W4_RAPID_OTTERS_REACH },
-    // W4-EXPORT-002, return direction: tell those peers our direct route to
-    // AS18, so they reach Rapid Otters through us.
-    PeerSwapExport { our_as: 13, to: W4_RAPID_OTTERS_REACH, dests: &[18] },
+    // W4-EXPORT-001/002 (Rapid Otters, AS18) removed for Round 4: they served
+    // Rapid Otters buying from us (#876, renewal declined). In Round 4 we buy
+    // from Rapid Otters (#1278, $0.50), beside peer #636.
 ];
-
-/// W4: our sector-2 peers (GPT 2, Bmobile, Network Champions, Stray Otters)
-/// and sector-3 sector-mates (Lucky Comets, Anycast Owls, boneless).
-const W4_RAPID_OTTERS_REACH: &[u32] = &[9, 10, 11, 12, 14, 15, 16];
 
 /// A team holding a signed `_transit` sell file with us. Whatever label the
 /// platform gives it (customer, or peer when a peer file runs beside the
