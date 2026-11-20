@@ -1,0 +1,7 @@
+{
+  "_how": "Filled in by a person from the website's Worlds map. Per world, per sector-mate on the other pass: a list of what they have installed, from second_cable and repair_crew. [] means neither; null means not checked yet (priced as neither, flagged in the README).",
+  "1": {"Stray Lanterns": null, "network": null},
+  "2": {"Burst Lanterns": null, "bevo_baddies": null},
+  "3": {"jknetwork": null, "Stray Otters": null},
+  "4": {"Anycast Owls": null, "boneless": null}
+}
