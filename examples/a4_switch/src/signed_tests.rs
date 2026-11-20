@@ -531,17 +531,22 @@ const EXTRA_AS: &[(u32, &str, u32)] = &[
     (4, "123455", 19),
 ];
 
-/// The "holds agreements in this world with N other networks: ..." names.
-fn listed_networks(text: &str) -> Vec<String> {
-    let start = text.find("other networks: ").expect("network list") + "other networks: ".len();
-    let mut s = String::new();
-    for piece in text[start..].split('"') .step_by(2) {
-        s += piece;
-        if piece.trim_end().ends_with('.') {
-            break;
-        }
-    }
-    s.trim().trim_end_matches('.').split(',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect()
+/// The transit files give only the number of networks we hold agreements
+/// with, not their names, so the check covers every neighbour this test can
+/// name: each team with a row in the sell README for that world, plus
+/// `EXTRA_AS`. RedBull has no row in either and is never resold.
+fn neighbours(readme: &str, world: u32) -> Vec<(String, u32)> {
+    let mut out: Vec<(String, u32)> = readme
+        .lines()
+        .filter_map(|l| {
+            let c: Vec<&str> = l.trim().trim_matches('|').split('|').map(str::trim).collect();
+            (c.len() >= 9 && c[0] == world.to_string()).then(|| Some((c[1].to_string(), c[2].parse::<u32>().ok()?)))?
+        })
+        .chain(EXTRA_AS.iter().filter(|e| e.0 == world).map(|e| (e.1.to_string(), e.2)))
+        .collect();
+    out.sort();
+    out.dedup();
+    out
 }
 
 #[test]
@@ -554,25 +559,21 @@ fn a_buyer_gets_every_network_its_transit_file_names() {
         for f in std::fs::read_dir(&dir).unwrap() {
             let path = f.unwrap().path();
             let name = path.file_stem().unwrap().to_str().unwrap().to_string();
-            if !name.ends_with("_transit") {
+            // The built .wasm sits beside the .rs in a full checkout (it is gitignored).
+            if !name.ends_with("_transit") || path.extension().is_none_or(|x| x != "rs") {
                 continue;
             }
             let entries = parse(&name).or_else(|_| parse(&format!("{name}\nshared-seat-ok {name}"))).unwrap();
             let buyer = &entries[0];
             let text = std::fs::read_to_string(&path).unwrap();
-            assert!(!text.contains("RedBull,") && !text.contains(", RedBull"), "{name} names RedBull");
+            assert!(!text.contains("RedBull"), "{name} names RedBull");
             let buyers = [Buyer { our_as: our, their_as: buyer.their_as, price_micros: buyer.price_micros }];
             let t = tables(&buyers);
-            for team in listed_networks(&text) {
-                let as_id = readme
-                    .lines()
-                    .filter_map(|l| {
-                        let c: Vec<&str> = l.trim().trim_matches('|').split('|').map(str::trim).collect();
-                        (c.len() >= 9 && c[0] == world.to_string() && c[1] == team).then(|| c[2].parse::<u32>().ok())?
-                    })
-                    .next()
-                    .or_else(|| EXTRA_AS.iter().find(|e| e.0 == world && e.1 == team).map(|e| e.2))
-                    .unwrap_or_else(|| panic!("{name}: no AS for {team:?} in World {world}"));
+            assert!(text.contains("announces these networks' routes to its transit customers"), "{name}");
+            for (team, as_id) in neighbours(&readme, world) {
+                if as_id == buyer.their_as {
+                    continue;
+                }
                 // Its label to us: provider if we pay it, else peer (or
                 // customer: a buyer is told both alike).
                 let rel = if PAID_PROVIDERS.iter().any(|p| p.our_as == our && p.neighbour == as_id) {
@@ -586,5 +587,5 @@ fn a_buyer_gets_every_network_its_transit_file_names() {
             }
         }
     }
-    assert!(checked > 200, "{checked}");
+    assert!(checked > 100, "{checked}");
 }

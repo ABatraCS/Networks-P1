@@ -10,12 +10,12 @@ A team that signs is billed on every Mb between us, but today's switch gives
 it nothing new: a team with a peer file as well as a transit file is labelled
 "peer", so it gets no customer routes.
 
-The branch **`switch-signed-buyers`** (commit `f80c183`, on the remote) fixes
-that. You list the signed transit files, rebuild, and the switch treats those
-teams as customers.
+The change that fixes it is now **merged into `p4-main`** (it was the branch
+`switch-signed-buyers`). You list the signed transit files, rebuild, and the
+switch treats those teams as customers.
 
-It has not been merged into `p4-main` and nobody but the agent that wrote it
-has reviewed the code.
+Nobody but the agents that wrote it has reviewed the code. With the list
+empty, the switch behaves exactly as before the merge.
 
 ## If you run out of time
 
@@ -25,15 +25,11 @@ risk the team accepted when sending the files tonight.
 
 ## Steps (about 40 minutes if nothing goes wrong)
 
-1. **Get the branch** (5 min).
+1. **Get the code** (2 min).
    ```sh
-   git fetch origin
-   git checkout switch-signed-buyers
-   git merge origin/p4-main
+   git checkout p4-main
+   git pull
    ```
-   The branch is a few commits behind `p4-main`. The switch sources do not
-   overlap; the only likely conflict is `a4-notes/round-decisions.md` (keep
-   both sides).
 
 2. **List what is signed** (10 min). On the website's Agreements page, find
    each of our transit files that is signed by both sides and in term for
