@@ -25,6 +25,12 @@ Auction 2 lot state as of 2026-11-18T22:47:06Z. Auction close moved to
 | W3 | West IXP 3: jknetwork (50 cr); east IXP 4: jknetwork + spatulameow (75 cr) | Min 50; spatulameow (sector 4) is served only at the east IXP | `w3_west_ixp3`, `w3_east_ixp4` | Built | East serves both partners |
 | W4 | West IXP 3: Bmobile; east IXP 4: 123455; 50 cr per party, 100 cr total | Min 55; raised from 25 each (50 total), which would have been refused. No single IXP serves both partners. We had 185 cr free at 22:47Z | `w4_west_ixp3`, `w4_east_ixp4` | Built | Pick one file; the partner must have 50 cr free |
 
+### Agreements
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| W1 | Counteroffer to Network Champions (AS 27) transit #1139 ($0.80/Mb on time, $600 cap, 3 rounds): **$0.70/Mb on time, $300 cap, 1 round**. A reads line (text only) says we incorporate the link into our switch if they sign by 9:50 PM CT Nov 19 | Their source checked; pays only for on-time Mb, so it costs less than the $1/Mb our homes pay. Estimated gain +$100–135 a round at $0.70, not their $250, since we already drop outbound Web/Video at the Tier-1. 1 round lets us measure before committing. Cap cut from $600 to $300: R3 W1 traffic with sectors 5–7 is ~250–350 Mb a round, $150–245 at $0.70 on time | `examples/agreements/nch_transit/w1_jal_buys_from_nch` (`.rs` and `.wasm` in `nch_transit/`; wasm sha256 `2ed9413d…`) | Built. **To do**: upload and offer; decline #1139 if they sign ours | After the round: compare payments to NCH with the Tier-1 fee saved; decline renewal if it lost money |
+
 ### Carried forward from Round 3
 
 Status of the Round 3 "to do" rows is not confirmed; check the website.
