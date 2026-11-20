@@ -15,6 +15,13 @@ every open "Revisit" item into the next round's section when that round starts.
 Auction 2 lot state as of 2026-11-18T22:47:06Z. Auction close moved to
 9 PM CT on 2026-11-18 (per the team's chat with Rapid Otters; check the site).
 
+### Urgent viewer renewal support
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| All | Count expected automatic file renewals as coverage, explicitly labeled separately from signed in-term coverage; show declined/unknown renewals and withdrawal requests | User requested renewal support so a previous term ending does not create a false missing-agreement alert. Old-form agreements still end without renewal (agreement brief §1) | `tools/site/urgent.py`, `urgent.html`, `test_urgent.py` | Implemented locally; no signatures or game changes | Refresh before cutoff: expected renewal may still be declined. Missing renewal evidence stays unknown |
+| W4 | Update the existing #876 follow-up: Rapid Otters declined its transit renewal; peering #636 remains in its signed term | Read API `as_of` 2026-11-20T02:13:10Z: #876 signed term [3,3], `renewal_declined_by: Rapid Otters`; #636 peer term [3,5]. Peering connectivity must not hide the lost transit obligation | #876, #636; existing W4-EXPORT-001/002 decision below | Observed, not a new cancellation by us; Urgent shows the renewal warning even with covered connectivity | Revisit/remove the W4 export exceptions per the carried-forward decision before Round 4; no switch change in this task |
+
 ### Auction 2
 
 | World | Decision | Why | Where | Status | Revisit |

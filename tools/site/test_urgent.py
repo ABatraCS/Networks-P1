@@ -63,13 +63,32 @@ class PriorityTest(unittest.TestCase):
                                                        file(10,[["U","S","peer"]],"signed",[5,7],True)]
         self.assertEqual(len(urgent.report(state)["urgent"]),4)
 
-    def test_existing_transit_does_not_masquerade_as_peering(self):
-        state=fixture();state["agreements"]=[dict(id=11,world=1,a="Us",b="Same",kind="transit",rounds=[3,5],declined=True)]
-        row=urgent.report(state)["urgent"][0]
-        self.assertEqual(row["status"],"missing")
-        self.assertEqual(row["other_links"][0]["kind"],"transit")
-        state["agreements"][0]["kind"]="peer"
-        self.assertEqual(len(urgent.report(state)["covered"]),1) # renewal refusal keeps current term
+    def test_ordinary_transit_covers_sector_and_neighbours_in_both_directions_and_worlds(self):
+        state=fixture()
+        state["worlds"]["2"]=copy.deepcopy(state["worlds"]["1"])
+        state["agreements"]=[dict(id=11,world=1,a="Us",b="Same",kind="transit",rounds=[3,5],declined=True)]
+        state["agreement_files"]=[file(12,[["N","U","transit"]],"signed",[4,6],True)]
+        state["agreement_files"].append({**file(13,[["S","U","transit"]],"signed",[4,6],True),"world":2})
+        result=urgent.report(state)
+        self.assertEqual([(r["world"],r["partner"],r["via"]) for r in result["covered"]],
+                         [(1,"Same",["transit"]),(2,"Same",["transit"]),(1,"Neighbour",["transit"])])
+        self.assertFalse(result["extras"])
+        self.assertTrue(all(r["target"].startswith("Connect with") for r in result["covered"]))
+        # Declined renewal retains current-term coverage, but not after the term.
+        state["next_round"]["n"]=7
+        self.assertFalse(urgent.report(state)["covered"])
+
+    def test_pending_transit_is_pending_and_backup_does_not_cover_connectivity(self):
+        state=fixture()
+        state["agreement_files"]=[file(1,[["U","S","transit"]]),
+                                  file(2,[["N","U","transit"]],term=[5,7]),
+                                  file(3,[["U","O","backup"]],"signed",[4,6],True)]
+        result=urgent.report(state)
+        rows={r["partner"]:r for r in result["urgent"] if "partner" in r}
+        self.assertEqual((rows["Same"]["status"],rows["Same"]["via"]),("pending",["transit"]))
+        self.assertEqual(rows["Neighbour"]["status"],"missing")
+        self.assertEqual(rows["Other pass"]["status"],"missing")
+        self.assertEqual([r["priority"] for r in result["covered"]],[3])
 
     def test_worlds_sorted_by_priority_before_world_and_unclaimed_not_actionable(self):
         state=fixture();state["worlds"]["2"]=copy.deepcopy(state["worlds"]["1"])
@@ -78,6 +97,76 @@ class PriorityTest(unittest.TestCase):
         priorities=[r["priority"] for r in result["urgent"]]
         self.assertEqual(priorities,sorted(priorities))
         self.assertTrue(any(r["status"]=="unavailable" for r in result["extras"]))
+
+
+class RenewalTest(unittest.TestCase):
+    def signed(self, id=1, links=None, term=None, rounds=1, **extra):
+        return {**file(id,links or [["U","S","peer"]],"signed",term or [3,3],True),
+                "rounds":rounds,"renewal_declined_by":None,**extra}
+
+    def test_renewals_cover_peering_transit_and_buy_backup_without_new_signatures(self):
+        for kind, legs, priority in [("peer",[["S","U","peer"]],1),
+                                     ("transit",[["U","S","transit"]],1),
+                                     ("transit",[["S","U","transit"]],1),
+                                     ("backup",[["U","O","backup"]],3)]:
+            with self.subTest(kind=kind,legs=legs):
+                state=fixture();state["agreement_files"]=[self.signed(links=legs)]
+                result=urgent.report(state)
+                row=result["covered"][0]
+                self.assertEqual((row["priority"],row["status"],row["renewal_only"]),(priority,"covered",True))
+                self.assertEqual(row["active"],[])
+                self.assertEqual(row["pending"],[])
+                self.assertEqual(row["renewing"][0]["renewal"]["next_term"],[4,4])
+                self.assertFalse(result["extras"])
+
+    def test_decline_ends_renewal_but_does_not_cancel_current_term(self):
+        state=fixture();f=self.signed(renewal_declined_by="Same");state["agreement_files"]=[f]
+        result=urgent.report(state)
+        self.assertFalse(result["covered"])
+        self.assertEqual(result["urgent"][0]["ended"][0]["renewal"]["state"],"declined")
+        self.assertEqual(result["renewals"][0]["declined_by"],"Same")
+        f["in_force"]=[3,4]
+        self.assertEqual(len(urgent.report(state)["covered"]),1)
+        self.assertEqual(urgent.report(state)["renewals"][0]["state"],"in term")
+
+    def test_declined_transit_remains_visible_even_when_peering_covers_partner(self):
+        state=fixture();state["agreement_files"]=[self.signed(links=[["S","U","transit"]],renewal_declined_by="Same"),
+                                                 self.signed(id=2,term=[3,5],rounds=3)]
+        result=urgent.report(state)
+        self.assertEqual(result["covered"][0]["via"],["peer"])
+        self.assertEqual(result["renewals"][0]["state"],"declined")
+
+    def test_old_forms_and_unsigned_withdrawn_files_never_auto_renew(self):
+        state=fixture();state["agreements"]=[dict(id=11,world=1,a="Us",b="Same",kind="peer",rounds=[1,3],declined=False)]
+        for status in ["open","lapsed","declined","withdrawn"]:
+            state["agreement_files"]=[self.signed(status=status)]
+            self.assertFalse(urgent.report(state)["covered"])
+        self.assertEqual(urgent.report(state)["urgent"][0]["ended"][0]["source"],"old form")
+
+    def test_missing_renewal_evidence_is_unknown_and_withdrawal_request_is_not_cancellation(self):
+        state=fixture();f=self.signed();state["agreement_files"]=[f]
+        del f["renewal_declined_by"]
+        self.assertFalse(urgent.report(state)["covered"])
+        self.assertEqual(urgent.report(state)["renewals"][0]["state"],"unknown")
+        f.update(renewal_declined_by=None,withdraw_asked="Us")
+        result=urgent.report(state)
+        self.assertEqual(len(result["covered"]),1)
+        self.assertEqual(result["renewals"][0]["withdrawal_requested_by"],"Us")
+        f.update(in_force=[3,5],ends_before=4)
+        self.assertFalse(urgent.report(state)["covered"])
+
+    def test_cycle_boundaries_and_season_end(self):
+        f=self.signed(term=[3,4],rounds=2)
+        self.assertEqual(urgent.renewal(f,2)["state"],"future")
+        self.assertEqual(urgent.renewal(f,4)["state"],"in term")
+        self.assertEqual(urgent.renewal(f,5)["next_term"],[5,6])
+        self.assertEqual(urgent.renewal(f,8)["next_term"],[7,8])
+        self.assertEqual(urgent.renewal(f,9)["next_term"],[9,9])
+        self.assertEqual(urgent.renewal(f,10)["state"],"ended")
+        self.assertEqual(urgent.renewal(self.signed(term=[4,9],rounds=3),4)["state"],"in term")
+        for invalid in [None,0,4,"1",True]:
+            f["rounds"]=invalid
+            self.assertEqual(urgent.renewal(f,5)["state"],"unknown")
 
 
 class LiveTest(unittest.TestCase):
@@ -124,19 +213,31 @@ class UrgentPageTest(unittest.TestCase):
     def test_live_success_then_failure_keeps_stale_label_and_refresh_is_manual(self):
         page=Path(__file__).with_name("urgent.html").read_text()
         script=re.search(r"<script>(.*?)</script>",page,re.S)[1]
+        state=fixture()
+        state["agreement_files"]=[file(1,[["U","S","transit"]],"signed",[4,6],True),
+                                  file(2,[["N","U","transit"]]),
+                                  {**file(3,[["U","O","backup"]],"signed",[3,3],True),"rounds":1,"renewal_declined_by":None},
+                                  {**file(4,[["U","S","transit"]],"signed",[3,3],True),"rounds":1,"renewal_declined_by":"Same"}]
         setup=r'''
 const assert=require('node:assert/strict');
 class Element{constructor(){this.children=[];this.value='';}setAttribute(){}append(...xs){this.children.push(...xs)}replaceChildren(...xs){this.children=xs;this.textContent=''}get text(){return (this.textContent||'')+this.children.map(x=>x instanceof Element?x.text:x).join(' ')}}
-const elements=Object.fromEntries(['refresh','world','freshness','summary','priorities','covered-title','covered','extras-title','extras'].map(id=>[id,new Element()]));
+const elements=Object.fromEntries(['refresh','world','freshness','summary','priorities','covered-title','covered','extras-title','extras','renewals-title','renewals'].map(id=>[id,new Element()]));
 global.document={getElementById:id=>elements[id],createElement:()=>new Element()};
 let calls=0;
 global.fetch=async(url,opts)=>{assert.equal(url,'/api/urgent');assert.equal(opts.cache,'no-store');calls++;return {text:async()=>JSON.stringify(calls===1?{live:true,report:REPORT}:{live:false,error:'API offline',report:REPORT})};};
 global.setInterval=()=>{throw Error('No polling allowed')};
-'''.replace("REPORT",json.dumps(urgent.report(fixture())))
+'''.replace("REPORT",json.dumps(urgent.report(state)))
         checks=r'''
 setImmediate(async()=>{
  assert.equal(calls,1);assert.match(elements.freshness.text,/Live API check succeeded/);
- assert.match(elements.priorities.text,/Priority 1/);assert.match(elements.summary.text,/4 missing/);
+ assert.match(elements.priorities.text,/Priority 1/);assert.match(elements.summary.text,/1 missing/);
+ assert.match(elements.covered.text,/covered by transit/);
+ assert.match(elements.covered.text,/covered · renewal expected/);
+ assert.match(elements.renewals.text,/Auto-renewal expected for R4–4/);
+ assert.match(elements.renewals.text,/Renewal declined by Same/);
+ assert.match(elements.summary.text,/1 by expected renewal/);
+ assert.match(elements.priorities.text,/pending transit/);
+ assert.doesNotMatch(elements.covered.text,/does not satisfy the peering target/);
  elements.world.onchange({target:{value:'1'}});assert.equal(calls,1);
  await elements.refresh.onclick();assert.equal(calls,2);
  assert.match(elements.freshness.text,/Live check failed/);assert.match(elements.summary.text,/saved data only/);

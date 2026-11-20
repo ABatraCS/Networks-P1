@@ -23,14 +23,15 @@ details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12
 </head>
 <body>
 <h1>Urgent!</h1>
-<p class="muted">Your order: sector peering → other neighbour peering → at least one backup purchase per world. Everything else is extra.</p>
+<p class="muted">Your order: sector connectivity → other neighbour connectivity → at least one backup purchase per world. Peering or ordinary transit in either direction covers connectivity; separate peering is optional when transit already covers it.</p>
 <div class="toolbar"><button id="refresh" type="button">Refresh live</button><label>World <select id="world"><option value="all">All worlds</option></select></label></div>
 <div id="freshness" role="status">Checking the read-only API…</div>
 <p id="summary"></p>
 <div id="priorities"></div>
 <details><summary id="covered-title">Covered targets</summary><div id="covered" class="scroll"></div></details>
+<details open><summary id="renewals-title">Renewals</summary><div id="renewals" class="scroll"></div></details>
 <details><summary id="extras-title">Extras</summary><div id="extras" class="scroll"></div></details>
-<p class="muted small">One API read on opening this tab or pressing Refresh. No background polling. Signed means in force at the next cutoff; pending signatures do not count. Check on the game website before acting; a person makes every click.</p>
+<p class="muted small">One API read on opening this tab or pressing Refresh. No background polling. Covered includes signed terms and expected automatic file renewals at the next cutoff. Expected renewals are labeled separately and may still be declined before cutoff. Old-form agreements end without renewal; pending signatures do not count. Check on the game website before acting; a person makes every click.</p>
 <script>
 (() => {
   const $=id=>document.getElementById(id);
@@ -39,17 +40,34 @@ details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12
   const central=iso=>iso?new Date(iso).toLocaleString("en-US",{timeZone:"America/Chicago"})+" CT":"unknown";
   const table=(headers,rows)=>el("table",{},el("thead",{},el("tr",{},...headers.map(h=>el("th",{},h)))),el("tbody",{},...rows.map(row=>el("tr",{},...row.map(cell=>el("td",{},cell))))));
   const includes=row=>selectedWorld==="all"||String(row.world)===selectedWorld;
+  const termText=term=>term?`R${term[0]}–${term[1]}`:"unknown rounds";
+  const who=value=>Array.isArray(value)?value.join(", "):String(value);
+  function renewalText(r){
+    let text=r.state==="expected"?`Auto-renewal expected for ${termText(r.next_term)}; no new signatures needed`:
+      r.state==="declined"?`Renewal declined by ${who(r.declined_by)}; ended after ${termText(r.term)}`:
+      r.state==="in term"?`Signed for ${termText(r.term)}`:
+      r.state==="future"?`Starts in ${termText(r.term)}; not covered at this cutoff`:
+      r.state==="ended"?"Agreement ended": "Renewal status unknown; verify on the website";
+    if(r.declined_by && r.state!=="declined")text+=`; renewal declined by ${who(r.declined_by)}${r.state==="in term"?" (current term remains)":""}`;
+    if(r.withdrawal_requested_by)text+=`; withdrawal requested by ${who(r.withdrawal_requested_by)}; completion unconfirmed`;
+    return text;
+  }
   function fileStatus(file){
-    const id=`${file.source} ${file.id}`;
+    const id=`${file.source} ${file.id} (${file.kind})`;
+    if(file.renewal && file.status==="signed")return `${id}: ${renewalText(file.renewal)}`;
     if(file.active)return `${id}: signed/in term`;
+    if(file.source==="old form")return `${id}: outside its term; old-form agreements do not renew — sign a file to continue`;
     return `${id}: ${file.waiting_on?.length?"waiting on "+file.waiting_on.join(", "):"open; activation unconfirmed"}`;
   }
+  const statusLabel=g=>g.renewal_only?"covered · renewal expected":
+    g.priority<=2 && g.via?.length===1 && g.via[0]==="transit"
+      ? (g.status==="covered"?"covered by transit":"pending transit") : g.status;
   function rows(goals){return goals.map(g=>[
-    `W${g.world}`,el("span",{class:"badge "+(g.status==="covered"?"ok":"bad")},g.status),
+    `W${g.world}`,el("span",{class:"badge "+(g.status==="covered"?"ok":"bad")},statusLabel(g)),
     el("div",{},el("strong",{},g.target),el("div",{class:"muted small"},g.as_id?`AS${g.as_id} · ${g.note}`:g.note)),
-    el("div",{},...(g.active||[]).map(f=>el("div",{},fileStatus(f))),...(g.pending||[]).map(f=>el("div",{class:f.waiting_on_us?"bad":""},fileStatus(f))),
-      ...(g.status==="missing"?[el("div",{},"No signed or matching pending agreement.")]:[]),
-      ...(g.other_links?.length?[el("div",{class:"muted small"},`Other connectivity exists (${g.other_links.map(l=>l.kind).join(", ")}); it does not satisfy the peering target.`)]:[]),
+    el("div",{},...(g.active||[]).map(f=>el("div",{},fileStatus(f))),...(g.renewing||[]).map(f=>el("div",{},fileStatus(f))),...(g.ended||[]).map(f=>el("div",{class:"muted small"},fileStatus(f))),...(g.pending||[]).map(f=>el("div",{class:f.waiting_on_us?"bad":""},fileStatus(f))),
+      ...(g.status==="missing"?[el("div",{},"No agreement covers this cutoff, including renewals; no matching pending file.")]:[]),
+      ...(g.other_links?.length?[el("div",{class:"muted small"},`Other agreements (${g.other_links.map(l=>l.kind).join(", ")}) do not provide ordinary neighbour connectivity.`)]:[]),
       ...(g.candidates?.length?[el("div",{class:"muted small"},`Opposite-pass partners: ${g.candidates.join(", ")}`)]:[]))
   ]);}
   function render(){
@@ -57,15 +75,15 @@ details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12
     $("freshness").replaceChildren(el("strong",{class:responseData?.live?"ok":"bad"},responseData?.live?"Live API check succeeded":"Live check failed — not current"),
       ...(responseData?.error?[el("div",{},responseData.error)]:[]),
       ...(data?[el("div",{},`${data.team} · ${responseData.live?"read":"saved snapshot"} ${central(data.as_of)} · Round ${data.next_round.n} cutoff ${central(data.next_round.cutoff)}`)]:[]));
-    if(!data){$("summary").textContent="Agreement status is unknown until a live check succeeds.";$("priorities").replaceChildren();$("covered").replaceChildren();$("extras").replaceChildren();return;}
+    if(!data){$("summary").textContent="Agreement status is unknown until a live check succeeds.";$("priorities").replaceChildren();$("covered").replaceChildren();$("extras").replaceChildren();$("renewals").replaceChildren();return;}
     const all=[...data.urgent,...data.covered];
     const worlds=[...new Set(all.map(g=>g.world))].sort((a,b)=>a-b);
     $("world").replaceChildren(el("option",{value:"all"},"All worlds"),...worlds.map(w=>el("option",{value:w},`World ${w}`)));
     $("world").value=selectedWorld;
     const urgent=data.urgent.filter(includes),covered=data.covered.filter(includes),extras=data.extras.filter(includes);
     const missing=urgent.filter(g=>g.status==="missing").length,pending=urgent.length-missing;
-    $("summary").textContent=`${missing} missing · ${pending} pending · ${covered.length} covered${responseData.live?"":" — saved data only"}`;
-    $("priorities").replaceChildren(...[[1,"Peer with everyone in our sector"],[2,"Peer with other neighbours"],[3,"Buy at least one backup transit"]].map(([p,title])=>{
+    $("summary").textContent=`${missing} missing · ${pending} pending · ${covered.length} covered (${covered.filter(g=>g.renewal_only).length} by expected renewal)${responseData.live?"":" — saved data only"}`;
+    $("priorities").replaceChildren(...[[1,"Connect with everyone in our sector"],[2,"Connect with other neighbours"],[3,"Buy at least one backup transit"]].map(([p,title])=>{
       const group=urgent.filter(g=>g.priority===p);
       const category=all.filter(g=>g.priority===p && includes(g));
       const counts=table(["World","Missing","Pending","Covered"],worlds.filter(w=>selectedWorld==="all"||String(w)===selectedWorld).map(w=>[
@@ -77,6 +95,11 @@ details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12
     }));
     $("covered-title").textContent=`Covered targets (${covered.length})`;
     $("covered").replaceChildren(table(["World","Status","Target","Evidence"],rows(covered)));
+    const renewals=(data.renewals||[]).filter(includes);
+    $("renewals-title").textContent=`Renewals (${renewals.length})`;
+    $("renewals").replaceChildren(table(["World","Agreement","Parties","Renewal / action"],renewals.map(r=>[
+      `W${r.world}`,`File ${r.id}${r.kinds?.length?" ("+r.kinds.join(", ")+")":""}`,r.parties.join(", "),renewalText(r)
+    ])));
     $("extras-title").textContent=`Extras (${extras.length})`;
     $("extras").replaceChildren(table(["World","Item","Status","Details"],extras.map(x=>[`W${x.world}`,x.target,x.status,
       `${x.note} ${(x.links||[]).map(l=>`${l.buyer} → ${l.seller}: ${l.kind}`).join("; ")}${x.waiting_on?.length?" Waiting on "+x.waiting_on.join(", ")+".":""}`])));

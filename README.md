@@ -137,9 +137,15 @@ not full bid history or other teams' owned inventory. Standings source:
 
 **Urgent!** checks live state through the read-only API when opened or manually
 refreshed. It lists missing/pending agreements in the team's priority order:
-sector peering, other-neighbour peering, then at least one backup purchase in
-each world. Signed coverage is checked against the next cutoff; pending files
-show whose signature is missing. Covered goals and extras are separate.
+sector connectivity, other-neighbour connectivity, then at least one backup
+purchase in each world. Peering or ordinary transit in either direction covers
+connectivity. Signed coverage is checked against the next cutoff; file renewals
+with explicit non-decline evidence count as **covered by expected renewal**,
+with projected rounds and no request for new signatures. Declined or unknown
+renewals remain visible, including when another agreement covers that partner.
+Old-form agreements end without renewal. Withdrawal requests are flagged without
+assuming cancellation. Pending files show whose signature is missing; covered
+goals, renewal details and extras are separate.
 The harness loads `NA4_KEY` from the server environment or the repository's
 ignored `.env` file (also accepting its older `AGENT_KEY` name). Environment
 configuration takes precedence; file contents are never executed or printed.
