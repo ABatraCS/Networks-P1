@@ -36,7 +36,9 @@ fn every_backup_file_pays_on_time_mb_only() {
             assert_eq!(d.parties.len(), 2, "{n}");
             assert_eq!(d.parties[if we_buy { 0 } else { 1 }], US, "{n}");
             assert_eq!(d.links, [(d.parties[0].clone(), d.parties[1].clone(), "backup".to_string())], "{n}: buyer first");
-            assert_eq!((d.rounds, d.cap), (1, if we_buy { 200 } else { 100 }), "{n}");
+            // A buyer with a repair crew (estimate line says 1.35 s) has half the cap.
+            let crew = d.reads.iter().any(|r| r.starts_with("Estimate") && r.contains("1.35 s"));
+            assert_eq!((d.rounds, d.cap), (1, if we_buy { 200 } else if crew { 50 } else { 100 }), "{n}");
             let p: Vec<i64> = d.terms.iter().map(|t| t.3).collect();
             assert_eq!(d.terms.iter().map(|t| t.0.as_str()).collect::<Vec<_>>(), ["price_web", "price_video", "price_calls", "price_trading"], "{n}");
             if we_buy {

@@ -11,9 +11,9 @@ Both directions with one team may not both take effect: the kit honours only the
 | 1 | network | 8 | `w1/w1_jal_buys_from_network.wasm` | $0.60 / $0.60 / $15 / $4 | $200 | none | none | pay $37 |  |
 | 1 | network | 8 | `w1/w1_network_buys_from_jal.wasm` | $0.80 / $0.80 / $20 / $5 | $100 | none | $117 at 2.7 s | earn $97 |  |
 | 2 | Burst Lanterns | 31 | `w2/w2_jal_buys_from_burst_lanterns.wasm` | $0.70 / $0.70 / $17.50 / $4.50 | $200 | repair_crew | none | pay $43 |  |
-| 2 | Burst Lanterns | 31 | `w2/w2_burst_lanterns_buys_from_jal.wasm` | $0.80 / $0.80 / $20 / $5 | $100 | repair_crew | $58 at 1.35 s | earn $49 |  |
+| 2 | Burst Lanterns | 31 | `w2/w2_burst_lanterns_buys_from_jal.wasm` | $0.80 / $0.80 / $20 / $5 | $50 | repair_crew | $58 at 1.35 s | earn $49 |  |
 | 2 | bevo_baddies | 32 | `w2/w2_jal_buys_from_bevo_baddies.wasm` | $0.70 / $0.70 / $17.50 / $4.50 | $200 | repair_crew | none | pay $43 |  |
-| 2 | bevo_baddies | 32 | `w2/w2_bevo_baddies_buys_from_jal.wasm` | $0.80 / $0.80 / $20 / $5 | $100 | repair_crew | $58 at 1.35 s | earn $49 |  |
+| 2 | bevo_baddies | 32 | `w2/w2_bevo_baddies_buys_from_jal.wasm` | $0.80 / $0.80 / $20 / $5 | $50 | repair_crew | $58 at 1.35 s | earn $49 |  |
 | 3 | jknetwork | 15 | `w3/w3_jal_buys_from_jknetwork.wasm` | $0.60 / $0.60 / $15 / $4 | $200 | none | none | pay $37 |  |
 | 4 | Anycast Owls | 15 | `w4/w4_jal_buys_from_anycast_owls.wasm` | $0.60 / $0.60 / $15 / $4 | $200 | none | none | pay $37 |  |
 | 4 | Anycast Owls | 15 | `w4/w4_anycast_owls_buys_from_jal.wasm` | $0.80 / $0.80 / $20 / $5 | $100 | none | $117 at 2.7 s | earn $97 |  |

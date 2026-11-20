@@ -29,7 +29,7 @@ switch_program_sdk::agreement_program! {
     world: 2,
     parties: ["Burst Lanterns", "JalebiStreet"],
     links: [("Burst Lanterns", "JalebiStreet", "backup")],
-    cap: 100,
+    cap: 50,
     rounds: 1,
     terms: [("price_web", "$/Mb", 0.80), ("price_video", "$/Mb", 0.80), ("price_calls", "$/Mb", 20.00), ("price_trading", "$/Mb", 5.00)],
     reads: [
@@ -38,6 +38,6 @@ switch_program_sdk::agreement_program! {
         "Burst Lanterns pays per Mb of its own traffic JalebiStreet carried between its towns that arrived on time: Web $0.80, Video $0.80, Calls $20, Trading $5.",
         "No standby fee. Mb that arrive late or are lost are not paid for, and nothing is paid back for them.",
         "Estimate: Burst Lanterns makes about $58 from its customers when its crossing is down for 1.35 s.",
-        "Burst Lanterns pays at most $100 a round. 1 round, then renews unless either side declines.",
+        "Burst Lanterns pays at most $50 a round. 1 round, then renews unless either side declines.",
     ],
 }

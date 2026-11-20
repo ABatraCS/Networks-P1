@@ -128,7 +128,8 @@ def plan(state, rules, theirs):
                 prices = buy_prices(items) if buy else dict(SELL)
                 secs = down_s(ours if buy else items, rules)       # the buyer's pass, the buyer's repair crew
                 rate = prices if buy else BUYER_INCOME
-                cap = BUY_CAP if buy else SELL_CAP
+                # team decision 2026-11-19: a buyer with a repair crew is down half as long, so its cap is half
+                cap = BUY_CAP if buy else round(SELL_CAP * secs / PASS_DOWN_S)
                 paid = sum(CARRIED_MB_S[c] * secs * prices[c] for c in CLASSES)
                 est = min(sum(CARRIED_MB_S[c] * secs * rate[c] for c in CLASSES), cap if buy else math.inf)
                 files.append(dict(base, buy=buy, prices=prices, cap=cap, secs=secs, est=round(est), paid=min(paid, cap),
