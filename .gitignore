@@ -16,6 +16,9 @@ target/
 !/runs/log-w[1-4]-r1.log
 !/runs/readings-w4-r1.csv
 !/runs/replay-w4-r1.simlog
+# Round 4 downloads: switch logs and replays.
+!/runs/log-w[1-4]-r4.log
+!/runs/replay-w[1-4]-r4.simlog
 !/runs/layout-migration.json
 *.oracle.jsonl
 *.dump
