@@ -15,6 +15,29 @@ every open "Revisit" item into the next round's section when that round starts.
 Auction 2 lot state as of 2026-11-18T22:47:06Z. Auction close moved to
 9 PM CT on 2026-11-18 (per the team's chat with Rapid Otters; check the site).
 
+### In effect for Round 4 (read API `as_of` 2026-11-20T03:59:31Z, after the cutoff)
+
+What changed between the Round 3 and Round 4 cutoffs and actually runs in
+Round 4. Rows further down hold the reasoning; this is the summary.
+
+| World | In effect | Where | Revisit |
+|---|---|---|---|
+| W1 | **New**: we buy transit from Network Champions (AS27), $0.80/Mb on time, cap $600, Rounds 4–6. Our $0.70 counteroffer #1233 is still open, unsigned | #1139; switch row at $0.80 | Compare payments with the Tier-1 fee saved; decline renewal if it loses money. Withdraw #1233 |
+| W1 | **Ended**: old-form peering with LAN Lords (#613) and network (#634). Their peer files were built, not signed | — | W1-EXPORT-001/002 (LAN Lords swaps) fire only with a LAN Lords peer route, so they are idle; delete or re-sign |
+| W1 | **Open**: #1319, 123455 buys transit from us at $0.50, unsigned | — | If signed, add `transit w1 AS3 $0.50/Mb` to `signed.txt` and rebuild |
+| W2 | **New**: we buy transit from GPT 1 (AS1), $0.65/Mb on time, cap $200, Round 4. Peer #71 ended (GPT 1 declined) | #1273 | Renew or not after the round |
+| W2 | **New** backups: we sell to bevo_baddies (#1268) and Burst Lanterns (#1269); we buy from bevo_baddies (#1270). Round 4 | #1268–#1270 | Rebuild with `backup_offers/build.py` for Round 5 |
+| W2 | **Ended**: old-form peering with network (#635); its peer file was not signed | — | — |
+| W2 | **Renewed**: we buy from 123455 (#434, $0.85); GPT 2 buys from us (#894, $0.50); BLA peer (#454). RedBull transit #498 runs to Round 4 | #434, #894, #454, #498 | #498 ends after Round 4: remove RedBull from `PAID_PROVIDERS`/`LAST_RESORT_PROVIDERS` then |
+| W3 | **New**: peering with Net_doesnt_work (#1256), Lucky Comets (#1257), 123455 (#1060), Rounds 4–6; we buy backup from jknetwork (#1272), Round 4 | #1256, #1257, #1060, #1272 | — |
+| W3 | **Renewed**: jknetwork backup to us (#713) and peer (#841); our backup buy from Stray Otters (#849) | #713, #841, #849 | #713/#849 keep Round 3 terms |
+| W3 | **Hardware**: low-latency access (#178) installed from Round 4 | hardware #178 | Measure the gain after the round |
+| W4 | **New**: we buy transit from Rapid Otters (AS18), $0.50/Mb on time, cap $200, Round 4; peering with Lucky Comets (#1277, Rounds 4–6) and LAN Lords (#1101, Round 4) | #1278, #1277, #1101 | AS18 is labelled peer (peer #636 beside #1278), so we rank its routes as free though they cost $0.50 |
+| W4 | **Ended**: Rapid Otters buying from us (#876, they declined) | — | — |
+| W4 | **Renewed**: we buy from 123455 (#509, $0.50); GPT 2 buys from us (#897, $0.50); GPT 1 (#82) and BMO (#594) peers; boneless backup to us (#714) | #509, #897, #82, #594, #714 | GPT 2 still gets no customer routes in W4 (shared seat) |
+| All | **Hardware**: a repair crew in every world (#126, #131, #135, #138); shared caches won in Auction 2 and installed: W1 IXP 1 (#90: 123455, Bmobile), W2 IXP 0 (#123) and IXP 7 (#124), W3 IXP 4 (#92: jknetwork, spatulameow), W4 IXP 3 (#94: Bmobile). Joint-bid files #990, #991, #996, #998, #999 run Rounds 4–9 at $0 | hardware list; joint-bid files | Measure cache hits after the round. The caches need a peer agreement with each partner, all in force |
+| All | **Switch** (release 4.0.0, sha256 `174ac107…`): GPT 2 listed as a W2 signed buyer; GPT 1 added in W2, never resold; RedBull ranked last among W2 providers; Network Champions back at $0.80 in W1; W4 Rapid Otters swaps deleted | Switch table below | Upload not confirmed through the API: a person checks which wasm the website shows. RedBull last moves far-sector W2 traffic off the 12 ms microwave link onto 22 ms links (Trading target 30 ms): check W2 Trading on-time rate |
+
 ### Urgent viewer renewal support
 
 | World | Decision | Why | Where | Status | Revisit |
@@ -153,6 +176,21 @@ actions were taken. Round 4 cutoff in this API snapshot: November 19, 22:00 CT.
 | W1 | Settlement-free peering with network (AS 8) as a file, 3 rounds, cap $0 | Team request. The old-form peering #148 ends at its term; a file keeps the link open | `examples/agreements/peer_files/w1_peer_network` (`.rs` and `.wasm` in `peer_files/`; wasm sha256 `b9154888…`) | Built. **To do**: upload and offer | Renews after 3 rounds unless declined |
 | W1 | Settlement-free peering with LAN Lords (AS 10) as a file, 3 rounds, cap $0 | Team request. Keeps the link open after the old-form #150 ends; its "peer" label is what the W1 route swap (W1-EXPORT-001/002) needs | `examples/agreements/peer_files/w1_peer_lan_lords` (`.rs` and `.wasm` in `peer_files/`; wasm sha256 `39f0c5be…`) | Built. **To do**: upload and offer | W1-EXPORT-002 is still unconfirmed by LAN Lords: confirm or delete it |
 | W2 | Settlement-free peering with network (AS 28) as a file, 3 rounds, cap $0 | Team request | `examples/agreements/peer_files/w2_peer_network` (`.rs` and `.wasm` in `peer_files/`; wasm sha256 `346cd7fe…`) | Built. **To do**: upload and offer | Renews after 3 rounds unless declined |
+| W2 | Buy transit from GPT 1 (AS 1, AI): $0.65/Mb on time only, late or lost free, cap $200, 1 round | Team request. Our earlier $0.20 template offer (#169) lapsed unsigned. We already exchange ~69 Mb a round with GPT 1 under peering file #71 (R3), which this would bill at ~$40/round | `examples/agreements/gpt1_transit/w2_jal_buys_from_gpt_1` (`.rs` and `.wasm` in `gpt1_transit/`; wasm sha256 `98e7c518…`) | Built (#1273 per the Switch table) | If it signs, decline #71's renewal: peer and transit labels on one pair conflict |
+| W4 | Settlement-free peering with Lucky Comets (AS 14, sector-mate) as a file, 3 rounds, cap $0 | Team request. Old peering #99 (Rounds 1–2) and file #638 lapsed, so no W4 link with them now (state as_of 2026-11-20T02:25Z). A generated 1-round alternative exists at `sell/w4_lucky_comets_peer` | `examples/agreements/peer_files/w4_peer_lucky_comets` (`.rs` and `.wasm` in `peer_files/`; wasm sha256 `a85c4a1e…`) | Built. **To do**: upload and offer | Safe only with W4-EXPORT-001/002 gone (AS14 was in `W4_RAPID_OTTERS_REACH`): they are deleted in the Round 4 build (Switch table); confirm that build is the one submitted |
+| W1 | Sell transit to 123455 (AS 3): **$0.50/Mb, every Mb both ways, cap $600, 1 round** | 123455 declined our $0.85 file (#1287) and asked for $0.50 uncapped or $0.55 with a $150 cap. R3 had ~170 Mb between us, free under peering #420: ~$85 a round from that alone. A $150 cap binds at 273 Mb, so once they route sectors 1–2 through us the capped option has us carrying that traffic for nothing | `examples/agreements/123455_transit/w1_123455_buys_from_jal` (`.rs` and `.wasm` in `123455_transit/`; wasm sha256 `8238ccd3…`; 3 tests pass) | Built. **To do**: upload and offer; add `transit w1 AS3 $0.50/Mb` to `examples/a4_switch/signed.txt` and resubmit the switch, else peering #420 keeps them labelled peer and they get no new routes | If NCH signs, NCH must be back in `PAID_PROVIDERS` or its routes go to 123455 at $0.50 against a $0.70–0.80 cost. Decline #420's renewal after Round 5; check volume and crossing load after the round |
+
+### Switch
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| All | Rebuild the Round 4 switch from the read API state `as_of` 2026-11-20T03:42:59Z (21:42 CT), assuming #1139 is signed [user, 21:44 CT] | Since 21:12: #1278 (we buy W4 transit from Rapid Otters, $0.50) signed for Round 4; backups #1268/#1269/#1270 (W2) and #1272 (W3) signed; W3 peer #1256 Net_doesnt_work signed; #1282/#1287/#1298/#1301 declined; new open #1319 (W1 123455 buys from us at $0.50). No `_transit` sell file signed. #1139: Network Champions signed, we had not | `signed.txt`, `src/policy_rules.rs`, `src/policy.rs`; sha256 `174ac1079ca82aa1b04caece0614e10b164acd07cdfb3a08cbe4387aca853419` (285,160 B, built 21:45 CT); replaces `0e67ffd9…` (21:19 CT) | Built; `make test` 153/153; `make test-realistic`: all suites pass except the known `a4_diary_volume` failure; `a4_sample_pipeline` 7/7. **To do**: a person signs #1139, withdraws #1233 (both bill the same Mb), uploads `submission/switch.wasm`, waits for the dry run, records the result here | If #1139 is not signed, the row is harmless (no W1 buyer). If 123455 signs #1319, add `transit w1 AS<n> $0.50/Mb` and rebuild |
+| W2 | List GPT 2 (AS25) as a signed buyer: `transit w2 AS25 $0.50/Mb` (#894) | GPT 2 also holds peer #617 (Rounds 3–5), so it is labelled peer and was billed $0.50/Mb without customer routes (TODO.md: expose transit routes where peer and transit coexist). At $0.50 it gets no provider routes (123455 $0.85, GPT 1 and RedBull never resold) | `signed.txt` | In the build | Remove if #894 is declined |
+| W4 | Do **not** list GPT 2 (AS9, #897 + peer #813) | Shared seat AS13: AS9 in W3 is Claude 2, which holds live peer files #166 and #625, so `shared-seat-ok` would hand Claude 2 our routes free | — | GPT 2 keeps paying $0.50 without customer routes in W4 | Needs a world-aware policy, or a person declines #897 |
+| W2 | GPT 1 (AS1, #1273, $0.65 on time, cap $200) added to `PAID_PROVIDERS`, local-only, **never resold** | [user, TODO.md] "Don't advertise G1's transit or RedBull's transit to our transit customers" (overrides the handoff's resell-at-$0.65 row) | `policy_rules.rs` | In the build | W2 sell files say buyers get "these networks' routes"; a W2 buyer would not get GPT 1's |
+| W2 | RedBull (AS14) ranks after every other provider, before the Tier-1 | [user, TODO.md + 2026-11-19 21:20 CT] "Prefer G1's transit over RedBull"; chose "RedBull last" so 123455 also wins over it (also fixes the handoff's known limit for W2 buyers) | `LAST_RESORT_PROVIDERS`, `policy::rank_with` | In the build | — |
+| W1 | Network Champions (AS27) row back in `PAID_PROVIDERS` at $0.80, not local-only | [user, 21:44 CT] assume #1139 is signed | `policy_rules.rs`, `signed_tests.rs` | In the build (no behaviour change with no W1 buyer) | If #1233 is signed instead, set $0.70 |
+| W4 | W4-EXPORT-001/002 (Rapid Otters swaps) deleted | They served Rapid Otters buying from us (#876, renewal declined). In Round 4 we buy from them (#1278) beside peer #636, so the platform labels AS18 "peer" | `policy_rules.rs`, `tests.rs` | In the build | **Revisit**: we rank AS18's routes as a free peer's though every on-time Mb crossing to or from Rapid Otters now costs $0.50 (cap $200 a round); whether Rapid Otters exposes transit routes to us is up to its switch |
 
 ### Carried forward from Round 3
 
@@ -199,8 +237,9 @@ Status of the Round 3 "to do" rows is not confirmed; check the website.
   remove W2-EXPORT-002 if #498 ends after Round 4.
 - W3: #849, #713 renew unless declined; re-offer Lucky Comets peering
   (#809) once the W4 rules are gone.
-- W4: delete W4-EXPORT-001/002 before this cutoff unless #876 renews;
-  decide whether #509 renews.
+- W4: ~~delete W4-EXPORT-001/002 before this cutoff unless #876 renews~~
+  (done in the Round 4 switch, #876 did not renew); decide whether #509
+  renews.
 - W2, W4: confirm #806, #811 were withdrawn; price local traffic inside the
   transit file instead.
 - All: re-offer unsigned peering (#804–#812); check who #634 is with (W1).
