@@ -17,7 +17,7 @@ switch_program_sdk::agreement_program! {
         "JalebiStreet has a second cable on its crossing and a repair crew in this world.",
         "bevo_baddies pays per Mb of its own traffic JalebiStreet carried between its towns that arrived on time: Web $0.80, Video $0.80, Calls $20, Trading $5.",
         "No standby fee. Mb that arrive late or are lost are not paid for, and nothing is paid back for them.",
-        "Estimate: bevo_baddies's customers pay it about $58 for that traffic in a round bevo_baddies's crossing is down 1.35 s.",
+        "Estimate: bevo_baddies makes about $58 from its customers on that traffic in a round its crossing is down 1.35 s.",
         "bevo_baddies pays at most $100 a round. 1 round, then renews unless either side declines.",
     ],
 }

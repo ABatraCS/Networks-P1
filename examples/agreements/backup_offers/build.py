@@ -149,7 +149,7 @@ def reads(f):
               "No standby fee. Mb that arrive late or are lost are not paid for, and nothing is paid back for them.",
               f"{buyer} pays at most ${f['cap']} a round. {ROUNDS} round, then renews unless either side declines."]
     if not f["buy"]:  # team decision 2026-11-19: no estimate in buy files, the amount is small
-        lines.insert(-1, f"Estimate: {t}'s customers pay it about ${f['est']} for that traffic in a round {t}'s crossing is down {f['secs']:g} s.")
+        lines.insert(-1, f"Estimate: {t} makes about ${f['est']} from its customers on that traffic in a round its crossing is down {f['secs']:g} s.")
     for line in lines:
         assert 0 < len(line) <= 200, (len(line), line)
         assert '"' not in line and "\\" not in line and "\t" not in line and "\n" not in line, line
