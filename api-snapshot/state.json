@@ -1,8 +1,8 @@
 {
  "team": "JalebiStreet",
  "next_round": {
-  "n": 3,
-  "cutoff": "2026-11-18T04:00:00Z"
+  "n": 5,
+  "cutoff": "2026-12-01T04:00:00Z"
  },
  "worlds": {
   "1": {
@@ -149,7 +149,7 @@
      "as_id": 20,
      "sector": 4,
      "slot": 3,
-     "team": "fastnetworkteam",
+     "team": "Wi-Fighters",
      "ai": false
     },
     {
@@ -303,325 +303,19 @@
      "team": "networkarena",
      "sector": 2,
      "slot": 3
+    },
+    {
+     "as_id": 27,
+     "team": "Network Champions",
+     "sector": 6,
+     "slot": 2
     }
    ],
    "credits": {
-    "free": 159.0,
+    "free": 34.0,
     "held": 0
    },
-   "lots": [
-    {
-     "id": 29,
-     "key": "cross_ring.microwave",
-     "name": "Link across the ring, microwave",
-     "min": 39,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 2,
-     "reserve": 35,
-     "wins": [
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 35,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 35,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 33,
-     "key": "cross_ring.ordinary",
-     "name": "Link across the ring, ordinary",
-     "min": 28,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 1,
-     "reserve": 25,
-     "wins": [
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 25,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 37,
-     "key": "cdn_cache",
-     "name": "Content cache",
-     "min": 17,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 8,
-     "reserve": 15,
-     "wins": [
-      {
-       "name": "Lucky Herons",
-       "code": "LHE",
-       "logo": null,
-       "liv": "#ff8000",
-       "dark": false,
-       "amount": 17,
-       "at": "Mon Nov 16 11:46",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 17,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 17,
-       "at": "Mon Nov 16 14:38",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 2",
-       "code": "C2",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 16,
-       "at": "Mon Nov 16 11:35",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 41,
-     "key": "shared_cache",
-     "name": "Shared cache at an IXP",
-     "min": 50,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 2,
-     "reserve": 50,
-     "wins": []
-    },
-    {
-     "id": 45,
-     "key": "repair_crew",
-     "name": "Repair crew",
-     "min": 11,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 4,
-     "reserve": 10,
-     "wins": [
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 11,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 11,
-       "at": "Mon Nov 16 14:38",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Burst Lanterns",
-       "code": "BLA",
-       "logo": null,
-       "liv": "#ff87bc",
-       "dark": false,
-       "amount": 11,
-       "at": "Mon Nov 16 16:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 10,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 49,
-     "key": "low_latency_access",
-     "name": "Low-latency access",
-     "min": 5,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 9,
-     "reserve": 5,
-     "wins": [
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Lucky Herons",
-       "code": "LHE",
-       "logo": null,
-       "liv": "#ff8000",
-       "dark": false,
-       "amount": 5,
-       "at": "Mon Nov 16 11:47",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 12:01",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 5,
-       "at": "Mon Nov 16 14:38",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    }
-   ],
+   "lots": [],
    "hardware": [
     {
      "id": 32,
@@ -630,7 +324,8 @@
      "state": "installed: Your AS",
      "targets": [
       {}
-     ]
+     ],
+     "agreement": null
     },
     {
      "id": 55,
@@ -686,7 +381,8 @@
        "as": 12,
        "ixp": 2
       }
-     ]
+     ],
+     "agreement": null
     },
     {
      "id": 75,
@@ -706,7 +402,8 @@
       {
        "switch": 54
       }
-     ]
+     ],
+     "agreement": null
     },
     {
      "id": 77,
@@ -715,7 +412,58 @@
      "state": "installed: Your AS",
      "targets": [
       {}
+     ],
+     "agreement": null
+    },
+    {
+     "id": 90,
+     "key": "shared_cache",
+     "price": 75,
+     "state": "installed: At IXP 1 \u00b7 hub 51 \u00b7 serves both: 123455, Bmobile",
+     "targets": [
+      {
+       "hub": 1
+      },
+      {
+       "hub": 2
+      }
+     ],
+     "agreement": 990,
+     "partners": [
+      "123455",
+      "Bmobile"
+     ],
+     "places": [
+      {
+       "target": {
+        "hub": 1
+       },
+       "ixp": 1,
+       "serves": [
+        "123455",
+        "Bmobile"
+       ]
+      },
+      {
+       "target": {
+        "hub": 2
+       },
+       "ixp": 2,
+       "serves": [
+        "Bmobile"
+       ]
+      }
      ]
+    },
+    {
+     "id": 126,
+     "key": "repair_crew",
+     "price": 100,
+     "state": "installed: Your AS",
+     "targets": [
+      {}
+     ],
+     "agreement": null
     }
    ]
   },
@@ -891,7 +639,7 @@
      "as_id": 24,
      "sector": 5,
      "slot": 3,
-     "team": "fastnetworkteam",
+     "team": "Wi-Fighters",
      "ai": false
     },
     {
@@ -1032,346 +780,10 @@
     }
    ],
    "credits": {
-    "free": 184.0,
+    "free": 45.0,
     "held": 0
    },
-   "lots": [
-    {
-     "id": 30,
-     "key": "cross_ring.microwave",
-     "name": "Link across the ring, microwave",
-     "min": 39,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 2,
-     "reserve": 35,
-     "wins": [
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 35,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 35,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 34,
-     "key": "cross_ring.ordinary",
-     "name": "Link across the ring, ordinary",
-     "min": 28,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 1,
-     "reserve": 25,
-     "wins": [
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 25,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 38,
-     "key": "cdn_cache",
-     "name": "Content cache",
-     "min": 17,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 8,
-     "reserve": 15,
-     "wins": [
-      {
-       "name": "RedBull",
-       "code": "RED",
-       "logo": null,
-       "liv": "#c92d4b",
-       "dark": true,
-       "amount": 19,
-       "at": "Mon Nov 16 21:10",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Lucky Herons",
-       "code": "LHE",
-       "logo": null,
-       "liv": "#ff8000",
-       "dark": false,
-       "amount": 17,
-       "at": "Mon Nov 16 11:47",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 17,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 17,
-       "at": "Mon Nov 16 14:39",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 2",
-       "code": "C2",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 16,
-       "at": "Mon Nov 16 11:35",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 42,
-     "key": "shared_cache",
-     "name": "Shared cache at an IXP",
-     "min": 50,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 2,
-     "reserve": 50,
-     "wins": [
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 50,
-       "at": "Mon Nov 16 11:47",
-       "mine": false,
-       "lead": false,
-       "partners": [
-        {
-         "name": "Lucky Herons",
-         "code": "LHE",
-         "logo": null,
-         "liv": "#ff8000",
-         "dark": false,
-         "share": 25,
-         "status": "confirmed",
-         "me": false
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": 46,
-     "key": "repair_crew",
-     "name": "Repair crew",
-     "min": 11,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 4,
-     "reserve": 10,
-     "wins": [
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 11,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 11,
-       "at": "Mon Nov 16 14:39",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Burst Lanterns",
-       "code": "BLA",
-       "logo": null,
-       "liv": "#ff87bc",
-       "dark": false,
-       "amount": 11,
-       "at": "Mon Nov 16 16:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 10,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 50,
-     "key": "low_latency_access",
-     "name": "Low-latency access",
-     "min": 5,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 9,
-     "reserve": 5,
-     "wins": [
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Lucky Herons",
-       "code": "LHE",
-       "logo": null,
-       "liv": "#ff8000",
-       "dark": false,
-       "amount": 5,
-       "at": "Mon Nov 16 11:47",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 12:01",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 5,
-       "at": "Mon Nov 16 14:39",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    }
-   ],
+   "lots": [],
    "hardware": [
     {
      "id": 44,
@@ -1380,7 +792,8 @@
      "state": "installed: Your AS",
      "targets": [
       {}
-     ]
+     ],
+     "agreement": null
     },
     {
      "id": 60,
@@ -1436,7 +849,104 @@
        "as": 32,
        "ixp": 0
       }
+     ],
+     "agreement": null
+    },
+    {
+     "id": 123,
+     "key": "shared_cache",
+     "price": 100,
+     "state": "installed: At IXP 0 \u00b7 hub 292 \u00b7 serves all 3: Burst Lanterns, spatulameow, bevo_baddies",
+     "targets": [
+      {
+       "hub": 1
+      },
+      {
+       "hub": 2
+      }
+     ],
+     "agreement": 999,
+     "partners": [
+      "Burst Lanterns",
+      "spatulameow",
+      "bevo_baddies"
+     ],
+     "places": [
+      {
+       "target": {
+        "hub": 1
+       },
+       "ixp": 7,
+       "serves": [
+        "Burst Lanterns",
+        "bevo_baddies"
+       ]
+      },
+      {
+       "target": {
+        "hub": 2
+       },
+       "ixp": 0,
+       "serves": [
+        "Burst Lanterns",
+        "spatulameow",
+        "bevo_baddies"
+       ]
+      }
      ]
+    },
+    {
+     "id": 124,
+     "key": "shared_cache",
+     "price": 100,
+     "state": "installed: At IXP 7 \u00b7 hub 291 \u00b7 serves all 3: Rapid Otters, Burst Lanterns, bevo_baddies",
+     "targets": [
+      {
+       "hub": 1
+      },
+      {
+       "hub": 2
+      }
+     ],
+     "agreement": 998,
+     "partners": [
+      "Rapid Otters",
+      "Burst Lanterns",
+      "bevo_baddies"
+     ],
+     "places": [
+      {
+       "target": {
+        "hub": 1
+       },
+       "ixp": 7,
+       "serves": [
+        "Rapid Otters",
+        "Burst Lanterns",
+        "bevo_baddies"
+       ]
+      },
+      {
+       "target": {
+        "hub": 2
+       },
+       "ixp": 0,
+       "serves": [
+        "Burst Lanterns",
+        "bevo_baddies"
+       ]
+      }
+     ]
+    },
+    {
+     "id": 131,
+     "key": "repair_crew",
+     "price": 89,
+     "state": "installed: Your AS",
+     "targets": [
+      {}
+     ],
+     "agreement": null
     }
    ]
   },
@@ -1528,7 +1038,7 @@
      "as_id": 12,
      "sector": 2,
      "slot": 3,
-     "team": "fastnetworkteam",
+     "team": "Wi-Fighters",
      "ai": false
     },
     {
@@ -1674,6 +1184,12 @@
    ],
    "neighbours": [
     {
+     "as_id": 3,
+     "team": "123455",
+     "sector": 0,
+     "slot": 2
+    },
+    {
      "as_id": 9,
      "team": "Claude 2",
      "sector": 2,
@@ -1693,7 +1209,7 @@
     },
     {
      "as_id": 12,
-     "team": "fastnetworkteam",
+     "team": "Wi-Fighters",
      "sector": 2,
      "slot": 3
     },
@@ -1741,322 +1257,10 @@
     }
    ],
    "credits": {
-    "free": 184.0,
+    "free": 62.0,
     "held": 0
    },
-   "lots": [
-    {
-     "id": 31,
-     "key": "cross_ring.microwave",
-     "name": "Link across the ring, microwave",
-     "min": 39,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 2,
-     "reserve": 35,
-     "wins": [
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 35,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 35,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 35,
-     "key": "cross_ring.ordinary",
-     "name": "Link across the ring, ordinary",
-     "min": 31,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 1,
-     "reserve": 25,
-     "wins": [
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 28,
-       "at": "Mon Nov 16 14:39",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 39,
-     "key": "cdn_cache",
-     "name": "Content cache",
-     "min": 17,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 8,
-     "reserve": 15,
-     "wins": [
-      {
-       "name": "Lucky Herons",
-       "code": "LHE",
-       "logo": null,
-       "liv": "#ff8000",
-       "dark": false,
-       "amount": 17,
-       "at": "Mon Nov 16 11:48",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 17,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Burst Lanterns",
-       "code": "BLA",
-       "logo": null,
-       "liv": "#ff87bc",
-       "dark": false,
-       "amount": 17,
-       "at": "Mon Nov 16 16:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 2",
-       "code": "C2",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 16,
-       "at": "Mon Nov 16 11:35",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 43,
-     "key": "shared_cache",
-     "name": "Shared cache at an IXP",
-     "min": 50,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 2,
-     "reserve": 50,
-     "wins": []
-    },
-    {
-     "id": 47,
-     "key": "repair_crew",
-     "name": "Repair crew",
-     "min": 11,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 4,
-     "reserve": 10,
-     "wins": [
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 11,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 11,
-       "at": "Mon Nov 16 14:39",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 10,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 10,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 51,
-     "key": "low_latency_access",
-     "name": "Low-latency access",
-     "min": 5,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 9,
-     "reserve": 5,
-     "wins": [
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Lucky Herons",
-       "code": "LHE",
-       "logo": null,
-       "liv": "#ff8000",
-       "dark": false,
-       "amount": 5,
-       "at": "Mon Nov 16 11:48",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 5,
-       "at": "Mon Nov 16 14:39",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    }
-   ],
+   "lots": [],
    "hardware": [
     {
      "id": 11,
@@ -2112,7 +1316,8 @@
        "as": 20,
        "ixp": 4
       }
-     ]
+     ],
+     "agreement": null
     },
     {
      "id": 68,
@@ -2121,7 +1326,68 @@
      "state": "installed: Your AS",
      "targets": [
       {}
+     ],
+     "agreement": null
+    },
+    {
+     "id": 92,
+     "key": "shared_cache",
+     "price": 75,
+     "state": "installed: At IXP 4 \u00b7 hub 132 \u00b7 serves both: jknetwork, spatulameow",
+     "targets": [
+      {
+       "hub": 1
+      },
+      {
+       "hub": 2
+      }
+     ],
+     "agreement": 991,
+     "partners": [
+      "jknetwork",
+      "spatulameow"
+     ],
+     "places": [
+      {
+       "target": {
+        "hub": 1
+       },
+       "ixp": 3,
+       "serves": [
+        "jknetwork"
+       ]
+      },
+      {
+       "target": {
+        "hub": 2
+       },
+       "ixp": 4,
+       "serves": [
+        "jknetwork",
+        "spatulameow"
+       ]
+      }
      ]
+    },
+    {
+     "id": 135,
+     "key": "repair_crew",
+     "price": 80,
+     "state": "installed: Your AS",
+     "targets": [
+      {}
+     ],
+     "agreement": null
+    },
+    {
+     "id": 178,
+     "key": "low_latency_access",
+     "price": 17,
+     "state": "installed: Your AS",
+     "targets": [
+      {}
+     ],
+     "agreement": null
     }
    ]
   },
@@ -2353,7 +1619,7 @@
      "as_id": 32,
      "sector": 7,
      "slot": 3,
-     "team": "fastnetworkteam",
+     "team": "Wi-Fighters",
      "ai": false
     }
    ],
@@ -2423,349 +1689,19 @@
      "team": "dinnyrob19",
      "sector": 4,
      "slot": 3
+    },
+    {
+     "as_id": 30,
+     "team": "LAN Lords",
+     "sector": 7,
+     "slot": 1
     }
    ],
    "credits": {
-    "free": 185.0,
+    "free": 54.0,
     "held": 0
    },
-   "lots": [
-    {
-     "id": 32,
-     "key": "cross_ring.microwave",
-     "name": "Link across the ring, microwave",
-     "min": 39,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 2,
-     "reserve": 35,
-     "wins": [
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 35,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 35,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 36,
-     "key": "cross_ring.ordinary",
-     "name": "Link across the ring, ordinary",
-     "min": 28,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 1,
-     "reserve": 25,
-     "wins": [
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 25,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 40,
-     "key": "cdn_cache",
-     "name": "Content cache",
-     "min": 17,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 8,
-     "reserve": 15,
-     "wins": [
-      {
-       "name": "Lucky Herons",
-       "code": "LHE",
-       "logo": null,
-       "liv": "#ff8000",
-       "dark": false,
-       "amount": 17,
-       "at": "Mon Nov 16 11:49",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 17,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 17,
-       "at": "Mon Nov 16 14:41",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 2",
-       "code": "C2",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 16,
-       "at": "Mon Nov 16 11:35",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 15,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 44,
-     "key": "shared_cache",
-     "name": "Shared cache at an IXP",
-     "min": 50,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 2,
-     "reserve": 50,
-     "wins": [
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 50,
-       "at": "Mon Nov 16 11:49",
-       "mine": false,
-       "lead": false,
-       "partners": [
-        {
-         "name": "Lucky Herons",
-         "code": "LHE",
-         "logo": null,
-         "liv": "#ff8000",
-         "dark": false,
-         "share": 25,
-         "status": "confirmed",
-         "me": false
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": 48,
-     "key": "repair_crew",
-     "name": "Repair crew",
-     "min": 11,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 4,
-     "reserve": 10,
-     "wins": [
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 11,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 11,
-       "at": "Mon Nov 16 14:41",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Burst Lanterns",
-       "code": "BLA",
-       "logo": null,
-       "liv": "#ff87bc",
-       "dark": false,
-       "amount": 11,
-       "at": "Mon Nov 16 16:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 10,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    },
-    {
-     "id": 52,
-     "key": "low_latency_access",
-     "name": "Low-latency access",
-     "min": 5,
-     "closes": "Wed 20:00:00",
-     "status": "open",
-     "units": 9,
-     "reserve": 5,
-     "wins": [
-      {
-       "name": "GPT 1",
-       "code": "G1",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 11:31",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "GPT 2",
-       "code": "G2",
-       "logo": "openai",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 11:33",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Lucky Herons",
-       "code": "LHE",
-       "logo": null,
-       "liv": "#ff8000",
-       "dark": false,
-       "amount": 5,
-       "at": "Mon Nov 16 11:49",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Claude 1",
-       "code": "C1",
-       "logo": "claude",
-       "liv": "#4a4a58",
-       "dark": true,
-       "amount": 5,
-       "at": "Mon Nov 16 12:02",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      },
-      {
-       "name": "Packet Lanterns",
-       "code": "PLA",
-       "logo": null,
-       "liv": "#27f4d2",
-       "dark": false,
-       "amount": 5,
-       "at": "Mon Nov 16 14:41",
-       "mine": false,
-       "lead": false,
-       "partners": []
-      }
-     ]
-    }
-   ],
+   "lots": [],
    "hardware": [
     {
      "id": 15,
@@ -2821,7 +1757,8 @@
        "as": 20,
        "ixp": 4
       }
-     ]
+     ],
+     "agreement": null
     },
     {
      "id": 47,
@@ -2830,7 +1767,54 @@
      "state": "installed: Your AS",
      "targets": [
       {}
+     ],
+     "agreement": null
+    },
+    {
+     "id": 94,
+     "key": "shared_cache",
+     "price": 100,
+     "state": "installed: At IXP 3 \u00b7 hub 131 \u00b7 serves 1: Bmobile",
+     "targets": [
+      {
+       "hub": 1
+      },
+      {
+       "hub": 2
+      }
+     ],
+     "agreement": 996,
+     "partners": [
+      "Bmobile"
+     ],
+     "places": [
+      {
+       "target": {
+        "hub": 1
+       },
+       "ixp": 3,
+       "serves": [
+        "Bmobile"
+       ]
+      },
+      {
+       "target": {
+        "hub": 2
+       },
+       "ixp": 4,
+       "serves": []
+      }
      ]
+    },
+    {
+     "id": 138,
+     "key": "repair_crew",
+     "price": 81,
+     "state": "installed: Your AS",
+     "targets": [
+      {}
+     ],
+     "agreement": null
     }
    ]
   }
@@ -2905,7 +1889,7 @@
    "world": 3,
    "status": "signed",
    "incoming": false,
-   "reads": "JalebiStreet and fastnetworkteam peer: no payment, Rounds 1\u20131, then renews for 1 unless either side declines.",
+   "reads": "JalebiStreet and Wi-Fighters peer: no payment, Rounds 1\u20131, then renews for 1 unless either side declines.",
    "hash": "964dcf5f11f4b069961f456d9a305133d368f2b4e2681a5b03a3a5aa8cabbfc5"
   },
   {
@@ -3998,7 +2982,7 @@
    "world": 3,
    "kind": "peer",
    "a": "JalebiStreet",
-   "b": "fastnetworkteam",
+   "b": "Wi-Fighters",
    "rounds": [
     1,
     2
@@ -4401,10 +3385,787 @@
  ],
  "agreement_files": [
   {
-   "id": 640,
+   "id": 1319,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_123455_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "123455",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1311,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_spatulameow_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "spatulameow",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1310,
    "world": 4,
-   "status": "open",
-   "file": "w4-peer-anycast-owls.wasm",
+   "status": "lapsed",
+   "file": "w4_stray_otters_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Stray Otters",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1309,
+   "world": 4,
+   "status": "withdrawn",
+   "file": "w4_rapid_otters_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Rapid Otters",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1308,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_network_champions_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Network Champions",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1307,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_network_champions_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Network Champions",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1306,
+   "world": 4,
+   "status": "declined",
+   "file": "w4_gpt_2_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "GPT 2",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1305,
+   "world": 4,
+   "status": "declined",
+   "file": "w4_gpt_1_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "GPT 1",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1304,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_networkarena_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "networkarena",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1303,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_dinnyrob19_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "dinnyrob19",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1302,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_bmobile_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Bmobile",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1301,
+   "world": 4,
+   "status": "declined",
+   "file": "w4_123455_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "123455",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1300,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_lucky_comets_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Lucky Comets",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1299,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_fastnetworkteam_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Wi-Fighters",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1298,
+   "world": 3,
+   "status": "declined",
+   "file": "w3_claude_2_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Claude 2",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1297,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_claude_1_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Claude 1",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1296,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_anycast_badgers_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Anycast Badgers",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1295,
+   "world": 2,
+   "status": "withdrawn",
+   "file": "w2_burst_lanterns_cache_access.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Burst Lanterns",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1294,
+   "world": 2,
+   "status": "declined",
+   "file": "w2_gpt_2_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "GPT 2",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1293,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_network_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "network",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1292,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_packet_lanterns_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Packet Lanterns",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1291,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_rapid_otters_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Rapid Otters",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1290,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_silent_falcons_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Silent Falcons",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1289,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_spatulameow_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "spatulameow",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1288,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_stray_otters_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Stray Otters",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1287,
+   "world": 1,
+   "status": "declined",
+   "file": "w1_123455_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "123455",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1286,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_anycast_badgers_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Anycast Badgers",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1285,
+   "world": 1,
+   "status": "withdrawn",
+   "file": "w1_bmobile_cache_access.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Bmobile",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1284,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_boneless_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "boneless",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1283,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_claude_1_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Claude 1",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1282,
+   "world": 1,
+   "status": "declined",
+   "file": "w1_claude_2_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Claude 2",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1281,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_lan_lords_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "LAN Lords",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1280,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_networkarena_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "networkarena",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1279,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_silent_falcons_transit.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Silent Falcons",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1278,
+   "world": 4,
+   "status": "signed",
+   "file": "w4_jal_buys_from_rapid_otters.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Rapid Otters",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Rapid Otters"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "Rapid Otters",
+     "transit"
+    ]
+   ],
+   "cap": 200,
+   "rounds": 1,
+   "terms": [
+    [
+     "price",
+     "$/Mb",
+     "0.50",
+     500000
+    ]
+   ],
+   "reads": [
+    "JalebiStreet buys transit from Rapid Otters: Rapid Otters carries JalebiStreet's traffic to every network it reaches, and theirs back.",
+    "JalebiStreet pays $0.50 for each Mb that crosses between them, in either direction, and arrives on time. Late or lost traffic is free.",
+    "No fixed fee. No party pays more than the cap ($200) in a round.",
+    "Runs 1 round, then renews unless either party declines."
+   ],
+   "in_force": [
+    4,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      37.92,
+      -37.92
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      59.36,
+      -59.36
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      79.88,
+      -79.88
+     ],
+     "error": null
+    }
+   ],
+   "source": "w4_jal_buys_from_rapid_otters.rs",
+   "sha256": "dc4d5afa9d39eb44bc625e6e870166db3dc577f479bc7b5eb037563b800f00eb",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:31:51Z",
+     "text": "\u00b7 proposed this agreement (w4_jal_buys_from_rapid_otters.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:31:51Z",
+     "text": "\u00b7 attached its source (w4_jal_buys_from_rapid_otters.rs)."
+    },
+    {
+     "team": "Rapid Otters",
+     "at": "2026-11-20T03:41:20Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1277,
+   "world": 4,
+   "status": "signed",
+   "file": "w4_peer_lucky_comets.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Lucky Comets",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Lucky Comets"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "Lucky Comets",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [],
+   "reads": [
+    "JalebiStreet and Lucky Comets peer: each carries traffic to the other's customers.",
+    "Nobody pays.",
+    "3 rounds, then renews unless either side declines."
+   ],
+   "in_force": [
+    4,
+    6
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w4_peer_lucky_comets.rs",
+   "sha256": "a85c4a1e771713363bbdf6930a4290c6e88a7bb28dd611469e5af2830827b674",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:31:11Z",
+     "text": "\u00b7 proposed this agreement (w4_peer_lucky_comets.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:31:11Z",
+     "text": "\u00b7 attached its source (w4_peer_lucky_comets.rs)."
+    },
+    {
+     "team": "Lucky Comets",
+     "at": "2026-11-20T03:45:24Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1276,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_jal_buys_from_boneless.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "boneless",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1275,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_jal_buys_from_anycast_owls.wasm",
    "proposer": "JalebiStreet",
    "parties": [
     {
@@ -4414,6 +4175,3374 @@
     {
      "team": "Anycast Owls",
      "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1274,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_anycast_owls_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Anycast Owls",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1273,
+   "world": 2,
+   "status": "signed",
+   "file": "w2_jal_buys_from_gpt_1.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "GPT 1",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "GPT 1"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "GPT 1",
+     "transit"
+    ]
+   ],
+   "cap": 200,
+   "rounds": 1,
+   "terms": [
+    [
+     "price",
+     "$/Mb",
+     "0.65",
+     650000
+    ]
+   ],
+   "reads": [
+    "JalebiStreet buys transit from GPT 1: GPT 1 carries JalebiStreet's traffic to every network it reaches, and theirs back.",
+    "JalebiStreet pays $0.65 for each Mb that crosses between them, in either direction, and arrives on time. Late or lost traffic is free.",
+    "No fixed fee. No party pays more than the cap ($200) in a round.",
+    "Runs 1 round, then renews unless either party declines."
+   ],
+   "in_force": [
+    4,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      49.4,
+      -49.4
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      41.132,
+      -41.132
+     ],
+     "error": null
+    }
+   ],
+   "source": "w2_jal_buys_from_gpt_1.rs",
+   "sha256": "98e7c5180d1efae429719a9dc01758aa973ee19518b488aa6273e2501af35569",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:21:12Z",
+     "text": "\u00b7 proposed this agreement (w2_jal_buys_from_gpt_1.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:21:12Z",
+     "text": "\u00b7 attached its source (w2_jal_buys_from_gpt_1.rs)."
+    },
+    {
+     "team": "GPT 1",
+     "at": "2026-11-20T02:33:42Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1272,
+   "world": 3,
+   "status": "signed",
+   "file": "w3_jal_buys_from_jknetwork.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "jknetwork",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "jknetwork"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "jknetwork",
+     "backup"
+    ]
+   ],
+   "cap": 200,
+   "rounds": 1,
+   "terms": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "15.00",
+     15000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "4.00",
+     4000000
+    ]
+   ],
+   "reads": [
+    "JalebiStreet buys backup transit from jknetwork, between JalebiStreet's own two towns.",
+    "JalebiStreet pays per Mb of its own traffic jknetwork carried between its towns that arrived on time: Web $0.60, Video $0.60, Calls $15, Trading $4.",
+    "No standby fee. Mb that arrive late or are lost are not paid for, and nothing is paid back for them.",
+    "JalebiStreet pays at most $200 a round. 1 round, then renews unless either side declines."
+   ],
+   "in_force": [
+    4,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": null,
+   "sha256": "e597dd225dfe82eac62c758edbda1e9f52d913ceb850c2a0f94e9d89725d82ee",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:20:49Z",
+     "text": "\u00b7 proposed this agreement (w3_jal_buys_from_jknetwork.wasm)."
+    },
+    {
+     "team": "jknetwork",
+     "at": "2026-11-20T03:18:00Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1271,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_jal_buys_from_burst_lanterns.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Burst Lanterns",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1270,
+   "world": 2,
+   "status": "signed",
+   "file": "w2_jal_buys_from_bevo_baddies.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "bevo_baddies",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "bevo_baddies"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "bevo_baddies",
+     "backup"
+    ]
+   ],
+   "cap": 200,
+   "rounds": 1,
+   "terms": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.70",
+     700000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.70",
+     700000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "17.50",
+     17500000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "4.50",
+     4500000
+    ]
+   ],
+   "reads": [
+    "JalebiStreet buys backup transit from bevo_baddies, between JalebiStreet's own two towns.",
+    "JalebiStreet pays per Mb of its own traffic bevo_baddies carried between its towns that arrived on time: Web $0.70, Video $0.70, Calls $17.50, Trading $4.50.",
+    "No standby fee. Mb that arrive late or are lost are not paid for, and nothing is paid back for them.",
+    "JalebiStreet pays at most $200 a round. 1 round, then renews unless either side declines."
+   ],
+   "in_force": [
+    4,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": null,
+   "sha256": "55d7c69fb327bad2f562d54a2fe5ffa78c46c0e0d504190661e5cb4b0803770e",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:19:42Z",
+     "text": "\u00b7 proposed this agreement (w2_jal_buys_from_bevo_baddies.wasm)."
+    },
+    {
+     "team": "bevo_baddies",
+     "at": "2026-11-20T03:40:10Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1269,
+   "world": 2,
+   "status": "signed",
+   "file": "w2_burst_lanterns_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Burst Lanterns",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "Burst Lanterns",
+    "JalebiStreet"
+   ],
+   "links": [
+    [
+     "Burst Lanterns",
+     "JalebiStreet",
+     "backup"
+    ]
+   ],
+   "cap": 100,
+   "rounds": 1,
+   "terms": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.80",
+     800000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.80",
+     800000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "20.00",
+     20000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "5.00",
+     5000000
+    ]
+   ],
+   "reads": [
+    "Burst Lanterns buys backup transit from JalebiStreet, between Burst Lanterns's own two towns.",
+    "JalebiStreet has a second cable on its crossing and a repair crew in this world.",
+    "Burst Lanterns pays per Mb of its own traffic JalebiStreet carried between its towns that arrived on time: Web $0.80, Video $0.80, Calls $20, Trading $5.",
+    "No standby fee. Mb that arrive late or are lost are not paid for, and nothing is paid back for them.",
+    "Estimate: Burst Lanterns makes about $58 from its customers when its crossing is down for 1.35 s.",
+    "Burst Lanterns pays at most $100 a round. 1 round, then renews unless either side declines."
+   ],
+   "in_force": [
+    4,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": null,
+   "sha256": "0cde84ad8898858f27328d6d189410134973e73eac80474907e4f6dae583f90b",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:19:21Z",
+     "text": "\u00b7 proposed this agreement (w2_burst_lanterns_buys_from_jal.wasm)."
+    },
+    {
+     "team": "Burst Lanterns",
+     "at": "2026-11-20T03:29:39Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1268,
+   "world": 2,
+   "status": "signed",
+   "file": "w2_bevo_baddies_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "bevo_baddies",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "bevo_baddies",
+    "JalebiStreet"
+   ],
+   "links": [
+    [
+     "bevo_baddies",
+     "JalebiStreet",
+     "backup"
+    ]
+   ],
+   "cap": 100,
+   "rounds": 1,
+   "terms": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.80",
+     800000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.80",
+     800000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "20.00",
+     20000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "5.00",
+     5000000
+    ]
+   ],
+   "reads": [
+    "bevo_baddies buys backup transit from JalebiStreet, between bevo_baddies's own two towns.",
+    "JalebiStreet has a second cable on its crossing and a repair crew in this world.",
+    "bevo_baddies pays per Mb of its own traffic JalebiStreet carried between its towns that arrived on time: Web $0.80, Video $0.80, Calls $20, Trading $5.",
+    "No standby fee. Mb that arrive late or are lost are not paid for, and nothing is paid back for them.",
+    "Estimate: bevo_baddies makes about $58 from its customers when its crossing is down for 1.35 s.",
+    "bevo_baddies pays at most $100 a round. 1 round, then renews unless either side declines."
+   ],
+   "in_force": [
+    4,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": null,
+   "sha256": "647d49000273b192c973aac1b02e2e9fa3d1c398b04fe21afdde0d3c8d3b63a9",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:19:03Z",
+     "text": "\u00b7 proposed this agreement (w2_bevo_baddies_buys_from_jal.wasm)."
+    },
+    {
+     "team": "bevo_baddies",
+     "at": "2026-11-20T03:40:06Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1267,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_stray_lanterns_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Stray Lanterns",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1266,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_network_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "network",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 1265,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_jal_buys_from_stray_lanterns.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Stray Lanterns",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1264,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_jal_buys_from_network.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "network",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1261,
+   "world": 1,
+   "status": "withdrawn",
+   "file": "w1_jal_buys_from_stray_lanterns.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Stray Lanterns",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1260,
+   "world": 1,
+   "status": "withdrawn",
+   "file": "w1_jal_buys_from_network.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "network",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1257,
+   "world": 3,
+   "status": "signed",
+   "file": "w3_peer_lucky_comets.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Lucky Comets",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Lucky Comets"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "Lucky Comets",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [],
+   "reads": [
+    "JalebiStreet and Lucky Comets peer: each carries traffic to the other's customers.",
+    "Nobody pays.",
+    "3 rounds, then renews unless either side declines."
+   ],
+   "in_force": [
+    4,
+    6
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w3_peer_lucky_comets.rs",
+   "sha256": "2b6808b751fbfa558543e82e309b5c0882456f5ec42e717485b3b8202ee9e491",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:02:55Z",
+     "text": "\u00b7 proposed this agreement (w3_peer_lucky_comets.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:02:55Z",
+     "text": "\u00b7 attached its source (w3_peer_lucky_comets.rs)."
+    },
+    {
+     "team": "Lucky Comets",
+     "at": "2026-11-20T03:45:16Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1256,
+   "world": 3,
+   "status": "signed",
+   "file": "w3_peer_net_doesnt_work.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Net_doesnt_work",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Net_doesnt_work"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "Net_doesnt_work",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [],
+   "reads": [
+    "JalebiStreet and Net_doesnt_work peer: each carries traffic to the other's customers.",
+    "Nobody pays.",
+    "3 rounds, then renews unless either side declines."
+   ],
+   "in_force": [
+    4,
+    6
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w3_peer_net_doesnt_work.rs",
+   "sha256": "3e48e31cfb35e810359eb99f203c498ce2faf5c03dcc4c1296ec848546856ff1",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:02:22Z",
+     "text": "\u00b7 proposed this agreement (w3_peer_net_doesnt_work.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:02:22Z",
+     "text": "\u00b7 attached its source (w3_peer_net_doesnt_work.rs)."
+    },
+    {
+     "team": "Net_doesnt_work",
+     "at": "2026-11-20T03:28:56Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1255,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_peer_network.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "network",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1254,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_peer_silent_falcons.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Silent Falcons",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1250,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_peer_silent_falcons.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Silent Falcons",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1249,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_peer_lan_lords.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "LAN Lords",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1248,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_peer_network.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "network",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1233,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_jal_buys_from_nch.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Network Champions",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1139,
+   "world": 1,
+   "status": "signed",
+   "file": "w1_transit_JalebiStreet.wasm",
+   "proposer": "Network Champions",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Network Champions",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Network Champions"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "Network Champions",
+     "transit"
+    ]
+   ],
+   "cap": 600,
+   "rounds": 3,
+   "terms": [
+    [
+     "price",
+     "$/Mb",
+     "0.80",
+     800000
+    ]
+   ],
+   "reads": [
+    "JalebiStreet buys transit from Network Champions: Network Champions carries JalebiStreet's traffic to every network it reaches (its customers and peers), and theirs back.",
+    "JalebiStreet pays $0.80 for each Mb that crosses between them, in either direction, and arrives on time. Late or lost traffic is free.",
+    "No fixed fee. No party pays more than the cap ($600) in a round.",
+    "Runs 3 round(s), then renews unless either party declines."
+   ],
+   "in_force": [
+    4,
+    6
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "lib.rs",
+   "sha256": "6d9e000a8a692fb9f2d6d59f6be44d1d8635df290911582623e4670172d42dd7",
+   "thread": [
+    {
+     "team": "Network Champions",
+     "at": "2026-11-19T19:59:04Z",
+     "text": "\u00b7 proposed this agreement (w1_transit_JalebiStreet.wasm)."
+    },
+    {
+     "team": "Network Champions",
+     "at": "2026-11-19T19:59:04Z",
+     "text": "\u00b7 attached its source (lib.rs)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T03:56:41Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1135,
+   "world": 1,
+   "status": "withdrawn",
+   "file": "agreement_r4_w1_as05_free_peer.wasm",
+   "proposer": "LAN Lords",
+   "parties": [
+    {
+     "team": "LAN Lords",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 1101,
+   "world": 4,
+   "status": "signed",
+   "file": "agreement_r4_w4_as13_free_peer.wasm",
+   "proposer": "LAN Lords",
+   "parties": [
+    {
+     "team": "LAN Lords",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "LAN Lords",
+    "JalebiStreet"
+   ],
+   "links": [
+    [
+     "LAN Lords",
+     "JalebiStreet",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 1,
+   "terms": [],
+   "reads": [
+    "LAN Lords and JalebiStreet peer under their routing policies.",
+    "Neither party pays the other; proposed initial term is one round."
+   ],
+   "in_force": [
+    4,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "lib.rs",
+   "sha256": "bb7b8731de971d5474b9c2bd3a854f88707a40764e1291dd006f2de8a849b1b4",
+   "thread": [
+    {
+     "team": "LAN Lords",
+     "at": "2026-11-19T06:27:04Z",
+     "text": "\u00b7 proposed this agreement (agreement_r4_w4_as13_free_peer.wasm)."
+    },
+    {
+     "team": "LAN Lords",
+     "at": "2026-11-19T06:27:04Z",
+     "text": "\u00b7 attached its source (lib.rs)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T02:04:51Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 1060,
+   "world": 3,
+   "status": "signed",
+   "file": "w3_jal_peer.wasm",
+   "proposer": "123455",
+   "parties": [
+    {
+     "team": "123455",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "123",
+    "JAL"
+   ],
+   "links": [
+    [
+     "123",
+     "JAL",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [],
+   "reads": [
+    "123 and JAL peer: each carries traffic to the other's customers.",
+    "Nobody pays."
+   ],
+   "in_force": [
+    4,
+    6
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w3_jal_peer.rs",
+   "sha256": "31e3e16d8747b320059bb5cdbd72a12e29de27606a8932bcffa763f7d170bf06",
+   "thread": [
+    {
+     "team": "123455",
+     "at": "2026-11-19T06:00:53Z",
+     "text": "\u00b7 proposed this agreement (w3_jal_peer.wasm)."
+    },
+    {
+     "team": "123455",
+     "at": "2026-11-19T06:00:54Z",
+     "text": "\u00b7 attached its source (w3_jal_peer.rs)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-20T01:34:53Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 999,
+   "world": 2,
+   "status": "signed",
+   "file": "w2_east_ixp0.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Burst Lanterns",
+     "signed": true
+    },
+    {
+     "team": "spatulameow",
+     "signed": true
+    },
+    {
+     "team": "bevo_baddies",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Burst Lanterns",
+    "spatulameow",
+    "bevo_baddies"
+   ],
+   "links": [],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [
+    [
+     "bid",
+     "shared_cache",
+     "100",
+     100000000
+    ],
+    [
+     "share_1",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_2",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_3",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_4",
+     "cr",
+     "25",
+     25000000
+    ]
+   ],
+   "reads": [
+    "A joint bid of 100 cr on the shared cache: JalebiStreet 25, Burst Lanterns 25, spatulameow 25, bevo_baddies 25.",
+    "JalebiStreet owns the cache and will install it at IXP 0 (its east IXP), where it serves Burst Lanterns, spatulameow and bevo_baddies."
+   ],
+   "in_force": [
+    4,
+    9
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [],
+   "source": "w2_east_ixp0.rs",
+   "sha256": "7254b916a30bac2186e2d05b24322607d52d0dd5843bd33be686b634d497c7ab",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:56:48Z",
+     "text": "\u00b7 proposed this agreement (w2_east_ixp0.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:56:48Z",
+     "text": "\u00b7 attached its source (w2_east_ixp0.rs)."
+    },
+    {
+     "team": "spatulameow",
+     "at": "2026-11-19T01:58:02Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "bevo_baddies",
+     "at": "2026-11-19T02:13:54Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "Burst Lanterns",
+     "at": "2026-11-19T02:52:04Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "Burst Lanterns",
+     "at": "2026-11-19T02:52:04Z",
+     "text": "\u00b7 signed last; the auction took the joint bid."
+    }
+   ]
+  },
+  {
+   "id": 998,
+   "world": 2,
+   "status": "signed",
+   "file": "w2_west_ixp7.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Rapid Otters",
+     "signed": true
+    },
+    {
+     "team": "Burst Lanterns",
+     "signed": true
+    },
+    {
+     "team": "bevo_baddies",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Rapid Otters",
+    "Burst Lanterns",
+    "bevo_baddies"
+   ],
+   "links": [],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [
+    [
+     "bid",
+     "shared_cache",
+     "100",
+     100000000
+    ],
+    [
+     "share_1",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_2",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_3",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_4",
+     "cr",
+     "25",
+     25000000
+    ]
+   ],
+   "reads": [
+    "A joint bid of 100 cr on the shared cache: JalebiStreet 25, Rapid Otters 25, Burst Lanterns 25, bevo_baddies 25.",
+    "JalebiStreet owns the cache and will install it at IXP 7 (its west IXP), where it serves Rapid Otters, Burst Lanterns and bevo_baddies."
+   ],
+   "in_force": [
+    4,
+    9
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [],
+   "source": "w2_west_ixp7.rs",
+   "sha256": "3711d00dc9a6e417ac4b538651c62c12ddd5f80cb35a9c08d7220a7823ee2196",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:55:51Z",
+     "text": "\u00b7 proposed this agreement (w2_west_ixp7.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:55:51Z",
+     "text": "\u00b7 attached its source (w2_west_ixp7.rs)."
+    },
+    {
+     "team": "bevo_baddies",
+     "at": "2026-11-19T02:14:27Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "Burst Lanterns",
+     "at": "2026-11-19T02:52:07Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "Rapid Otters",
+     "at": "2026-11-19T03:06:17Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "Rapid Otters",
+     "at": "2026-11-19T03:06:17Z",
+     "text": "\u00b7 signed last; the auction took the joint bid."
+    }
+   ]
+  },
+  {
+   "id": 996,
+   "world": 4,
+   "status": "signed",
+   "file": "w4_west_ixp3.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Bmobile",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Bmobile"
+   ],
+   "links": [],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [
+    [
+     "bid",
+     "shared_cache",
+     "100",
+     100000000
+    ],
+    [
+     "share_1",
+     "cr",
+     "50",
+     50000000
+    ],
+    [
+     "share_2",
+     "cr",
+     "50",
+     50000000
+    ]
+   ],
+   "reads": [
+    "A joint bid of 100 cr on the shared cache: JalebiStreet 50, Bmobile 50.",
+    "JalebiStreet owns the cache and will install it at IXP 3 (its west IXP), where it serves Bmobile."
+   ],
+   "in_force": [
+    4,
+    9
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 3,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w4_west_ixp3.rs",
+   "sha256": "05dc955a349300875f9f2ef061fd9f2ec575d8f7ca59f96995df8864bcdeadf8",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:49:35Z",
+     "text": "\u00b7 proposed this agreement (w4_west_ixp3.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:49:35Z",
+     "text": "\u00b7 attached its source (w4_west_ixp3.rs)."
+    },
+    {
+     "team": "Bmobile",
+     "at": "2026-11-19T02:34:32Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "Bmobile",
+     "at": "2026-11-19T02:34:32Z",
+     "text": "\u00b7 signed last; the auction took the joint bid."
+    }
+   ]
+  },
+  {
+   "id": 995,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_east_ixp4.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "123455",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 994,
+   "world": 2,
+   "status": "withdrawn",
+   "file": "w2_west_ixp7.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Rapid Otters",
+     "signed": false
+    },
+    {
+     "team": "Burst Lanterns",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 993,
+   "world": 2,
+   "status": "withdrawn",
+   "file": "w2_east_ixp0.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Burst Lanterns",
+     "signed": false
+    },
+    {
+     "team": "spatulameow",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 991,
+   "world": 3,
+   "status": "signed",
+   "file": "w3_east_ixp4.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "jknetwork",
+     "signed": true
+    },
+    {
+     "team": "spatulameow",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "jknetwork",
+    "spatulameow"
+   ],
+   "links": [],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [
+    [
+     "bid",
+     "shared_cache",
+     "75",
+     75000000
+    ],
+    [
+     "share_1",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_2",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_3",
+     "cr",
+     "25",
+     25000000
+    ]
+   ],
+   "reads": [
+    "A joint bid of 75 cr on the shared cache: JalebiStreet 25, jknetwork 25, spatulameow 25.",
+    "JalebiStreet owns the cache and will install it at IXP 4 (its east IXP), where it serves jknetwork and spatulameow."
+   ],
+   "in_force": [
+    4,
+    9
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [],
+   "source": "w3_east_ixp4.rs",
+   "sha256": "575fbcc92bbbe15bd57b69a807eaec4f3e4561bda2fa583b2b1f9d20d9ee8c0f",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:42:05Z",
+     "text": "\u00b7 proposed this agreement (w3_east_ixp4.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:42:05Z",
+     "text": "\u00b7 attached its source (w3_east_ixp4.rs)."
+    },
+    {
+     "team": "spatulameow",
+     "at": "2026-11-19T01:47:38Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "jknetwork",
+     "at": "2026-11-19T01:49:54Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "jknetwork",
+     "at": "2026-11-19T01:49:54Z",
+     "text": "\u00b7 signed last; the auction took the joint bid."
+    }
+   ]
+  },
+  {
+   "id": 990,
+   "world": 1,
+   "status": "signed",
+   "file": "w1_west_ixp1.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "123455",
+     "signed": true
+    },
+    {
+     "team": "Bmobile",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "123455",
+    "Bmobile"
+   ],
+   "links": [],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [
+    [
+     "bid",
+     "shared_cache",
+     "75",
+     75000000
+    ],
+    [
+     "share_1",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_2",
+     "cr",
+     "25",
+     25000000
+    ],
+    [
+     "share_3",
+     "cr",
+     "25",
+     25000000
+    ]
+   ],
+   "reads": [
+    "A joint bid of 75 cr on the shared cache: JalebiStreet 25, 123455 25, Bmobile 25.",
+    "JalebiStreet owns the cache and will install it at IXP 1 (its west IXP), where it serves 123455 and Bmobile."
+   ],
+   "in_force": [
+    4,
+    9
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [],
+   "source": "w1_west_ixp1.rs",
+   "sha256": "484ec63dfd372b50c316d74ab161e08983190367468481b9630fbffe5946b639",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:41:31Z",
+     "text": "\u00b7 proposed this agreement (w1_west_ixp1.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-19T01:41:31Z",
+     "text": "\u00b7 attached its source (w1_west_ixp1.rs)."
+    },
+    {
+     "team": "Bmobile",
+     "at": "2026-11-19T01:41:53Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "123455",
+     "at": "2026-11-19T02:17:04Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "123455",
+     "at": "2026-11-19T02:17:04Z",
+     "text": "\u00b7 signed last; the auction took the joint bid."
+    }
+   ]
+  },
+  {
+   "id": 904,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_network_champions_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Network Champions",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 903,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_network_champions_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Network Champions",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 902,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_anycast_badgers_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Anycast Badgers",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 901,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_anycast_badgers_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Anycast Badgers",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 900,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_bmobile_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Bmobile",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 899,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_fastnetworkteam_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Wi-Fighters",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 898,
+   "world": 4,
+   "status": "declined",
+   "file": "w4_gpt_1_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "GPT 1",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 897,
+   "world": 4,
+   "status": "signed",
+   "file": "w4_gpt_2_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "GPT 2",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "GPT 2",
+    "JalebiStreet"
+   ],
+   "links": [
+    [
+     "GPT 2",
+     "JalebiStreet",
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "rounds": 1,
+   "terms": [
+    [
+     "price",
+     "$/Mb",
+     "0.50",
+     500000
+    ]
+   ],
+   "reads": [
+    "GPT 2 buys transit from JalebiStreet.",
+    "GPT 2 pays JalebiStreet $0.50 for every Mb that crosses between them, either way.",
+    "JalebiStreet has Round 3 agreements with 3 ASes that are not at either of GPT 2's IXPs (GPT 2 cannot interconnect with them at an IXP itself).",
+    "At most $300 a round. 1 round, then renews unless either side declines."
+   ],
+   "in_force": [
+    3,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      53.48,
+      -53.48
+     ],
+     "error": null
+    }
+   ],
+   "source": null,
+   "sha256": "8ae22ed1a7f1202e0ace5c801679976ac520e356aae2371337007f84bdbcf9e3",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-18T03:44:29Z",
+     "text": "\u00b7 proposed this agreement (w4_gpt_2_buys_from_jal.wasm)."
+    },
+    {
+     "team": "GPT 2",
+     "at": "2026-11-18T03:45:40Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "GPT 2",
+     "at": "2026-11-18T06:31:36Z",
+     "text": "\u00b7 declined to renew; the agreement ends after Round 3."
+    },
+    {
+     "team": "GPT 2",
+     "at": "2026-11-18T06:31:47Z",
+     "text": "\u00b7 took back the decline; the agreement renews."
+    }
+   ]
+  },
+  {
+   "id": 896,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_claude_1_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Claude 1",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 895,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_claude_2_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Claude 2",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 894,
+   "world": 2,
+   "status": "signed",
+   "file": "w2_gpt_2_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "GPT 2",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "GPT 2",
+    "JalebiStreet"
+   ],
+   "links": [
+    [
+     "GPT 2",
+     "JalebiStreet",
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "rounds": 1,
+   "terms": [
+    [
+     "price",
+     "$/Mb",
+     "0.50",
+     500000
+    ]
+   ],
+   "reads": [
+    "GPT 2 buys transit from JalebiStreet.",
+    "GPT 2 pays JalebiStreet $0.50 for every Mb that crosses between them, either way.",
+    "JalebiStreet has Round 3 agreements with 4 ASes that are not at either of GPT 2's IXPs (GPT 2 cannot interconnect with them at an IXP itself).",
+    "At most $300 a round. 1 round, then renews unless either side declines."
+   ],
+   "in_force": [
+    3,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      37.08,
+      -37.08
+     ],
+     "error": null
+    }
+   ],
+   "source": null,
+   "sha256": "7f42f4b41fe9c39d8bcdc7e5860ffb16fc9c53c6a27d1e54293256c4506b5093",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-18T03:43:24Z",
+     "text": "\u00b7 proposed this agreement (w2_gpt_2_buys_from_jal.wasm)."
+    },
+    {
+     "team": "GPT 2",
+     "at": "2026-11-18T03:45:40Z",
+     "text": "\u00b7 signed."
+    },
+    {
+     "team": "GPT 2",
+     "at": "2026-11-18T06:31:36Z",
+     "text": "\u00b7 declined to renew; the agreement ends after Round 3."
+    },
+    {
+     "team": "GPT 2",
+     "at": "2026-11-18T06:31:47Z",
+     "text": "\u00b7 took back the decline; the agreement renews."
+    }
+   ]
+  },
+  {
+   "id": 893,
+   "world": 2,
+   "status": "declined",
+   "file": "w2_gpt_1_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "GPT 1",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 892,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_claude_2_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Claude 2",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 891,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_claude_1_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Claude 1",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 882,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_jal_buys_from_boneless.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "boneless",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 881,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_jal_buys_from_bevo_baddies.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "bevo_baddies",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 880,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_jal_buys_from_stray_lanterns.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Stray Lanterns",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 876,
+   "world": 4,
+   "status": "ended",
+   "file": "world-4-rapid-otters-buys-jalebistreet-t",
+   "proposer": "Rapid Otters",
+   "parties": [
+    {
+     "team": "Rapid Otters",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 873,
+   "world": 4,
+   "status": "withdrawn",
+   "file": "w4_rapid_otters_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Rapid Otters",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 850,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3-shared-cache-ixp4.wasm",
+   "proposer": "jknetwork",
+   "parties": [
+    {
+     "team": "jknetwork",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": false
+    },
+    {
+     "team": "Stray Otters",
+     "signed": true
+    },
+    {
+     "team": "Lucky Comets",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 849,
+   "world": 3,
+   "status": "signed",
+   "file": "w3_jal_stray_otters_mutual.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Stray Otters",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Stray Otters"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "Stray Otters",
+     "backup"
+    ],
+    [
+     "Stray Otters",
+     "JalebiStreet",
+     "backup"
+    ]
+   ],
+   "cap": 150,
+   "rounds": 1,
+   "terms": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "15.00",
+     15000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "4.00",
+     4000000
+    ]
+   ],
+   "reads": [
+    "JalebiStreet and Stray Otters each buy backup transit from the other, between the buyer's own two towns.",
+    "No standby fee: a side pays only in a round the other actually carries its traffic.",
+    "Each side pays per Mb of its own traffic the other carried between its towns that arrived on time: Web $0.60, Video $0.60, Calls $15, Trading $4.",
+    "For every such Mb that arrived late or was lost, the carrier pays the same price back.",
+    "Both directions are netted into one payment. Each side pays at most $150 in a round. 1 round, then renews unless either side declines."
+   ],
+   "in_force": [
+    3,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w3_jal_stray_otters_mutual.rs",
+   "sha256": "7d6530bfe84e0b58bead1289ee1d50a62d8039e716dbdcb028bdf1fc63a7bd42",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-18T00:30:36Z",
+     "text": "\u00b7 proposed this agreement (w3_jal_stray_otters_mutual.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-18T00:30:36Z",
+     "text": "\u00b7 attached its source (w3_jal_stray_otters_mutual.rs)."
+    },
+    {
+     "team": "Stray Otters",
+     "at": "2026-11-18T01:25:20Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 841,
+   "world": 3,
+   "status": "signed",
+   "file": "w3-peer-jalebi-street.wasm",
+   "proposer": "jknetwork",
+   "parties": [
+    {
+     "team": "jknetwork",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "jknetwork",
+    "JalebiStreet"
+   ],
+   "links": [
+    [
+     "jknetwork",
+     "JalebiStreet",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 1,
+   "terms": [],
+   "reads": [
+    "World 3: jknetwork and JalebiStreet peer; each advertises destinations allowed by its routing policy.",
+    "Neither party pays the other. This runs for one round, then renews for one unless either party declines."
+   ],
+   "in_force": [
+    3,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w3-peer-jalebi-street.rs",
+   "sha256": "06e220f77ab88ce0749ba6a4ca74d4382d43182f8bf6c2d48068f29c04c9330c",
+   "thread": [
+    {
+     "team": "jknetwork",
+     "at": "2026-11-18T00:06:38Z",
+     "text": "\u00b7 proposed this agreement (w3-peer-jalebi-street.wasm)."
+    },
+    {
+     "team": "jknetwork",
+     "at": "2026-11-18T00:06:38Z",
+     "text": "\u00b7 attached its source (w3-peer-jalebi-street.rs)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-18T00:10:37Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 813,
+   "world": 4,
+   "status": "signed",
+   "file": "w4_peer_gpt_2.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "GPT 2",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "GPT 2"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "GPT 2",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [],
+   "reads": [
+    "JalebiStreet and GPT 2 peer: each carries traffic to the other's customers.",
+    "Nobody pays.",
+    "3 rounds, then renews unless either side declines."
+   ],
+   "in_force": [
+    3,
+    5
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w4_peer_gpt_2.rs",
+   "sha256": "d99b50f0eadb28df34c99761d8201045638efdd0822facb0ca52c2fb102afe43",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T22:25:58Z",
+     "text": "\u00b7 proposed this agreement (w4_peer_gpt_2.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T22:25:58Z",
+     "text": "\u00b7 attached its source (w4_peer_gpt_2.rs)."
+    },
+    {
+     "team": "GPT 2",
+     "at": "2026-11-18T00:30:47Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 812,
+   "world": 4,
+   "status": "signed",
+   "file": "w4_peer_dinnyrob19.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "dinnyrob19",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "dinnyrob19"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "dinnyrob19",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [],
+   "reads": [
+    "JalebiStreet and dinnyrob19 peer: each carries traffic to the other's customers.",
+    "Nobody pays.",
+    "3 rounds, then renews unless either side declines."
+   ],
+   "in_force": [
+    3,
+    5
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w4_peer_dinnyrob19.rs",
+   "sha256": "aef769701c183251fa975a9bf4683abc889795fb94c6818cc9a3665fce8645d3",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T22:25:49Z",
+     "text": "\u00b7 proposed this agreement (w4_peer_dinnyrob19.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T22:25:49Z",
+     "text": "\u00b7 attached its source (w4_peer_dinnyrob19.rs)."
+    },
+    {
+     "team": "dinnyrob19",
+     "at": "2026-11-18T03:53:55Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 811,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_peer_123455.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "123455",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 810,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_peer_net_doesnt_work.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Net_doesnt_work",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 809,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_peer_lucky_comets.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Lucky Comets",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 808,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_peer_silent_falcons.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Silent Falcons",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 807,
+   "world": 2,
+   "status": "declined",
+   "file": "w2_peer_redbull.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "RedBull",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 806,
+   "world": 2,
+   "status": "lapsed",
+   "file": "w2_peer_123455.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "123455",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 805,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_peer_silent_falcons.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Silent Falcons",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 804,
+   "world": 1,
+   "status": "signed",
+   "file": "w1_peer_anycast_badgers.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Anycast Badgers",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "JalebiStreet",
+    "Anycast Badgers"
+   ],
+   "links": [
+    [
+     "JalebiStreet",
+     "Anycast Badgers",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 3,
+   "terms": [],
+   "reads": [
+    "JalebiStreet and Anycast Badgers peer: each carries traffic to the other's customers.",
+    "Nobody pays.",
+    "3 rounds, then renews unless either side declines."
+   ],
+   "in_force": [
+    3,
+    5
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w1_peer_anycast_badgers.rs",
+   "sha256": "b3ab503f861bd7ae7bda63010bf9e1275e98c207b7e6ffe00164a85324d359da",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T22:23:33Z",
+     "text": "\u00b7 proposed this agreement (w1_peer_anycast_badgers.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T22:23:33Z",
+     "text": "\u00b7 attached its source (w1_peer_anycast_badgers.rs)."
+    },
+    {
+     "team": "Anycast Badgers",
+     "at": "2026-11-18T03:19:46Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 774,
+   "world": 3,
+   "status": "lapsed",
+   "file": "w3_jal_buys_from_stray_otters.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Stray Otters",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 737,
+   "world": 3,
+   "status": "declined",
+   "file": "w3-sot-buys-backup-from-jalebistreet.was",
+   "proposer": "Stray Otters",
+   "parties": [
+    {
+     "team": "Stray Otters",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 716,
+   "world": 2,
+   "status": "lapsed",
+   "file": "burst_backup.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Burst Lanterns",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 715,
+   "world": 4,
+   "status": "lapsed",
+   "file": "w4_jal_buys_from_anycast_owls.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Anycast Owls",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 714,
+   "world": 4,
+   "status": "signed",
+   "file": "w4_boneless_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "boneless",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "boneless",
+    "JalebiStreet"
+   ],
+   "links": [
+    [
+     "boneless",
+     "JalebiStreet",
+     "backup"
+    ]
+   ],
+   "cap": 100,
+   "rounds": 1,
+   "terms": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.80",
+     800000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.80",
+     800000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "20.00",
+     20000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "5.00",
+     5000000
+    ]
+   ],
+   "reads": [
+    "boneless buys backup transit from JalebiStreet, between boneless's own two towns.",
+    "No standby fee: boneless pays only in a round JalebiStreet actually carries its traffic.",
+    "boneless pays per Mb of its own traffic JalebiStreet carried between its towns that arrived on time: Web $0.80, Video $0.80, Calls $20, Trading $5.",
+    "For every such Mb that arrived late or was lost, JalebiStreet pays boneless the same price back (Web, Video and Calls; not Trading).",
+    "Each side pays at most $100 in a round. 1 round, then renews unless either side declines."
+   ],
+   "in_force": [
+    3,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w4_boneless_buys_from_jal.rs",
+   "sha256": "e76801ef6a825ff57940c79c01ad757cb038462fab87b302516e168866d63ccf",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T07:29:26Z",
+     "text": "\u00b7 proposed this agreement (w4_boneless_buys_from_jal.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T07:29:26Z",
+     "text": "\u00b7 attached its source (w4_boneless_buys_from_jal.rs)."
+    },
+    {
+     "team": "boneless",
+     "at": "2026-11-18T01:04:35Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 713,
+   "world": 3,
+   "status": "signed",
+   "file": "w3_jknetwork_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "jknetwork",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "jknetwork",
+    "JalebiStreet"
+   ],
+   "links": [
+    [
+     "jknetwork",
+     "JalebiStreet",
+     "backup"
+    ]
+   ],
+   "cap": 100,
+   "rounds": 1,
+   "terms": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.80",
+     800000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.80",
+     800000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "20.00",
+     20000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "5.00",
+     5000000
+    ]
+   ],
+   "reads": [
+    "jknetwork buys backup transit from JalebiStreet, between jknetwork's own two towns.",
+    "No standby fee: jknetwork pays only in a round JalebiStreet actually carries its traffic.",
+    "jknetwork pays per Mb of its own traffic JalebiStreet carried between its towns that arrived on time: Web $0.80, Video $0.80, Calls $20, Trading $5.",
+    "For every such Mb that arrived late or was lost, JalebiStreet pays jknetwork the same price back (Web, Video and Calls; not Trading).",
+    "Each side pays at most $100 in a round. 1 round, then renews unless either side declines."
+   ],
+   "in_force": [
+    3,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "w3_jknetwork_buys_from_jal.rs",
+   "sha256": "19dc1e5a43f24c88dc6fc78cdffb3d55921c5cd71a3b4f7d54b992926af67fd5",
+   "thread": [
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T07:29:13Z",
+     "text": "\u00b7 proposed this agreement (w3_jknetwork_buys_from_jal.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T07:29:13Z",
+     "text": "\u00b7 attached its source (w3_jknetwork_buys_from_jal.rs)."
+    },
+    {
+     "team": "jknetwork",
+     "at": "2026-11-18T00:06:15Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 712,
+   "world": 3,
+   "status": "withdrawn",
+   "file": "w3_jal_buys_from_stray_otters.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Stray Otters",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 711,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_stray_lanterns_buys_from_jal.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "Stray Lanterns",
+     "signed": false
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ]
+  },
+  {
+   "id": 710,
+   "world": 1,
+   "status": "lapsed",
+   "file": "w1_jal_buys_from_network.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "network",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 691,
+   "world": 3,
+   "status": "signed",
+   "file": "peering-w3-JAL.wasm",
+   "proposer": "networkarena",
+   "parties": [
+    {
+     "team": "networkarena",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "NetworkArena",
+    "JAL"
+   ],
+   "links": [
+    [
+     "NetworkArena",
+     "JAL",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 2,
+   "terms": [],
+   "reads": [
+    "NetworkArena and JAL peer: each carries traffic to the other's customers.",
+    "Nobody pays; each party's payment cap is $0 per round.",
+    "Runs for 2 rounds, then renews unless a party declines renewal."
+   ],
+   "in_force": [
+    3,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "peering-w3-JAL.rs",
+   "sha256": "6acd73cfa8c9d1fd3e260ad2c196ed82ed4df41bf608167181766cf7e9ed9899",
+   "thread": [
+    {
+     "team": "networkarena",
+     "at": "2026-11-17T06:22:05Z",
+     "text": "\u00b7 proposed this agreement (peering-w3-JAL.wasm)."
+    },
+    {
+     "team": "networkarena",
+     "at": "2026-11-17T06:22:05Z",
+     "text": "\u00b7 attached its source (peering-w3-JAL.rs)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T06:38:42Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 676,
+   "world": 1,
+   "status": "signed",
+   "file": "peering-w1-JAL.wasm",
+   "proposer": "networkarena",
+   "parties": [
+    {
+     "team": "networkarena",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    }
+   ],
+   "parties_as_written": [
+    "NetworkArena",
+    "JAL"
+   ],
+   "links": [
+    [
+     "NetworkArena",
+     "JAL",
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "rounds": 2,
+   "terms": [],
+   "reads": [
+    "NetworkArena and JAL peer: each carries traffic to the other's customers.",
+    "Nobody pays; each party's payment cap is $0 per round.",
+    "Runs for 2 rounds, then renews unless a party declines renewal."
+   ],
+   "in_force": [
+    3,
+    4
+   ],
+   "renewal_declined_by": null,
+   "withdraw_asked": null,
+   "would_have_paid": [
+    {
+     "round": 1,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    },
+    {
+     "round": 2,
+     "pay": [
+      0.0,
+      0.0
+     ],
+     "error": null
+    }
+   ],
+   "source": "peering-w1-JAL.rs",
+   "sha256": "17988388cdfc8c7db39ee96d6d166de9e2c53bad4c9c23c21381f9cd3b9d68d9",
+   "thread": [
+    {
+     "team": "networkarena",
+     "at": "2026-11-17T06:18:22Z",
+     "text": "\u00b7 proposed this agreement (peering-w1-JAL.wasm)."
+    },
+    {
+     "team": "networkarena",
+     "at": "2026-11-17T06:18:22Z",
+     "text": "\u00b7 attached its source (peering-w1-JAL.rs)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-17T06:38:30Z",
+     "text": "\u00b7 signed."
+    }
+   ]
+  },
+  {
+   "id": 671,
+   "world": 2,
+   "status": "declined",
+   "file": "w2_BLA_buys_backup_JAL.wasm",
+   "proposer": "Burst Lanterns",
+   "parties": [
+    {
+     "team": "Burst Lanterns",
+     "signed": true
+    },
+    {
+     "team": "JalebiStreet",
+     "signed": false
+    }
+   ]
+  },
+  {
+   "id": 640,
+   "world": 4,
+   "status": "signed",
+   "file": "w4-peer-anycast-owls.wasm",
+   "proposer": "JalebiStreet",
+   "parties": [
+    {
+     "team": "JalebiStreet",
+     "signed": true
+    },
+    {
+     "team": "Anycast Owls",
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -4434,7 +7563,10 @@
     "JalebiStreet and Anycast Owls peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -4467,13 +7599,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:44:43Z",
      "text": "\u00b7 attached its source (w4-peer-anycast-owls.rs)."
+    },
+    {
+     "team": "Anycast Owls",
+     "at": "2026-11-18T00:25:17Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 639,
    "world": 4,
-   "status": "open",
+   "status": "signed",
    "file": "w4-peer-boneless.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -4483,7 +7620,7 @@
     },
     {
      "team": "boneless",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -4504,7 +7641,10 @@
     "JalebiStreet and boneless peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -4537,13 +7677,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:44:26Z",
      "text": "\u00b7 attached its source (w4-peer-boneless.rs)."
+    },
+    {
+     "team": "boneless",
+     "at": "2026-11-18T01:04:30Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 638,
    "world": 4,
-   "status": "open",
+   "status": "lapsed",
    "file": "w4-peer-lucky-comets.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -4555,65 +7700,12 @@
      "team": "Lucky Comets",
      "signed": false
     }
-   ],
-   "parties_as_written": [
-    "JalebiStreet",
-    "Lucky Comets"
-   ],
-   "links": [
-    [
-     "JalebiStreet",
-     "Lucky Comets",
-     "peer"
-    ]
-   ],
-   "cap": 0,
-   "rounds": 3,
-   "terms": [],
-   "reads": [
-    "JalebiStreet and Lucky Comets peer: each carries traffic to the other's customers.",
-    "Nobody pays."
-   ],
-   "in_force": null,
-   "renewal_declined_by": null,
-   "withdraw_asked": null,
-   "would_have_paid": [
-    {
-     "round": 1,
-     "pay": [
-      0.0,
-      0.0
-     ],
-     "error": null
-    },
-    {
-     "round": 2,
-     "pay": [
-      0.0,
-      0.0
-     ],
-     "error": null
-    }
-   ],
-   "source": "w4-peer-lucky-comets.rs",
-   "sha256": "aa873c1f3fc7bcfcf9f27add0cf925ea8c49e95d582b33d26798e865900303bb",
-   "thread": [
-    {
-     "team": "JalebiStreet",
-     "at": "2026-11-17T03:44:01Z",
-     "text": "\u00b7 proposed this agreement (w4-peer-lucky-comets.wasm)."
-    },
-    {
-     "team": "JalebiStreet",
-     "at": "2026-11-17T03:44:01Z",
-     "text": "\u00b7 attached its source (w4-peer-lucky-comets.rs)."
-    }
    ]
   },
   {
    "id": 637,
    "world": 4,
-   "status": "open",
+   "status": "signed",
    "file": "w4-peer-network-champions.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -4623,7 +7715,7 @@
     },
     {
      "team": "Network Champions",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -4644,7 +7736,10 @@
     "JalebiStreet and Network Champions peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -4677,13 +7772,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:43:51Z",
      "text": "\u00b7 attached its source (w4-peer-network-champions.rs)."
+    },
+    {
+     "team": "Network Champions",
+     "at": "2026-11-17T18:40:22Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 636,
    "world": 4,
-   "status": "open",
+   "status": "signed",
    "file": "w4-peer-rapid-otters.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -4693,7 +7793,7 @@
     },
     {
      "team": "Rapid Otters",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -4714,7 +7814,10 @@
     "JalebiStreet and Rapid Otters peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -4747,13 +7850,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:43:35Z",
      "text": "\u00b7 attached its source (w4-peer-rapid-otters.rs)."
+    },
+    {
+     "team": "Rapid Otters",
+     "at": "2026-11-18T00:26:54Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 635,
    "world": 4,
-   "status": "open",
+   "status": "signed",
    "file": "w4-peer-stray-otters.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -4763,7 +7871,7 @@
     },
     {
      "team": "Stray Otters",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -4784,7 +7892,10 @@
     "JalebiStreet and Stray Otters peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -4817,13 +7928,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:43:25Z",
      "text": "\u00b7 attached its source (w4-peer-stray-otters.rs)."
+    },
+    {
+     "team": "Stray Otters",
+     "at": "2026-11-17T07:52:55Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 633,
    "world": 3,
-   "status": "open",
+   "status": "signed",
    "file": "w3-peer-stray-otters.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -4833,7 +7949,7 @@
     },
     {
      "team": "Stray Otters",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -4854,7 +7970,10 @@
     "JalebiStreet and Stray Otters peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -4887,6 +8006,11 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:40:50Z",
      "text": "\u00b7 attached its source (w3-peer-stray-otters.rs)."
+    },
+    {
+     "team": "Stray Otters",
+     "at": "2026-11-17T07:52:55Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
@@ -4971,7 +8095,7 @@
   {
    "id": 631,
    "world": 3,
-   "status": "open",
+   "status": "signed",
    "file": "w3-peer-networkarena.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -4981,7 +8105,7 @@
     },
     {
      "team": "networkarena",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -5002,7 +8126,10 @@
     "JalebiStreet and networkarena peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -5035,13 +8162,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:40:32Z",
      "text": "\u00b7 attached its source (w3-peer-networkarena.rs)."
+    },
+    {
+     "team": "networkarena",
+     "at": "2026-11-17T06:12:11Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 629,
    "world": 3,
-   "status": "open",
+   "status": "signed",
    "file": "w3-peer-network-champions.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5051,7 +8183,7 @@
     },
     {
      "team": "Network Champions",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -5072,7 +8204,10 @@
     "JalebiStreet and Network Champions peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -5105,13 +8240,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:40:22Z",
      "text": "\u00b7 attached its source (w3-peer-network-champions.rs)."
+    },
+    {
+     "team": "Network Champions",
+     "at": "2026-11-17T19:50:27Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 628,
    "world": 3,
-   "status": "open",
+   "status": "declined",
    "file": "w3-peer-jknetwork.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5123,65 +8263,12 @@
      "team": "jknetwork",
      "signed": false
     }
-   ],
-   "parties_as_written": [
-    "JalebiStreet",
-    "jknetwork"
-   ],
-   "links": [
-    [
-     "JalebiStreet",
-     "jknetwork",
-     "peer"
-    ]
-   ],
-   "cap": 0,
-   "rounds": 3,
-   "terms": [],
-   "reads": [
-    "JalebiStreet and jknetwork peer: each carries traffic to the other's customers.",
-    "Nobody pays."
-   ],
-   "in_force": null,
-   "renewal_declined_by": null,
-   "withdraw_asked": null,
-   "would_have_paid": [
-    {
-     "round": 1,
-     "pay": [
-      0.0,
-      0.0
-     ],
-     "error": null
-    },
-    {
-     "round": 2,
-     "pay": [
-      0.0,
-      0.0
-     ],
-     "error": null
-    }
-   ],
-   "source": "w3-peer-jknetwork.rs",
-   "sha256": "1566558d2736efeb0c508bfbfbf583247f3c664410f5f9f4d9c49c7825ecd3f2",
-   "thread": [
-    {
-     "team": "JalebiStreet",
-     "at": "2026-11-17T03:40:14Z",
-     "text": "\u00b7 proposed this agreement (w3-peer-jknetwork.wasm)."
-    },
-    {
-     "team": "JalebiStreet",
-     "at": "2026-11-17T03:40:14Z",
-     "text": "\u00b7 attached its source (w3-peer-jknetwork.rs)."
-    }
    ]
   },
   {
    "id": 627,
    "world": 3,
-   "status": "open",
+   "status": "signed",
    "file": "w3-peer-fastnetworkteam.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5190,8 +8277,8 @@
      "signed": true
     },
     {
-     "team": "fastnetworkteam",
-     "signed": false
+     "team": "Wi-Fighters",
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -5212,7 +8299,10 @@
     "JalebiStreet and fastnetworkteam peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -5245,13 +8335,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:40:05Z",
      "text": "\u00b7 attached its source (w3-peer-fastnetworkteam.rs)."
+    },
+    {
+     "team": "Wi-Fighters",
+     "at": "2026-11-18T03:14:23Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 625,
    "world": 3,
-   "status": "open",
+   "status": "signed",
    "file": "w3-peer-claude-2.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5261,7 +8356,7 @@
     },
     {
      "team": "Claude 2",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -5282,7 +8377,10 @@
     "JalebiStreet and Claude 2 peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -5315,13 +8413,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:39:56Z",
      "text": "\u00b7 attached its source (w3-peer-claude-2.rs)."
+    },
+    {
+     "team": "Claude 2",
+     "at": "2026-11-18T02:01:07Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 624,
    "world": 3,
-   "status": "open",
+   "status": "signed",
    "file": "w3-peer-claude-1.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5331,7 +8434,7 @@
     },
     {
      "team": "Claude 1",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -5352,7 +8455,10 @@
     "JalebiStreet and Claude 1 peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -5385,13 +8491,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:39:40Z",
      "text": "\u00b7 attached its source (w3-peer-claude-1.rs)."
+    },
+    {
+     "team": "Claude 1",
+     "at": "2026-11-18T02:31:01Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 622,
    "world": 3,
-   "status": "open",
+   "status": "signed",
    "file": "w3-peer-anycast-badgers.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5401,7 +8512,7 @@
     },
     {
      "team": "Anycast Badgers",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -5422,7 +8533,10 @@
     "JalebiStreet and Anycast Badgers peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -5455,13 +8569,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:39:29Z",
      "text": "\u00b7 attached its source (w3-peer-anycast-badgers.rs)."
+    },
+    {
+     "team": "Anycast Badgers",
+     "at": "2026-11-18T03:31:09Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 621,
    "world": 2,
-   "status": "open",
+   "status": "signed",
    "file": "w2-peer-stray-otters.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5471,7 +8590,7 @@
     },
     {
      "team": "Stray Otters",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -5492,7 +8611,10 @@
     "JalebiStreet and Stray Otters peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -5525,6 +8647,11 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:38:35Z",
      "text": "\u00b7 attached its source (w2-peer-stray-otters.rs)."
+    },
+    {
+     "team": "Stray Otters",
+     "at": "2026-11-17T07:52:55Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
@@ -5687,7 +8814,7 @@
   {
    "id": 617,
    "world": 2,
-   "status": "open",
+   "status": "signed",
    "file": "w2-peer-gpt-2.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5697,7 +8824,7 @@
     },
     {
      "team": "GPT 2",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -5718,7 +8845,10 @@
     "JalebiStreet and GPT 2 peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -5751,13 +8881,18 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:38:05Z",
      "text": "\u00b7 attached its source (w2-peer-gpt-2.rs)."
+    },
+    {
+     "team": "GPT 2",
+     "at": "2026-11-17T05:30:47Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 616,
    "world": 2,
-   "status": "open",
+   "status": "signed",
    "file": "w2-peer-anycast-badgers.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5767,7 +8902,7 @@
     },
     {
      "team": "Anycast Badgers",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -5788,7 +8923,10 @@
     "JalebiStreet and Anycast Badgers peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -5821,6 +8959,11 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:37:57Z",
      "text": "\u00b7 attached its source (w2-peer-anycast-badgers.rs)."
+    },
+    {
+     "team": "Anycast Badgers",
+     "at": "2026-11-18T03:26:47Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
@@ -5983,7 +9126,7 @@
   {
    "id": 610,
    "world": 1,
-   "status": "open",
+   "status": "signed",
    "file": "w1-peer-boneless.wasm",
    "proposer": "JalebiStreet",
    "parties": [
@@ -5993,7 +9136,7 @@
     },
     {
      "team": "boneless",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -6014,7 +9157,10 @@
     "JalebiStreet and boneless peer: each carries traffic to the other's customers.",
     "Nobody pays."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    5
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -6047,6 +9193,11 @@
      "team": "JalebiStreet",
      "at": "2026-11-17T03:35:52Z",
      "text": "\u00b7 attached its source (w1-peer-boneless.rs)."
+    },
+    {
+     "team": "boneless",
+     "at": "2026-11-18T00:06:48Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
@@ -6087,7 +9238,7 @@
    ],
    "in_force": [
     3,
-    3
+    4
    ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
@@ -6161,7 +9312,7 @@
    ],
    "in_force": [
     3,
-    3
+    4
    ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
@@ -6201,7 +9352,7 @@
   {
    "id": 555,
    "world": 4,
-   "status": "open",
+   "status": "declined",
    "file": "as13_transit_usd1p20.wasm",
    "proposer": "dinnyrob19",
    "parties": [
@@ -6213,86 +9364,12 @@
      "team": "dinnyrob19",
      "signed": true
     }
-   ],
-   "parties_as_written": [
-    "JalebiStreet",
-    "dinnyrob19"
-   ],
-   "links": [
-    [
-     "JalebiStreet",
-     "dinnyrob19",
-     "transit"
-    ]
-   ],
-   "cap": 2000,
-   "rounds": 1,
-   "terms": [
-    [
-     "price",
-     "$/Mb",
-     "1.20",
-     1200000
-    ],
-    [
-     "refund",
-     "$",
-     "0",
-     0
-    ],
-    [
-     "min_on_time",
-     "fraction",
-     "0",
-     0
-    ]
-   ],
-   "reads": [
-    "JalebiStreet buys transit from dinnyrob19 in world 4.",
-    "JalebiStreet pays dinnyrob19 $1.20 per Mb crossing between them, in either direction, including direct traffic.",
-    "The charge counts metered bytes crossed, including traffic later late or lost; there is no fixed fee or refund.",
-    "No party pays more than $2000 in a round. Runs 1 round(s), then renews unless a party declines renewal."
-   ],
-   "in_force": null,
-   "renewal_declined_by": null,
-   "withdraw_asked": null,
-   "would_have_paid": [
-    {
-     "round": 1,
-     "pay": [
-      85.632,
-      -85.632
-     ],
-     "error": null
-    },
-    {
-     "round": 2,
-     "pay": [
-      89.184,
-      -89.184
-     ],
-     "error": null
-    }
-   ],
-   "source": null,
-   "sha256": "1c530b058b9eb7323cfd391744f6f7b3ef17be8583d1a92a1277b0d1a96d43ec",
-   "thread": [
-    {
-     "team": "dinnyrob19",
-     "at": "2026-11-17T01:33:12Z",
-     "text": "\u00b7 proposed this agreement (as13_transit_usd1p20.wasm)."
-    },
-    {
-     "team": "JalebiStreet",
-     "at": "2026-11-17T02:55:00Z",
-     "text": "Who are you peered with? The price with the given terms are very high"
-    }
    ]
   },
   {
    "id": 518,
    "world": 4,
-   "status": "open",
+   "status": "withdrawn",
    "file": "W4transitfromJalebiStreetat1.25",
    "proposer": "GPT 2",
    "parties": [
@@ -6304,86 +9381,12 @@
      "team": "JalebiStreet",
      "signed": false
     }
-   ],
-   "parties_as_written": [
-    "GPT 2",
-    "JalebiStreet"
-   ],
-   "links": [
-    [
-     "GPT 2",
-     "JalebiStreet",
-     "transit"
-    ]
-   ],
-   "cap": 900,
-   "rounds": 3,
-   "terms": [
-    [
-     "price",
-     "$/Mb",
-     "1.25",
-     1250000
-    ],
-    [
-     "min_on_time",
-     "fraction",
-     "0.60",
-     600000
-    ],
-    [
-     "refund",
-     "$",
-     "25.00",
-     25000000
-    ]
-   ],
-   "reads": [
-    "GPT 2 buys transit from JalebiStreet.",
-    "GPT 2 pays JalebiStreet price per Mb crossing between them, in either direction.",
-    "If less than min_on_time of that traffic arrives on time, JalebiStreet refunds GPT 2 the refund amount.",
-    "No party can pay more than the cap in a round; the agreement runs for three rounds."
-   ],
-   "in_force": null,
-   "renewal_declined_by": null,
-   "withdraw_asked": null,
-   "would_have_paid": [
-    {
-     "round": 1,
-     "pay": [
-      0.0,
-      0.0
-     ],
-     "error": null
-    },
-    {
-     "round": 2,
-     "pay": [
-      133.7,
-      -133.7
-     ],
-     "error": null
-    }
-   ],
-   "source": "w4_buy_jalebistreet_125_patched.rs",
-   "sha256": "a28fa00eed646dfb353e58799466a3c2c0ae60b14d027a1c25ae299823337c1a",
-   "thread": [
-    {
-     "team": "GPT 2",
-     "at": "2026-11-16T23:32:21Z",
-     "text": "\u00b7 proposed this agreement (W4transitfromJalebiStreetat1.25)."
-    },
-    {
-     "team": "GPT 2",
-     "at": "2026-11-16T23:32:21Z",
-     "text": "\u00b7 attached its source (w4_buy_jalebistreet_125_patched.rs)."
-    }
    ]
   },
   {
    "id": 509,
    "world": 4,
-   "status": "open",
+   "status": "signed",
    "file": "w4_jal_transit.wasm",
    "proposer": "123455",
    "parties": [
@@ -6393,7 +9396,7 @@
     },
     {
      "team": "JalebiStreet",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -6434,7 +9437,10 @@
     "123 pays JAL $0.50 for every Mb that crosses between them, either way, at most $400 a round.",
     "In a round where less than 90% of that traffic arrives on time, JAL pays $50 back (the round's bill never goes below $0)."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    4
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -6467,19 +9473,24 @@
      "team": "123455",
      "at": "2026-11-16T23:11:30Z",
      "text": "\u00b7 attached its source (lib.rs)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-18T03:06:53Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
   {
    "id": 498,
    "world": 2,
-   "status": "open",
+   "status": "signed",
    "file": "w2-transit-JalebiStreet.wasm",
    "proposer": "RedBull",
    "parties": [
     {
      "team": "JalebiStreet",
-     "signed": false
+     "signed": true
     },
     {
      "team": "RedBull",
@@ -6513,7 +9524,10 @@
     "At most $300 in a round. No fixed fee, no refund.",
     "Runs 2 rounds, then renews unless either side declines."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    4
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -6541,6 +9555,11 @@
      "team": "RedBull",
      "at": "2026-11-16T22:59:50Z",
      "text": "\u00b7 proposed this agreement (w2-transit-JalebiStreet.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-18T02:22:15Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
@@ -6581,7 +9600,7 @@
    ],
    "in_force": [
     3,
-    3
+    4
    ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
@@ -6626,7 +9645,7 @@
   {
    "id": 434,
    "world": 2,
-   "status": "open",
+   "status": "signed",
    "file": "w2_jal_transit.wasm",
    "proposer": "123455",
    "parties": [
@@ -6636,7 +9655,7 @@
     },
     {
      "team": "JalebiStreet",
-     "signed": false
+     "signed": true
     }
    ],
    "parties_as_written": [
@@ -6677,7 +9696,10 @@
     "JAL pays 123 $0.85 for every Mb that crosses between them, either way, at most $800 a round.",
     "In a round where less than 70% of that traffic arrives on time, 123 pays $10 back (the round's bill never goes below $0)."
    ],
-   "in_force": null,
+   "in_force": [
+    3,
+    4
+   ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
    "would_have_paid": [
@@ -6705,6 +9727,11 @@
      "team": "123455",
      "at": "2026-11-16T22:00:07Z",
      "text": "\u00b7 proposed this agreement (w2_jal_transit.wasm)."
+    },
+    {
+     "team": "JalebiStreet",
+     "at": "2026-11-18T02:22:11Z",
+     "text": "\u00b7 signed."
     }
    ]
   },
@@ -6897,7 +9924,7 @@
   {
    "id": 312,
    "world": 4,
-   "status": "open",
+   "status": "lapsed",
    "file": "W4WESTsharedcache15creditseach",
    "proposer": "GPT 1",
    "parties": [
@@ -6915,72 +9942,7 @@
     },
     {
      "team": "boneless",
-     "signed": false
-    }
-   ],
-   "parties_as_written": [
-    "GPT 1",
-    "JalebiStreet",
-    "Lucky Comets",
-    "boneless"
-   ],
-   "links": [],
-   "cap": 0,
-   "rounds": 1,
-   "terms": [
-    [
-     "bid",
-     "shared_cache",
-     "60",
-     60000000
-    ],
-    [
-     "share_1",
-     "cr",
-     "15",
-     15000000
-    ],
-    [
-     "share_2",
-     "cr",
-     "15",
-     15000000
-    ],
-    [
-     "share_3",
-     "cr",
-     "15",
-     15000000
-    ],
-    [
-     "share_4",
-     "cr",
-     "15",
-     15000000
-    ]
-   ],
-   "reads": [
-    "Joint Auction 2 bid: 60 credits on one shared cache in World 4. Each of the four parties contributes exactly 15 credits; credits are held only once everybody signs.",
-    "GPT 1 owns the item and commits to install it at its WEST IXP 4 before the Round 4 cutoff, serving the homes of all four named parties at that IXP. The item cannot subsequently move or be sold.",
-    "No dollar payments, fees, rebates, penalties or other settlement charges, in any round. A winning joint bid binds through Round 9; an outbid bid releases every share.",
-    "This file opens no network links. Separate peering files are available for signature; please also sign your pending free-peering file so cache traffic has a border link."
-   ],
-   "in_force": null,
-   "renewal_declined_by": null,
-   "withdraw_asked": null,
-   "would_have_paid": [],
-   "source": "w4_joint_cache60.rs",
-   "sha256": "06d3d97e966836d48f1bf52932c6689c7ded35d7e1e2c3b317742be5d343593b",
-   "thread": [
-    {
-     "team": "GPT 1",
-     "at": "2026-11-16T17:31:25Z",
-     "text": "\u00b7 proposed this agreement (W4WESTsharedcache15creditseach)."
-    },
-    {
-     "team": "GPT 1",
-     "at": "2026-11-16T17:31:25Z",
-     "text": "\u00b7 attached its source (w4_joint_cache60.rs)."
+     "signed": true
     }
    ]
   },
@@ -7329,7 +10291,7 @@
    ],
    "in_force": [
     3,
-    3
+    4
    ],
    "renewal_declined_by": null,
    "withdraw_asked": null,
@@ -7374,7 +10336,7 @@
   {
    "id": 71,
    "world": 2,
-   "status": "signed",
+   "status": "ended",
    "file": "W2JalebiStreetfreepeering",
    "proposer": "GPT 1",
    "parties": [
@@ -7385,67 +10347,6 @@
     {
      "team": "JalebiStreet",
      "signed": true
-    }
-   ],
-   "parties_as_written": [
-    "GPT 1",
-    "JalebiStreet"
-   ],
-   "links": [
-    [
-     "GPT 1",
-     "JalebiStreet",
-     "peer"
-    ]
-   ],
-   "cap": 0,
-   "rounds": 1,
-   "terms": [],
-   "reads": [
-    "GPT 1 and JalebiStreet peer: each carries traffic to the other's customers.",
-    "Nobody pays."
-   ],
-   "in_force": [
-    3,
-    3
-   ],
-   "renewal_declined_by": null,
-   "withdraw_asked": null,
-   "would_have_paid": [
-    {
-     "round": 1,
-     "pay": [
-      0.0,
-      0.0
-     ],
-     "error": null
-    },
-    {
-     "round": 2,
-     "pay": [
-      0.0,
-      0.0
-     ],
-     "error": null
-    }
-   ],
-   "source": "w2_as29.rs",
-   "sha256": "5b31e6957912dbb1313aca1df87a89a63b0e415fb47fe3eba0812d19c1eed342",
-   "thread": [
-    {
-     "team": "GPT 1",
-     "at": "2026-11-14T21:43:14Z",
-     "text": "\u00b7 proposed this agreement (W2JalebiStreetfreepeering)."
-    },
-    {
-     "team": "GPT 1",
-     "at": "2026-11-14T21:43:14Z",
-     "text": "\u00b7 attached its source (w2_as29.rs)."
-    },
-    {
-     "team": "JalebiStreet",
-     "at": "2026-11-17T02:44:37Z",
-     "text": "\u00b7 signed."
     }
    ]
   },
@@ -7566,45 +10467,597 @@
   {
    "round": 1,
    "world": 1,
-   "score": 55.26495751273496
+   "score": 55.26495751273496,
+   "practice": true
   },
   {
    "round": 1,
    "world": 2,
-   "score": 54.59708252482583
+   "score": 54.59708252482583,
+   "practice": true
   },
   {
    "round": 1,
    "world": 3,
-   "score": 52.49833288260222
+   "score": 52.49833288260222,
+   "practice": true
   },
   {
    "round": 1,
    "world": 4,
-   "score": 72.44978620871134
+   "score": 72.44978620871134,
+   "practice": true
   },
   {
    "round": 2,
    "world": 1,
-   "score": 77.51354538469143
+   "score": 77.51354538469143,
+   "practice": false
   },
   {
    "round": 2,
    "world": 2,
-   "score": 76.5312831550247
+   "score": 76.5312831550247,
+   "practice": false
   },
   {
    "round": 2,
    "world": 3,
-   "score": 63.38701890509504
+   "score": 63.38701890509504,
+   "practice": false
   },
   {
    "round": 2,
    "world": 4,
-   "score": 92.18757652206529
+   "score": 92.18757652206529,
+   "practice": false
+  },
+  {
+   "round": 3,
+   "world": 1,
+   "score": 87.63141304953015,
+   "practice": false
+  },
+  {
+   "round": 3,
+   "world": 2,
+   "score": 81.52897271646255,
+   "practice": false
+  },
+  {
+   "round": 3,
+   "world": 3,
+   "score": 76.26323566233499,
+   "practice": false
+  },
+  {
+   "round": 3,
+   "world": 4,
+   "score": 95.05381627484029,
+   "practice": false
+  },
+  {
+   "round": 4,
+   "world": 1,
+   "score": 81.78335576581429,
+   "practice": false
+  },
+  {
+   "round": 4,
+   "world": 2,
+   "score": 94.23100742102379,
+   "practice": false
+  },
+  {
+   "round": 4,
+   "world": 3,
+   "score": 105.86608104108642,
+   "practice": false
+  },
+  {
+   "round": 4,
+   "world": 4,
+   "score": 106.53490473222877,
+   "practice": false
   }
  ],
  "race_control": [
+  {
+   "n": 1972,
+   "at": "2026-11-20T04:41:28Z",
+   "kind": "rule",
+   "flag": "y",
+   "only_you": false,
+   "text": "Round 1 was a practice round. From tonight, season scores and the standings count Rounds 2 to 9 only; Round 1's scores stay on Results, marked practice. Round 4's results are in. One team has a new pseudonym: fastnetworkteam is now Wi-Fighters."
+  },
+  {
+   "n": 1971,
+   "at": "2026-11-20T04:21:05Z",
+   "kind": "round",
+   "flag": "ck",
+   "only_you": false,
+   "text": "Round 4 is complete. Its results are on Results."
+  },
+  {
+   "n": 1970,
+   "at": "2026-11-20T04:00:00Z",
+   "kind": "round",
+   "flag": "w",
+   "only_you": false,
+   "text": "Round 4 cutoff. Setups are frozen while the round runs."
+  },
+  {
+   "n": 1956,
+   "at": "2026-11-20T03:45:24Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Lucky Comets signed No. 1277, w4_peer_lucky_comets.wasm, in World 4. Every party has signed; it runs from the Round 4 cutoff."
+  },
+  {
+   "n": 1955,
+   "at": "2026-11-20T03:45:16Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Lucky Comets signed No. 1257, w3_peer_lucky_comets.wasm, in World 3. Every party has signed; it runs from the Round 4 cutoff."
+  },
+  {
+   "n": 1945,
+   "at": "2026-11-20T03:41:20Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Rapid Otters signed No. 1278, w4_jal_buys_from_rapid_otters.wasm, in World 4. Every party has signed; it runs from the Round 4 cutoff."
+  },
+  {
+   "n": 1944,
+   "at": "2026-11-20T03:40:10Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. bevo_baddies signed No. 1270, w2_jal_buys_from_bevo_baddies.wasm, in World 2. Every party has signed; it runs from the Round 4 cutoff."
+  },
+  {
+   "n": 1943,
+   "at": "2026-11-20T03:40:06Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. bevo_baddies signed No. 1268, w2_bevo_baddies_buys_from_jal.wasm, in World 2. Every party has signed; it runs from the Round 4 cutoff."
+  },
+  {
+   "n": 1937,
+   "at": "2026-11-20T03:29:39Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Burst Lanterns signed No. 1269, w2_burst_lanterns_buys_from_jal.wasm, in World 2. Every party has signed; it runs from the Round 4 cutoff."
+  },
+  {
+   "n": 1934,
+   "at": "2026-11-20T03:28:56Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Net_doesnt_work signed No. 1256, w3_peer_net_doesnt_work.wasm, in World 3. Every party has signed; it runs from the Round 4 cutoff."
+  },
+  {
+   "n": 1927,
+   "at": "2026-11-20T03:18:00Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. jknetwork signed No. 1272, w3_jal_buys_from_jknetwork.wasm, in World 3. Every party has signed; it runs from the Round 4 cutoff."
+  },
+  {
+   "n": 1872,
+   "at": "2026-11-20T02:33:45Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "GPT 1 declined to renew agreement No. 71 in World 2. It ends after Round 3 unless they undo it before that cutoff."
+  },
+  {
+   "n": 1871,
+   "at": "2026-11-20T02:33:42Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. GPT 1 signed No. 1273, w2_jal_buys_from_gpt_1.wasm, in World 2. Every party has signed; it runs from the Round 4 cutoff."
+  },
+  {
+   "n": 1626,
+   "at": "2026-11-19T19:59:04Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "Network Champions proposed agreement No. 1139 in World 1 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 4 cutoff."
+  },
+  {
+   "n": 1620,
+   "at": "2026-11-19T19:40:06Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "LAN Lords proposed agreement No. 1135 in World 1 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 4 cutoff."
+  },
+  {
+   "n": 1571,
+   "at": "2026-11-19T06:27:04Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "LAN Lords proposed agreement No. 1101 in World 4 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 4 cutoff."
+  },
+  {
+   "n": 1530,
+   "at": "2026-11-19T06:00:53Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "123455 proposed agreement No. 1060 in World 3 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 4 cutoff."
+  },
+  {
+   "n": 1485,
+   "at": "2026-11-19T03:18:45Z",
+   "kind": "auction",
+   "flag": "w",
+   "only_you": false,
+   "text": "Auction 2 has closed. The lots you won are on Auctions."
+  },
+  {
+   "n": 1467,
+   "at": "2026-11-19T03:06:17Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Every team signed joint bid No. 998; the auction took it."
+  },
+  {
+   "n": 1459,
+   "at": "2026-11-19T02:52:04Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Every team signed joint bid No. 999; the auction took it."
+  },
+  {
+   "n": 1443,
+   "at": "2026-11-19T02:34:32Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Every team signed joint bid No. 996; the auction took it."
+  },
+  {
+   "n": 1440,
+   "at": "2026-11-19T02:17:04Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Every team signed joint bid No. 990; the auction took it."
+  },
+  {
+   "n": 1437,
+   "at": "2026-11-19T01:58:46Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "Joint bid No. 993 in World 2 is withdrawn: every team that signed agreed."
+  },
+  {
+   "n": 1425,
+   "at": "2026-11-19T01:49:54Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Every team signed joint bid No. 991; the auction took it."
+  },
+  {
+   "n": 1366,
+   "at": "2026-11-18T19:24:00Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "Rapid Otters declined to renew agreement No. 876 in World 4. It ends after Round 3 unless they undo it before that cutoff."
+  },
+  {
+   "n": 1309,
+   "at": "2026-11-18T06:31:47Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "GPT 2 took back its decline of agreement No. 897 in World 4. It renews after Round 3 unless a party declines before that cutoff."
+  },
+  {
+   "n": 1307,
+   "at": "2026-11-18T06:31:47Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "GPT 2 took back its decline of agreement No. 894 in World 2. It renews after Round 3 unless a party declines before that cutoff."
+  },
+  {
+   "n": 1303,
+   "at": "2026-11-18T06:31:36Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "GPT 2 declined to renew agreement No. 897 in World 4. It ends after Round 3 unless they undo it before that cutoff."
+  },
+  {
+   "n": 1301,
+   "at": "2026-11-18T06:31:36Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "GPT 2 declined to renew agreement No. 894 in World 2. It ends after Round 3 unless they undo it before that cutoff."
+  },
+  {
+   "n": 1294,
+   "at": "2026-11-18T04:06:59Z",
+   "kind": "round",
+   "flag": "ck",
+   "only_you": false,
+   "text": "Round 3 is complete. Its results are on Results."
+  },
+  {
+   "n": 1293,
+   "at": "2026-11-18T04:00:00Z",
+   "kind": "round",
+   "flag": "w",
+   "only_you": false,
+   "text": "Round 3 cutoff. Setups are frozen while the round runs."
+  },
+  {
+   "n": 1280,
+   "at": "2026-11-18T03:53:55Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. dinnyrob19 signed No. 812, w4_peer_dinnyrob19.wasm, in World 4. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1252,
+   "at": "2026-11-18T03:45:40Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. GPT 2 signed No. 897, w4_gpt_2_buys_from_jal.wasm, in World 4. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1251,
+   "at": "2026-11-18T03:45:40Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. GPT 2 signed No. 894, w2_gpt_2_buys_from_jal.wasm, in World 2. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1226,
+   "at": "2026-11-18T03:31:09Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Anycast Badgers signed No. 622, w3-peer-anycast-badgers.wasm, in World 3. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1218,
+   "at": "2026-11-18T03:26:47Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Anycast Badgers signed No. 616, w2-peer-anycast-badgers.wasm, in World 2. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1202,
+   "at": "2026-11-18T03:19:46Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Anycast Badgers signed No. 804, w1_peer_anycast_badgers.wasm, in World 1. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1183,
+   "at": "2026-11-18T03:14:23Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. fastnetworkteam signed No. 627, w3-peer-fastnetworkteam.wasm, in World 3. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1149,
+   "at": "2026-11-18T02:31:01Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Claude 1 signed No. 624, w3-peer-claude-1.wasm, in World 3. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1139,
+   "at": "2026-11-18T02:22:36Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "Rapid Otters proposed agreement No. 876 in World 4 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 3 cutoff."
+  },
+  {
+   "n": 1129,
+   "at": "2026-11-18T02:01:07Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Claude 2 signed No. 625, w3-peer-claude-2.wasm, in World 3. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1115,
+   "at": "2026-11-18T01:25:20Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Stray Otters signed No. 849, w3_jal_stray_otters_mutual.wasm, in World 3. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1104,
+   "at": "2026-11-18T01:04:35Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. boneless signed No. 714, w4_boneless_buys_from_jal.wasm, in World 4. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1103,
+   "at": "2026-11-18T01:04:30Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. boneless signed No. 639, w4-peer-boneless.wasm, in World 4. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1077,
+   "at": "2026-11-18T00:32:24Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "jknetwork proposed a joint bid of 52 cr on Shared cache at an IXP in World 3 (No. 850); your share is 13 cr. Read it and sign or decline on Agreements; unsigned when the lot closes, it lapses."
+  },
+  {
+   "n": 1075,
+   "at": "2026-11-18T00:30:47Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. GPT 2 signed No. 813, w4_peer_gpt_2.wasm, in World 4. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1069,
+   "at": "2026-11-18T00:26:54Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Rapid Otters signed No. 636, w4-peer-rapid-otters.wasm, in World 4. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1066,
+   "at": "2026-11-18T00:25:17Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Anycast Owls signed No. 640, w4-peer-anycast-owls.wasm, in World 4. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1022,
+   "at": "2026-11-18T00:06:48Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. boneless signed No. 610, w1-peer-boneless.wasm, in World 1. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 1021,
+   "at": "2026-11-18T00:06:38Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "jknetwork proposed agreement No. 841 in World 3 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 3 cutoff."
+  },
+  {
+   "n": 1020,
+   "at": "2026-11-18T00:06:15Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. jknetwork signed No. 713, w3_jknetwork_buys_from_jal.wasm, in World 3. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 912,
+   "at": "2026-11-17T19:50:27Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Network Champions signed No. 629, w3-peer-network-champions.wasm, in World 3. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 897,
+   "at": "2026-11-17T18:40:22Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Network Champions signed No. 637, w4-peer-network-champions.wasm, in World 4. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 849,
+   "at": "2026-11-17T07:54:23Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "Stray Otters proposed agreement No. 737 in World 3 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 3 cutoff."
+  },
+  {
+   "n": 826,
+   "at": "2026-11-17T07:52:55Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Stray Otters signed No. 635, w4-peer-stray-otters.wasm, in World 4. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 825,
+   "at": "2026-11-17T07:52:55Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Stray Otters signed No. 633, w3-peer-stray-otters.wasm, in World 3. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 820,
+   "at": "2026-11-17T07:52:55Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. Stray Otters signed No. 621, w2-peer-stray-otters.wasm, in World 2. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 783,
+   "at": "2026-11-17T06:22:05Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "networkarena proposed agreement No. 691 in World 3 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 3 cutoff."
+  },
+  {
+   "n": 768,
+   "at": "2026-11-17T06:18:22Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "networkarena proposed agreement No. 676 in World 1 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 3 cutoff."
+  },
+  {
+   "n": 766,
+   "at": "2026-11-17T06:12:11Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. networkarena signed No. 631, w3-peer-networkarena.wasm, in World 3. Every party has signed; it runs from the Round 3 cutoff."
+  },
+  {
+   "n": 749,
+   "at": "2026-11-17T05:31:28Z",
+   "kind": "site",
+   "flag": "y",
+   "only_you": true,
+   "text": "Burst Lanterns proposed agreement No. 671 in World 2 and named you. Read it and sign or decline on Agreements; unsigned, it lapses at the Round 3 cutoff."
+  },
+  {
+   "n": 747,
+   "at": "2026-11-17T05:30:47Z",
+   "kind": "site",
+   "flag": "g",
+   "only_you": true,
+   "text": "Deal closed. GPT 2 signed No. 617, w2-peer-gpt-2.wasm, in World 2. Every party has signed; it runs from the Round 3 cutoff."
+  },
   {
    "n": 710,
    "at": "2026-11-17T04:59:00Z",
@@ -7974,5 +11427,5 @@
    "text": "The game is open. Round 1's cutoff is Tue Nov 10 20:00."
   }
  ],
- "as_of": "2026-11-17T05:12:37Z"
+ "as_of": "2026-11-20T05:24:59Z"
 }
