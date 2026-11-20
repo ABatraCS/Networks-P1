@@ -28,6 +28,12 @@ sys.path.insert(0, str(ROOT))
 from tools.sell_list import caches, relations  # noqa: E402
 
 TRANSIT_PRICE, CACHE_PRICE = "0.85", "0.75"
+# Providers whose routes we never resell (user decision 2026-11-19: RedBull's microwave link is overloaded).
+NO_RESALE = {2: ("RedBull",)}
+# Far ASes we routed through a cross-ring provider in the Round 3 replay (runs/replay-w2-r3.simlog).
+# Open files the user says to treat as signed (2026-11-19 evening): W1 transit bought from Network Champions.
+ASSUME_SIGNED = {(1, "Network Champions")}
+FAR_ASES = {(2, "123455"): "19, 20, 21, 23, 24"}
 TRANSIT_CAP = 600
 ROUND_S = 10
 FACT_DATE = "2026-11-19"
@@ -63,9 +69,15 @@ def plan(state, rules):
         ai = {m["team"] for m in world["map"] if m.get("ai")}
         rel = relations(state, wid, me, nxt)
         cache = caches(state, wid, me, world, n)
-        far = sorted(t for t, rows in rel.items()
-                     if any(r["role"] == "we buy" and not r["state"].startswith("open") for r in rows)
-                     and sector_of.get(t) not in (s, (s - 1) % n, (s + 1) % n))
+        live_with = lambda t, rows: (w, t) in ASSUME_SIGNED or any(not r["state"].startswith("open") for r in rows)
+        across = lambda t: sector_of.get(t) not in (s, (s - 1) % n, (s + 1) % n)
+        far = sorted(t for t, rows in rel.items() if across(t) and live_with(t, rows)
+                     and any(r["role"] == "we buy" for r in rows))
+        far_peers = sorted(t for t, rows in rel.items() if across(t) and live_with(t, rows) and t not in far)
+        # Networks whose routes a transit customer gets from us: every team we hold a live agreement with,
+        # except providers whose routes we never resell.
+        reach = sorted((t for t, rows in rel.items() if t not in NO_RESALE.get(w, ())
+                        and live_with(t, rows)), key=str.lower)
         for nb in world["neighbours"]:
             team, sec = nb["team"], nb["sector"]
             where = "sector-mate" if sec == s else "adjacent" if sec in ((s - 1) % n, (s + 1) % n) else "cross-ring"
@@ -93,7 +105,8 @@ def plan(state, rules):
                 if served:
                     flags.append("sign this or cache access, not both")
                 files.append(dict(base, kind="transit", name=f"w{w}_{slug(team)}_transit", price=TRANSIT_PRICE,
-                                  cap=TRANSIT_CAP, served=served, far=far, flags=flags))
+                                  cap=TRANSIT_CAP, served=served, far=[t for t in far if t not in NO_RESALE.get(w, ())],
+                                  reach=[t for t in reach if t != team], far_peers=far_peers, flags=flags))
             else:
                 skipped.append((w, team, "transit", "sector-mate: team rule, never sell transit to sector-mates"
                                 if where == "sector-mate" else "cross-ring neighbour: transit only to adjacent sectors"))
@@ -138,16 +151,27 @@ def reads(f):
         lines = [f"{t} and {me} peer: each carries traffic to the other's customers.", worth,
                  f"No payment either way. {ending}"]
     elif f["kind"] == "transit":
-        lines = [f"{t} buys transit from {me}.",
+        lines = [f"{t} buys transit from {me}. At most ${f['cap']} a round. {ending}",
                  f"{t} pays {me} ${f['price']} for every Mb that crosses between them, either way, every class. No refund; link outages do not change the bill."]
         if f["served"]:
-            lines += [f"Includes access to {me}'s shared cache at {ixps(f['served'])}, which serves {t}'s homes over this link.",
-                      "A team signs this or the cache-access file, not both: this file already includes cache access."]
-        if f["far"]:
-            lines.append(f"As of {FACT_DATE}, {me} holds transit agreements across the ring with {and_list(f['far'])}; "
-                         "which of their routes it announces is set by its routing policy.")
-        lines += [worth, f"Which other networks {t} reaches through {me} is set by {me}'s routing policy; any such traffic is billed at the same price.",
-                  f"At most ${f['cap']} a round. {ending}"]
+            lines.append(f"Includes access to {me}'s shared cache at {ixps(f['served'])}, which serves {t}'s homes over this link.")
+        if f["reach"]:
+            head = f"As of {FACT_DATE}, {me} holds agreements in this world with {len(f['reach'])} other networks: "
+            chunk = head
+            for i, name in enumerate(f["reach"]):
+                piece = name + ("." if i == len(f["reach"]) - 1 else ", ")
+                if len(chunk) + len(piece) > 198:
+                    lines.append(chunk.rstrip()); chunk = ""
+                chunk += piece
+            lines.append(chunk)
+        for prov in f["far"]:
+            ases = FAR_ASES.get((f["world"], prov))
+            lines.append(f"{prov} reaches across the ring" + (f" (ASes {ases} when last measured)" if ases else "") +
+                         f"; {me} buys transit from it.")
+        for peer in f["far_peers"]:
+            lines.append(f"{peer} sits on the far side of the ring; {me} peers with it.")
+        lines += [f"{me} announces these networks' routes to its transit customers; traffic to them through {me} is billed at the same price.",
+                  worth]
     else:
         lines = [f"{t} and {me} peer; this file covers {t}'s access to {me}'s shared cache at {ixps(f['served'])}.",
                  f"{t} pays {me} a flat ${f['price']} per Mb for cache_mb ({f['max_mb']} Mb), the traffic the cache is expected to serve {t}'s homes each round.",

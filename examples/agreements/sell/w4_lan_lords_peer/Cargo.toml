@@ -1,7 +1,7 @@
 [workspace]
 
 [package]
-name = "sell_w2_silent_falcons_peer"
+name = "sell_w4_lan_lords_peer"
 version = "0.1.0"
 edition = "2024"
 
