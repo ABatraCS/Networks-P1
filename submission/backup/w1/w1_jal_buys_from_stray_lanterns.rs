@@ -36,7 +36,6 @@ switch_program_sdk::agreement_program! {
         "JalebiStreet buys backup transit from Stray Lanterns, between JalebiStreet's own two towns.",
         "JalebiStreet pays per Mb of its own traffic Stray Lanterns carried between its towns that arrived on time: Web $0.60, Video $0.60, Calls $15, Trading $4.",
         "No standby fee. Mb that arrive late or are lost are not paid for, and nothing is paid back for them.",
-        "Estimate: about $37 to Stray Lanterns in a round JalebiStreet's crossing is down 1.35 s.",
         "JalebiStreet pays at most $200 a round. 1 round, then renews unless either side declines.",
     ],
 }

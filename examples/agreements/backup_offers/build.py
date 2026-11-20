@@ -147,9 +147,9 @@ def reads(f):
     lines += [f"{buyer} pays per Mb of its own traffic {seller} carried between its towns that arrived on time: "
               + ", ".join(f"{c} {money(p[c])}" for c in CLASSES) + ".",
               "No standby fee. Mb that arrive late or are lost are not paid for, and nothing is paid back for them.",
-              (f"Estimate: about ${f['est']} to {t} in a round {me}'s crossing is down {f['secs']:g} s." if f["buy"] else
-               f"Estimate: {t}'s customers pay it about ${f['est']} for that traffic in a round {t}'s crossing is down {f['secs']:g} s."),
               f"{buyer} pays at most ${f['cap']} a round. {ROUNDS} round, then renews unless either side declines."]
+    if not f["buy"]:  # team decision 2026-11-19: no estimate in buy files, the amount is small
+        lines.insert(-1, f"Estimate: {t}'s customers pay it about ${f['est']} for that traffic in a round {t}'s crossing is down {f['secs']:g} s.")
     for line in lines:
         assert 0 < len(line) <= 200, (len(line), line)
         assert '"' not in line and "\\" not in line and "\t" not in line and "\n" not in line, line
@@ -221,7 +221,7 @@ def readme(state, files, skipped):
     for f in files:
         p = " / ".join(money(f["prices"][c]) for c in CLASSES)
         out.append(f"| {f['world']} | {f['team']} | {f['as_id']} | `w{f['world']}/{f['name']}.wasm` | {p} | ${f['cap']} | "
-                   f"{', '.join(f['their_items']) or 'none'} | ${f['est']} at {f['secs']:g} s | "
+                   f"{', '.join(f['their_items']) or 'none'} | {'none' if f['buy'] else '$%d at %g s' % (f['est'], f['secs'])} | "
                    f"{'pay' if f['buy'] else 'earn'} ${f['paid']:.0f} | {'; '.join(f['flags'])} |")
     out += ["", "## Not built", "", "| World | Team | Why |", "|---|---|---|"]
     out += [f"| {w} | {team} | {why} |" for w, team, why in skipped]
