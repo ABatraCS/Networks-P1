@@ -100,6 +100,14 @@ actions were taken. Round 4 cutoff in this API snapshot: November 19, 22:00 CT.
   refund" on transit, no promise of routes) are applied. [claude]
   no transit files for sector-mates (logged rule) or for teams we
   buy from.
+- [user, 2026-11-19 ~20:30 CT] Send the 85c transit files tonight,
+  assuming the switch change will work; **skip cache access** (no fee
+  files sent, no gating). AI seats now respond quickly, so they are on
+  the send list. RedBull's routes stay off resale; advertise a provider's
+  routes only where the buyer's price is at or above our cost (equal is
+  fine). Not sent to teams already buying at $0.50 (W2/W4 GPT 2, W4
+  123455) unless the old file is declined. Sent by a person; the agent
+  has not seen what was uploaded or signed.
 - Round 3 switch logs: a team holding both a peer file and a transit file
   with us is labelled **peer** (W2 GPT 2, W4 GPT 2, W4 Rapid Otters); only
   transit-only 123455 (W4) was customer. The transit file still bills. The
