@@ -1,0 +1,190 @@
+//! The files JalebiStreet offers its neighbours (submission/sell/w*/*.wasm,
+//! built by examples/agreements/sell/build.py): embedded deal, "JalebiStreet
+//! never pays", the arithmetic of each rule, and what each file would have
+//! paid on the saved Round 3 readings. Checks the built wasm, not the source.
+//!
+//!     python3 examples/agreements/sell/build.py
+//!     cargo test --offline --locked --release --features wasm --test a4_sell_files -- --nocapture
+#![cfg(feature = "wasm")]
+
+use competitive_net_sim::a4::{deal::Deal, settle::{self, SettleLimits}};
+use std::path::PathBuf;
+use switch_program_types::{OutageW, ReadingW};
+
+const US: &str = "JalebiStreet";
+const J: u32 = 29; // stand-in AS ids for the arithmetic
+const T: u32 = 50;
+const MB: u64 = 125_000; // bytes in one Mb
+
+struct File { path: PathBuf, world: u32, kind: &'static str, wasm: Vec<u8>, deal: Deal }
+
+fn files() -> Vec<File> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("submission/sell");
+    let mut out = vec![];
+    for world in 1..=4u32 {
+        let Ok(dir) = std::fs::read_dir(root.join(format!("w{world}"))) else { continue };
+        for path in dir.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "wasm")) {
+            let stem = path.file_stem().unwrap().to_str().unwrap().to_string();
+            let kind = if stem.ends_with("_cache_access") { "cache_access" } else if stem.ends_with("_transit") { "transit" }
+                else if stem.ends_with("_peer") { "peer" } else { panic!("unknown kind: {stem}") };
+            let wasm = std::fs::read(&path).unwrap();
+            let deal = Deal::read(&wasm).unwrap_or_else(|e| panic!("{stem}: {e}"));
+            out.push(File { path, world, kind, wasm, deal });
+        }
+    }
+    out.sort_by(|a, b| a.path.cmp(&b.path));
+    assert!(!out.is_empty(), "no files: run examples/agreements/sell/build.py");
+    out
+}
+
+fn name(f: &File) -> String { f.path.file_stem().unwrap().to_str().unwrap().into() }
+
+fn term(f: &File, n: &str) -> i64 { f.deal.terms.iter().find(|t| t.0 == n).map_or(0, |t| t.3) }
+
+/// What each party pays in dollars after the signed cap: [team, JalebiStreet].
+fn pay(f: &File, ids: [u32; 2], rows: Vec<ReadingW>, outages: Vec<OutageW>) -> [f64; 2] {
+    let input = f.deal.agreement(&ids).input(5000, 10000, rows, outages);
+    let caps = vec![f.deal.cap as f64; 2];
+    let (p, _) = settle::settle(&f.wasm, &input, &caps, &SettleLimits::default()).unwrap_or_else(|e| panic!("{}: {e}", name(f)));
+    [(p[0] * 1e4).round() / 1e4, (p[1] * 1e4).round() / 1e4]
+}
+
+fn rd(from: u32, to: u32, epoch: u32, class: u8, on_time_mb: u64, late_mb: u64, lost_mb: u64) -> ReadingW {
+    ReadingW { from, to, epoch, class, bytes: (on_time_mb + late_mb + lost_mb) * MB, on_time: on_time_mb * MB,
+        late: late_mb * MB, lost: lost_mb * MB, ..Default::default() }
+}
+
+fn outage(as_id: u32, what: u8, start_ms: u64, end_ms: u64) -> OutageW { OutageW { as_id, what, start_ms, end_ms } }
+
+#[test]
+fn embedded_deals_are_as_specified() {
+    for f in files() {
+        let (d, n) = (&f.deal, name(&f));
+        assert_eq!(d.abi, 2, "{n}");
+        assert_eq!(d.world, f.world, "{n}");
+        assert_eq!(d.parties.len(), 2, "{n}");
+        assert_eq!(d.parties[1], US, "{n}");
+        assert_ne!(d.parties[0], US, "{n}");
+        let link = if f.kind == "transit" { "transit" } else { "peer" };
+        assert_eq!(d.links, [(d.parties[0].clone(), US.to_string(), link.to_string())], "{n}: team first, buyer first");
+        assert_eq!(d.rounds, 1, "{n}");
+        let terms: Vec<(&str, i64)> = d.terms.iter().map(|t| (t.0.as_str(), t.3)).collect();
+        match f.kind {
+            "peer" => { assert_eq!(d.cap, 0, "{n}"); assert!(terms.is_empty(), "{n}"); }
+            "transit" => { assert_eq!(d.cap, 600, "{n}"); assert_eq!(terms, [("price", 850_000)], "{n}"); }
+            _ => {
+                let max_mb = term(&f, "max_mb");
+                assert!(max_mb == 120_000_000 || max_mb == 192_000_000, "{n}: max_mb {max_mb}");
+                assert_eq!(terms, [("price", 750_000), ("max_mb", max_mb), ("free_mb", 15_000_000)], "{n}");
+                assert_eq!(d.cap as i64, (750_000 * (max_mb / 1_000_000) + 999_999) / 1_000_000, "{n}: cap = ceil(0.75 x max_mb)");
+                assert!(d.reads.iter().any(|r| r.contains("One cache: about 120 Mb") && r.contains("$180") && r.contains("Two caches: about 192 Mb") && r.contains("$288")), "{n}");
+            }
+        }
+        assert!(d.reads.iter().all(|r| !r.to_lowercase().contains("profit") && !r.contains("Round ")), "{n}: {:?}", d.reads);
+        assert!(f.wasm.len() <= 1_048_576, "{n}"); // rules.json settlement_program.max_wasm_bytes
+        assert_eq!(wasmtime::Module::new(&wasmtime::Engine::default(), &f.wasm).unwrap().imports().count(), 0, "{n}");
+        assert_eq!(settle::abi(&f.wasm).unwrap(), 2, "{n}");
+    }
+}
+
+#[test]
+fn jalebistreet_never_pays() {
+    // Each settle compiles the module, so the grid is kept to 72 cases a file.
+    let volumes: [(u64, u64, u64); 3] = [(0, 0, 0), (900, 0, 0), (40, 300, 200)];
+    let outages: [Vec<OutageW>; 4] = [vec![], vec![outage(T, 2, 0, 10_000)], vec![outage(J, 1, 6_000, 7_000)],
+        vec![outage(J, 3, 0, 1), outage(T, 1, 9_999, 10_000)]];
+    for f in files() {
+        for out in &outages {
+            for &(a_on, a_late, a_lost) in &volumes {
+                for &(b_on, b_late, b_lost) in &volumes {
+                    for class in [2u8, 4] {
+                        let rows = vec![rd(J, T, 0, class, a_on, a_late, a_lost), rd(J, T, 1, class, a_on, 0, 0),
+                                        rd(T, J, 0, class, b_on, b_late, b_lost), rd(T, J, 1, 1, b_lost, b_on, 0)];
+                        let [team, us] = pay(&f, [T, J], rows, out.clone());
+                        assert!(us <= 0.0 && team >= 0.0 && (us + team).abs() < 1e-6 && team <= f.deal.cap as f64 + 1e-6,
+                                "{}: team {team}, us {us}", name(&f));
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn rule_arithmetic() {
+    for f in files() {
+        let n = name(&f);
+        let p = |rows, out| pay(&f, [T, J], rows, out);
+        assert_eq!(p(vec![], vec![]), [0.0, 0.0], "{n}");
+        match f.kind {
+            "peer" => assert_eq!(p(vec![rd(J, T, 0, 1, 500, 0, 0), rd(T, J, 1, 2, 300, 9, 9)], vec![]), [0.0, 0.0], "{n}"),
+            "transit" => {
+                // 0.85 x (100 + 60 + 40) Mb crossed, late and lost included, either way, any class.
+                assert_eq!(p(vec![rd(T, J, 0, 1, 100, 0, 0), rd(J, T, 1, 3, 30, 20, 10), rd(J, T, 0, 4, 40, 0, 0)], vec![]), [170.0, -170.0], "{n}");
+                // An outage changes nothing; the cap ($600) holds.
+                assert_eq!(p(vec![rd(T, J, 0, 2, 10, 0, 0)], vec![outage(T, 2, 0, 10_000)]), [8.5, -8.5], "{n}");
+                assert_eq!(p(vec![rd(T, J, 0, 2, 5000, 0, 0)], vec![]), [600.0, -600.0], "{n}");
+            }
+            _ => {
+                let cap = f.deal.cap as f64;
+                // Symmetric traffic: no cache Mb.
+                assert_eq!(p(vec![rd(J, T, 0, 1, 60, 0, 0), rd(T, J, 0, 1, 60, 0, 0), rd(J, T, 1, 2, 9, 0, 0), rd(T, J, 1, 2, 9, 0, 0)], vec![]), [0.0, 0.0], "{n}");
+                // 60 Mb of on-time excess in each 5 s, less 7.5 Mb free in each: 105 Mb x $0.75 = $78.75.
+                assert_eq!(p(vec![rd(J, T, 0, 2, 17, 0, 0), rd(T, J, 0, 2, 10, 0, 0), rd(J, T, 1, 1, 7, 0, 0)], vec![]), [0.0, 0.0], "{n}: a gap inside free_mb is free");
+                let excess = || vec![rd(J, T, 0, 2, 70, 0, 0), rd(T, J, 0, 2, 10, 0, 0), rd(J, T, 1, 1, 60, 0, 0)];
+                assert_eq!(p(excess(), vec![]), [78.75, -78.75], "{n}");
+                // Excess over max_mb is not billed.
+                assert_eq!(p(vec![rd(J, T, 0, 2, 900, 0, 0), rd(J, T, 1, 2, 900, 0, 0)], vec![]), [cap, -cap], "{n}");
+                // A 5 s period with an outage of either party is free; the other still bills.
+                assert_eq!(p(excess(), vec![outage(T, 2, 1_000, 2_000)]), [39.375, -39.375], "{n}");
+                assert_eq!(p(excess(), vec![outage(J, 1, 4_999, 5_001)]), [0.0, 0.0], "{n}");
+                // Late or lost excess is free, and so are Calls and Trading.
+                assert_eq!(p(vec![rd(J, T, 0, 2, 0, 60, 30), rd(J, T, 1, 3, 60, 0, 0), rd(J, T, 1, 4, 60, 0, 0)], vec![]), [0.0, 0.0], "{n}");
+                // What the team sends us beyond what it receives is never billed to us.
+                assert_eq!(p(vec![rd(T, J, 0, 2, 500, 0, 0)], vec![]), [0.0, 0.0], "{n}");
+            }
+        }
+    }
+}
+
+/// The saved Round 3 readings between us and `team` in `world`: (their AS, our AS, rows).
+fn real(world: u32, team: &str) -> Option<(u32, u32, Vec<ReadingW>)> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("runs/readings-w{world}-r3.csv"));
+    let text = std::fs::read_to_string(path).ok()?;
+    let (mut them, mut us, mut rows) = (None, None, vec![]);
+    for line in text.lines().skip(1) {
+        let c: Vec<&str> = line.split(',').collect();
+        if c.len() != 15 { continue; }
+        let pair = (c[1] == team && c[3] == US) || (c[1] == US && c[3] == team);
+        if !pair { continue; }
+        let n = |i: usize| c[i].parse::<u64>().unwrap();
+        let (from, to) = (n(0) as u32, n(2) as u32);
+        if c[1] == US { us = Some(from); them = Some(to); } else { us = Some(to); them = Some(from); }
+        rows.push(ReadingW { from, to, epoch: n(4) as u32, class: n(7) as u8, bytes: n(9), on_time: n(10), late: n(11),
+            lost: n(12), returned: n(13), returned_on_time: n(14) });
+    }
+    Some((them?, us?, rows))
+}
+
+#[test]
+fn bills_on_saved_round_3_readings() {
+    println!("{:<44} {:>9} {:>10}", "file", "Mb", "would pay");
+    let mut over = vec![];
+    for f in files() {
+        let Some((them, us, rows)) = real(f.world, &f.deal.parties[0]) else {
+            println!("{:<44} {:>9} {:>10}", name(&f), "-", "no readings");
+            continue;
+        };
+        let mb = rows.iter().map(|r| r.bytes).sum::<u64>() as f64 / MB as f64;
+        let [team, we] = pay(&f, [them, us], rows, vec![]);
+        println!("{:<44} {:>9.1} {:>10.2}", name(&f), mb, team);
+        assert!(we <= 0.0, "{}", name(&f));
+        match f.kind {
+            "peer" => assert_eq!(team, 0.0, "{}", name(&f)),
+            "transit" => assert!((team - (0.85 * mb).min(600.0)).abs() < 0.01, "{}: {team} for {mb} Mb", name(&f)),
+            _ => if team >= 10.0 { over.push((name(&f), team)); },
+        }
+    }
+    // No cache existed in Round 3, so the cache rule should bill about nothing on those readings.
+    assert!(over.is_empty(), "cache files billing $10 or more on Round 3 readings: {over:?}");
+}

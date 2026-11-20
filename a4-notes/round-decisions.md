@@ -19,13 +19,128 @@ Auction 2 lot state as of 2026-11-18T22:47:06Z. Auction close moved to
 
 | World | Decision | Why | Where | Status | Revisit |
 |---|---|---|---|---|---|
+| W2/W4 | Prepare fallbacks excluding unsigned parties per file | User requested smaller groups; API as of 2026-11-19T02:48:48Z: #999 lacks Burst Lanterns; #998 lacks Rapid Otters and Burst Lanterns; #995 lacks 123455 | `submission/shared_cache_signed_only_204848/README.md`; source `examples/agreements/shared_cache_signed_only/` | Built and verified W2 east: us + spatulameow + bevo_baddies, 50 each/150 total; W2 west: us + bevo_baddies, 50 each/100 total. Pricing interprets "100 if less" as minimum total, not 100 per party. W4 east cannot become a solo shared-cache bid | Fresh signatures required on replacements. #993/#994 withdrawal confirmed. #990/#991/#996 fully signed and winning at that read; preserve those groups |
+| All | Prepare separate 50-cr-per-party versions at both IXPs using the latest groups, including bevo_baddies in both W2 files | User requested built escalation versions after the replacement-agreement chats | `submission/shared_cache_50_each/README.md`; source crates `examples/agreements/shared_cache_50_each/`; based on `fbb674f` | All eight built and locally validated; embedded terms checked and WASM settlement executed; not uploaded by agent | W1 west/east totals 150/100, W2 200/200, W3 100/150, W4 100/100. Every replacement needs all signatures; verify old withdrawal separately. Both-IXP participation needs consent and credits for both wins |
 | All | Joint bids on the shared cache, 25 cr per party, JalebiStreet owns and installs; no links; `settle` pays nothing (`cap: 0`), and the reads no longer promise "no payments" | Partners agreed in chat; a shared cache serves only parties at its install IXP, so one file per IXP was built. The promise was dropped to keep a later, separately signed service fee open | `examples/agreements/shared_cache/`, one crate per world and IXP | Built. **To do**: upload one file per world; every party signs before close | Install at the IXP the signed file names; it cannot be moved |
 | W1 | West IXP 1: 123455 + Bmobile (75 cr); east IXP 2: Bmobile (50 cr) | Min 50; west serves both partners | `w1_west_ixp1`, `w1_east_ixp2` | Built | — |
 | W2 | West IXP 7: Rapid Otters + Burst Lanterns + bevo_baddies (100 cr); east IXP 0: Burst Lanterns + spatulameow + bevo_baddies (100 cr) | Min 55; both files clear it. Rapid Otters is served only at the west IXP, spatulameow (sector 0) only at the east; Burst Lanterns and bevo_baddies (sector 7) at both. Four parties is the maximum | `w2_west_ixp7`, `w2_east_ixp0` | Built | Pick one file; west recommended |
 | W3 | West IXP 3: jknetwork (50 cr); east IXP 4: jknetwork + spatulameow (75 cr) | Min 50; spatulameow (sector 4) is served only at the east IXP | `w3_west_ixp3`, `w3_east_ixp4` | Built | East serves both partners |
 | W4 | West IXP 3: Bmobile; east IXP 4: 123455; 50 cr per party, 100 cr total | Min 55; raised from 25 each (50 total), which would have been refused. No single IXP serves both partners. We had 185 cr free at 22:47Z | `w4_west_ixp3`, `w4_east_ixp4` | Built | Pick one file; the partner must have 50 cr free |
 
+### Hardware to install before the Round 4 cutoff
+
+Inventory and signed agreements verified via read-only API at
+2026-11-19T21:39:51Z (November 19, 15:39:51 CT). A person installs each item on the website.
+A shared cache bought by joint bid stays where it is first installed, so check
+the IXP on the install screen before confirming. Hub 1 is the west hub (switch
+x1), hub 2 the east hub (switch x2); this is inferred from W1's installed
+buffer ("Switch 51 · hub at IXP 1"), not from a document.
+
+| World | Item | Install at | Why | Status |
+|---|---|---|---|---|
+| W1 | Shared cache #90 | Hub 1 = IXP 1 (west) | Joint bid #990 names IXP 1; it serves 123455 and Bmobile there | **To do** |
+| W2 | Cache associated with agreement #999; inventory #123/#124 mapping unresolved | Hub 2 = IXP 0 (east) | Joint bid #999 names IXP 0; serves Burst Lanterns, spatulameow, bevo_baddies | **To do**; match item to partner list on website first |
+| W2 | Cache associated with agreement #998; inventory #123/#124 mapping unresolved | Hub 1 = IXP 7 (west) | Joint bid #998 names IXP 7; serves Rapid Otters, Burst Lanterns, bevo_baddies | **To do**; match item to partner list on website first |
+| W3 | Shared cache #92 | Hub 2 = IXP 4 (east) | Joint bid #991 names IXP 4; serves jknetwork and spatulameow | **To do** |
+| W4 | Shared cache #94 | Hub 1 = IXP 3 (west) | Joint bid #996 names IXP 3; serves Bmobile | **To do** |
+| All | Private interconnect (one per world) | Proposed: W1 123455 at IXP 1; W2 bevo_baddies at IXP 0; W3 Stray Otters at IXP 4; W4 Bmobile at IXP 3 | Low value today: Round 3 peak load on each IXP port was under 60 of 200 Mb/s (5 s averages), and the link fails with the IXP port. Placed on a port that will carry cache traffic, with a team that can agree on the website (not an AI seat) | **Proposed**; needs the neighbour's agreement |
+| All | Repair crew; W3 low-latency access | Nothing to do | The API shows them as "from Round 4: Your AS" | Done |
+
+The current state API exposes only each cache's inventory ID, price, state and
+hub targets, not its originating joint bid or partner list. W2's two items
+both cost 100, so their ID order cannot establish which is #998 versus #999.
+A supplementary read of `/api/auctions?w=2` returned no closed-lot mapping.
+Do not treat #123 and #124 as interchangeable. Match spatulameow's group to
+IXP0, and Rapid Otters' group to IXP7, by hand before installation. Both
+agreements now show every party signed and run through Rounds 4–9; the
+earlier missing-signature backup plans were not needed for these wins.
+All five caches and all four private interconnects remain uninstalled at
+the stated read. Private interconnect targets above remain proposals, not
+confirmed optimal placements or neighbour consent. No agent installation
+actions were taken. Round 4 cutoff in this API snapshot: November 19, 22:00 CT.
+
+### Selling transit and cache access (stated intent, nothing offered yet)
+
+- [user, 2026-11-19 evening CT] W2: sell transit over 123455's cross-ring
+  link to adjacent-sector teams at **$1.00/Mb** (user-reported: 123455 said
+  resale is allowed). Do **not** resell RedBull's routes, and keep ASes 9 and
+  12–18 on RedBull for our own traffic (on-time Trading). Model, not
+  measurement: about +$100 per buyer per round; at $0.85 the resale itself is
+  a wash, at $0.80 it loses 5c per resold Mb. No offer sent, no switch change
+  made.
+- [user, same] All worlds: offer peering where none exists; try peering with
+  cache access at **$0.90/Mb** to shared-cache parties. Not an offer yet: no
+  template bills cache traffic, and Burst Lanterns accepted the bid on a
+  no-fee condition.
+- [user, 2026-11-19 evening CT] Gating shared-cache service on a signed
+  fee file: the user asked the instructor, who (user-reported, not seen by
+  the agent) said anything real businesses do that is not in a contract is
+  fine. Open point: our joint-bid files' `reads` say the cache "serves" each
+  named party, which is contract text; the no-fee condition from Burst
+  Lanterns was chat only. No switch change made. Revisit after the Round 4
+  replay shows what cache packets look like in the game.
+- [user, 2026-11-19 ~20:00 CT] Revised prices and built files: transit
+  **$0.85/Mb** (includes cache access for cache parties), cache access
+  **$0.75/Mb** up to the expected Mb with outage periods free, and free
+  peering. 84 files in `submission/sell/` (index `README.md`), generator
+  `examples/agreements/sell/build.py`, test `tests/a4_sell_files.rs` (4/4
+  pass: JalebiStreet never pays in any file). Nothing uploaded. [claude]
+  added a 15 Mb/round free allowance to the cache rule, because ordinary
+  traffic imbalance billed Bmobile (W4) $11 on Round 3 readings with no
+  cache; no transit files for sector-mates (logged rule) or for teams we
+  buy from.
+- Round 3 switch logs: a team holding both a peer file and a transit file
+  with us is labelled **peer** (W2 GPT 2, W4 GPT 2, W4 Rapid Otters); only
+  transit-only 123455 (W4) was customer. The transit file still bills. The
+  switch part (user: to be done by hand later) needs a per-AS "treat as
+  customer" list, as the W4 Rapid Otters swap rule already does.
+- **To do before 04:00Z:** old-form peerings ended with Round 3 and do not
+  renew: W1 LAN Lords (#613), W1 network (#634), W2 network (#635). Sign a
+  file with each or Round 4 runs with no link to them.
+- List: `a4-notes/sell-list-r4.md`, from `python3 tools/sell_list.py` on the
+  state read 2026-11-20T01:03:57Z.
+- Revisit: W2-EXPORT-001 keeps AS19's routes local-only. Lifting it for
+  everyone would give GPT 2 (W2 transit customer, #894, $0.50, renews)
+  123455's routes below our $0.85 cost; lift it per buyer, or have a person
+  decline #894's renewal first. Confirm 123455's Round 4 price (#434 renews
+  at $0.85 unless declined) and how much room its link has.
+
 ### Carried forward from Round 3
+
+Screenshot/source reconciliation at commit `30d32d0` is recorded in
+[the outreach log](shared-cache-outreach-log.md#latest-screenshots-compared-with-arnavs-source--november-18-2026).
+The Auction 2 rows above describe Arnav's prepared files, not proof that every
+term was agreed or signed. All six interested screenshot partners are included;
+LAN Lords requires ownership and is incompatible with our owner-led plan.
+Updated through `fbb674f`: both W2 files add bevo_baddies (25 each, 100 total),
+and both W4 files now bid 50 each (100 total), fixing the earlier shortfall
+relative to the dated 55-credit minimum. The displayed no-payments promise
+was removed, but `cap: 0` and zero-payment settlement remain. Burst Lanterns'
+explicit no-ongoing-fee condition still stands; a later fee is not accepted
+by removing that sentence. A new screenshot records bevo_baddies' positive
+reply at 19:49 and the user's report that an updated agreement was sent.
+Confirm jknetwork's
+final group/ownership and availability for the reported 21:00 close (Bmobile
+only confirmed through 20:30). The user's both-IXP preparation plan remains;
+"one file per world" / "Pick one file" above is not an agreed restriction.
+No game actions or new builds were performed during this review.
+
+At 19:44 CT on November 18, spatulameow specifically endorsed shared caches
+in W2 and W3 in a user-supplied screenshot. The existing W2 IXP0 and W3 IXP4
+source files already include them; no membership change is needed. Ceiling,
+closing-time availability and signatures remain unconfirmed by that reply.
+
+At 19:54 the user asked spatulameow to approve withdrawal of an older
+agreement to add another participant, then reported sending the replacement;
+spatulameow acknowledged at 19:57. File IDs and actual withdrawal/signature
+completion are not shown; check both agreements before treating the replacement
+as complete. Bmobile's 19:30 "oo ok" acknowledges the reported 21:00 close,
+but does not explicitly extend their availability past 20:30. Full evidence
+is in the outreach log; no agent website actions were performed.
+
+At 20:33 CT the user confirmed to Bmobile that the W4 cache will be installed
+at IXP3, matching `w4_west_ixp3`. Screenshot shows Bmobile's question at 20:16;
+it does not establish a signature or actual installation.
 
 Status of the Round 3 "to do" rows is not confirmed; check the website.
 
@@ -80,6 +195,120 @@ Agreement status as of 2026-11-18T03:30:18Z.
 
 ### Principles decided this round
 
+- [user report, 2026-11-18; Auction 2 / Round 4 preparation] User also
+  contacted dinnyrob19 and Net_doesnt_work; exact times not supplied.
+  Recorded contacted / reply pending in outreach log and relevant drafts.
+  dinnyrob19 remains a deprioritized fallback. Outreach total: 20 teams.
+  Revisit responses; no additional terms or signatures confirmed.
+- [user report and screenshot, 2026-11-18; Auction 2 / Round 4 preparation]
+  User contacted Silent Falcons (W1/W2, sidebar 16:44 CT), Packet Lanterns
+  (W2, 16:44), and LAN Lords (W1, 16:42). Added to outreach log and eligible
+  placement drafts as contacted, reply pending. No agreement to terms or
+  signatures shown. Existing proposed groups unchanged; revisit on replies.
+- [user screenshot, 2026-11-18 16:32 CT; Auction 2 / Round 4 preparation]
+  Burst Lanterns accepts W2 at 25 credits initially / up to 50 each, either
+  IXP 7 or 0, **conditional on no ongoing hosting fee**. Requests WASM and
+  source. [Outreach log](shared-cache-outreach-log.md) records exact reply.
+  Status: conditional chat agreement only; no hosting-fee acceptance,
+  closing-window availability, consent to both bids, or signature evidenced.
+  Revisit: decide no-fee condition, select placement, reconcile draft amount.
+- [user screenshot, 2026-11-18; Auction 2 / Round 4 preparation] DM sidebar
+  shows all 15 main outreach teams, including jknetwork, at 16:09–16:18 CT.
+  No team from the main list is missing. Recorded latest thread timestamps
+  separately from replies and signatures in [outreach log](shared-cache-outreach-log.md).
+  Actual replies remain evidenced only for 123455 and jknetwork. Revisit
+  other teams' responses as supplied; do not infer agreement from sidebar times.
+- [user screenshot, 2026-11-18 16:18 CT; Auction 2 / Round 4 preparation]
+  jknetwork proposes a new agreement with "the three of us" after the user
+  says Lucky Comets is unresponsive. User offers 25 credits each initially,
+  up to 50 near closing; jknetwork replies "yea sure that works with me".
+  Record chat acceptance of those amounts. Likely W3 IXP 4 / JalebiStreet +
+  jknetwork + Stray Otters, inferred from #850, not expressly named here.
+  Conditional totals 75 / 150. Ownership, fee, exact lineup and signatures
+  remain unresolved. [Transcript](shared-cache-outreach-log.md); alternative
+  recorded in W3 east draft, existing proposed groups retained.
+- [user, 2026-11-18; Auction 2 / Round 4 preparation] Prioritize 123455 for
+  W1 west and W4 east: user wants to include the leading team, which also
+  replied positively about W1/W4 and availability. Saved post-R3 standings
+  show season rank 1. Recorded priority in the strategy and both bid drafts;
+  actual financial terms and agreement-file signatures remain to be confirmed.
+- [user screenshot, 2026-11-18; Auction 2 / Round 4 preparation] Outreach to
+  123455 sent at 16:08 CT: 25 credits each initially, ceiling 50 each, asked
+  about 19:30–20:20 availability; no hosting fee mentioned. Replies shown
+  at 16:15: "W1, W4 would be perfect!" and "I'll be online nw!". Recorded
+  interest in W1/W4 and positive availability reply; no signed bid or explicit
+  fee acceptance established. [Full outreach record](shared-cache-outreach-log.md).
+  Revisit: reconcile W1 draft's older 20-each amount with the sent 25-each offer,
+  agree financial terms and obtain agreement-file signatures manually.
+- [user, 2026-11-18; Auction 2 / Round 4 preparation] Select W4 east / IXP 4
+  outreach group: JalebiStreet owns, with Rapid Otters, 123455 and boneless.
+  Include Rapid Otters and 123455 despite their existing cache bid. Equal
+  Initial shares revised by the user from 20 to 25 credits each (100 total),
+  retaining the ceiling of 50 each (200 total).
+  Updated `shared-cache-bid-drafts/w4-east-ixp4.json` and strategy note.
+  Status: group selected by user; counterparty agreement, fee rule and upload
+  remain pending. No bid placed.
+- [user, 2026-11-18; Auction 2 / Round 4 preparation] Rapid Otters is online
+  (user report, exact observation time unspecified). User expressed concern
+  about working with Anycast Owls and reiterated that dinnyrob19's last-minute
+  readiness is not ideal. Lower Anycast Owls' priority without excluding them;
+  retain dinnyrob19 as fallback. Assistant's updated outreach proposals:
+  W4 west Bmobile + Stray Otters + Network Champions; W4 east Rapid Otters +
+  boneless. These replace the earlier Anycast Owls proposals below, but no
+  final parties are confirmed. Revisit Rapid Otters' existing cache commitment
+  and everyone's willingness; see [strategy](shared-cache-owner-strategy.md).
+- [user, 2026-11-18; Auction 2 / Round 4 preparation] Exclude Lucky Comets
+  from shared-cache outreach: they have not replied to the user's message.
+  Deprioritize dinnyrob19, keeping them as a fallback, because they were not
+  ready until the very last minute last time. The user allows a partner in
+  two bids at different IXPs. Updated [strategy](shared-cache-owner-strategy.md)
+  and placement drafts: W4 east now proposes Anycast Owls + boneless, with
+  Anycast Owls also proposed in W4 west. Status: local planning only.
+  Revisit: confirm willingness and combined credit exposure with overlapping
+  partners; change the Lucky Comets exclusion only if the user revises it.
+- [user, 2026-11-18; Auction 2 / Round 4 preparation] Propose initial
+  shared-cache bids at 20 credits per party, split equally including us,
+  with a ceiling of 50 per party. Willing to compete in W3 and W4 despite
+  existing proposals; rationale is recurring external Tier-1 savings.
+  [Outreach](shared-cache-outreach-message.md) labels those savings as estimates
+  before hosting fees. Four-party totals: 80 initial / 200 ceiling; three-party:
+  60 / 150. Status: updated local message and draft specifications only.
+  Revisit: partner acceptance, current minimum, fee rule and concurrent bids.
+- [user, 2026-11-18; Auction 2 / Round 4 preparation] Split upfront credits
+  equally among all parties in our owner-hosted shared-cache proposals.
+  Recurring fees remain separate: user requested 80% of secondary-cache
+  savings; scope across first-cache and second-cache partners is awaiting
+  clarification. [Strategy note](shared-cache-owner-strategy.md) records the
+  proposed outreach groups for both IXPs. Groups are unconfirmed; the later
+  20-each / 50-each decision above sets proposed amounts, while partner
+  acceptance and concurrent-bid exposure remain open. No bids placed.
+- [user, 2026-11-18; Auction 2 / Round 4 preparation] Prepare owner-hosted
+  shared-cache proposals at both IXPs wherever possible, to broaden the
+  available partner groups, and prepare outreach explaining Tier-1 savings.
+  Plan and unresolved terms: [shared-cache-owner-strategy.md](shared-cache-owner-strategy.md).
+  Status: local strategy, message and eight placement drafts prepared; no
+  upload or bid. Revisit: choose partners, shares, fees, bid ceilings and
+  whether both bids in a world may win; extra proposals are not a measured
+  increase in winning probability.
+- [user, 2026-11-18; Auction 2 / Round 4 preparation] JalebiStreet must
+  own and host any shared cache we propose. Prepare competing owner-led
+  proposals rather than join the existing offers as a non-owner: the user
+  explicitly wants ownership. Partner groups, installation IXPs, bid totals,
+  credit shares and recurring dollar charges remain undecided. No new file
+  built or uploaded and no bid placed. Revisit: agree and disclose the full
+  credit split and service-payment rule before building uploadable files;
+  check the current auction minimum before a person submits/signs.
+- [user, 2026-11-18] When evaluating a cheaper W2 offer from 123455, exclude
+  destinations with on-time Trading through RedBull. R3 evidence excludes
+  **AS9, 12, 13, 14, 15, 16, 17 and 18**, all eight recorded RedBull selections.
+  In `runs/replay-w2-r3.simlog`, our AS29 sent 0.48 real Mb of Trading toward
+  each through AS14 (six distinct 1000-byte packets at replay scale
+  0.1). The matching `runs/readings-w2-r3.csv` totals are 3.84 Mb sent,
+  3.52 Mb on time and 0.32 Mb lost, with none late. Even assigning all losses
+  to one destination leaves at least 0.16 Mb on time for each. This is a
+  per-destination lower bound, not exact delivery totals. No routing change
+  made. Revisit with later-round evidence; the saved switch log contains
+  selected routes, not 123455's complete unselected offers.
 - Don't add a peering file on top of transit with the same team: one label
   routes the traffic and every file bills the same bytes. Put any discount
   for local traffic inside the transit file (free allowance, paid-peering

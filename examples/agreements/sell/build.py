@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Generate the files JalebiStreet offers each neighbour: peering, transit, cache access.
+
+Reads runs/state.json (the saved read-API state) and rules.json; sends nothing.
+Each file becomes a crate <name>/ whose lib.rs fills in the deal and includes
+one of the shared rules here (peer.rs, transit.rs, cache.rs). Rerun after a
+state refresh:
+
+    python3 examples/agreements/sell/build.py [--only w2] [--no-build]
+
+Outputs submission/sell/w<N>/<name>.wasm, <name>.rs (deal + rule in one file,
+to attach on the website), submission/sell/SHA256SUMS and README.md.
+A person uploads; in every file JalebiStreet can only be paid, never pay.
+"""
+import argparse
+import hashlib
+import json
+import math
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.sell_list import caches, relations  # noqa: E402
+
+TRANSIT_PRICE, CACHE_PRICE = "0.85", "0.75"
+TRANSIT_CAP = 600
+ROUND_S = 10
+FACT_DATE = "2026-11-19"
+
+
+def slug(team):
+    return re.sub(r"[^a-z0-9]+", "_", team.lower()).strip("_")
+
+
+def and_list(words):
+    words = list(words)
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def traffic(rules):
+    t, w = rules["traffic"], rules["world"]
+    homes = sum(t["homes_to_other_sectors"].values()) * ROUND_S               # one way, to all other sectors
+    adjacent = homes / 2 / (2 * w["ases_per_sector"]) * 2                     # both ways, one adjacent AS
+    c = t["company"]
+    mate = ((c["Web"] + c["Video"] + c["Calls"]) / w["ases_per_sector"] + c["Calls"] / w["ases_per_sector"]) * ROUND_S * 2
+    share = rules["hardware"]["shared_cache"]["share"]
+    one = sum(t["external"].values()) * ROUND_S * share
+    return dict(adjacent=adjacent, mate=mate, one=one, two=one * (2 - share), fee=rules["tier1_fee_per_mb"])
+
+
+def plan(state, rules):
+    me, nxt, n = state["team"], state["next_round"]["n"], rules["world"]["ixps"]
+    tr = traffic(rules)
+    files, skipped = [], []
+    for wid, world in sorted(state["worlds"].items(), key=lambda kv: int(kv[0])):
+        w, s = int(wid), world["seat"]["sector"]
+        sector_of = {m["team"]: m["sector"] for m in world["map"]}
+        ai = {m["team"] for m in world["map"] if m.get("ai")}
+        rel = relations(state, wid, me, nxt)
+        cache = caches(state, wid, me, world, n)
+        far = sorted(t for t, rows in rel.items()
+                     if any(r["role"] == "we buy" and not r["state"].startswith("open") for r in rows)
+                     and sector_of.get(t) not in (s, (s - 1) % n, (s + 1) % n))
+        for nb in world["neighbours"]:
+            team, sec = nb["team"], nb["sector"]
+            where = "sector-mate" if sec == s else "adjacent" if sec in ((s - 1) % n, (s + 1) % n) else "cross-ring"
+            have = rel.get(team, [])
+            live = [r for r in have if not r["state"].startswith("open")]
+            buying = [r for r in have if r["role"] == "we buy"]
+            base = dict(world=w, team=team, as_id=nb["as_id"], where=where, me=me, tr=tr)
+            common = ["AI seat: acts after results, not before tonight's cutoff"] if team in ai else []
+            if buying:
+                skipped.append((w, team, "all", f"we buy transit from them or hold an open buy offer (#{buying[0]['id']})"))
+                continue
+            served = sorted(i for i, parties in cache.items() if team in parties)
+            # transit
+            if where == "adjacent":
+                flags = list(common)
+                for r in live:
+                    if r["role"] == "we sell":
+                        flags.append(f"already buys at ${r['price']:.2f}: send only after #{r['id']}'s renewal is declined, or both bill the same bytes")
+                for r in live:
+                    if r["role"] == "peer":
+                        when = f"in term through round {r['until']}" if r["state"].startswith("in term") and r.get("until") else "renews"
+                        flags.append(f"label stays peer while peer file #{r['id']} runs ({when}): buyer is billed but gets no customer "
+                                     "routes or label-gated cache access until that peer file ends or both sides cancel it")
+                        break
+                if served:
+                    flags.append("sign this or cache access, not both")
+                files.append(dict(base, kind="transit", name=f"w{w}_{slug(team)}_transit", price=TRANSIT_PRICE,
+                                  cap=TRANSIT_CAP, served=served, far=far, flags=flags))
+            else:
+                skipped.append((w, team, "transit", "sector-mate: team rule, never sell transit to sector-mates"
+                                if where == "sector-mate" else "cross-ring neighbour: transit only to adjacent sectors"))
+            # cache access
+            if served:
+                max_mb = round(tr["one"] if len(served) == 1 else tr["two"])
+                files.append(dict(base, kind="cache_access", name=f"w{w}_{slug(team)}_cache_access", price=CACHE_PRICE,
+                                  cap=math.ceil(float(CACHE_PRICE) * max_mb), served=served, max_mb=max_mb,
+                                  flags=common + ["sign this or transit, not both",
+                                                  "peer link: the switch can gate it only by an AS-number list"]))
+            # peering
+            open_peer = [r for r in have if r["role"] == "peer" and r["state"].startswith("open")]
+            live_peer = [r for r in live if r["role"] == "peer"]
+            selling = [r for r in live if r["role"] == "we sell"]
+            if open_peer:
+                skipped.append((w, team, "peer", f"their own peer file #{open_peer[0]['id']} is open to us: sign theirs instead"))
+            elif selling and not live_peer:
+                skipped.append((w, team, "peer", f"pays us for transit (#{selling[0]['id']}) with no peer file: free peering would let it drop the transit"))
+            else:
+                flags = common + ([f"spare: peer #{live_peer[0]['id']} already covers the next round ({live_peer[0]['state']})"]
+                                  if live_peer else ["no peer file covers the next round"])
+                files.append(dict(base, kind="peer", name=f"w{w}_{slug(team)}_peer", price="0", cap=0, flags=flags))
+    order = lambda f: (0 if (f["world"] == 2 and f["kind"] == "transit") else 1 if f["kind"] == "cache_access" else 2,
+                       f["world"], f["name"])
+    return sorted(files, key=order), skipped
+
+
+def ixps(served):
+    return and_list(f"IXP {i}" for i in served)
+
+
+def reads(f):
+    t, me, tr = f["team"], f["me"], f["tr"]
+    ending = "1 round, then renews unless either side declines."
+    mb = tr["mate"] if f["where"] == "sector-mate" else tr["adjacent"]
+    worth = (f"Estimate from rules.json traffic rates: about {mb:.0f} Mb a round between {t} and {me}'s own customers, "
+             f"which costs ${int(mb * tr['fee'])} over the Tier-1 at ${tr['fee']:.2f}/Mb.")
+    if f["kind"] == "peer":
+        lines = [f"{t} and {me} peer: each carries traffic to the other's customers.", worth,
+                 f"No payment either way. {ending}"]
+    elif f["kind"] == "transit":
+        lines = [f"{t} buys transit from {me}.",
+                 f"{t} pays {me} ${f['price']} for every Mb that crosses between them, either way, every class."]
+        if f["served"]:
+            lines += [f"Includes access to {me}'s shared cache at {ixps(f['served'])}, which serves {t}'s homes over this link.",
+                      "A team signs this or the cache-access file, not both: both would bill the cache Mb twice."]
+        if f["far"]:
+            lines.append(f"As of {FACT_DATE}, {me} holds transit agreements across the ring with {and_list(f['far'])}; "
+                         "which of their routes it announces is set by its routing policy.")
+        lines += [worth, f"Traffic to other networks reached through {me} is billed at the same price.",
+                  f"At most ${f['cap']} a round. {ending}"]
+    else:
+        lines = [f"{t} and {me} peer; this file covers {t}'s access to {me}'s shared cache at {ixps(f['served'])}.",
+                 f"{t} pays {me} ${f['price']} per Mb of cache traffic, up to max_mb ({f['max_mb']} Mb) a round.",
+                 f"The meter does not mark cache traffic; this is what {me} sends beyond what it receives.",
+                 f"Per 5 s: on-time Web and Video Mb from {me} to {t}, minus Web and Video Mb from {t} to {me}, never below zero.",
+                 "The first free_mb (15 Mb) a round is free. Each 5 s period gets an equal share of free_mb and max_mb. A period in which either party has a link outage is free.",
+                 f"Estimates from rules.json traffic rates. One cache: about {tr['one']:.0f} Mb a round, ${tr['one'] * tr['fee']:.0f} at "
+                 f"the Tier-1's ${tr['fee']:.2f}/Mb. Two caches: about {tr['two']:.0f} Mb a round, ${tr['two'] * tr['fee']:.0f}.",
+                 "A team signs this or the transit file, not both: both would bill the cache Mb twice.",
+                 f"At most ${f['cap']} a round. {ending}"]
+    for line in lines:
+        assert 0 < len(line) <= 200, (len(line), line)
+        assert '"' not in line and "\\" not in line and "\t" not in line and "\n" not in line, line
+    assert 1 <= len(lines) <= 8, (f["name"], len(lines))
+    return lines
+
+
+RULE = {"peer": "peer.rs", "transit": "transit.rs", "cache_access": "cache.rs"}
+
+
+def lib_rs(f, inline=False):
+    q = lambda s: f'"{s}"'
+    kind = "transit" if f["kind"] == "transit" else "peer"
+    terms = {"peer": "", "transit": f'("price", "$/Mb", {f["price"]})',
+             "cache_access": f'("price", "$/Mb", {f["price"]}), ("max_mb", "Mb", {f.get("max_mb", 0)}), ("free_mb", "Mb", 15)'}[f["kind"]]
+    lines = "".join(f"        {q(r)},\n" for r in reads(f))
+    rule = (HERE / RULE[f["kind"]]).read_text() if inline else f'include!("../../{RULE[f["kind"]]}");\n'
+    return f"""//! Generated by examples/agreements/sell/build.py: edit there, not here.
+//! World {f["world"]}: {f["team"]} (party 0) and {f["me"]} (party 1), {f["kind"].replace("_", " ")}.
+//! The payment rule is {RULE[f["kind"]]}, shared by every file of this kind{" (inlined below)" if inline else ""}.
+
+{rule}
+switch_program_sdk::agreement_program! {{
+    settle: settle,
+    world: {f["world"]},
+    parties: [{q(f["team"])}, {q(f["me"])}],
+    links: [({q(f["team"])}, {q(f["me"])}, {q(kind)})],
+    cap: {f["cap"]},
+    rounds: 1,
+    terms: [{terms}],
+    reads: [
+{lines}    ],
+}}
+"""
+
+
+def cargo_toml(package):
+    return f"""[workspace]
+
+[package]
+name = "{package}"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+switch_program_sdk = {{ path = "../../../../switch_program_sdk" }}
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+"""
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists() or path.read_text() != text:
+        path.write_text(text)
+
+
+def readme(state, files, skipped):
+    out = ["# Files to offer each neighbour", "",
+           f"Generated by `examples/agreements/sell/build.py` from the state read {state.get('as_of')}. "
+           "Nothing here has been uploaded: a person uploads a `.wasm` (and attaches its `.rs`) on the website.",
+           "In every file JalebiStreet can only be paid. All run 1 round, then renew unless either side declines.", "",
+           "| World | Team | AS | Where | File | Kind | Price | Cap | Flags |", "|---|---|---|---|---|---|---|---|---|"]
+    for f in sorted(files, key=lambda f: (f["world"], f["as_id"], f["kind"])):
+        price = "free" if f["kind"] == "peer" else f"${f['price']}/Mb" + (f" up to {f['max_mb']} Mb" if f["kind"] == "cache_access" else "")
+        out.append(f"| {f['world']} | {f['team']} | {f['as_id']} | {f['where']} | `w{f['world']}/{f['name']}.wasm` | "
+                   f"{f['kind'].replace('_', ' ')} | {price} | ${f['cap']} | {'; '.join(f['flags'])} |")
+    out += ["", "## Not built", "", "| World | Team | What | Why |", "|---|---|---|---|"]
+    out += [f"| {w} | {team} | {what} | {why} |" for w, team, what, why in skipped]
+    return "\n".join(out) + "\n"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("--state", type=Path, default=ROOT / "runs/state.json")
+    p.add_argument("--only", help="build only names starting with this, e.g. w2")
+    p.add_argument("--no-build", action="store_true")
+    a = p.parse_args()
+    state, rules = json.loads(a.state.read_text()), json.loads((ROOT / "rules.json").read_text())
+    files, skipped = plan(state, rules)
+    lock = (HERE / "Cargo.lock.template").read_text()
+    template = 'name = "sell_TEMPLATE"'
+    assert lock.count(template) == 1
+    dest = ROOT / "submission/sell"
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        if a.only and not f["name"].startswith(a.only):
+            continue
+        package, crate = f"sell_{f['name']}", HERE / f["name"]
+        write(crate / "Cargo.toml", cargo_toml(package))
+        write(crate / "Cargo.lock", lock.replace(template, f'name = "{package}"'))
+        write(crate / "src/lib.rs", lib_rs(f))
+        if a.no_build:
+            continue
+        subprocess.run(["cargo", "build", "--offline", "--locked", "--release", "--quiet",
+                        "--target", "wasm32-unknown-unknown", "--manifest-path", str(crate / "Cargo.toml"),
+                        "--target-dir", str(HERE / "target")], check=True)
+        out = dest / f"w{f['world']}" / f"{f['name']}.wasm"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(HERE / "target/wasm32-unknown-unknown/release" / f"{package}.wasm", out)
+        write(out.with_suffix(".rs"), lib_rs(f, inline=True))
+        print(out.relative_to(ROOT), flush=True)
+    built = sorted(dest.glob("w*/*.wasm"))
+    (dest / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(b.read_bytes()).hexdigest()}  {b.relative_to(dest)}\n" for b in built))
+    (dest / "README.md").write_text(readme(state, files, skipped))
+    print(f"{len(built)} files in {dest.relative_to(ROOT)}; planned {len(files)}, skipped {len(skipped)}")
+
+
+if __name__ == "__main__":
+    main()
