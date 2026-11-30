@@ -57,6 +57,7 @@ In every file JalebiStreet can only be paid. All run 1 round, then renew unless 
 | 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_cache_access.wasm` | cache access | $0.75/Mb up to 192 Mb | $144 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
 | 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 3 | 123455 | 3 | cross-ring | `w3/w3_123455_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 3 | Claude 2 | 9 | adjacent | `w3/w3_claude_2_near_transit.wasm` | transit | $0.50/Mb | $100 | AI seat: acts after results, not before tonight's cutoff; sign one transit file at most; transit includes the cache, so not with cache access either |
 | 3 | Anycast Badgers | 10 | adjacent | `w3/w3_anycast_badgers_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 3 | Network Champions | 11 | adjacent | `w3/w3_network_champions_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
@@ -80,6 +81,7 @@ In every file JalebiStreet can only be paid. All run 1 round, then renew unless 
 | 4 | boneless | 16 | sector-mate | `w4/w4_boneless_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 4 | 123455 | 19 | adjacent | `w4/w4_123455_near_transit.wasm` | transit | $0.50/Mb | $100 | already buys at $0.50: send only after #509's renewal is declined, or both bill the same bytes; sign one transit file at most; transit includes the cache, so not with cache access either |
 | 4 | dinnyrob19 | 20 | adjacent | `w4/w4_dinnyrob19_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 4 | LAN Lords | 30 | cross-ring | `w4/w4_lan_lords_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 
 ## Not built
 
@@ -89,7 +91,5 @@ In every file JalebiStreet can only be paid. All run 1 round, then renew unless 
 | 2 | GPT 1 | all | we buy transit from them or hold an open buy offer (#1273) |
 | 2 | RedBull | all | we buy transit from them or hold an open buy offer (#498) |
 | 2 | 123455 | all | we buy transit from them or hold an open buy offer (#434) |
-| 3 | 123455 | transit | cross-ring neighbour: transit only to our sector and adjacent sectors |
 | 4 | GPT 1 | all | we buy transit from them or hold an open buy offer (#1363) |
 | 4 | Rapid Otters | all | we buy transit from them or hold an open buy offer (#1278) |
-| 4 | LAN Lords | transit | cross-ring neighbour: transit only to our sector and adjacent sectors |

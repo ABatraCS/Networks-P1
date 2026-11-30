@@ -32,10 +32,10 @@ CACHE_PRICE = "0.75"
 # The switch gives a buyer a provider's routes only if the buyer pays at least that provider's cost (PAID_PROVIDERS).
 TIERS = {"near": ("0.50", 100), "full": ("0.90", 300)}
 # Mb a round that plain peering already carries between us (Round 3/4 readings), free under transit.
-FREE_MB = {"adjacent": 80, "sector-mate": 160}
+FREE_MB = {"adjacent": 80, "sector-mate": 160, "cross-ring": 40}  # cross-ring: ~30 Mb in Round 4 (W3 123455, W4 LAN Lords)
 # Teams that own a link across the ring (runs/r4 world-map pages, Round 4): they reach across themselves,
 # so the full tier (our cross-ring routes) is not offered to them.
-OWN_CROSS_RING = {(1, "123455"), (2, "GPT 1"), (3, "Lucky Comets"), (3, "Stray Otters"), (4, "123455")}
+OWN_CROSS_RING = {(1, "123455"), (2, "GPT 1"), (3, "Lucky Comets"), (3, "Stray Otters"), (3, "123455"), (4, "123455"), (4, "LAN Lords")}
 # Providers whose routes we never resell (user decision 2026-11-19: RedBull's microwave link is overloaded).
 NO_RESALE = {2: ("RedBull",)}
 # Far ASes we routed through a cross-ring provider in the Round 3 replay (runs/replay-w2-r3.simlog).
