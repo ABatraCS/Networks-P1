@@ -28,11 +28,11 @@ switch_program_sdk::agreement_program! {
     world: 1,
     parties: ["Bmobile", "JalebiStreet"],
     links: [("Bmobile", "JalebiStreet", "transit")],
-    cap: 300,
+    cap: 400,
     rounds: 1,
     terms: [("price", "$/Mb", 0.80), ("free_mb", "Mb", 160)],
     reads: [
-        "Bmobile buys full transit from JalebiStreet. At most $300 a round. 1 round, then renews unless either side declines.",
+        "Bmobile buys full transit from JalebiStreet. At most $400 a round. 1 round, then renews unless either side declines.",
         "Bmobile pays JalebiStreet $0.80 per Mb crossing between them, either way, every class, above 160 Mb a round, which stays free.",
         "The free 160 Mb is about what plain peering between them already carries. No refund; link outages do not change the bill.",
         "Includes JalebiStreet's shared cache at IXP 1: its traffic to Bmobile's homes counts as Mb crossing, at this price.",

@@ -74,6 +74,9 @@ fn embedded_deals_are_as_specified() {
             "transit" => {
                 // Two tiers: near $0.50 capped at $100, full at our cost (W1 $0.80, W2 $0.85) capped at $300; 80 Mb free (adjacent), 160 (sector-mate) or 40 (across the ring).
                 let (price, cap) = if n.ends_with("_near_transit") { (500_000, 100) } else { assert!(n.ends_with("_full_transit"), "{n}"); (if f.world == 1 { 800_000 } else { 850_000 }, 300) };
+                // Caps raised to $250 / $400 except for the three teams messaged at the old caps.
+                let old = ["w1_123455_", "w3_123455_", "w4_123455_", "w1_anycast_badgers_", "w2_anycast_badgers_", "w3_anycast_badgers_", "w4_anycast_owls_"].iter().any(|p| n.starts_with(p));
+                let cap = if old { cap } else if cap == 100 { 250 } else { 400 };
                 assert_eq!(d.cap, cap, "{n}");
                 let free = term(&f, "free_mb");
                 assert!([40_000_000, 80_000_000, 160_000_000].contains(&free), "{n}: free_mb {free}");

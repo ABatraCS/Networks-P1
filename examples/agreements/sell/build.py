@@ -34,6 +34,10 @@ TIERS = {"near": ("0.50", 100), "full": ("0.90", 300)}
 # Full-tier price per world [user, 2026-11-30]: W1 at our cost from Network Champions ($0.80), so the gain is the
 # $0.30 over near on local traffic; W2 likewise at our cost from 123455 ($0.85).
 FULL_PRICE = {1: "0.80", 2: "0.85"}
+# Caps raised [user, 2026-11-30 ~15:00 CT]: $100 near binds on cache traffic alone. Teams already messaged at the
+# old caps keep them, so their files match what they were told.
+CAPS = {"near": 250, "full": 400}
+OLD_CAPS = {"123455", "Anycast Badgers", "Anycast Owls"}
 # Mb a round that plain peering already carries between us (Round 3/4 readings), free under transit.
 FREE_MB = {"adjacent": 80, "sector-mate": 160, "cross-ring": 40}  # cross-ring: ~30 Mb in Round 4 (W3 123455, W4 LAN Lords)
 # Teams that own a link across the ring (runs/r4 world-map pages, Round 4): they reach across themselves,
@@ -113,6 +117,8 @@ def plan(state, rules):
                         continue  # no routes across the ring to resell in this world: the full tier would only cost more
                     if tier == "full":
                         price = FULL_PRICE.get(w, price)
+                    if team not in OLD_CAPS:
+                        cap = CAPS[tier]
                     files.append(dict(base, kind="transit", tier=tier, name=f"w{w}_{slug(team)}_{tier}_transit", price=price,
                                       cap=cap, free_mb=FREE_MB[where], served=served,
                                       far=resold if tier == "full" else [],

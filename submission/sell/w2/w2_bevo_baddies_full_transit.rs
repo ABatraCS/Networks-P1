@@ -28,11 +28,11 @@ switch_program_sdk::agreement_program! {
     world: 2,
     parties: ["bevo_baddies", "JalebiStreet"],
     links: [("bevo_baddies", "JalebiStreet", "transit")],
-    cap: 300,
+    cap: 400,
     rounds: 1,
     terms: [("price", "$/Mb", 0.85), ("free_mb", "Mb", 160)],
     reads: [
-        "bevo_baddies buys full transit from JalebiStreet. At most $300 a round. 1 round, then renews unless either side declines.",
+        "bevo_baddies buys full transit from JalebiStreet. At most $400 a round. 1 round, then renews unless either side declines.",
         "bevo_baddies pays JalebiStreet $0.85 per Mb crossing between them, either way, every class, above 160 Mb a round, which stays free.",
         "The free 160 Mb is about what plain peering between them already carries. No refund; link outages do not change the bill.",
         "Includes JalebiStreet's shared cache at IXP 0 and IXP 7: its traffic to bevo_baddies's homes counts as Mb crossing, at this price.",

@@ -28,11 +28,11 @@ switch_program_sdk::agreement_program! {
     world: 4,
     parties: ["dinnyrob19", "JalebiStreet"],
     links: [("dinnyrob19", "JalebiStreet", "transit")],
-    cap: 100,
+    cap: 250,
     rounds: 1,
     terms: [("price", "$/Mb", 0.50), ("free_mb", "Mb", 80)],
     reads: [
-        "dinnyrob19 buys near transit from JalebiStreet. At most $100 a round. 1 round, then renews unless either side declines.",
+        "dinnyrob19 buys near transit from JalebiStreet. At most $250 a round. 1 round, then renews unless either side declines.",
         "dinnyrob19 pays JalebiStreet $0.50 per Mb crossing between them, either way, every class, above 80 Mb a round, which stays free.",
         "The free 80 Mb is about what plain peering between them already carries. No refund; link outages do not change the bill.",
         "As of 2026-11-30, JalebiStreet holds agreements in this world with 11 other networks and announces their routes to dinnyrob19.",
