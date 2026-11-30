@@ -1,0 +1,41 @@
+# Shared-cache access: which partner gets traffic from our caches.
+#
+# One line per partner: world, team name (as the website shows it), then
+# allow or block. Flip the last word, then
+#
+#   make test && make program
+#
+# and a person uploads submission/switch.wasm before the cutoff.
+#
+#   allow  the partner's homes get our cache traffic (Web/Video from
+#          10.<our AS>.64.0/18), as before. Use it for a team that has
+#          signed our cache-access file OR our transit file (transit
+#          bundles cache access) with us.
+#   block  every cache packet to that partner's homes is dropped at our
+#          first switch. Use it for everyone else: no signed cache-access
+#          file and no signed transit file. Its other traffic is untouched.
+#
+# A partner with no line is allowed. A misspelled team, a team that is not a
+# cache partner in that world (src/cache_access.rs, PARTNERS), a missing
+# world or a word other than allow/block fails the build.
+#
+# World 3 and World 4: our seat is AS13 in both and the switch cannot tell
+# them apart. That is harmless today (no AS is a cache partner in both), but
+# a block that would also hit an allowed partner with the same AS number in
+# the other world fails the build.
+#
+# Anything after # is a comment: put the agreement number and when you read
+# it there.
+
+w1 123455          allow
+w1 Bmobile         allow
+
+w2 Rapid Otters    allow
+w2 spatulameow     allow
+w2 Burst Lanterns  allow
+w2 bevo_baddies    allow
+
+w3 jknetwork       allow
+w3 spatulameow     allow
+
+w4 Bmobile         allow

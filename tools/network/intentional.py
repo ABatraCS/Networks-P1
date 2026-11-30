@@ -17,6 +17,11 @@ import json
 from tools.traffic.replay import endpoint
 
 PROGRAM_SHA256 = '828837319a163d3db585d16548f191c8854bd817d71474d6f298a49ab7cf1403'
+# The same program with the shared-cache gate (examples/a4_switch/src/cache_gate.rs;
+# fixture tier1-cache-gate-program.json). Its Tier-1 lookup still runs before the
+# gate, so the inference below holds; gate drops stay visible as Policy drops.
+CACHE_GATE_PROGRAM_SHA256 = 'df40777a7df255bc12f5fabbc2134f85ecffa052f76aec85246a171e0267fe88'
+PROGRAMS_SHA256 = frozenset({PROGRAM_SHA256, CACHE_GATE_PROGRAM_SHA256})
 FLAG = 1 << 32
 KEY = 1 << 33
 DSCP = {'Web': 1, 'Video': 2, 'Calls': 3, 'Trading': 4}
@@ -34,7 +39,7 @@ class CostDropClassifier:
     def update(self, kind, event):
         switch = event['switch']
         if kind == 'ProgramInstalled':
-            self.programs[switch] = program_digest(event['program']) == PROGRAM_SHA256
+            self.programs[switch] = program_digest(event['program']) in PROGRAMS_SHA256
             self.tables[switch] = {t['table_id']: {'kind': t['kind'], 'entries': list(t['entries'])}
                                    for t in event['tables']}
         elif kind in ('TableEntryInstalled', 'TableEntryDeleted'):

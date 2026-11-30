@@ -6,6 +6,11 @@ mod border_rtt;
 #[cfg(test)]
 mod border_tests;
 mod budget;
+#[cfg(test)]
+mod cache_access;
+mod cache_gate;
+#[cfg(test)]
+mod cache_gate_tests;
 mod diary;
 #[cfg(test)]
 mod diary_tests;
@@ -179,7 +184,8 @@ impl SwitchProgram for A4Switch {
         let info = input.a4.expect("a4_switch requires an A4 world");
         let routes = router::table(&info, input.switch_id, &BTreeSet::new(), exit_rank);
         let tier1 = tier1::prefixes(&info);
-        let mut setup = router::setup(&routes, &tier1);
+        let gate = cache_gate::entries(cache_gate::BLOCKED, info.as_id);
+        let mut setup = router::setup(&routes, &tier1, gate);
         border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
         let sampler = sampler::Sampler::new(&info, input.switch_id);
         if !cfg!(feature = "source-fairness") {
@@ -254,6 +260,7 @@ impl SwitchProgram for A4Switch {
             out.push(actions::name_logging_switch());
             out.extend(self.diary.header(diary::BUILD, sampler::WINDOW_NS / 1_000_000, &sampler::EVERY));
             out.extend(self.diary.tier1_drop(tier1::DROP));
+            out.extend(self.diary.cache_gate(&cache_gate::blocked_for(cache_gate::BLOCKED, self.info.as_id)));
             out.extend(self.diary.offered(&self.info));
             if diary::PROBE && self.info.switches.iter().max() == Some(&self.me) {
                 out.extend(diary::probes());

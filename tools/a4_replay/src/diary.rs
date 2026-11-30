@@ -34,6 +34,9 @@ pub enum Record {
     Coverage(Vec<(u8, u64)>),
     /// DSCPs the switch drops at a Tier-1 exit, one bit each.
     Tier1Drop { dscp_mask: u64 },
+    /// Partner ASes whose shared-cache traffic the switch drops (record 22,
+    /// written only when at least one is blocked).
+    CacheGate { blocked: Vec<u32> },
     /// Every route a neighbour offered our AS (cut at the end if too long).
     RoutesOffered(Vec<OfferedRoute>),
     /// Cumulative sampled traces by class, direction, our port and remote switch.
@@ -241,6 +244,7 @@ pub fn kind_label(kind: u8) -> String {
         19 => "border_rtt",
         20 => "coverage",
         21 => "tier1_drop",
+        22 => "cache_gate",
         other => return other.to_string(),
     }
     .to_string()
@@ -610,6 +614,9 @@ impl Reader<'_> {
                     .collect::<Result<_, Stop>>()?,
             ),
             21 => Record::Tier1Drop { dscp_mask: self.varint()? },
+            22 => Record::CacheGate {
+                blocked: (0..self.count()?).map(|_| fit(self.varint()?, "AS")).collect::<Result<_, Stop>>()?,
+            },
             _ => return self.bad(at, format!("unknown record kind {kind}")),
         })
     }
@@ -743,6 +750,13 @@ pub(crate) mod tests {
     fn the_tier1_drop_record_decodes_to_its_dscp_mask() {
         let text = line(0, 11, &[21, 0b10110]);
         assert_eq!(decode(&text).unwrap(), vec![at(0, 11, Record::Tier1Drop { dscp_mask: 0b10110 })]);
+    }
+
+    #[test]
+    fn the_cache_gate_record_decodes_to_its_blocked_ases() {
+        // AS 10 is an LF byte inside the record; only a record boundary ends the write.
+        let text = line(0, 53, &[22, 2, 31, 10]);
+        assert_eq!(decode(&text).unwrap(), vec![at(0, 53, Record::CacheGate { blocked: vec![31, 10] })]);
     }
 
     #[test]

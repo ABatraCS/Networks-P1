@@ -70,6 +70,10 @@ fn rows(record: &Record) -> Vec<Row> {
             let detail = if *dscp_mask == u64::MAX { "all".to_string() } else { classes.join("/") };
             vec![row("tier1_drop", "", format!("classes={detail}"))]
         }
+        Record::CacheGate { blocked } => {
+            let ases: Vec<String> = blocked.iter().map(|a| format!("AS{a}")).collect();
+            vec![row("cache_gate", "", format!("blocked={}", ases.join("/")))]
+        }
         Record::Delivery(rows) => vec![row("delivery", "", format!("count={}", rows.len()))],
         Record::DropCauses(causes) => vec![row("drop_causes", "", format!("count={}", causes.len()))],
         Record::LinkDelay(ports) => vec![row("link_delay", "", format!("count={}", ports.len()))],

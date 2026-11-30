@@ -405,6 +405,27 @@ fn parse(list: &str) -> Result<Vec<signed_list::Entry>, String> {
     signed_list::parse(list, &readme, &exists)
 }
 
+/// A frozen copy of README rows (Round 4 names), so the parser tests below do
+/// not break when `examples/agreements/sell/build.py` regenerates the real
+/// README with other names (e.g. the near/full tiers).
+const FIXTURE_README: &str = "\
+| World | Team | AS | Where | File | Kind | Price | Cap | Flags |
+|---|---|---|---|---|---|---|---|---|
+| 1 | LAN Lords | 10 | adjacent | `w1/w1_lan_lords_transit.wasm` | transit | $0.85/Mb | $600 |  |
+| 1 | Silent Falcons | 11 | adjacent | `w1/w1_silent_falcons_transit.wasm` | transit | $0.85/Mb | $600 |  |
+| 2 | spatulameow | 3 | adjacent | `w2/w2_spatulameow_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 |  |
+| 2 | GPT 2 | 25 | adjacent | `w2/w2_gpt_2_transit.wasm` | transit | $0.85/Mb | $600 |  |
+| 2 | network | 28 | adjacent | `w2/w2_network_transit.wasm` | transit | $0.85/Mb | $600 |  |
+| 2 | network | 28 | adjacent | `w2/w2_network_peer.wasm` | peer | free | $0 |  |
+| 3 | Lucky Comets | 18 | adjacent | `w3/w3_lucky_comets_transit.wasm` | transit | $0.85/Mb | $600 |  |
+| 4 | Rapid Otters | 18 | adjacent | `w4/w4_rapid_otters_transit.wasm` | transit | $0.85/Mb | $600 |  |
+";
+
+fn parse_fixture(list: &str) -> Result<Vec<signed_list::Entry>, String> {
+    let exists = |w: u32, n: &str| FIXTURE_README.contains(&format!("`w{w}/{n}.wasm`"));
+    signed_list::parse(list, FIXTURE_README, &exists)
+}
+
 #[test]
 fn the_committed_list_parses() {
     let list = std::fs::read_to_string(repo().join("examples/a4_switch/signed.txt")).unwrap();
@@ -415,10 +436,10 @@ fn the_committed_list_parses() {
 
 #[test]
 fn names_resolve_to_seat_as_and_price() {
-    let e = parse("w2_network_transit  # #1234\n\ntransit w2 AS25 $0.50/Mb # #894\n").unwrap();
+    let e = parse_fixture("w2_network_transit  # #1234\n\ntransit w2 AS25 $0.50/Mb # #894\n").unwrap();
     assert_eq!((e[0].world, e[0].our_as, e[0].their_as, e[0].price_micros), (2, 29, 28, 850_000));
     assert_eq!((e[1].world, e[1].our_as, e[1].their_as, e[1].price_micros), (2, 29, 25, 500_000));
-    let w1 = parse("w1_silent_falcons_transit").unwrap();
+    let w1 = parse_fixture("w1_silent_falcons_transit").unwrap();
     assert_eq!((w1[0].our_as, w1[0].their_as), (5, 11));
     let text = signed_list::render(&e);
     assert!(text.contains("Buyer { our_as: 29, their_as: 28, price_micros: 850000 }"), "{text}");
@@ -446,28 +467,28 @@ fn unknown_misspelled_or_wrong_kind_names_fail() {
         "transit w5 AS25 $0.50/Mb",
         "transit w2 AS29 $0.50/Mb",
     ] {
-        assert!(parse(bad).is_err(), "{bad:?} must fail");
+        assert!(parse_fixture(bad).is_err(), "{bad:?} must fail");
     }
 }
 
 #[test]
 fn w3_w4_transit_needs_the_other_worlds_team_or_an_explicit_ok() {
-    let err = parse("w4_rapid_otters_transit").unwrap_err();
+    let err = parse_fixture("w4_rapid_otters_transit").unwrap_err();
     assert!(err.contains("World 3") && err.contains("Lucky Comets"), "{err}");
-    let err = parse("w3_lucky_comets_transit").unwrap_err();
+    let err = parse_fixture("w3_lucky_comets_transit").unwrap_err();
     assert!(err.contains("World 4") && err.contains("Rapid Otters"), "{err}");
     // Both listed at the same price: one shared row.
-    let both = parse("w4_rapid_otters_transit\nw3_lucky_comets_transit").unwrap();
+    let both = parse_fixture("w4_rapid_otters_transit\nw3_lucky_comets_transit").unwrap();
     assert!(signed_list::render(&both).matches("Buyer {").count() == 1);
     // Or an explicit acknowledgement.
-    assert!(parse("w4_rapid_otters_transit\nshared-seat-ok w4_rapid_otters_transit").is_ok());
+    assert!(parse_fixture("w4_rapid_otters_transit\nshared-seat-ok w4_rapid_otters_transit").is_ok());
     // Explicit-price lines get the same guard.
-    assert!(parse("transit w4 AS18 $0.85/Mb").is_err());
-    assert!(parse("w4_rapid_otters_transit\ntransit w3 AS18 $0.70/Mb").is_err());
-    assert!(parse("transit w4 AS18 $0.85/Mb\nshared-seat-ok w4:AS18").is_ok());
-    assert!(parse("w4_rapid_otters_transit\ntransit w3 AS18 $0.85/Mb").is_ok());
+    assert!(parse_fixture("transit w4 AS18 $0.85/Mb").is_err());
+    assert!(parse_fixture("w4_rapid_otters_transit\ntransit w3 AS18 $0.70/Mb").is_err());
+    assert!(parse_fixture("transit w4 AS18 $0.85/Mb\nshared-seat-ok w4:AS18").is_ok());
+    assert!(parse_fixture("w4_rapid_otters_transit\ntransit w3 AS18 $0.85/Mb").is_ok());
     // W1 and W2 seats are unique.
-    assert!(parse("w2_network_transit\nw1_lan_lords_transit").is_ok());
+    assert!(parse_fixture("w2_network_transit\nw1_lan_lords_transit").is_ok());
 }
 
 // ---------------------------------------------------------------------------
@@ -577,11 +598,20 @@ fn a_buyer_gets_every_network_its_transit_file_names() {
             assert!(!text.contains("RedBull"), "{name} names RedBull");
             let buyers = [Buyer { our_as: our, their_as: buyer.their_as, price_micros: buyer.price_micros }];
             let t = tables(&buyers);
-            assert!(text.contains("announces these networks' routes to its transit customers"), "{name}");
+            // Round 5 wording: "... holds agreements in this world with N other networks and announces their routes to <buyer>".
+            assert!(text.contains("and announces their routes to"), "{name}");
             for (team, as_id) in neighbours(&readme, world) {
                 // Never-resold providers (RedBull, GPT 1 per TODO.md) are withheld.
                 let never_resold = PAID_PROVIDERS.iter().any(|p| p.our_as == our && p.neighbour == as_id && p.never_resold);
-                if as_id == buyer.their_as || never_resold {
+                // A provider that costs us more than the buyer pays is withheld: the near tier ($0.50) does not get
+                // the routes we buy across the ring ($0.80-0.85); the full tier ($0.90) does. The file says so.
+                let above_price = PAID_PROVIDERS
+                    .iter()
+                    .any(|p| p.our_as == our && p.neighbour == as_id && p.cost_micros > buyer.price_micros);
+                if above_price {
+                    assert!(name.ends_with("_near_transit") && text.contains("Near tier: not the routes"), "{name}: withholds AS{as_id} without saying so");
+                }
+                if as_id == buyer.their_as || never_resold || above_price {
                     continue;
                 }
                 // Its label to us: provider if we pay it, else peer (or
@@ -598,4 +628,28 @@ fn a_buyer_gets_every_network_its_transit_file_names() {
         }
     }
     assert!(checked > 100, "{checked}");
+}
+
+#[test]
+fn near_and_full_tier_names_resolve_at_their_readme_price() {
+    // The README the sell generator writes from Round 5 on: two transit tiers,
+    // a peer file, a cache-access file (tools/sync_sales.py lists tier files).
+    let readme = "\
+| World | Team | AS | Where | File | Kind | Price | Cap | Flags |
+|---|---|---|---|---|---|---|---|---|
+| 3 | Lucky Comets | 18 | adjacent | `w3/w3_lucky_comets_near_transit.wasm` | transit | $0.50/Mb | $100 |  |
+| 3 | Lucky Comets | 18 | adjacent | `w3/w3_lucky_comets_full_transit.wasm` | transit | $0.90/Mb | $300 |  |
+| 3 | Lucky Comets | 18 | adjacent | `w3/w3_lucky_comets_peer.wasm` | peer | free | $0 |  |
+| 3 | spatulameow | 19 | adjacent | `w3/w3_spatulameow_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 |  |
+";
+    let exists = |_: u32, _: &str| true;
+    let near = signed_list::parse("w3_lucky_comets_near_transit\nshared-seat-ok w3_lucky_comets_near_transit", readme, &exists).unwrap();
+    assert_eq!((near[0].our_as, near[0].their_as, near[0].price_micros), (13, 18, 500_000));
+    let full = signed_list::parse("w3_lucky_comets_full_transit # #1500\nshared-seat-ok w3_lucky_comets_full_transit", readme, &exists).unwrap();
+    assert_eq!(full[0].price_micros, 900_000);
+    let both = "w3_lucky_comets_near_transit\nw3_lucky_comets_full_transit";
+    assert!(signed_list::parse(both, readme, &exists).unwrap_err().contains("same buyer"));
+    for not_transit in ["w3_lucky_comets_peer", "w3_spatulameow_cache_access"] {
+        assert!(signed_list::parse(not_transit, readme, &exists).is_err(), "{not_transit}");
+    }
 }

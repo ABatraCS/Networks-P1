@@ -17,7 +17,10 @@ pub const CTRL_IP: u32 = 0xe000_0005;
 /// packet for a trace) or a probe is sent. Sampling shares the fourth stage
 /// so the pipeline stays at four stages. So does the Tier-1 drop
 /// (`tier1.rs`): after the mark, a packet whose route entry carries
-/// `tier1::FLAG` looks up `tier1::KEY | dscp`, and a hit drops it.
+/// `tier1::FLAG` looks up `tier1::KEY | dscp`, and a hit drops it. And so
+/// does the shared-cache gate (`cache_gate.rs`): stage three builds
+/// `cache_gate::key(ip_src, ip_dst)` into m14, and stage four looks it up
+/// after the Tier-1 drop; a hit (a blocked partner) drops the packet.
 const PIPELINE: &str = "
             stage alu=12 mem=1
                 const   r3, 0
@@ -45,15 +48,33 @@ const PIPELINE: &str = "
                 load    r1, ip_dst
                 table   t1, r1 -> m1
                 noop
-            stage alu=4 mem=1
+            stage alu=15 mem=1
                 loadm   r0, m10
-                bif     r0 -> 4
+                bif     r0 -> 22
                 load    r2, ip_dscp
                 table   t2, r2 -> m2
+                load    r3, ip_dst
+                const   r4, 16711680
+                and     r3, r3, r4
+                add     r3, r3, r3
+                add     r3, r3, r3
+                add     r3, r3, r3
+                add     r3, r3, r3
+                add     r3, r3, r3
+                add     r3, r3, r3
+                add     r3, r3, r3
+                add     r3, r3, r3
+                load    r5, ip_src
+                const   r6, 16760832
+                and     r5, r5, r6
+                or      r3, r3, r5
+                const   r6, 17179869184
+                or      r3, r3, r6
+                storem  m14, r3
                 noop
-            stage alu=22 mem=3
+            stage alu=22 mem=4
                 loadm   r0, m10
-                bif     r0 -> 31
+                bif     r0 -> 33
                 load    r1, ingress_port
                 add     r1, r1, r1
                 add     r1, r1, r1
@@ -81,8 +102,10 @@ const PIPELINE: &str = "
                 or      r5, r5, r2
                 table   t4, r5 -> m13
                 noop
+                loadm   r6, m14
+                table   t4, r6 -> m15
                 const   r4, 1
-                bif     r4 -> 44
+                bif     r4 -> 46
                 load    r3, ingress_port
                 load    r4, ip_src
                 const   r8, 4294901760
@@ -90,7 +113,7 @@ const PIPELINE: &str = "
                 or      r5, r3, r4
                 table   t4, r5 -> m11
                 loadm   r6, m11
-                bif     r6 -> 40
+                bif     r6 -> 42
                 drop
                 const   r7, 0
                 store   ttl, r7
@@ -215,7 +238,8 @@ pub fn table(
 
 /// The usual pipeline: control packets punted by protocol, then a route by
 /// destination, then a queue by class.
-pub fn setup(routes: &[(u32, u8, u16)], tier1: &BTreeSet<(u32, u8)>) -> ProgramSetup {
+/// `gate` holds the shared-cache gate's drop entries (`cache_gate::entries`).
+pub fn setup(routes: &[(u32, u8, u16)], tier1: &BTreeSet<(u32, u8)>, gate: Vec<TableEntry>) -> ProgramSetup {
     let mut setup = ProgramSetup::new();
     setup.declare_table(T_PROTO, MatchKind::Exact, 65536);
     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
@@ -227,6 +251,9 @@ pub fn setup(routes: &[(u32, u8, u16)], tier1: &BTreeSet<(u32, u8)>) -> ProgramS
         setup.add_entry(T_ROUTE, route_entry(id, addr, len, port));
     }
     for entry in crate::tier1::entries(crate::tier1::DROP) {
+        setup.add_entry(crate::border::T_PROBE, entry);
+    }
+    for entry in gate {
         setup.add_entry(crate::border::T_PROBE, entry);
     }
     // Always set the queue: packet metadata can survive another switch.
