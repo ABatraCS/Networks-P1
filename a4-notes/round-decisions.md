@@ -10,10 +10,21 @@ the website before clicking.
 Agents: add a row whenever a decision is made or its status changes, and move
 every open "Revisit" item into the next round's section when that round starts.
 
-## Cutoff 2026-12-01T04:00Z (10 PM CT 2026-11-30)
+## Round 5 (cutoff 2026-12-01T04:00Z)
 
-Section started for the shared-cache gate only; open "Revisit" items from
-Round 4 have not been carried forward yet.
+Read API `as_of` 2026-11-30T18:39:27Z. Round 4's open "Revisit" items are
+not carried forward yet; see the Round 4 section.
+
+### Agreements
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| W3 | [user] Replace #713 (we sell backup to jknetwork) with a file that doesn't count looping traffic; same prices ($0.80/0.80/20/5), cap $100, 1 round | #713 billed our own looping packets in Round 4 as refunds ($37.44). The new file counts `returned` only in epochs where jknetwork's crossing was down and ours was up the whole epoch, and clamps the round's total at $0, so we never pay jknetwork under it | `examples/agreements/backup_oneway/w3_jknetwork_buys_from_jal_v2/` (6 unit tests incl. Round 4 readings → $0), wasm sha256 `83eea391…ba40f3a` | **To do**: decline #713's renewal; upload the new file with its `src/lib.rs` | jknetwork must sign before the cutoff for it to cover Round 5 |
+| W3 | [user] Message jknetwork: their switch sent our backup packets straight back on the same link; ask them to fix it | Round 4 loop ([round-4-findings.md](round-4-findings.md)) | `w3_jknetwork_buys_from_jal_v2/MESSAGE.md` | **To do**: a person sends it | Decide whether to include the #1272 paragraph |
+| All | [user] Charge cache partners for cache access: a $0.75/Mb file on the expected cache Mb ($90 a round, $144 for the two-cache W2 partners), scaled by the on-time share of our Web and Video to them, stacked on top of the existing peering. Our switch sends cache traffic only to partners with the file in force. Reverses the 2026-11-19 "skip cache access" decision. [user, 2026-11-30] A signed transit file with us includes cache access (as its text already says), so a transit buyer is set to allow as well | Each partner saves about $180 ($288) a round in Tier-1 fees from the cache. [user, 2026-11-30] cache delivery does not depend on the peer files | Nine `submission/sell/w*/*_cache_access.wasm`, wording rebuilt 2026-11-30 (`a4_sell_files` 4/4 pass); message in `sales-messages-r5.txt`; switch gate in a separate PR (`cache_access` list) | **To do**: a person uploads the files and sends the message; the gate PR is to be merged, built and uploaded | Burst Lanterns joined on a no-fee condition, and the joint-bid `reads` say the cache "serves" each party. Flip partners to block in the gate list only after their deadline passes unsigned |
+| W1 | [user] Offer LAN Lords (AS10) paid peering as a file: $0.25/Mb above 1.25:1 (their 2026-11-11/12 chat terms), cap $100 (our counter to their $400), 3 rounds, label peer | Brings back the paid-peering deal behind the W1 route swap (W1-EXPORT-001/002). Round 2/3 readings were balanced (R2 84.5/83.3 Mb, R3 80.6/85.8 Mb), so it pays $0 at those volumes (unit-tested) | `examples/agreements/paid_peering/w1_lan_lords/` (4 tests); `submission/paid_peering/w1_lan_lords_paid_peering.{wasm,rs}`, wasm sha256 `8b7cf506…1781e40` | **To do**: a person uploads it with its `.rs` and offers it | Check on the website whether peer #613 still renews beside it; W1-EXPORT-002 is still unconfirmed by LAN Lords |
+| All | [user] Sales menu for Round 5: near transit $0.50/Mb (cap $100), full transit $0.90/Mb with our cross-ring routes (cap $300, W1/W2 only: W3/W4 have none to resell), cache access $0.75 (cap $90/$144), free peering to every neighbour without one. Transit now also to sector-mates (drops the old rule: "can't hurt"). Transit bills only Mb above a free allowance: 80 Mb a round (adjacent), 160 (sector-mate), what plain peering carried in Rounds 3-4. Transit includes the cache, billed as ordinary Mb at the tier price | Near transit sells the cache cheaper than cache access ($0.50 vs $0.75); accepted because near transit earns from cache partners even with no transit use. Meter cannot split destinations, so tiers are alternatives, not stacked | 77 files in `submission/sell/` (old $0.85 files retired); messages `a4-notes/sales-messages-r5.txt`; tests `a4_sell_files` | **To do**: upload, send; at 9:50 PM CT withdraw unsigned offers, run the sync script (PR #53), build, upload | A team signing transit and cache access pays twice for the cache: cancel one |
+| W3 | #1272 (we buy backup from jknetwork), set to renew for Round 5 | Their switch bounced our packets in Round 4; our switch also lacks the no-hairpin check | #1272 | **Open**: not yet decided | Findings recommend declining until jknetwork's switch carries backup across its crossing |
 
 ### Switch
 
@@ -55,6 +66,13 @@ What the Round 4 statements, readings and replays show (read API `as_of`
 2026-11-20T05:24:59Z), each finding labelled business or switch:
 [round-4-findings.md](round-4-findings.md). Its recommendations are
 **proposed**, not decided.
+
+The hardware row's follow-ups ("Measure cache hits", "what cache packets look
+like") are answered in [shared-cache-traffic.md](shared-cache-traffic.md):
+
+- every cache sends from west access x3;
+- each partner gets about 120 Mb a round;
+- route-split options S1–S4 there are not decided.
 
 ### Urgent viewer renewal support
 
