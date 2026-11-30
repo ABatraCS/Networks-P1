@@ -21,19 +21,33 @@ fn err(text: &str) -> String {
 
 // ---------------------------------------------------------------- the list
 
+/// Every partner, allowed: the list as committed. `tools/sync_sales.py`
+/// rewrites the shipped file's allow/block words before a cutoff, so tests
+/// that need the all-allow list build it here rather than read the file.
+fn all_allow() -> String {
+    PARTNERS.iter().map(|(w, _, team)| format!("w{w} {team} allow\n")).collect()
+}
+
 #[test]
-fn the_shipped_list_names_every_partner_and_allows_them_all() {
+fn the_shipped_list_names_every_partner_once() {
+    // allow or block is the person's (or sync_sales.py's) choice; the shape is fixed.
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/cache_access.txt")).unwrap();
     let lines = parse(&text).unwrap();
     assert_eq!(lines.len(), PARTNERS.len(), "one line per partner");
     for &(world, their_as, team) in PARTNERS {
         let l = lines.iter().find(|l| l.world == world && l.their_as == their_as).unwrap();
-        assert_eq!((l.team.as_str(), l.block), (team, false), "{team}");
+        assert_eq!(l.team.as_str(), team);
     }
-    assert!(cache_access::blocked(&lines).is_empty());
     if option_env!("A4_CACHE_ACCESS").is_none() {
-        assert!(BLOCKED.is_empty(), "the shipped build blocks nothing");
+        assert_eq!(BLOCKED, cache_access::blocked(&lines).as_slice(), "the build blocks what the list says");
     }
+}
+
+#[test]
+fn the_all_allow_list_blocks_nothing() {
+    let lines = parse(&all_allow()).unwrap();
+    assert_eq!(lines.len(), PARTNERS.len());
+    assert!(cache_access::blocked(&lines).is_empty());
 }
 
 #[test]
@@ -191,7 +205,7 @@ fn an_all_allow_list_installs_exactly_the_tables_it_did_before() {
     let routes = [(0, 0, 3), (0x0a00_0100, 24, 1)];
     let before = tables(crate::router::setup(&routes, &tier1, vec![]).into_wire());
     for us in [5, 29, 13] {
-        let gate = cache_gate::entries(&blocked(include_str!("../cache_access.txt")), us);
+        let gate = cache_gate::entries(&blocked(&all_allow()), us);
         assert_eq!(tables(crate::router::setup(&routes, &tier1, gate).into_wire()), before, "AS{us}");
     }
     // A block adds one probe-table drop entry and nothing else.

@@ -599,3 +599,27 @@ fn a_buyer_gets_every_network_its_transit_file_names() {
     }
     assert!(checked > 100, "{checked}");
 }
+
+#[test]
+fn near_and_full_tier_names_resolve_at_their_readme_price() {
+    // The README the sell generator writes from Round 5 on: two transit tiers,
+    // a peer file, a cache-access file (tools/sync_sales.py lists tier files).
+    let readme = "\
+| World | Team | AS | Where | File | Kind | Price | Cap | Flags |
+|---|---|---|---|---|---|---|---|---|
+| 3 | Lucky Comets | 18 | adjacent | `w3/w3_lucky_comets_near_transit.wasm` | transit | $0.50/Mb | $100 |  |
+| 3 | Lucky Comets | 18 | adjacent | `w3/w3_lucky_comets_full_transit.wasm` | transit | $0.90/Mb | $300 |  |
+| 3 | Lucky Comets | 18 | adjacent | `w3/w3_lucky_comets_peer.wasm` | peer | free | $0 |  |
+| 3 | spatulameow | 19 | adjacent | `w3/w3_spatulameow_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 |  |
+";
+    let exists = |_: u32, _: &str| true;
+    let near = signed_list::parse("w3_lucky_comets_near_transit\nshared-seat-ok w3_lucky_comets_near_transit", readme, &exists).unwrap();
+    assert_eq!((near[0].our_as, near[0].their_as, near[0].price_micros), (13, 18, 500_000));
+    let full = signed_list::parse("w3_lucky_comets_full_transit # #1500\nshared-seat-ok w3_lucky_comets_full_transit", readme, &exists).unwrap();
+    assert_eq!(full[0].price_micros, 900_000);
+    let both = "w3_lucky_comets_near_transit\nw3_lucky_comets_full_transit";
+    assert!(signed_list::parse(both, readme, &exists).unwrap_err().contains("same buyer"));
+    for not_transit in ["w3_lucky_comets_peer", "w3_spatulameow_cache_access"] {
+        assert!(signed_list::parse(not_transit, readme, &exists).is_err(), "{not_transit}");
+    }
+}

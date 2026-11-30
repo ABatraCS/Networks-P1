@@ -214,6 +214,45 @@ Tests: `src/cache_gate_tests.rs` (parser, keys, budgets, all-allow tables)
 and `tests/a4_cache_gate.rs` (practice world as AS5 with
 `try-hardware.py --as 5 shared-cache=3,6`, blocking 123455/AS3).
 
+## Last-minute sync (`tools/sync_sales.py`)
+
+`python3 tools/sync_sales.py` reads the game once through the read-only API
+(`harness/tools/na4.py state`; `--state FILE` reads a saved copy, `--dry-run`
+writes nothing) and rewrites both lists from what is signed for the next
+round. It never acts on the website: a person uploads the switch.
+
+- `cache_access.txt`: each partner's last word becomes `allow` if that team
+  has a signed cache-access file or a signed transit sell file (near, full or
+  plain) with us in that world, else `block`. Nothing else in the file changes.
+- `signed.txt`: the block between `# BEGIN sync_sales` and `# END sync_sales`
+  lists each signed transit sell file (near and full both signed: the higher
+  price). Hand-written lines outside it are never touched; a buyer that already
+  has a hand-written line is left out of the block, with a warning.
+- W3/W4 shared seat: the script adds `shared-seat-ok <name>` when the
+  other world's team at that AS number holds no signed agreement of any kind
+  with us for the round. Otherwise it leaves the buyer OUT, so the build still
+  passes, and prints `!!! SHARED SEAT`; to list it anyway, write
+  `shared-seat-ok <name>` by hand outside the block and rerun.
+- "Signed" means status signed, every party signed, and the file covers the
+  next round: in term, starting at the next cutoff, or ending the round before
+  with no renewal declined (it renews). A state file is one of our sell files
+  by its sha256 (`submission/sell/SHA256SUMS`), else by its uploaded file name;
+  world and team must match the README row.
+- Warnings: transit and cache access both signed (pays twice: cancel one),
+  near and full both signed, our offers still open, signed transit we sell
+  that is not a sell file, and sell-looking files it cannot match.
+
+At 9:50 PM CT (cutoff 10:00 PM CT):
+
+1. On the website, by hand: withdraw our offers that are still unsigned.
+2. `python3 tools/sync_sales.py`, and read every warning.
+3. `make test && make program`.
+4. A person uploads `submission/switch.wasm` and checks the dry run passes.
+5. Fallback: around 9:30, upload an all-allow build (the committed lists) and
+   let its dry run pass first, so a late failure leaves that build running.
+
+Tests: `python3 -m unittest tools.test_sync_sales`.
+
 ## Experimental source-prefix policing
 
 `make program-fairness` builds `submission/switch-fairness-experimental.wasm`
