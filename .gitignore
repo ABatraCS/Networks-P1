@@ -20,6 +20,11 @@ target/
 !/runs/log-w[1-4]-r4.log
 !/runs/replay-w[1-4]-r4.simlog
 !/runs/layout-migration.json
+# Round 4 downloads.
+!/runs/statement-w[1-4]-r4.json
+!/runs/log-w[1-4]-r4.log
+!/runs/readings-w[1-4]-r4.csv
+!/runs/replay-w[1-4]-r4.simlog
 *.oracle.jsonl
 *.dump
 /.review/
