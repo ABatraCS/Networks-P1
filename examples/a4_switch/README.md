@@ -232,7 +232,9 @@ round. It never acts on the website: a person uploads the switch.
   other world's team at that AS number holds no signed agreement of any kind
   with us for the round. Otherwise it leaves the buyer OUT, so the build still
   passes, and prints `!!! SHARED SEAT`; to list it anyway, write
-  `shared-seat-ok <name>` by hand outside the block and rerun.
+  `shared-seat-ok <name>` by hand outside the block and rerun. A W3 and a
+  W4 buyer at one AS number at different prices would fail the build, so the
+  script leaves them out too, with the same warning.
 - "Signed" means status signed, every party signed, and the file covers the
   next round: in term, starting at the next cutoff, or ending the round before
   with no renewal declined (it renews). A state file is one of our sell files

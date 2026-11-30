@@ -220,6 +220,57 @@ class SyncSales(unittest.TestCase):
             self.assertIn('ABORTED', out)
             self.assertEqual((self.cache(), self.signed()), (CACHE, SIGNED))
 
+    def test_shared_seat_at_two_prices_is_left_out(self):
+        # W3 and W4 buyers at AS18 at different prices would fail the build.
+        extra = (4, 'Rapid Otters', 18, 'w4_rapid_otters_full_transit', 'transit', '$0.90/Mb')
+        (self.root / 'submission/sell/w4/w4_rapid_otters_full_transit.rs').write_text('// fixture\n')
+        readme = self.root / 'submission/sell/README.md'
+        readme.write_text(readme.read_text() + f'| 4 | Rapid Otters | 18 | adjacent | '
+                          f'`w4/w4_rapid_otters_full_transit.wasm` | transit | $0.90/Mb | $300 |  |\n')
+        fs = [f(8, 3, 'Lucky Comets', 'w3_lucky_comets_near_transit'),
+              f(20, 4, 'Rapid Otters', extra[3], by_sha=False)]
+        _, out = self.run_sync(state(fs))
+        self.assertIn('at different prices', out)
+        self.assertNotIn('w3_lucky_comets_near_transit', self.block())
+        self.assertNotIn('w4_rapid_otters_full_transit', self.block())   # W3 AS18 Lucky Comets holds #8
+
+    def test_no_state_flag_reads_na4_once(self):
+        calls = []
+
+        class Done:
+            returncode, stderr = 0, ''
+            stdout = json.dumps(state())
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            return Done()
+
+        real = sync_sales.subprocess.run
+        sync_sales.subprocess.run = fake_run
+        try:
+            out = io.StringIO()
+            code = sync_sales.main(['--root', str(self.root), '--dry-run'], out=out)
+            self.assertEqual(code, 0, out.getvalue())
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][1:], [str(self.root / 'harness/tools/na4.py'), 'state'])
+            Done.returncode, Done.stderr, Done.stdout = 1, 'NA4_KEY is not set', ''
+            out = io.StringIO()
+            self.assertEqual(sync_sales.main(['--root', str(self.root)], out=out), 2)
+            self.assertIn('ABORTED', out.getvalue())
+            Done.returncode, Done.stdout = 0, '<html>not json'
+            out = io.StringIO()
+            self.assertEqual(sync_sales.main(['--root', str(self.root)], out=out), 2)
+            self.assertIn('ABORTED', out.getvalue())
+        finally:
+            sync_sales.subprocess.run = real
+        self.assertEqual((self.cache(), self.signed()), (CACHE, SIGNED))
+
+    def test_missing_state_file_aborts(self):
+        out = io.StringIO()
+        code = sync_sales.main(['--root', str(self.root), '--state', str(self.root / 'nope.json')], out=out)
+        self.assertEqual(code, 2)
+        self.assertIn('ABORTED', out.getvalue())
+
     def test_coverage_rule(self):
         covers = lambda term, declined=None: sync_sales.covers(dict(in_force=term, renewal_declined_by=declined), 5)[0]
         self.assertTrue(covers(None))

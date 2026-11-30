@@ -57,13 +57,22 @@ class Abort(Exception):
 # ------------------------------------------------------------------ inputs
 
 def read_state(root, path):
-    if path:
-        return json.loads(Path(path).read_text())
-    r = subprocess.run([sys.executable, str(root / 'harness/tools/na4.py'), 'state'], cwd=root,
-                       capture_output=True, text=True, timeout=120)
-    if r.returncode != 0:
-        raise Abort(f'na4.py state failed (exit {r.returncode}): {r.stderr.strip()[-500:]}')
-    return json.loads(r.stdout)
+    """The state JSON: from `path`, or from one `na4.py state` read. Any failure is an Abort."""
+    try:
+        if path:
+            text = Path(path).read_text()
+        else:
+            r = subprocess.run([sys.executable, str(root / 'harness/tools/na4.py'), 'state'], cwd=root,
+                               capture_output=True, text=True, timeout=120)
+            if r.returncode != 0:
+                raise Abort(f'na4.py state failed (exit {r.returncode}): {r.stderr.strip()[-500:]}')
+            text = r.stdout
+        state = json.loads(text)
+    except (OSError, subprocess.SubprocessError, ValueError) as e:
+        raise Abort(f'could not read the state ({type(e).__name__}: {e})') from e
+    if not isinstance(state, dict):
+        raise Abort('the state is not a JSON object')
+    return state
 
 
 def micros(cell):
@@ -262,7 +271,7 @@ def sync(root, state, out):
                                f'(AS{as_id}): covered by the hand-written line {hand[(f.get("world"), as_id)][0]!r}')
                     continue
                 warn.append(f'signed transit we sell, not a sell file: #{f["id"]} W{f.get("world")} {team} (AS{as_id}) '
-                            f'{f.get("file")}: signed.txt needs a hand-written line, e.g. '
+                            f'{f.get("file")}: not listed in signed.txt; if it should be, a hand-written line such as '
                             f'`transit w{f.get("world")} AS{as_id} ${(p or 0) / 1e6:.2f}/Mb` (in W3/W4 the shared-seat rule applies)')
             elif SELL_NAME.match(stem):
                 warn.append(f'signed file #{f["id"]} W{f.get("world")} {f.get("file")} looks like a sell file but '
@@ -360,8 +369,13 @@ def sync(root, state, out):
             continue
         if (other, as_id) in listed:
             if listed[(other, as_id)][1] != price:
-                warn.append(f'!!! W{w} {entry} and W{other} {listed[(other, as_id)][0]} share seat (AS13, AS{as_id}) '
-                            f'at different prices: the build FAILS. List one price for both by hand')
+                # One policy row serves both worlds: two prices fail the build. Leave this one out.
+                del chosen[(w, as_id)]
+                listed.pop((w, as_id), None)
+                warn.append(f'!!! SHARED SEAT: {entry} (W{w} {row["team"]}, #{f["id"]}) and W{other} '
+                            f'{listed[(other, as_id)][0]} share seat (AS13, AS{as_id}) at different prices, which '
+                            f'fails the build: {entry} is left OUT of signed.txt (the other line is checked on its '
+                            f'own). A person may instead list both at one price by hand')
             continue
         if entry in hand_ok:
             continue
