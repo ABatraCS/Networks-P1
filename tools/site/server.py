@@ -61,6 +61,9 @@ def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: li
             if path == "/api/hardware-analysis":
                 from tools.site import hardware
                 return 200, JSON, json.dumps(hardware.build(roots, replay_roots=replay_roots)).encode()
+            if path == "/api/agreement-traffic":
+                from tools.site import agreement_traffic
+                return 200, JSON, json.dumps(agreement_traffic.build(roots, log_roots, replay_roots)).encode()
             if path == "/api/traffic":
                 return 200, JSON, json.dumps(traffic.build(roots, list(log_roots), replay_roots=list(replay_roots))).encode()
             if path == "/assets/route-exposure.js":

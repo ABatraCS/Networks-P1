@@ -1,5 +1,8 @@
 # Tests for the Agreement traffic tab: border mix from a decoded replay, link rows, flags, API and page.
 import json
+import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -165,6 +168,75 @@ class BuildTest(unittest.TestCase):
         self.assertEqual((row["neighbour"], row["paid"]), (THEM, 4.0))
         self.assertEqual(row["metered"]["out"], {"mb": 8.0, "on_time_mb": 8.0})
         self.assertEqual(row["agreements"], [{"id": 1278, "kind": "transit", "side": "we buy"}])
+
+
+PAGE = Path(__file__).resolve().parent / "agreement-traffic.html"
+SHELL = Path(__file__).resolve().parent / "shell.html"
+
+
+class ApiAndPageTest(unittest.TestCase):
+    def test_api_route_returns_rounds(self):
+        from tools.site.test_server import fetch, running_server
+        with tempfile.TemporaryDirectory() as folder, running_server([Path(folder)]) as base:
+            status, headers, body = fetch(base + "/api/agreement-traffic")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Content-Type"], "application/json")
+        data = json.loads(body)
+        self.assertEqual(data["rounds"], [])
+        self.assertTrue(any("state.json" in error for error in data["errors"]))
+
+    def test_tab_is_registered_in_registry_and_shell(self):
+        from tools.site import tabs
+        self.assertIn(("agreement-traffic", "Agreement traffic", PAGE), tabs.TABS)
+        self.assertIn('data-slug="agreement-traffic"', SHELL.read_text())
+
+    def test_page_reads_local_api_and_shows_as_of(self):
+        html = PAGE.read_text()
+        self.assertIsNone(re.search(r"https?://", html))
+        self.assertIn('fetch("/api/agreement-traffic")', html)
+        self.assertIn("await response.text()", html)
+        self.assertIn("state_as_of", html)
+        self.assertIn("on the website", html)
+
+    @unittest.skipUnless(shutil.which("node"), "Node required for page rendering")
+    def test_page_renders_flags_pairs_and_missing_replay(self):
+        script = re.search(r"<script>(.*?)</script>", PAGE.read_text(), re.S)[1].split("  async function load()")[0]
+        stub = r"""
+const assert = require('node:assert/strict');
+class Element {
+  constructor() { this.children = []; this.textContent = ''; this.classList = { toggle() {} }; }
+  setAttribute() {} append(...xs) { this.children.push(...xs); } replaceChildren(...xs) { this.children = xs; }
+}
+global.Node = Element;
+const nodes = new Map(); const elem = id => { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); };
+global.document = { createElement: () => new Element(), getElementById: elem, querySelectorAll: () => [] };
+const text = x => x instanceof Element ? x.textContent + ' ' + x.children.map(text).join(' ') : String(x);
+"""
+        link_row = {"neighbour": 18, "team": "Rapid Otters", "received": 0, "paid": 37.36,
+                    "agreements": [{"id": 1278, "kind": "transit", "side": "we buy"}],
+                    "metered": {"out": {"mb": 37.04, "on_time_mb": 37.04}, "in": {"mb": 37.68, "on_time_mb": 37.68}},
+                    "replay": {"out": {"to_them": 37.04, "ours_beyond": 0, "for_others": 0},
+                               "in": {"from_them": 37.68, "beyond_to_us": 0, "for_others": 0}},
+                    "pairs": [{"direction": "out", "src": 13, "dst": 18, "class": "Video", "mb": 37.04}],
+                    "label": ["peer"], "routes_used": [{"dest": 18, "as_path": [18]}], "flags": [TRANSIT_FLAG]}
+        bare_row = {**link_row, "replay": None, "pairs": [], "routes_used": None, "label": None, "flags": []}
+        payload = {"state_as_of": "2026-11-30T18:39:00Z", "errors": [], "rounds": [
+            {"world": 4, "round": 3, "as_id": 13, "teams": {"18": "Rapid Otters"}, "replay": None, "log": None,
+             "errors": ["No saved replay-w4-r3.simlog"], "links": [bare_row]},
+            {"world": 4, "round": 4, "as_id": 13, "teams": {"18": "Rapid Otters"}, "replay": "r", "log": "l",
+             "errors": [], "links": [link_row]}]}
+        checks = f"""
+data = {json.dumps(payload)}; world = 4; round = 4; render();
+let shown = text(elem('body'));
+assert.ok(shown.includes({json.dumps(TRANSIT_FLAG)}));
+assert.ok(shown.includes('1 pairs') && shown.includes('AS 18 Rapid Otters'));
+assert.ok(shown.includes('ours beyond them 0.0') && shown.includes('label: peer'));
+round = 3; render(); shown = text(elem('body'));
+assert.ok(shown.includes('no replay') && shown.includes('No saved replay-w4-r3.simlog') && shown.includes('no log'));
+assert.ok(!shown.includes('NaN') && !shown.includes('undefined'));
+"""
+        run = subprocess.run(["node", "-e", stub + script + checks], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
 
 
 if __name__ == "__main__":

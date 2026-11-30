@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!-- Agreement traffic tab: per world, round and agreement link, what crossed it and between which ASes. Reads /api/agreement-traffic. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agreement traffic</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
+    --ok: #2a78d6; --warn: #b26a00; --warn-bg: #fff4e0; --bad: #b3261e; --bad-bg: #fbe9e7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #34332f;
+      --ok: #3987e5; --warn: #f0b056; --warn-bg: #3a2c14; --bad: #ff8a80; --bad-bg: #3b1f1c;
+    }
+  }
+  body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0; }
+  table { border-collapse: collapse; }
+  th, td { padding: 4px 10px; text-align: left; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--ink-2); }
+  .alert { color: var(--bad); }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: 600; margin: 1px 0; }
+  .pill.bad { color: var(--bad); background: var(--bad-bg); }
+  .pill.warn { color: var(--warn); background: var(--warn-bg); }
+  .picker { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+  .picker button { font: inherit; padding: 4px 12px; border: 1px solid var(--grid); background: none; color: var(--ink); border-radius: 6px; cursor: pointer; }
+  .picker button.active { background: var(--grid); font-weight: 600; }
+  .split { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .split b { font-weight: 600; }
+  details table { margin: 4px 0 8px; font-size: 13px; }
+  ul { margin: 4px 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<h1>Agreement traffic</h1>
+<div id="asof" class="muted">Loading...</div>
+<ul class="muted">
+  <li>Our replay shows only our own border: where traffic was headed or came from, not whether a neighbour delivered it. The meter's on-time share is per link, not per destination.</li>
+  <li>Traffic is per link. A link with two agreements (a peer file and a transit file) is one row, and its bytes cannot be split between them.</li>
+  <li>"Routes used" are the routes our switch chose through that neighbour, from the round's switch log. Routes offered but not chosen are not logged.</li>
+</ul>
+<div class="picker" id="world-picker"></div>
+<div class="picker" id="round-picker"></div>
+<div id="body"></div>
+
+<script>
+  const el = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "class") node.className = value; else node.setAttribute(key, value);
+    }
+    node.append(...children.filter(child => child !== null && child !== undefined));
+    return node;
+  };
+  const cell = c => c instanceof Node ? el("td", {}, c) : el("td", {}, String(c ?? ""));
+  const table = (headers, rows) => el("table", {},
+    el("tr", {}, ...headers.map(h => el("th", {}, h))),
+    ...rows.map(cells => el("tr", {}, ...cells.map(cell))));
+  const central = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " CT";
+  const mb = x => Number(x).toFixed(1);
+  const pct = (part, whole) => whole > 0 ? ` (${Math.round(100 * part / whole)}% on time)` : "";
+
+  let data = null, world = null, round = null;
+  const rounds = w => data.rounds.filter(r => r.world === w);
+  const name = (r, as) => as === 100 ? "Tier-1" : `AS ${as}${r.teams[as] ? " " + r.teams[as] : ""}`;
+
+  function agreementsCell(link) {
+    if (!link.agreements.length) return el("span", { class: "muted" }, "none in state.json");
+    return el("div", {}, ...link.agreements.map(a =>
+      el("div", {}, `#${a.id} ${a.kind}${a.side === "mutual" ? "" : ", " + a.side}`)));
+  }
+
+  function moneyCell(link) {
+    const parts = [];
+    if (link.received) parts.push(`+$${link.received.toFixed(2)}`);
+    if (link.paid) parts.push(`−$${link.paid.toFixed(2)}`);
+    return parts.join(" ") || "—";
+  }
+
+  function meteredCell(link) {
+    if (!link.metered) return el("span", { class: "muted" }, "no readings");
+    const { out, in: inbound } = link.metered;
+    return el("div", { class: "split" },
+      el("div", {}, `out ${mb(out.mb)}${pct(out.on_time_mb, out.mb)}`),
+      el("div", {}, `in ${mb(inbound.mb)}${pct(inbound.on_time_mb, inbound.mb)}`));
+  }
+
+  function splitCell(link) {
+    if (!link.replay) return el("span", { class: "muted" }, "no replay");
+    const o = link.replay.out, i = link.replay.in;
+    const line = (label, items) => el("div", {}, el("b", {}, label + " "),
+      items.map(([text, value]) => `${text} ${mb(value)}`).join(" · "));
+    return el("div", { class: "split" },
+      line("out:", [["to them", o.to_them], ["ours beyond them", o.ours_beyond], ["for others", o.for_others]]),
+      line("in:", [["from them", i.from_them], ["beyond them to us", i.beyond_to_us], ["for others", i.for_others]]));
+  }
+
+  function routesCell(link) {
+    if (link.routes_used === null) return el("span", { class: "muted" }, "no log");
+    const label = link.label && link.label.length ? `label: ${link.label.join(", ")}` : "label: none logged";
+    const paths = link.routes_used.map(r => r.as_path.join(" ")).join("; ");
+    return el("div", {}, el("div", {}, label), el("div", { class: "muted" }, paths || "no routes chosen through them"));
+  }
+
+  function pairsCell(r, link) {
+    if (!link.pairs.length) return el("span", { class: "muted" }, "—");
+    const rows = link.pairs.map(p => [p.direction, name(r, p.src), name(r, p.dst), p.class, el("span", { class: "split" }, mb(p.mb))]);
+    return el("details", {}, el("summary", {}, `${link.pairs.length} pairs`),
+      table(["Dir", "From", "To", "Class", "Mb"], rows));
+  }
+
+  function render() {
+    document.querySelectorAll("#world-picker button").forEach(b => b.classList.toggle("active", Number(b.dataset.w) === world));
+    const picker = document.getElementById("round-picker");
+    picker.replaceChildren(...rounds(world).map(r => {
+      const button = el("button", { "data-r": r.round }, `Round ${r.round}${r.replay ? "" : " (no replay)"}`);
+      button.classList.toggle("active", r.round === round);
+      button.onclick = () => { round = r.round; render(); };
+      return button;
+    }));
+    const r = rounds(world).find(x => x.round === round);
+    const body = document.getElementById("body");
+    if (!r) { body.replaceChildren(el("p", { class: "muted" }, "No saved rounds for this world.")); return; }
+    const rows = r.links.map(link => [
+      name(r, link.neighbour), agreementsCell(link), moneyCell(link), meteredCell(link), splitCell(link),
+      routesCell(link), pairsCell(r, link),
+      el("div", {}, ...link.flags.map(f => el("div", {}, el("span", { class: "pill bad" }, f)))),
+    ]);
+    body.replaceChildren(
+      el("p", { class: "muted" }, `World ${r.world}, Round ${r.round}: our AS ${r.as_id}. Mb are real Mb.`),
+      ...r.errors.map(e => el("p", { class: "alert" }, e)),
+      table(["Neighbour", "Agreements", "Settled", "Metered Mb", "Replay Mb by where it moved", "Switch log", "Pairs", "Flags"], rows),
+    );
+  }
+
+  async function load() {
+    const response = await fetch("/api/agreement-traffic");
+    if (!response.ok) {
+      document.getElementById("asof").replaceChildren(el("span", { class: "alert" }, await response.text()));
+      return;
+    }
+    data = await response.json();
+    document.getElementById("asof").replaceChildren(
+      data.state_as_of ? `Agreements from the API read ${central(data.state_as_of)}; traffic from saved statements, readings, replays and switch logs. Check on the website before clicking.`
+                       : "Agreements unknown. Check on the website before clicking.",
+      ...data.errors.map(e => el("div", { class: "alert" }, e)));
+    const worlds = [...new Set(data.rounds.map(r => r.world))].sort();
+    document.getElementById("world-picker").replaceChildren(...worlds.map(w => {
+      const button = el("button", { "data-w": w }, `World ${w}`);
+      button.onclick = () => { world = w; round = Math.max(...rounds(w).map(r => r.round)); render(); };
+      return button;
+    }));
+    if (!worlds.length) { document.getElementById("body").replaceChildren(el("p", { class: "muted" }, "No saved rounds.")); return; }
+    world = worlds[0];
+    round = Math.max(...rounds(world).map(r => r.round));
+    render();
+  }
+  load();
+</script>
+</body>
+</html>
