@@ -71,7 +71,14 @@ fn embedded_deals_are_as_specified() {
         let terms: Vec<(&str, i64)> = d.terms.iter().map(|t| (t.0.as_str(), t.3)).collect();
         match f.kind {
             "peer" => { assert_eq!(d.cap, 0, "{n}"); assert!(terms.is_empty(), "{n}"); }
-            "transit" => { assert_eq!(d.cap, 600, "{n}"); assert_eq!(terms, [("price", 850_000)], "{n}"); }
+            "transit" => {
+                // Two tiers: near $0.50 capped at $100, full $0.90 capped at $300; 80 Mb free (adjacent) or 160 (sector-mate).
+                let (price, cap) = if n.ends_with("_near_transit") { (500_000, 100) } else { assert!(n.ends_with("_full_transit"), "{n}"); (900_000, 300) };
+                assert_eq!(d.cap, cap, "{n}");
+                let free = term(&f, "free_mb");
+                assert!(free == 80_000_000 || free == 160_000_000, "{n}: free_mb {free}");
+                assert_eq!(terms, [("price", price), ("free_mb", free)], "{n}");
+            }
             _ => {
                 let max_mb = term(&f, "cache_mb");
                 assert!(max_mb == 120_000_000 || max_mb == 192_000_000, "{n}: cache_mb {max_mb}");
@@ -115,24 +122,35 @@ fn rule_arithmetic() {
     for f in files() {
         let n = name(&f);
         let p = |rows, out| pay(&f, [T, J], rows, out);
-        if f.kind != "cache_access" { assert_eq!(p(vec![], vec![]), [0.0, 0.0], "{n}"); } // the cache fee is flat
+        assert_eq!(p(vec![], vec![]), [0.0, 0.0], "{n}"); // nothing crossed, nothing owed
         match f.kind {
             "peer" => assert_eq!(p(vec![rd(J, T, 0, 1, 500, 0, 0), rd(T, J, 1, 2, 300, 9, 9)], vec![]), [0.0, 0.0], "{n}"),
             "transit" => {
-                // 0.85 x (100 + 60 + 40) Mb crossed, late and lost included, either way, any class.
-                assert_eq!(p(vec![rd(T, J, 0, 1, 100, 0, 0), rd(J, T, 1, 3, 30, 20, 10), rd(J, T, 0, 4, 40, 0, 0)], vec![]), [170.0, -170.0], "{n}");
-                // An outage changes nothing; the cap ($600) holds.
-                assert_eq!(p(vec![rd(T, J, 0, 2, 10, 0, 0)], vec![outage(T, 2, 0, 10_000)]), [8.5, -8.5], "{n}");
-                assert_eq!(p(vec![rd(T, J, 0, 2, 5000, 0, 0)], vec![]), [600.0, -600.0], "{n}");
+                let price = term(&f, "price") as f64 / 1e6;
+                let free = (term(&f, "free_mb") / 1_000_000) as u64;
+                let cap = f.deal.cap as f64;
+                let bill = |mb: f64| ((price * mb * 1e4).round() / 1e4).min(cap);
+                // price x (Mb crossed - free), late and lost included, either way, any class.
+                let x = free + 40;
+                assert_eq!(p(vec![rd(T, J, 0, 1, x - 60, 0, 0), rd(J, T, 1, 3, 30, 20, 10)], vec![]), [bill(40.0), -bill(40.0)], "{n}");
+                // At or under the free Mb, nothing; an outage changes nothing by itself.
+                assert_eq!(p(vec![rd(T, J, 0, 2, free, 0, 0)], vec![outage(T, 2, 0, 10_000)]), [0.0, 0.0], "{n}");
+                // The cap holds.
+                assert_eq!(p(vec![rd(T, J, 0, 2, free + 5000, 0, 0)], vec![]), [cap, -cap], "{n}");
             }
             _ => {
                 let cap = f.deal.cap as f64;
-                // A flat fee: the same whatever crossed, or nothing at all.
-                assert_eq!(p(vec![], vec![]), [cap, -cap], "{n}");
-                assert_eq!(p(vec![rd(J, T, 0, 2, 900, 0, 0), rd(T, J, 1, 1, 500, 9, 9)], vec![]), [cap, -cap], "{n}");
-                // A 5 s period with an outage of either party is free; the other still bills.
-                assert_eq!(p(vec![], vec![outage(T, 2, 1_000, 2_000)]), [cap / 2.0, -cap / 2.0], "{n}");
-                assert_eq!(p(vec![], vec![outage(J, 1, 4_999, 5_001)]), [0.0, 0.0], "{n}");
+                // All of our Web and Video to them on time: the full fee, however much crossed.
+                assert_eq!(p(vec![rd(J, T, 0, 2, 900, 0, 0), rd(J, T, 1, 1, 5, 0, 0)], vec![]), [cap, -cap], "{n}");
+                // Scaled by the on-time share over the whole round: 300 of 400 Mb on time is 3/4 of the fee.
+                assert_eq!(p(vec![rd(J, T, 0, 2, 200, 50, 0), rd(J, T, 1, 1, 100, 0, 50)], vec![]), [cap * 0.75, -cap * 0.75], "{n}");
+                // Only our Web and Video to them count: their traffic to us, and our Calls and Trading, do not.
+                assert_eq!(p(vec![rd(J, T, 0, 1, 10, 10, 0), rd(T, J, 0, 2, 0, 0, 500), rd(J, T, 0, 3, 0, 0, 90),
+                                  rd(J, T, 1, 4, 0, 90, 0)], vec![]), [cap * 0.5, -cap * 0.5], "{n}");
+                // Outages change nothing by themselves; only what arrived counts.
+                assert_eq!(p(vec![rd(J, T, 0, 2, 40, 0, 0)], vec![outage(T, 2, 0, 10_000)]), [cap, -cap], "{n}");
+                // Nothing of ours delivered on time: nothing owed.
+                assert_eq!(p(vec![rd(J, T, 0, 2, 0, 0, 70)], vec![]), [0.0, 0.0], "{n}");
             }
         }
     }
@@ -166,13 +184,22 @@ fn bills_on_saved_round_3_readings() {
             continue;
         };
         let mb = rows.iter().map(|r| r.bytes).sum::<u64>() as f64 / MB as f64;
-        let [team, we] = pay(&f, [them, us], rows, vec![]);
+        let [team, we] = pay(&f, [them, us], rows.clone(), vec![]);
         println!("{:<44} {:>9.1} {:>10.2}", name(&f), mb, team);
         assert!(we <= 0.0, "{}", name(&f));
         match f.kind {
             "peer" => assert_eq!(team, 0.0, "{}", name(&f)),
-            "transit" => assert!((team - (0.85 * mb).min(600.0)).abs() < 0.01, "{}: {team} for {mb} Mb", name(&f)),
-            _ => assert_eq!(team, f.deal.cap as f64, "{}: flat fee", name(&f)),
+            "transit" => {
+                let want = (term(&f, "price") as f64 / 1e6 * (mb - term(&f, "free_mb") as f64 / 1e6).max(0.0)).min(f.deal.cap as f64);
+                assert!((team - want).abs() < 0.01, "{}: {team} for {mb} Mb, expected {want}", name(&f))
+            }
+            _ => {
+                // cache_mb x price, scaled by the on-time share of our Web and Video to them.
+                let ours = rows.iter().filter(|r| r.from == us && r.to == them && (r.class == 1 || r.class == 2));
+                let (sent, on) = ours.fold((0u64, 0u64), |(s, o), r| (s + r.bytes, o + r.on_time.min(r.bytes)));
+                let want = if sent == 0 { 0.0 } else { f.deal.cap as f64 * on as f64 / sent as f64 };
+                assert!((team - want).abs() < 0.01, "{}: {team}, expected {want}", name(&f));
+            }
         }
     }
 }

@@ -27,16 +27,23 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.sell_list import caches, relations  # noqa: E402
 
-TRANSIT_PRICE, CACHE_PRICE = "0.85", "0.75"
+CACHE_PRICE = "0.75"
+# Transit tiers [user, 2026-11-30]: near (no routes we buy across the ring) and full (all of them).
+# The switch gives a buyer a provider's routes only if the buyer pays at least that provider's cost (PAID_PROVIDERS).
+TIERS = {"near": ("0.50", 100), "full": ("0.90", 300)}
+# Mb a round that plain peering already carries between us (Round 3/4 readings), free under transit.
+FREE_MB = {"adjacent": 80, "sector-mate": 160}
+# Teams that own a link across the ring (runs/r4 world-map pages, Round 4): they reach across themselves,
+# so the full tier (our cross-ring routes) is not offered to them.
+OWN_CROSS_RING = {(1, "123455"), (2, "GPT 1"), (3, "Lucky Comets"), (3, "Stray Otters"), (4, "123455")}
 # Providers whose routes we never resell (user decision 2026-11-19: RedBull's microwave link is overloaded).
 NO_RESALE = {2: ("RedBull",)}
 # Far ASes we routed through a cross-ring provider in the Round 3 replay (runs/replay-w2-r3.simlog).
 # Open files the user says to treat as signed (2026-11-19 evening): W1 transit bought from Network Champions.
 ASSUME_SIGNED = {(1, "Network Champions")}
 FAR_ASES = {(2, "123455"): "19, 20, 21, 23, 24"}
-TRANSIT_CAP = 600
 ROUND_S = 10
-FACT_DATE = "2026-11-19"
+FACT_DATE = "2026-11-30"
 
 
 def slug(team):
@@ -90,34 +97,34 @@ def plan(state, rules):
                 skipped.append((w, team, "all", f"we buy transit from them or hold an open buy offer (#{buying[0]['id']})"))
                 continue
             served = sorted(i for i, parties in cache.items() if team in parties)
-            # transit
-            if where == "adjacent":
+            # transit: both tiers, to adjacent teams and sector-mates [user, 2026-11-30]
+            if where in FREE_MB:
                 flags = list(common)
                 for r in live:
                     if r["role"] == "we sell":
                         flags.append(f"already buys at ${r['price']:.2f}: send only after #{r['id']}'s renewal is declined, or both bill the same bytes")
-                for r in live:
-                    if r["role"] == "peer":
-                        when = f"in term through round {r['until']}" if r["state"].startswith("in term") and r.get("until") else "renews"
-                        flags.append(f"label stays peer while peer file #{r['id']} runs ({when}): buyer is billed but gets no customer "
-                                     "routes or label-gated cache access until that peer file ends or both sides cancel it")
-                        break
-                if served:
-                    flags.append("sign this or cache access, not both")
-                files.append(dict(base, kind="transit", name=f"w{w}_{slug(team)}_transit", price=TRANSIT_PRICE,
-                                  cap=TRANSIT_CAP, served=served, far=[t for t in far if t not in NO_RESALE.get(w, ())],
-                                  reach=[t for t in reach if t != team], far_peers=far_peers, flags=flags))
+                flags.append("sign one transit file at most; transit includes the cache, so not with cache access either")
+                resold = [t for t in far if t not in NO_RESALE.get(w, ())]
+                for tier, (price, cap) in TIERS.items():
+                    if tier == "full" and (not resold or (w, team) in OWN_CROSS_RING):
+                        continue  # no routes across the ring to resell in this world: the full tier would only cost more
+                    files.append(dict(base, kind="transit", tier=tier, name=f"w{w}_{slug(team)}_{tier}_transit", price=price,
+                                      cap=cap, free_mb=FREE_MB[where], served=served,
+                                      far=resold if tier == "full" else [],
+                                      reach=[t for t in reach if t != team], far_peers=far_peers, flags=flags))
             else:
-                skipped.append((w, team, "transit", "sector-mate: team rule, never sell transit to sector-mates"
-                                if where == "sector-mate" else "cross-ring neighbour: transit only to adjacent sectors"))
+                skipped.append((w, team, "transit", "cross-ring neighbour: transit only to our sector and adjacent sectors"))
+            # free peering, to every neighbour with no live peer file [user, 2026-11-30]. Never on top of transit
+            # either way: a peer file flips the label to peer and both files see the same bytes (round-decisions.md).
+            if not any(r["role"] in ("peer", "we sell", "we buy") for r in have):
+                files.append(dict(base, kind="peer", name=f"w{w}_{slug(team)}_peer", price="0", cap=0, served=[], flags=list(common)))
             # cache access
             if served:
                 max_mb = round(tr["one"] if len(served) == 1 else tr["two"])
                 files.append(dict(base, kind="cache_access", name=f"w{w}_{slug(team)}_cache_access", price=CACHE_PRICE,
                                   cap=math.ceil(float(CACHE_PRICE) * max_mb), served=served, max_mb=max_mb,
-                                  flags=common + (["sign this or transit, not both"] if where == "adjacent" else []) + [
+                                  flags=common + (["sign this or transit, not both"] if where in FREE_MB else []) + [
                                                   "peer link: the switch can gate it only by an AS-number list"]))
-            # Peering files are not built here: a teammate handles peering offers (user, 2026-11-19).
     order = lambda f: (0 if (f["world"] == 2 and f["kind"] == "transit") else 1 if f["kind"] == "cache_access" else 2,
                        f["world"], f["name"])
     return sorted(files, key=order), skipped
@@ -140,25 +147,22 @@ def reads(f):
         lines = [f"{t} and {me} peer: each carries traffic to the other's customers.", worth,
                  f"No payment either way. {ending}"]
     elif f["kind"] == "transit":
-        lines = [f"{t} buys transit from {me}. At most ${f['cap']} a round. {ending}",
-                 f"{t} pays {me} ${f['price']} for every Mb that crosses between them, either way, every class. No refund; link outages do not change the bill."]
+        full = f["tier"] == "full"
+        lines = [f"{t} buys {'full' if full else 'near'} transit from {me}. At most ${f['cap']} a round. {ending}",
+                 f"{t} pays {me} ${f['price']} per Mb crossing between them, either way, every class, above {f['free_mb']} Mb a round, which stays free.",
+                 f"The free {f['free_mb']} Mb is about what plain peering between them already carries. No refund; link outages do not change the bill."]
         if f["served"]:
-            lines.append(f"Includes access to {me}'s shared cache at {ixps(f['served'])}, which serves {t}'s homes over this link.")
+            lines.append(f"Includes {me}'s shared cache at {ixps(f['served'])}: its traffic to {t}'s homes counts as Mb crossing, at this price.")
         if f["reach"]:
-            lines.append(f"As of {FACT_DATE}, {me} holds agreements in this world with {len(f['reach'])} other networks.")
-        if f["far"]:
-            count = sum(len(FAR_ASES[(f["world"], prov)].split(",")) for prov in f["far"] if (f["world"], prov) in FAR_ASES)
-            lines.append(f"{me} buys transit that reaches {count} networks across the ring (when last measured)." if count
-                         else f"{me} buys transit that reaches across the ring.")
-        elif f["far_peers"]:
-            lines.append(f"{me} peers with a network on the far side of the ring.")
-        lines += [f"{me} announces these networks' routes to its transit customers; traffic to them through {me} is billed at the same price.",
-                  worth]
+            lines.append(f"As of {FACT_DATE}, {me} holds agreements in this world with {len(f['reach'])} other networks and announces their routes to {t}.")
+        lines.append(f"Includes the routes {me} buys across the ring." if full and f["far"]
+                     else "Full tier: also the routes it buys across the ring." if full
+                     else f"Near tier: not the routes {me} buys across the ring." if f["world"] in (1, 2) else f"{me} buys no routes across the ring in this world.")
     else:
-        lines = [f"{t} and {me} peer; this file covers {t}'s access to {me}'s shared cache at {ixps(f['served'])}.",
-                 f"{t} pays {me} a flat ${f['price']} per Mb for cache_mb ({f['max_mb']} Mb), the traffic the cache is expected to serve {t}'s homes each round.",
-                 "Nothing is metered: the meter does not mark cache traffic, so the fee does not depend on the round's readings.",
-                 "The fee is split equally over the round's 5 s periods. A period in which either party has a link outage is free.",
+        lines = [f"Cache access to {me}'s shared cache at {ixps(f['served'])}, stacked on top of the peering between {t} and {me}, which stays as it is.",
+                 f"{me}'s switch sends traffic from the cache's addresses to {t}'s homes only while this file is in force. Without it, none is sent; other traffic is unaffected.",
+                 f"{t} pays {me} ${f['price']} per Mb for cache_mb ({f['max_mb']} Mb), the traffic the cache is expected to serve {t}'s homes each round,",
+                 f"times the share of {me}'s Web and Video to {t} that arrived on time that round (the meter does not mark cache traffic). Nothing sent, nothing owed.",
                  f"Estimates from rules.json traffic rates. One cache: about {tr['one']:.0f} Mb a round, ${tr['one'] * tr['fee']:.0f} at "
                  f"the Tier-1's ${tr['fee']:.2f}/Mb. Two caches: about {tr['two']:.0f} Mb a round, ${tr['two'] * tr['fee']:.0f}. This file: {'one cache' if len(f['served']) == 1 else 'two caches'}.",
                  *(["A team signs this or the transit file, not both: the transit file already includes cache access."]
@@ -177,7 +181,7 @@ RULE = {"peer": "peer.rs", "transit": "transit.rs", "cache_access": "cache.rs"}
 def lib_rs(f, inline=False):
     q = lambda s: f'"{s}"'
     kind = "transit" if f["kind"] == "transit" else "peer"
-    terms = {"peer": "", "transit": f'("price", "$/Mb", {f["price"]})',
+    terms = {"peer": "", "transit": f'("price", "$/Mb", {f["price"]}), ("free_mb", "Mb", {f.get("free_mb", 0)})',
              "cache_access": f'("price", "$/Mb", {f["price"]}), ("cache_mb", "Mb", {f.get("max_mb", 0)})'}[f["kind"]]
     lines = "".join(f"        {q(r)},\n" for r in reads(f))
     rule = (HERE / RULE[f["kind"]]).read_text() if inline else f'include!("../../{RULE[f["kind"]]}");\n'

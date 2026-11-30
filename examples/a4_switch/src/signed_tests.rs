@@ -598,11 +598,20 @@ fn a_buyer_gets_every_network_its_transit_file_names() {
             assert!(!text.contains("RedBull"), "{name} names RedBull");
             let buyers = [Buyer { our_as: our, their_as: buyer.their_as, price_micros: buyer.price_micros }];
             let t = tables(&buyers);
-            assert!(text.contains("announces these networks' routes to its transit customers"), "{name}");
+            // Round 5 wording: "... holds agreements in this world with N other networks and announces their routes to <buyer>".
+            assert!(text.contains("and announces their routes to"), "{name}");
             for (team, as_id) in neighbours(&readme, world) {
                 // Never-resold providers (RedBull, GPT 1 per TODO.md) are withheld.
                 let never_resold = PAID_PROVIDERS.iter().any(|p| p.our_as == our && p.neighbour == as_id && p.never_resold);
-                if as_id == buyer.their_as || never_resold {
+                // A provider that costs us more than the buyer pays is withheld: the near tier ($0.50) does not get
+                // the routes we buy across the ring ($0.80-0.85); the full tier ($0.90) does. The file says so.
+                let above_price = PAID_PROVIDERS
+                    .iter()
+                    .any(|p| p.our_as == our && p.neighbour == as_id && p.cost_micros > buyer.price_micros);
+                if above_price {
+                    assert!(name.ends_with("_near_transit") && text.contains("Near tier: not the routes"), "{name}: withholds AS{as_id} without saying so");
+                }
+                if as_id == buyer.their_as || never_resold || above_price {
                     continue;
                 }
                 // Its label to us: provider if we pay it, else peer (or
