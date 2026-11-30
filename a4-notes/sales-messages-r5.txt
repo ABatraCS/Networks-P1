@@ -107,37 +107,37 @@ Hey! Heads up on the shared cache in W3 (IXP 4): from next round it only serves 
 === LAN Lords === [THINK: says we're signing #1422: decide that first. Also W4 #1438 price, and check which W1 peering file they signed]
 Hey! Here's what we can offer next round: W1: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 0 beyond us: ~$120 more for your homes, plus company gains. • Or full transit with our routes across the ring: $0.80, cap $400; reaches ~13 more teams across the ring: ~$390 more for your homes, plus company gains. • Please sign Claude 2's joint bid #1422 for the consortium cable across the ring (we're signing our share). W4: • We saw your transit offer #1438, thanks! What's the price per Mb? We'd sign for 1 round with a cap around $300. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== Net_doesnt_work === [READY]
+=== Net_doesnt_work === [SENT 15:13 CT]
 Hey! Here's what we can offer next round: W3: • Near transit: $0.50, cap $250; first 160 Mb free. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== network === [THINK: says we're signing #1422: decide that first]
+=== network === [SENT 15:14 CT (says we're signing #1422)]
 Hey! We don't have any agreement with you right now, and we're both paying Tier-1 fees on traffic that could go direct. Free peering would fix that. Here's what we can offer next round: W1: • Near transit: $0.50, cap $250; first 160 Mb free. • Or full transit with our routes across the ring: $0.80, cap $400; reaches ~13 more teams across the ring: ~$390 more for your homes, plus company gains. • Free peering. • Please sign Claude 2's joint bid #1422 for the consortium cable across the ring (we're signing our share). W2: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 0 beyond us: ~$120 more for your homes, plus company gains. • Or full transit with our routes across the ring: $0.85, cap $400; reaches ~6 more teams across the ring: ~$180 more for your homes, plus company gains. • Free peering. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== Network Champions === [READY]
+=== Network Champions === [SENT 15:18 CT]
 Hey! Here's what we can offer next round: W1: • Quick q on the transit we buy from you (#1139): are you OK with us reselling your routes to our transit customers?. W4: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 4 beyond us: ~$120 more for your homes, plus company gains. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== networkarena === [READY]
+=== networkarena === [SENT 15:18 CT]
 Hey! Here's what we can offer next round: W1: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 0 beyond us: ~$120 more for your homes, plus company gains. • Or full transit with our routes across the ring: $0.80, cap $400; reaches ~13 more teams across the ring: ~$390 more for your homes, plus company gains. W3: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 2 beyond us: ~$120 more for your homes, plus company gains. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== Packet Lanterns === [READY]
+=== Packet Lanterns === [SENT 15:19 CT]
 Hey! Here's what we can offer next round: W2: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 6 beyond us: ~$120 more for your homes, plus company gains. • Or full transit with our routes across the ring: $0.85, cap $400; reaches ~6 more teams across the ring: ~$180 more for your homes, plus company gains. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== Rapid Otters === [THINK: tells them we're not renewing #1278: decide that first]
-Hey! Heads up on the shared cache in W2 (IXP 7): from next round it only serves teams with cache access or transit with us (the joint bid bought the hardware; delivering its traffic is a separate service). The cache is worth about $120-180 to you; cache access is at most $90 (less if our traffic arrives late). Here's what we can offer next round: W2: • Near transit (incl. cache access): $0.50, cap $250; first 80 Mb free; reaches sector 0 beyond us: ~$120 more for your homes, +about $120-180 from the cache, plus company gains. • Or full transit with our routes across the ring (incl. cache access): $0.85, cap $400; reaches ~6 more teams across the ring: ~$180 more for your homes, plus company gains. • Or cache access only: up to $90. W4: • Heads up: we're not renewing the transit we buy from you (#1278); it carried no more than peering does. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
+=== Rapid Otters === [SENT 15:21 CT]
+Hey! Heads up on the shared cache in W2 (IXP 7): from next round it only serves teams with cache access or transit with us (the joint bid bought the hardware; delivering its traffic is a separate service). The cache is worth about $120-180 to you; cache access is at most $90 (less if our traffic arrives late). Here's what we can offer next round: W2: • Near transit (incl. cache access): $0.50, cap $250; first 80 Mb free; reaches sector 0 beyond us: ~$120 more for your homes, +about $120-180 from the cache, plus company gains. • Or full transit with our routes across the ring (incl. cache access): $0.85, cap $400; reaches ~6 more teams across the ring: ~$180 more for your homes, plus company gains. • Or cache access only: up to $90. W4: • Re #1278: see my note from earlier today (keep it with a policy exception for your full routes, or let it lapse; either is fine). Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== Silent Falcons === [READY]
+=== Silent Falcons === [SENT 15:21 CT]
 Hey! We don't have any agreement with you right now. Free peering would save us both Tier-1 fees. Here's what we can offer next round: W1: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 0 beyond us: ~$120 more for your homes, plus company gains. • Or full transit with our routes across the ring: $0.80, cap $400; reaches ~13 more teams across the ring: ~$390 more for your homes, plus company gains. • Free peering. W2: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 0 beyond us: ~$120 more for your homes, plus company gains. • Or full transit with our routes across the ring: $0.85, cap $400; reaches ~6 more teams across the ring: ~$180 more for your homes, plus company gains. • Free peering. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== spatulameow === [READY]
+=== spatulameow === [SENT 15:22 CT]
 Hey! Heads up on the shared caches in W2 (IXP 0) and W3 (IXP 4): from next round they only serve teams with cache access or transit with us (the joint bid bought the hardware; delivering its traffic is a separate service). The cache is worth about $120-180 to you in each world; cache access is at most $90 each (less if our traffic arrives late). Here's what we can offer next round: W2: • Near transit (incl. cache access): $0.50, cap $250; first 80 Mb free; reaches sector 6 beyond us: ~$120 more for your homes, +about $120-180 from the cache, plus company gains. • Or full transit with our routes across the ring (incl. cache access): $0.85, cap $400; reaches ~6 more teams across the ring: ~$180 more for your homes, plus company gains. • Or cache access only: up to $90. W3: • Near transit (incl. cache access): $0.50, cap $250; first 80 Mb free; reaches sector 2 beyond us: ~$120 more for your homes, +about $120-180 from the cache, plus company gains. • Or cache access only: up to $90. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== Stray Lanterns === [SENT 14:57 CT: check which cap they were told ($100 or $250) before uploading]
+=== Stray Lanterns === [SENT 15:23 CT]
 Hey! Here's what we can offer next round: W1: • Near transit: $0.50, cap $250; first 160 Mb free. • Or full transit with our routes across the ring: $0.80, cap $400; reaches ~13 more teams across the ring: ~$390 more for your homes, plus company gains. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== Stray Otters === [READY]
+=== Stray Otters === [SENT 15:24 CT]
 Hey! Here's what we can offer next round: W2: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 6 beyond us: ~$120 more for your homes, plus company gains. • Or full transit with our routes across the ring: $0.85, cap $400; reaches ~6 more teams across the ring: ~$180 more for your homes, plus company gains. W3: • We'd like to buy transit over your link across the ring (IXP 3 to 7). Wdyt about $0.70 per on-time Mb above 160 Mb (our peering)?. • And do you want us to forward your traffic too (to our sector and our neighbours)? We can fold that into the same deal. W4: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 4 beyond us: ~$120 more for your homes, plus company gains. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
-=== Wi-Fighters === [READY]
+=== Wi-Fighters === [SENT 15:24 CT]
 Hey! Here's what we can offer next round: W3: • Near transit: $0.50, cap $250; first 80 Mb free; reaches sector 4 beyond us: ~$120 more for your homes, plus company gains. Our free peering stays as is. Open to negotiating up until 9 PM CT, then we'll send the agreements.
 
 === NOT MESSAGED ===
@@ -155,7 +155,7 @@ W4 #1438 (LAN Lords sells us transit, cap $800, price unknown):
   Check the terms on the website first. Up to $0.60/Mb: sign. $0.60-1.00: only for 1 round with a cap of $300 or less. Above $1.00: don't.
   Decline peer #1101 only after #1438 shows as signed. The message asks them for the price.
 W4 #1278 (we buy from Rapid Otters at $0.50):
-  DECLINE the renewal. It carried no more than free peering. Their message tells them.
+  Asked them at 13:24 CT: keep it with a policy exception that gives us their full routes, or let it lapse. If they don't confirm the exception by ~9:45 PM CT, decline the renewal (it carried no more than free peering in Round 4).
 W2 Burst Lanterns (joined the caches on a no-fee condition):
   The review suggests no cache charge until Round 6. The draft still charges from Round 5; change it if you agree.
 W1 LAN Lords (the map shows a peering starting Round 5):
