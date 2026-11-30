@@ -81,10 +81,13 @@
       .map(a => ({ ...a, partner: a.a === state.team ? a.b : a.a }));
   }
   const covers = (range, n) => Array.isArray(range) && range[0] <= n && n <= range[1];
+  // R19: a signed file whose term ends the round before n renews into n unless either side declined.
+  const renews = (f, n) => f.status === "signed" && Array.isArray(f.in_force) && f.in_force[1] === n - 1 && !f.renewal_declined_by;
+  const term = (f, n) => `${f.in_force[0]}–${f.in_force[1]}${renews(f, n) ? `, renews into Round ${n}` : f.renewal_declined_by ? ", renewal declined" : ""}`;
 
   function coverage(w, team, n) {
     const files = ourFiles(w).filter(f => f.others.includes(team));
-    const signed = files.filter(f => f.status === "signed" && covers(f.in_force, n));
+    const signed = files.filter(f => f.status === "signed" && (covers(f.in_force, n) || renews(f, n)));
     const old = ourOld(w).filter(a => a.partner === team && !a.declined && covers(a.rounds, n));
     const open = files.filter(f => f.status === "open");
     return { signed, old, open };
@@ -121,7 +124,7 @@
       if (!nb.team) return [nb.as_id, el("span", { class: "muted" }, "(starter seat)"), `${nb.sector}/${nb.slot}`, pill("warn", "unclaimed"), ""];
       const c = coverage(w, nb.team, n);
       const parts = [
-        ...c.signed.map(f => `file ${f.id} ${f.kind}, Rounds ${f.in_force[0]}–${f.in_force[1]}${f.renewal_declined_by ? " (renewal declined)" : ""}`),
+        ...c.signed.map(f => `file ${f.id} ${f.kind}, Rounds ${term(f, n)}`),
         ...c.old.map(a => `old form ${a.kind}, Rounds ${a.rounds[0]}–${a.rounds[1]}`),
         ...c.open.map(f => `open file ${f.id} ${f.kind}, ${f.signedByUs ? "waiting on them" : "waiting on us"}`),
       ];
@@ -133,7 +136,7 @@
     const fileRows = files.map(f => {
       const paid = (f.would_have_paid || []).map(r => r.error ? `R${r.round}: error` : `R${r.round}: ${r.pay.map(money).join(" / ")}`).join(", ");
       return [f.id, f.status, f.others.join(", "), f.kind,
-        f.in_force ? `${f.in_force[0]}–${f.in_force[1]}` : (f.rounds ? `${f.rounds} rounds` : ""),
+        f.in_force ? term(f, n) : (f.rounds ? `${f.rounds} rounds` : ""),
         f.cap ? money(f.cap) : "0", el("div", { class: "reads" }, (f.reads || []).join(" ")), paid];
     });
 
