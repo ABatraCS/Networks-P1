@@ -211,6 +211,7 @@ global.Node = Element;
 const nodes = new Map(); const elem = id => { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); };
 global.document = { createElement: () => new Element(), getElementById: elem, querySelectorAll: () => [] };
 const text = x => x instanceof Element ? x.textContent + ' ' + x.children.map(text).join(' ') : String(x);
+const classes = x => x instanceof Element ? [x.className, ...x.children.flatMap(classes)].filter(Boolean) : [];
 """
         link_row = {"neighbour": 18, "team": "Rapid Otters", "received": 0, "paid": 37.36,
                     "agreements": [{"id": 1278, "kind": "transit", "side": "we buy"}],
@@ -230,7 +231,10 @@ data = {json.dumps(payload)}; world = 4; round = 4; render();
 let shown = text(elem('body'));
 assert.ok(shown.includes({json.dumps(TRANSIT_FLAG)}));
 assert.ok(shown.includes('1 pairs') && shown.includes('AS 18 Rapid Otters'));
-assert.ok(shown.includes('ours beyond them 0.0') && shown.includes('label: peer'));
+assert.ok(shown.includes('ours beyond them') && shown.includes('label:'));
+const used = classes(elem('body'));
+for (const name of ['chip transit', 'chip peer', 'money neg', 'zero', 'flagged'])
+  assert.ok(used.includes(name), name + ' not in ' + used.join('|'));
 round = 3; render(); shown = text(elem('body'));
 assert.ok(shown.includes('no replay') && shown.includes('No saved replay-w4-r3.simlog') && shown.includes('no log'));
 assert.ok(!shown.includes('NaN') && !shown.includes('undefined'));

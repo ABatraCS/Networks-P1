@@ -9,11 +9,16 @@
     color-scheme: light dark;
     --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
     --ok: #2a78d6; --warn: #b26a00; --warn-bg: #fff4e0; --bad: #b3261e; --bad-bg: #fbe9e7;
+    /* Agreement kinds (categorical) and money (diverging blue <-> red): dataviz reference palette, validated. */
+    --peer: #1baf7a; --transit: #eda100; --backup: #6250d6;
+    --pos: #1c5cab; --pos-bg: #e3eefc; --neg: #b3261e; --neg-bg: #fbe9e7;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #34332f;
       --ok: #3987e5; --warn: #f0b056; --warn-bg: #3a2c14; --bad: #ff8a80; --bad-bg: #3b1f1c;
+      --peer: #199e70; --transit: #c98500; --backup: #9085e9;
+      --pos: #86b6ef; --pos-bg: #1c2a3d; --neg: #ff8a80; --neg-bg: #3b1f1c;
     }
   }
   body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
@@ -34,6 +39,17 @@
   .split b { font-weight: 600; }
   details table { margin: 4px 0 8px; font-size: 13px; }
   ul { margin: 4px 0; padding-left: 20px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 0 7px 0 6px; border-radius: 9px; margin: 1px 0;
+          background: color-mix(in srgb, var(--kind) 14%, transparent); }
+  .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--kind); }
+  .chip.peer { --kind: var(--peer); } .chip.transit { --kind: var(--transit); } .chip.backup { --kind: var(--backup); }
+  .chip.unknown { --kind: var(--ink-2); }
+  .side { color: var(--ink-2); margin-left: 4px; }
+  .money { display: inline-block; padding: 0 7px; border-radius: 9px; font-variant-numeric: tabular-nums; font-weight: 600; margin: 1px 0; }
+  .money.pos { color: var(--pos); background: var(--pos-bg); }
+  .money.neg { color: var(--neg); background: var(--neg-bg); }
+  .zero { color: var(--ink-2); opacity: 0.7; }
+  tr.flagged > td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
 </style>
 </head>
 <body>
@@ -69,17 +85,21 @@
   const rounds = w => data.rounds.filter(r => r.world === w);
   const name = (r, as) => as === 100 ? "Tier-1" : `AS ${as}${r.teams[as] ? " " + r.teams[as] : ""}`;
 
+  // Our switch's labels take the colour of the agreement kind they correspond to.
+  const KIND_OF_LABEL = { peer: "peer", customer: "transit", provider: "transit", backup: "backup" };
+  const chip = (kind, text) => el("span", { class: "chip " + (["peer", "transit", "backup"].includes(kind) ? kind : "unknown") }, text);
+
   function agreementsCell(link) {
     if (!link.agreements.length) return el("span", { class: "muted" }, "none in state.json");
-    return el("div", {}, ...link.agreements.map(a =>
-      el("div", {}, `#${a.id} ${a.kind}${a.side === "mutual" ? "" : ", " + a.side}`)));
+    return el("div", {}, ...link.agreements.map(a => el("div", {}, chip(a.kind, `#${a.id} ${a.kind}`),
+      a.side === "mutual" ? null : el("span", { class: "side" }, a.side))));
   }
 
   function moneyCell(link) {
     const parts = [];
-    if (link.received) parts.push(`+$${link.received.toFixed(2)}`);
-    if (link.paid) parts.push(`−$${link.paid.toFixed(2)}`);
-    return parts.join(" ") || "—";
+    if (link.received) parts.push(el("div", {}, el("span", { class: "money pos" }, `+$${link.received.toFixed(2)}`)));
+    if (link.paid) parts.push(el("div", {}, el("span", { class: "money neg" }, `−$${link.paid.toFixed(2)}`)));
+    return parts.length ? el("div", {}, ...parts) : el("span", { class: "zero" }, "—");
   }
 
   function meteredCell(link) {
@@ -93,8 +113,10 @@
   function splitCell(link) {
     if (!link.replay) return el("span", { class: "muted" }, "no replay");
     const o = link.replay.out, i = link.replay.in;
+    // Zero amounts recede so what moved stands out.
+    const amount = ([text, value]) => el("span", value > 0 ? {} : { class: "zero" }, `${text} ${mb(value)}`);
     const line = (label, items) => el("div", {}, el("b", {}, label + " "),
-      items.map(([text, value]) => `${text} ${mb(value)}`).join(" · "));
+      ...items.flatMap((item, k) => k ? [" · ", amount(item)] : [amount(item)]));
     return el("div", { class: "split" },
       line("out:", [["to them", o.to_them], ["ours beyond them", o.ours_beyond], ["for others", o.for_others]]),
       line("in:", [["from them", i.from_them], ["beyond them to us", i.beyond_to_us], ["for others", i.for_others]]));
@@ -102,9 +124,11 @@
 
   function routesCell(link) {
     if (link.routes_used === null) return el("span", { class: "muted" }, "no log");
-    const label = link.label && link.label.length ? `label: ${link.label.join(", ")}` : "label: none logged";
+    const label = link.label && link.label.length
+      ? el("div", {}, "label: ", ...link.label.map(l => chip(KIND_OF_LABEL[l], l)))
+      : el("div", {}, "label: none logged");
     const paths = link.routes_used.map(r => r.as_path.join(" ")).join("; ");
-    return el("div", {}, el("div", {}, label), el("div", { class: "muted" }, paths || "no routes chosen through them"));
+    return el("div", {}, label, el("div", { class: "muted" }, paths || "no routes chosen through them"));
   }
 
   function pairsCell(r, link) {
@@ -126,15 +150,17 @@
     const r = rounds(world).find(x => x.round === round);
     const body = document.getElementById("body");
     if (!r) { body.replaceChildren(el("p", { class: "muted" }, "No saved rounds for this world.")); return; }
-    const rows = r.links.map(link => [
+    const headers = ["Neighbour", "Agreements", "Settled", "Metered Mb", "Replay Mb by where it moved", "Switch log", "Pairs", "Flags"];
+    // A flagged row gets a red edge.
+    const rows = r.links.map(link => el("tr", link.flags.length ? { class: "flagged" } : {}, ...[
       name(r, link.neighbour), agreementsCell(link), moneyCell(link), meteredCell(link), splitCell(link),
       routesCell(link), pairsCell(r, link),
       el("div", {}, ...link.flags.map(f => el("div", {}, el("span", { class: "pill bad" }, f)))),
-    ]);
+    ].map(cell)));
     body.replaceChildren(
       el("p", { class: "muted" }, `World ${r.world}, Round ${r.round}: our AS ${r.as_id}. Mb are real Mb.`),
       ...r.errors.map(e => el("p", { class: "alert" }, e)),
-      table(["Neighbour", "Agreements", "Settled", "Metered Mb", "Replay Mb by where it moved", "Switch log", "Pairs", "Flags"], rows),
+      el("table", {}, el("tr", {}, ...headers.map(h => el("th", {}, h))), ...rows),
     );
   }
 
