@@ -1,0 +1,3 @@
+# tests/a4_cache_gate.rs: W1 123455 (AS3) has no cache-access agreement.
+w1 123455  block
+w1 Bmobile allow

@@ -32,6 +32,7 @@ No website actions are automated. Local `rules.json` has `provisional: false`; t
 | Input isolation | `router.rs`: actual-ingress control allowlist, exact probe-egress allowlist, metadata reset and masked probe key |
 | Trace sampling | `sampler.rs` rotates the sampled class; the fourth pipeline stage marks every packet of that class entering at a border or host port, so the diary's delivery records stay on without a fifth stage (a fifth stage cost about $30 a run in timing-jittered practice runs) |
 | Tier-1 drop | `tier1.rs`: a packet whose route leaves through the Tier-1 is dropped at the first of our switches that sees it, for the classes in `A4_TIER1_DROP` (default Web, Video and Trading, which lose money there; Calls are kept, since at real Tier-1 rates some arrive within their 80 ms target, though none do on the 1/10-scale practice world; `all` drops every class). Route entries for the Tier-1's prefix carry a flag in their id; the fourth stage drops flagged packets of those classes after the trace mark, so sampled drops show in the diary's drop causes. Diary record 21 logs the classes. Covers transit and our own two towns when a peer link or the crossing fails. Not in the fairness build |
+| Shared-cache gate | `cache_access.txt` -> `build.rs` -> `cache_gate.rs`: our cache's packets (source `10.<us>.64.0/18`) to a partner marked `block` are dropped at the first of our switches; see below. Not in the fairness build |
 | Optional prefix fairness | `fairness.rs`, behind `source-fairness`; separate experimental WASM, off in default |
 
 [user] Exit ties go to the lower MED. `exit_rank` is still internal hops
@@ -165,8 +166,53 @@ in `tests/a4_signed_buyers.rs` when `A4_BASE_WASM` is set).
   for it, even if a free or resellable route exists (rank breaks equal provider
   routes by path, and AS14 sorts before AS19). Profit is judged against our
   next hop only; the buyer's $600 cap is invisible (Mb past it earn nothing
-  while the provider still bills). Cache access was dropped [user]: nothing
-  gates cache traffic, and cache-access files cannot be listed.
+  while the provider still bills). Cache-access files cannot be listed here: the
+  shared-cache gate (`cache_access.txt`, below) decides who gets cache traffic.
+
+## Shared-cache gate (`cache_access.txt`)
+
+Our shared caches send Web and Video from `10.<our AS>.64.0/18` to the homes
+of our joint-bid partners. [`cache_access.txt`](cache_access.txt) has one line
+per partner, `w2 Burst Lanterns allow`; change the last word to `block`, run
+`make test && make program`, and a person uploads `submission/switch.wasm`.
+
+- [user] Cache traffic is gated per partner AS, only for packets from our
+  caches; every other packet is untouched.
+- [user] `allow` is for a team that has signed our cache-access file OR our
+  transit file with us (transit bundles cache access); `block` is for
+  everyone else, whose cache packets are dropped because they hold no such
+  agreement.
+- [user] The shipped file lists every current partner as `allow`, so the
+  build forwards exactly as before (same tables; same delivered and dropped
+  counts as the p4-main build in `tests/a4_cache_gate.rs`'s world). The
+  user flips partners to `block`.
+- [claude] A partner with no line is allowed, so nothing changes until
+  someone writes `block`. Our own homes are never gated.
+- [claude] Team names map to AS numbers through `PARTNERS` in
+  `src/cache_access.rs` (W1 123455 AS3, Bmobile AS6; W2 Rapid Otters AS26,
+  spatulameow AS3, Burst Lanterns AS31, bevo_baddies AS32; W3 jknetwork
+  AS15, spatulameow AS19; W4 Bmobile AS10). A new joint-bid partner needs a
+  row there. A typo, a team that is not a partner in that world, a missing
+  world, a word other than allow/block or a duplicate line fails the build.
+- [claude] W3 and W4 share AS13 and the switch has no world id, so their
+  lines merge by AS number. A block is refused if the same AS number is an
+  allowed cache partner in the other world (none is today).
+- [claude] No stage is added. Stage three builds
+  `1<<34 | (ip_dst & 0x00FF0000) << 8 | (ip_src & 0x00FFC000)` into m14
+  (no shift instruction: eight doublings); stage four looks it up in the
+  probe table after the trace mark and the Tier-1 drop. Entries exist only
+  for blocked (our AS, their AS) pairs and drop, so a hit can only be our
+  cache to a blocked partner, and the entries sit on every switch (no
+  reliance on the cache showing up in `own`). Budgets: stage three
+  `alu=15` (was 4, used 0), stage four `mem=4` (was 3); 23 and 47
+  instructions. Sampled drops show in the diary's drop causes (policy).
+- [claude] Diary record 22 (`cache_gate`) lists the blocked ASes once at
+  start, and is not written when nothing is blocked. `A4_CACHE_ACCESS=<file>`
+  builds from another list (the actual-WASM test uses it).
+
+Tests: `src/cache_gate_tests.rs` (parser, keys, budgets, all-allow tables)
+and `tests/a4_cache_gate.rs` (practice world as AS5 with
+`try-hardware.py --as 5 shared-cache=3,6`, blocking 123455/AS3).
 
 ## Experimental source-prefix policing
 

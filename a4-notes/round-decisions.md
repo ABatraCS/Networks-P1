@@ -10,6 +10,17 @@ the website before clicking.
 Agents: add a row whenever a decision is made or its status changes, and move
 every open "Revisit" item into the next round's section when that round starts.
 
+## Cutoff 2026-12-01T04:00Z (10 PM CT 2026-11-30)
+
+Section started for the shared-cache gate only; open "Revisit" items from
+Round 4 have not been carried forward yet.
+
+### Switch
+
+| World | Decision | Where | Status / revisit |
+|---|---|---|---|
+| all | [user] Gate shared-cache traffic per partner: `allow` a team with a signed cache-access file OR a signed transit file with us (transit bundles cache access); `block` everyone else, whose cache packets our switch drops. Shipped with every partner `allow` (forwarding unchanged) | `examples/a4_switch/cache_access.txt`, `src/cache_gate.rs` (PR "Shared-cache gate") | **to do**: a person flips non-signers to `block`, runs `make test && make program`, uploads `submission/switch.wasm` before the cutoff and checks the dry run. Revisit whenever a cache-access or transit file is signed, declined or ends |
+
 ## Round 4 (cutoff 2026-11-20T04:00Z)
 
 Auction 2 lot state as of 2026-11-18T22:47:06Z. Auction close moved to

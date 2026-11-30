@@ -305,7 +305,7 @@ fn queues_use_hardware_budget_and_are_configured_only_once() {
 
 #[test]
 fn every_dscp_explicitly_selects_a_queue_without_inheriting_metadata() {
-    let setup = router::setup(&[], &BTreeSet::new()).into_wire();
+    let setup = router::setup(&[], &BTreeSet::new(), vec![]).into_wire();
     let table = setup
         .tables
         .iter()
@@ -602,7 +602,7 @@ fn a_lost_peer_link_moves_its_prefix_onto_the_flagged_default() {
 #[test]
 fn the_drop_entries_sit_in_the_probe_table_and_the_pipeline_keeps_four_stages() {
     let s = switch_in(info(), 11);
-    let setup = router::setup(&[], &s.tier1).into_wire();
+    let setup = router::setup(&[], &s.tier1, vec![]).into_wire();
     assert_eq!(setup.program.stages.len(), 4);
     let probe = setup.tables.iter().find(|t| t.id.0 == border::T_PROBE).unwrap();
     let drops: Vec<_> = probe

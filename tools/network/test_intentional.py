@@ -5,10 +5,11 @@ import unittest
 from pathlib import Path
 
 from tools.network.build import analyze
-from tools.network.intentional import CostDropClassifier, FLAG, KEY, PROGRAM_SHA256, program_digest
+from tools.network.intentional import CACHE_GATE_PROGRAM_SHA256, CostDropClassifier, FLAG, KEY, PROGRAM_SHA256, program_digest
 from tools.network.test_build import complete, frame, topology
 
 PROGRAM = json.loads(Path(__file__).with_name('fixtures').joinpath('tier1-program.json').read_text())
+GATE_PROGRAM = json.loads(Path(__file__).with_name('fixtures').joinpath('tier1-cache-gate-program.json').read_text())
 
 
 def entry(identifier, key, action, prefix=64, priority=0):
@@ -48,6 +49,12 @@ class IntentionalDropTest(unittest.TestCase):
         self.assertEqual(node['intentional_tier1_drops'],{'Web':1})
         self.assertEqual(node['drop_count'],0)
         self.assertEqual(node['drop_destinations'],[])
+
+    def test_the_cache_gate_program_keeps_tier1_cost_drop_inference(self):
+        self.assertEqual(program_digest(GATE_PROGRAM),CACHE_GATE_PROGRAM_SHA256)
+        install_gate=install(); install_gate['program']=copy.deepcopy(GATE_PROGRAM)
+        result=analyzed(program=install_gate)
+        self.assertEqual((result['raw_total_drops'],result['total_drops'],result['total_intentional_tier1_drops']),(1,0,1))
 
     def test_probe_control_unknown_and_disagreeing_classes_remain(self):
         for changes in [dict(ip_proto=90),dict(kind=1),dict(ip_src=0),dict(ip_src=0x0a050201),dict(ip_ttl=0)]:

@@ -31,6 +31,9 @@
 //!  20 coverage n v, then n x (kind byte, records omitted v); cumulative
 //!  21 tier1_drop DSCP mask v (bit d: DSCP d is dropped at a Tier-1 exit,
 //!              tier1.rs); written once, after the header
+//!  22 cache_gate n v, then n x AS v: the partners whose shared-cache
+//!              traffic we drop (cache_gate.rs); written once, after
+//!              tier1_drop, and only when n > 0
 //! Kinds 9, 10, 13 and 92 are unused: tab, LF, CR and backslash.
 //! Records 3, 5 and 6 are periodic and share one write per period (`next_period_after`), after
 //! the selfcheck and before the coverage when those have changed. Records
@@ -79,6 +82,7 @@ const KIND_FILL: u8 = 11;
 const KIND_SELFCHECK: u8 = 12;
 const KIND_COVERAGE: u8 = 20;
 const KIND_TIER1_DROP: u8 = 21;
+const KIND_CACHE_GATE: u8 = 22;
 
 /// Why the controller changed its belief about a link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -234,6 +238,18 @@ impl Diary {
     pub fn tier1_drop(&mut self, mask: u64) -> Vec<Action> {
         let mut b = vec![KIND_TIER1_DROP];
         varint(&mut b, mask);
+        self.write(vec![b], false)
+    }
+
+    /// Nothing when no partner is blocked, so an all-allow build logs
+    /// exactly what it did before the gate existed.
+    pub fn cache_gate(&mut self, blocked: &[u32]) -> Vec<Action> {
+        if blocked.is_empty() {
+            return vec![];
+        }
+        let mut b = vec![KIND_CACHE_GATE];
+        varint(&mut b, blocked.len() as u64);
+        blocked.iter().for_each(|&a| varint(&mut b, a as u64));
         self.write(vec![b], false)
     }
 
