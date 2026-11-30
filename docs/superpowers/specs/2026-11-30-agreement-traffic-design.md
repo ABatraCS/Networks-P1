@@ -21,7 +21,8 @@ $0.50/Mb on bytes that peering #636 carries free.
     and traffic it handed us for others.
 - Expand a row to see every source AS -> destination AS pair with Mb.
 - From the round's switch log, when saved: the label our switch gave the
-  neighbour and the routes it gave us (AS paths).
+  neighbour and the routes our switch chose through it (AS paths; the
+  log keeps only chosen routes, not every route offered).
 - A flag when we buy transit from a neighbour and none of the traffic
   went beyond it, and when one link has both a peer and a transit
   agreement.

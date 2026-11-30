@@ -90,5 +90,82 @@ class BorderMixTest(unittest.TestCase):
             at.border_mix(write_jsonl(folder, lines), US, TIER1_MBPS)
 
 
+ME = "JalebiStreet"
+TEAMS = {US: ME, THEM: "Rapid Otters", 19: "123455", 21: "Toyotathon"}
+TRANSIT_FLAG = "We buy transit here, but none of our traffic went beyond this AS"
+LABEL_FLAG = "Peer and transit agreements on one link: routing follows one label, every file bills"
+
+
+def leg(agreement_id, buyer, seller, kind):
+    return {"id": agreement_id, "buyer": buyer, "seller": seller, "kind": kind, "active": True}
+
+
+def rows_for(legs, mix, statement=None):
+    statement = statement or {"paid_by": {}, "paid_to": {}}
+    return {row["neighbour"]: row for row in at.link_rows(US, TEAMS, legs, ME, statement, None, mix, None)}
+
+
+class LinkRowsTest(unittest.TestCase):
+    def test_bought_transit_that_carried_only_its_own_traffic_is_flagged(self):
+        legs = [leg(636, ME, "Rapid Otters", "peer"), leg(1278, ME, "Rapid Otters", "transit")]
+        mix = {(THEM, "out", US, THEM, "Video"): 37.04, (THEM, "in", THEM, US, "Video"): 37.68}
+        row = rows_for(legs, mix, {"paid_by": {}, "paid_to": {"18": 37.36}})[THEM]
+        self.assertEqual(row["paid"], 37.36)
+        self.assertEqual(row["replay"]["out"], {"to_them": 37.04, "ours_beyond": 0, "for_others": 0})
+        self.assertEqual(row["agreements"], [{"id": 636, "kind": "peer", "side": "mutual"},
+                                             {"id": 1278, "kind": "transit", "side": "we buy"}])
+        self.assertEqual(row["flags"], [TRANSIT_FLAG, LABEL_FLAG])
+
+    def test_bought_transit_that_went_beyond_is_not_flagged(self):
+        legs = [leg(1278, ME, "Rapid Otters", "transit")]
+        row = rows_for(legs, {(THEM, "out", US, FAR, "Video"): 5.0})[THEM]
+        self.assertEqual(row["replay"]["out"]["ours_beyond"], 5.0)
+        self.assertEqual(row["flags"], [])
+
+    def test_sold_transit_is_not_flagged(self):
+        legs = [leg(509, "123455", ME, "transit")]
+        row = rows_for(legs, {(19, "in", 19, US, "Web"): 30.0})[19]
+        self.assertEqual(row["agreements"], [{"id": 509, "kind": "transit", "side": "we sell"}])
+        self.assertEqual(row["flags"], [])
+
+    def test_traffic_without_agreement_and_tier1(self):
+        rows = rows_for([], {(FAR, "in", FAR, US, "Web"): 2.0, (TIER1, "in", 201, US, "Video"): 9.0})
+        self.assertEqual(list(rows), [FAR])
+        self.assertEqual(rows[FAR]["agreements"], [])
+
+    def test_no_replay_gives_no_breakdown_and_no_transit_flag(self):
+        row = rows_for([leg(1278, ME, "Rapid Otters", "transit")], None)[THEM]
+        self.assertIsNone(row["replay"])
+        self.assertEqual(row["pairs"], [])
+        self.assertEqual(row["flags"], [])
+
+
+class BuildTest(unittest.TestCase):
+    def test_round_without_replay_reports_it(self):
+        state = {"team": ME, "as_of": "2026-11-30T18:39:00Z",
+                 "worlds": {"4": {"map": [{"as_id": a, "team": t} for a, t in TEAMS.items()]}},
+                 "agreements": [], "agreement_files": [
+                     {"id": 1278, "world": 4, "status": "signed", "in_force": [4, 4],
+                      "parties_as_written": [ME, "Rapid Otters"],
+                      "parties": [{"team": ME}, {"team": "Rapid Otters"}],
+                      "links": [[ME, "Rapid Otters", "transit"]]}]}
+        readings = ("from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,on_time,late,lost,"
+                    "returned,returned_on_time\n13,JalebiStreet,18,Rapid Otters,0,0,5,2,Video,1000000,1000000,0,0,0,0\n")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "state.json").write_text(json.dumps(state))
+            (root / "statement-w4-r4.json").write_text(json.dumps({"as_id": US, "paid_by": {}, "paid_to": {"18": 4.0}}))
+            (root / "readings-w4-r4.csv").write_text(readings)
+            data = at.build([root], replay_roots=[root])
+        self.assertEqual(data["state_as_of"], "2026-11-30T18:39:00Z")
+        [round_data] = data["rounds"]
+        self.assertIsNone(round_data["replay"])
+        self.assertTrue(any("replay-w4-r4.simlog" in error for error in round_data["errors"]))
+        [row] = round_data["links"]
+        self.assertEqual((row["neighbour"], row["paid"]), (THEM, 4.0))
+        self.assertEqual(row["metered"]["out"], {"mb": 8.0, "on_time_mb": 8.0})
+        self.assertEqual(row["agreements"], [{"id": 1278, "kind": "transit", "side": "we buy"}])
+
+
 if __name__ == "__main__":
     unittest.main()
