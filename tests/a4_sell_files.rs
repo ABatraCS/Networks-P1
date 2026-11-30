@@ -72,8 +72,8 @@ fn embedded_deals_are_as_specified() {
         match f.kind {
             "peer" => { assert_eq!(d.cap, 0, "{n}"); assert!(terms.is_empty(), "{n}"); }
             "transit" => {
-                // Two tiers: near $0.50 capped at $100, full $0.90 capped at $300; 80 Mb free (adjacent), 160 (sector-mate) or 40 (across the ring).
-                let (price, cap) = if n.ends_with("_near_transit") { (500_000, 100) } else { assert!(n.ends_with("_full_transit"), "{n}"); (900_000, 300) };
+                // Two tiers: near $0.50 capped at $100, full at our cost (W1 $0.80, W2 $0.85) capped at $300; 80 Mb free (adjacent), 160 (sector-mate) or 40 (across the ring).
+                let (price, cap) = if n.ends_with("_near_transit") { (500_000, 100) } else { assert!(n.ends_with("_full_transit"), "{n}"); (if f.world == 1 { 800_000 } else { 850_000 }, 300) };
                 assert_eq!(d.cap, cap, "{n}");
                 let free = term(&f, "free_mb");
                 assert!([40_000_000, 80_000_000, 160_000_000].contains(&free), "{n}: free_mb {free}");

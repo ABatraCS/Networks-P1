@@ -30,10 +30,10 @@ switch_program_sdk::agreement_program! {
     links: [("spatulameow", "JalebiStreet", "transit")],
     cap: 300,
     rounds: 1,
-    terms: [("price", "$/Mb", 0.90), ("free_mb", "Mb", 80)],
+    terms: [("price", "$/Mb", 0.85), ("free_mb", "Mb", 80)],
     reads: [
         "spatulameow buys full transit from JalebiStreet. At most $300 a round. 1 round, then renews unless either side declines.",
-        "spatulameow pays JalebiStreet $0.90 per Mb crossing between them, either way, every class, above 80 Mb a round, which stays free.",
+        "spatulameow pays JalebiStreet $0.85 per Mb crossing between them, either way, every class, above 80 Mb a round, which stays free.",
         "The free 80 Mb is about what plain peering between them already carries. No refund; link outages do not change the bill.",
         "Includes JalebiStreet's shared cache at IXP 0: its traffic to spatulameow's homes counts as Mb crossing, at this price.",
         "As of 2026-11-30, JalebiStreet holds agreements in this world with 9 other networks and announces their routes to spatulameow.",

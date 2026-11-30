@@ -31,6 +31,9 @@ CACHE_PRICE = "0.75"
 # Transit tiers [user, 2026-11-30]: near (no routes we buy across the ring) and full (all of them).
 # The switch gives a buyer a provider's routes only if the buyer pays at least that provider's cost (PAID_PROVIDERS).
 TIERS = {"near": ("0.50", 100), "full": ("0.90", 300)}
+# Full-tier price per world [user, 2026-11-30]: W1 at our cost from Network Champions ($0.80), so the gain is the
+# $0.30 over near on local traffic; W2 likewise at our cost from 123455 ($0.85).
+FULL_PRICE = {1: "0.80", 2: "0.85"}
 # Mb a round that plain peering already carries between us (Round 3/4 readings), free under transit.
 FREE_MB = {"adjacent": 80, "sector-mate": 160, "cross-ring": 40}  # cross-ring: ~30 Mb in Round 4 (W3 123455, W4 LAN Lords)
 # Teams that own a link across the ring (runs/r4 world-map pages, Round 4): they reach across themselves,
@@ -108,6 +111,8 @@ def plan(state, rules):
                 for tier, (price, cap) in TIERS.items():
                     if tier == "full" and (not resold or (w, team) in OWN_CROSS_RING):
                         continue  # no routes across the ring to resell in this world: the full tier would only cost more
+                    if tier == "full":
+                        price = FULL_PRICE.get(w, price)
                     files.append(dict(base, kind="transit", tier=tier, name=f"w{w}_{slug(team)}_{tier}_transit", price=price,
                                       cap=cap, free_mb=FREE_MB[where], served=served,
                                       far=resold if tier == "full" else [],

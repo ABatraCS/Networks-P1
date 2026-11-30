@@ -30,10 +30,10 @@ switch_program_sdk::agreement_program! {
     links: [("Stray Lanterns", "JalebiStreet", "transit")],
     cap: 300,
     rounds: 1,
-    terms: [("price", "$/Mb", 0.90), ("free_mb", "Mb", 160)],
+    terms: [("price", "$/Mb", 0.80), ("free_mb", "Mb", 160)],
     reads: [
         "Stray Lanterns buys full transit from JalebiStreet. At most $300 a round. 1 round, then renews unless either side declines.",
-        "Stray Lanterns pays JalebiStreet $0.90 per Mb crossing between them, either way, every class, above 160 Mb a round, which stays free.",
+        "Stray Lanterns pays JalebiStreet $0.80 per Mb crossing between them, either way, every class, above 160 Mb a round, which stays free.",
         "The free 160 Mb is about what plain peering between them already carries. No refund; link outages do not change the bill.",
         "As of 2026-11-30, JalebiStreet holds agreements in this world with 8 other networks and announces their routes to Stray Lanterns.",
         "Includes the routes JalebiStreet buys across the ring.",

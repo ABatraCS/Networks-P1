@@ -5,57 +5,57 @@ In every file JalebiStreet can only be paid. All run 1 round, then renew unless 
 
 | World | Team | AS | Where | File | Kind | Price | Cap | Flags |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Claude 1 | 1 | adjacent | `w1/w1_claude_1_full_transit.wasm` | transit | $0.90/Mb | $300 | AI seat: acts after results, not before tonight's cutoff; sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | Claude 1 | 1 | adjacent | `w1/w1_claude_1_full_transit.wasm` | transit | $0.80/Mb | $300 | AI seat: acts after results, not before tonight's cutoff; sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | Claude 1 | 1 | adjacent | `w1/w1_claude_1_near_transit.wasm` | transit | $0.50/Mb | $100 | AI seat: acts after results, not before tonight's cutoff; sign one transit file at most; transit includes the cache, so not with cache access either |
-| 1 | Anycast Badgers | 2 | adjacent | `w1/w1_anycast_badgers_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | Anycast Badgers | 2 | adjacent | `w1/w1_anycast_badgers_full_transit.wasm` | transit | $0.80/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | Anycast Badgers | 2 | adjacent | `w1/w1_anycast_badgers_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | 123455 | 3 | adjacent | `w1/w1_123455_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
 | 1 | 123455 | 3 | adjacent | `w1/w1_123455_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
-| 1 | boneless | 4 | adjacent | `w1/w1_boneless_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | boneless | 4 | adjacent | `w1/w1_boneless_full_transit.wasm` | transit | $0.80/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | boneless | 4 | adjacent | `w1/w1_boneless_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | Bmobile | 6 | sector-mate | `w1/w1_bmobile_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
-| 1 | Bmobile | 6 | sector-mate | `w1/w1_bmobile_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | Bmobile | 6 | sector-mate | `w1/w1_bmobile_full_transit.wasm` | transit | $0.80/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | Bmobile | 6 | sector-mate | `w1/w1_bmobile_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
-| 1 | Stray Lanterns | 7 | sector-mate | `w1/w1_stray_lanterns_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | Stray Lanterns | 7 | sector-mate | `w1/w1_stray_lanterns_full_transit.wasm` | transit | $0.80/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | Stray Lanterns | 7 | sector-mate | `w1/w1_stray_lanterns_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | network | 8 | sector-mate | `w1/w1_network_peer.wasm` | peer | free | $0 |  |
-| 1 | network | 8 | sector-mate | `w1/w1_network_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | network | 8 | sector-mate | `w1/w1_network_full_transit.wasm` | transit | $0.80/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | network | 8 | sector-mate | `w1/w1_network_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
-| 1 | Claude 2 | 9 | adjacent | `w1/w1_claude_2_full_transit.wasm` | transit | $0.90/Mb | $300 | AI seat: acts after results, not before tonight's cutoff; sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | Claude 2 | 9 | adjacent | `w1/w1_claude_2_full_transit.wasm` | transit | $0.80/Mb | $300 | AI seat: acts after results, not before tonight's cutoff; sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | Claude 2 | 9 | adjacent | `w1/w1_claude_2_near_transit.wasm` | transit | $0.50/Mb | $100 | AI seat: acts after results, not before tonight's cutoff; sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | LAN Lords | 10 | adjacent | `w1/w1_lan_lords_peer.wasm` | peer | free | $0 |  |
-| 1 | LAN Lords | 10 | adjacent | `w1/w1_lan_lords_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | LAN Lords | 10 | adjacent | `w1/w1_lan_lords_full_transit.wasm` | transit | $0.80/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | LAN Lords | 10 | adjacent | `w1/w1_lan_lords_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | Silent Falcons | 11 | adjacent | `w1/w1_silent_falcons_peer.wasm` | peer | free | $0 |  |
-| 1 | Silent Falcons | 11 | adjacent | `w1/w1_silent_falcons_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | Silent Falcons | 11 | adjacent | `w1/w1_silent_falcons_full_transit.wasm` | transit | $0.80/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | Silent Falcons | 11 | adjacent | `w1/w1_silent_falcons_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
-| 1 | networkarena | 12 | adjacent | `w1/w1_networkarena_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 1 | networkarena | 12 | adjacent | `w1/w1_networkarena_full_transit.wasm` | transit | $0.80/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 1 | networkarena | 12 | adjacent | `w1/w1_networkarena_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
-| 2 | Packet Lanterns | 2 | adjacent | `w2/w2_packet_lanterns_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | Packet Lanterns | 2 | adjacent | `w2/w2_packet_lanterns_full_transit.wasm` | transit | $0.85/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | Packet Lanterns | 2 | adjacent | `w2/w2_packet_lanterns_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | spatulameow | 3 | adjacent | `w2/w2_spatulameow_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
-| 2 | spatulameow | 3 | adjacent | `w2/w2_spatulameow_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | spatulameow | 3 | adjacent | `w2/w2_spatulameow_full_transit.wasm` | transit | $0.85/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | spatulameow | 3 | adjacent | `w2/w2_spatulameow_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
-| 2 | Stray Otters | 4 | adjacent | `w2/w2_stray_otters_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | Stray Otters | 4 | adjacent | `w2/w2_stray_otters_full_transit.wasm` | transit | $0.85/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | Stray Otters | 4 | adjacent | `w2/w2_stray_otters_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
-| 2 | GPT 2 | 25 | adjacent | `w2/w2_gpt_2_full_transit.wasm` | transit | $0.90/Mb | $300 | AI seat: acts after results, not before tonight's cutoff; already buys at $0.50: send only after #894's renewal is declined, or both bill the same bytes; sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | GPT 2 | 25 | adjacent | `w2/w2_gpt_2_full_transit.wasm` | transit | $0.85/Mb | $300 | AI seat: acts after results, not before tonight's cutoff; already buys at $0.50: send only after #894's renewal is declined, or both bill the same bytes; sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | GPT 2 | 25 | adjacent | `w2/w2_gpt_2_near_transit.wasm` | transit | $0.50/Mb | $100 | AI seat: acts after results, not before tonight's cutoff; already buys at $0.50: send only after #894's renewal is declined, or both bill the same bytes; sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | Rapid Otters | 26 | adjacent | `w2/w2_rapid_otters_cache_access.wasm` | cache access | $0.75/Mb up to 120 Mb | $90 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
-| 2 | Rapid Otters | 26 | adjacent | `w2/w2_rapid_otters_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | Rapid Otters | 26 | adjacent | `w2/w2_rapid_otters_full_transit.wasm` | transit | $0.85/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | Rapid Otters | 26 | adjacent | `w2/w2_rapid_otters_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | Silent Falcons | 27 | adjacent | `w2/w2_silent_falcons_peer.wasm` | peer | free | $0 |  |
-| 2 | Silent Falcons | 27 | adjacent | `w2/w2_silent_falcons_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | Silent Falcons | 27 | adjacent | `w2/w2_silent_falcons_full_transit.wasm` | transit | $0.85/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | Silent Falcons | 27 | adjacent | `w2/w2_silent_falcons_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | network | 28 | adjacent | `w2/w2_network_peer.wasm` | peer | free | $0 |  |
-| 2 | network | 28 | adjacent | `w2/w2_network_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | network | 28 | adjacent | `w2/w2_network_full_transit.wasm` | transit | $0.85/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | network | 28 | adjacent | `w2/w2_network_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
-| 2 | Anycast Badgers | 30 | sector-mate | `w2/w2_anycast_badgers_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | Anycast Badgers | 30 | sector-mate | `w2/w2_anycast_badgers_full_transit.wasm` | transit | $0.85/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | Anycast Badgers | 30 | sector-mate | `w2/w2_anycast_badgers_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | Burst Lanterns | 31 | sector-mate | `w2/w2_burst_lanterns_cache_access.wasm` | cache access | $0.75/Mb up to 192 Mb | $144 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
-| 2 | Burst Lanterns | 31 | sector-mate | `w2/w2_burst_lanterns_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | Burst Lanterns | 31 | sector-mate | `w2/w2_burst_lanterns_full_transit.wasm` | transit | $0.85/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | Burst Lanterns | 31 | sector-mate | `w2/w2_burst_lanterns_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_cache_access.wasm` | cache access | $0.75/Mb up to 192 Mb | $144 | sign this or transit, not both; peer link: the switch can gate it only by an AS-number list |
-| 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_full_transit.wasm` | transit | $0.90/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
+| 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_full_transit.wasm` | transit | $0.85/Mb | $300 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 2 | bevo_baddies | 32 | sector-mate | `w2/w2_bevo_baddies_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 3 | 123455 | 3 | cross-ring | `w3/w3_123455_near_transit.wasm` | transit | $0.50/Mb | $100 | sign one transit file at most; transit includes the cache, so not with cache access either |
 | 3 | Claude 2 | 9 | adjacent | `w3/w3_claude_2_near_transit.wasm` | transit | $0.50/Mb | $100 | AI seat: acts after results, not before tonight's cutoff; sign one transit file at most; transit includes the cache, so not with cache access either |
