@@ -30,7 +30,7 @@
 w1 123455          block
 w1 Bmobile         allow
 
-w2 Rapid Otters    block
+w2 Rapid Otters    allow
 w2 spatulameow     allow
 w2 Burst Lanterns  block
 w2 bevo_baddies    block
