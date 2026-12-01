@@ -59,13 +59,19 @@ details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12
     if(file.source==="old form")return `${id}: outside its term; old-form agreements do not renew — sign a file to continue`;
     return `${id}: ${file.waiting_on?.length?"waiting on "+file.waiting_on.join(", "):"open; activation unconfirmed"}`;
   }
+  // Evidence grouped by state [user, 2026-11-30]: signed, renewing, offered but unsigned, ended.
+  const group=(label,items,render,cls="small")=>(items&&items.length)?[el("div",{class:cls},el("strong",{},label+":")),...items.map(render)]:[];
   const statusLabel=g=>g.renewal_only?"covered · renewal expected":
     g.priority<=2 && g.via?.length===1 && g.via[0]==="transit"
       ? (g.status==="covered"?"covered by transit":"pending transit") : g.status;
   function rows(goals){return goals.map(g=>[
     `W${g.world}`,el("span",{class:"badge "+(g.status==="covered"?"ok":"bad")},statusLabel(g)),
     el("div",{},el("strong",{},g.target),el("div",{class:"muted small"},g.as_id?`AS${g.as_id} · ${g.note}`:g.note)),
-    el("div",{},...(g.active||[]).map(f=>el("div",{},fileStatus(f))),...(g.renewing||[]).map(f=>el("div",{},fileStatus(f))),...(g.ended||[]).map(f=>el("div",{class:"muted small"},fileStatus(f))),...(g.pending||[]).map(f=>el("div",{class:f.waiting_on_us?"bad":""},fileStatus(f))),
+    el("div",{},
+      ...group("Signed",g.active,f=>el("div",{},fileStatus(f))),
+      ...group("Renewing",g.renewing,f=>el("div",{},fileStatus(f))),
+      ...group("Offered, unsigned",g.pending,f=>el("div",{class:f.waiting_on_us?"bad":""},fileStatus(f))),
+      ...group("Ended",g.ended,f=>el("div",{class:"muted small"},fileStatus(f)),"muted small"),
       ...(g.status==="missing"?[el("div",{},"No agreement covers this cutoff, including renewals; no matching pending file.")]:[]),
       ...(g.other_links?.length?[el("div",{class:"muted small"},`Other agreements (${g.other_links.map(l=>l.kind).join(", ")}) do not provide ordinary neighbour connectivity.`)]:[]),
       ...(g.candidates?.length?[el("div",{class:"muted small"},`Opposite-pass partners: ${g.candidates.join(", ")}`)]:[]))
