@@ -27,7 +27,7 @@
 # Anything after # is a comment: put the agreement number and when you read
 # it there.
 
-w1 123455          block
+w1 123455          allow
 w1 Bmobile         allow
 
 w2 Rapid Otters    allow
