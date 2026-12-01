@@ -513,10 +513,11 @@ fn w1_network_champions_routes_go_to_buyers_paying_at_least_its_cost() {
 
 #[test]
 fn cross_ring_peers_are_free_routes_for_buyers() {
-    // W3 123455 (AS3) and W4 LAN Lords (AS30) are peers: free, so a buyer
+    // W3 123455 (AS3) is a peer: free, so a buyer
     // gets them and their customers' routes. Seat 13 serves both worlds.
     const W34: &[Buyer] = &[Buyer { our_as: 13, their_as: 10, price_micros: PRICE }];
-    for (n, far) in [(3u32, 2u32), (30, 31)] {
+    // W4 LAN Lords (AS30) became a paid provider (#1438, $0.80) for Round 5: see policy_rules.rs.
+    for (n, far) in [(3u32, 2u32)] {
         assert!(policy::announce_with(&ann(13, n, n, A4_PEER, &[n], 10, A4_PEER), &tables(W34)));
         assert!(policy::announce_with(&ann(13, far, n, A4_PEER, &[n, far], 10, A4_PEER), &tables(W34)));
         // And the buyer's route goes to them.
@@ -594,6 +595,10 @@ fn a_buyer_gets_every_network_its_transit_file_names() {
             }
             let entries = parse(&name).or_else(|_| parse(&format!("{name}\nshared-seat-ok {name}"))).unwrap();
             let buyer = &entries[0];
+            // A team we buy transit from is never sold transit (W4 LAN Lords, #1438): skip its sell file.
+            if PAID_PROVIDERS.iter().any(|p| p.our_as == our && p.neighbour == buyer.their_as) {
+                continue;
+            }
             let text = std::fs::read_to_string(&path).unwrap();
             assert!(!text.contains("RedBull"), "{name} names RedBull");
             let buyers = [Buyer { our_as: our, their_as: buyer.their_as, price_micros: buyer.price_micros }];
@@ -609,7 +614,8 @@ fn a_buyer_gets_every_network_its_transit_file_names() {
                     .iter()
                     .any(|p| p.our_as == our && p.neighbour == as_id && p.cost_micros > buyer.price_micros);
                 if above_price {
-                    assert!(name.ends_with("_near_transit") && text.contains("Near tier: not the routes"), "{name}: withholds AS{as_id} without saying so");
+                    // W4 files built before #1438 say we buy nothing across the ring there; near buyers never get it either way.
+                    assert!(name.ends_with("_near_transit") && (text.contains("Near tier: not the routes") || text.contains("buys no routes across the ring in this world")), "{name}: withholds AS{as_id} without saying so");
                 }
                 if as_id == buyer.their_as || never_resold || above_price {
                     continue;

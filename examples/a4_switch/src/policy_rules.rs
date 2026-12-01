@@ -47,6 +47,10 @@ pub const PAID_PROVIDERS: &[PaidProvider] = &[
     // read Network Champions had signed and we had not. Not local-only, so
     // with no W1 buyers nothing changes from the usual rule.
     PaidProvider { our_as: 5, neighbour: 27, cost_micros: 800_000, local_only: false, never_resold: false },
+    // W4 JalebiStreet -> LAN Lords (AS30), #1438 at $0.80/Mb on on-time Mb, cap $800, signed for Round 5
+    // [user, 2026-11-30 ~21:40 CT: wanted for the link across the ring, and it renews]. Its routes go only to buyers
+    // paying at least $0.80, so W4 123455 (#509, $0.50) does not get them. AS30 in W3 is not our neighbour.
+    PaidProvider { our_as: 13, neighbour: 30, cost_micros: 800_000, local_only: false, never_resold: false },
 ];
 
 /// Providers ranked after every other provider, still before the Tier-1:
