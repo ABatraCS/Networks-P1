@@ -177,8 +177,8 @@ Claude 1, W3 near transit: listing it makes W4's GPT 1 (our provider, #1363) a c
 Lucky Comets, W3 near transit: same shared-seat problem with W4's Rapid Otters.
 
 === 9:50 PM CT ===
-1. Withdraw every unsigned offer on the website.
-2. python3 tools/sync_sales.py (after PR #53 is merged and pulled; until then, run it in .claude/worktrees/agent-a57bdcb2d8acf8ca6)
+1. Don't withdraw anything [user]: a team that signs after 9:50 gets no cache this round; that's on them.
+2. python3 tools/sync_sales.py (in the main checkout; PR #53 is merged)
 3. make test && make program
 4. Upload submission/switch.wasm and check the dry run. Fallback: upload an all-allow build around 9:30.
 
