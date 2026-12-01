@@ -142,8 +142,20 @@ def report(state):
                 elif l["kind"] == "transit" and l["buyer"] == team and l["seller"] == me:
                     matching.append(l)
             as_id = next((n["as_id"] for n in world.get("map", []) if n.get("team") == team), 0)
+            # What to do about it before the 9:50 PM sync [user, 2026-11-30].
+            signed = [l for l in matching if l["source"] == "file" and l.get("status") == "signed"]
+            open_ids = sorted({l["id"] for l in matching if l["source"] == "file" and l.get("status") == "open"})
+            if signed:
+                todo = "Covered: the 9:50 sync allows its cache traffic."
+            elif len(open_ids) > 1:
+                todo = (f"{len(open_ids)} offers up ({', '.join(f'#{i}' for i in open_ids)}): withdraw all but one, "
+                        "or signing both bills twice. Then nudge them to sign before 9:50.")
+            elif open_ids:
+                todo = f"Offer #{open_ids[0]} is up but unsigned: nudge {team} to sign before 9:50."
+            else:
+                todo = "Nothing offered: upload their file if they replied, or its cache traffic is blocked at 9:50."
             goal(4, f"Cache access or transit for {team}", matching, partner=team, as_id=as_id,
-                 note="Shares our cache: needs a signed cache-access file, or transit bought from us")
+                 note="Shares our cache: needs a signed cache-access file, or transit bought from us. " + todo)
 
         for file in files.values():
             if file.get("status") not in ("open", "signed"):
