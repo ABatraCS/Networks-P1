@@ -30,3 +30,18 @@
 # name is world:AS, e.g. `shared-seat-ok w4:AS18`.
 
 transit w2 AS25 $0.50/Mb    # GPT 2, #894 (renews into R4; peer #617 beside it), read 21:12 CT 2026-11-19
+
+# BEGIN sync_sales: written by tools/sync_sales.py from state as_of 2026-12-01T03:46:29Z, round 5.
+# Do not edit inside this block: rerun the script. Hand-written lines go above or below it.
+w1_bmobile_near_transit                     # #1531 Bmobile AS6, $0.50/Mb
+# END sync_sales
+
+# [user, 2026-11-30 21:45 CT] List the W4 transit buyers even though the shared
+# AS13 seat gives the same-numbered W3 team our routes free (Anycast Badgers AS10,
+# Claude 2 AS9, spatulameow AS19). State as_of 2026-12-01T03:39:36Z.
+w4_bmobile_near_transit                     # #1540 Bmobile AS10, $0.50/Mb
+shared-seat-ok w4_bmobile_near_transit
+transit w4 AS9 $0.50/Mb                     # #897 GPT 2
+shared-seat-ok w4:AS9
+transit w4 AS19 $0.50/Mb                    # #509 123455
+shared-seat-ok w4:AS19
