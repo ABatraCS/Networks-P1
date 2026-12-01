@@ -6,10 +6,12 @@ import threading
 import time
 from pathlib import Path
 
+from tools.sell_list import caches
 from tools.traffic.routes import agreement_links
 
 ROOT = Path(__file__).resolve().parents[2]
-LAST_ROUND = json.loads((ROOT / "rules.json").read_text())["scoring"]["rounds_counted"]
+RULES = json.loads((ROOT / "rules.json").read_text())
+LAST_ROUND = RULES["scoring"]["rounds_counted"]
 CONNECTIVITY_KINDS = ("peer", "paid_peering", "transit")
 REFRESH_SECONDS = 5  # At most 12 requests/minute here, below the API's 30/minute team limit.
 
@@ -123,6 +125,25 @@ def report(state):
         goal(3, "Buy at least one backup transit", backup,
              note="One signed purchase covers this target. Opposite-pass sector partners can survive our pass failing.",
              candidates=candidates)
+
+        # Every team we share a cache with pays for it [user, 2026-11-30]: a cache-access file
+        # (terms carry cache_mb; its link is labelled peer) or a transit file in which they buy from us.
+        cache_ids = {id for id, f in files.items() if any(t[0] == "cache_mb" for t in f.get("terms") or [])}
+        sharing = sorted({t for teams in caches(state, world_id, me, world, RULES["world"]["ixps"]).values()
+                          for t in teams})
+        for team in sharing:
+            matching = []
+            for l in links:
+                if l["source"] != "file":
+                    continue
+                if l["id"] in cache_ids and {l["buyer"], l["seller"]} == {me, team}:
+                    used.add(link_key(l))
+                    matching.append(dict(l, kind="cache_access"))
+                elif l["kind"] == "transit" and l["buyer"] == team and l["seller"] == me:
+                    matching.append(l)
+            as_id = next((n["as_id"] for n in world.get("map", []) if n.get("team") == team), 0)
+            goal(4, f"Cache access or transit for {team}", matching, partner=team, as_id=as_id,
+                 note="Shares our cache: needs a signed cache-access file, or transit bought from us")
 
         for file in files.values():
             if file.get("status") not in ("open", "signed"):

@@ -99,6 +99,39 @@ class PriorityTest(unittest.TestCase):
         self.assertTrue(any(r["status"]=="unavailable" for r in result["extras"]))
 
 
+class CachePartnerTest(unittest.TestCase):
+    def cache_state(self):
+        state=fixture()
+        state["worlds"]["1"]["hardware"]=[dict(key="shared_cache",state="installed at IXP 1")]
+        bid=file(9,[],"signed",[4,9],True); bid["terms"]=[["bid","shared_cache"]]
+        bid["parties"]=[dict(team="Us",signed=True),dict(team="Neighbour",signed=True)]
+        state["agreement_files"]=[bid]
+        return state
+
+    def goal(self,result):
+        return [g for g in result["urgent"]+result["covered"] if g["priority"]==4]
+
+    def test_cache_partner_without_file_is_urgent(self):
+        [g]=self.goal(urgent.report(self.cache_state()))
+        self.assertEqual((g["partner"],g["status"]),("Neighbour","missing"))
+
+    def test_cache_access_file_covers_and_is_not_an_extra(self):
+        state=self.cache_state()
+        f=file(10,[["N","U","peer"]],"signed",[4,4],True); f["terms"]=[["price","$/Mb","0.75",1],["cache_mb","Mb","120",1]]
+        state["agreement_files"].append(f)
+        result=urgent.report(state)
+        [g]=self.goal(result)
+        self.assertEqual((g["status"],g["via"]),("covered",["cache_access"]))
+        self.assertNotIn(10,{e.get("id") for e in result["extras"]})
+
+    def test_transit_bought_from_us_covers_but_sold_to_us_does_not(self):
+        state=self.cache_state()
+        state["agreement_files"].append(file(11,[["U","N","transit"]],"signed",[4,4],True))
+        self.assertEqual(self.goal(urgent.report(state))[0]["status"],"missing")
+        state["agreement_files"].append(file(12,[["N","U","transit"]]))
+        self.assertEqual(self.goal(urgent.report(state))[0]["status"],"pending")
+
+
 class RenewalTest(unittest.TestCase):
     def signed(self, id=1, links=None, term=None, rounds=1, **extra):
         return {**file(id,links or [["U","S","peer"]],"signed",term or [3,3],True),

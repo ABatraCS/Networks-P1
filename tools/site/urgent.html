@@ -83,7 +83,7 @@ details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12
     const urgent=data.urgent.filter(includes),covered=data.covered.filter(includes),extras=data.extras.filter(includes);
     const missing=urgent.filter(g=>g.status==="missing").length,pending=urgent.length-missing;
     $("summary").textContent=`${missing} missing · ${pending} pending · ${covered.length} covered (${covered.filter(g=>g.renewal_only).length} by expected renewal)${responseData.live?"":" — saved data only"}`;
-    $("priorities").replaceChildren(...[[1,"Connect with everyone in our sector"],[2,"Connect with other neighbours"],[3,"Buy at least one backup transit"]].map(([p,title])=>{
+    $("priorities").replaceChildren(...[[1,"Connect with everyone in our sector"],[2,"Connect with other neighbours"],[3,"Buy at least one backup transit"],[4,"Cache access or transit for every cache partner"]].map(([p,title])=>{
       const group=urgent.filter(g=>g.priority===p);
       const category=all.filter(g=>g.priority===p && includes(g));
       const counts=table(["World","Missing","Pending","Covered"],worlds.filter(w=>selectedWorld==="all"||String(w)===selectedWorld).map(w=>[
