@@ -17,6 +17,10 @@ TIER1_AS = 100
 CACHE_SUBNETS = {65, 66}
 TRANSIT_FLAG = "We buy transit here, but none of our traffic went beyond this AS"
 LABEL_FLAG = "Peer and transit agreements on one link: routing follows one label, every file bills"
+# Traffic between two ASes, neither of them us nor a team that buys transit from us, is carried for free
+# (R23): our switch announced routes the usual rule would not (a peer swap, or the shared AS13 seat).
+UNPAID_FLAG = "Unpaid transit: {mb:.0f} Mb between ASes that don't pay us crossed this link"
+UNPAID_MIN_MB = 5.0
 
 
 def traffic_class(src_ip: int, dst_ip: int) -> str:
@@ -111,7 +115,7 @@ def _metered(readings: list, as_id: int, neighbour: int) -> dict:
     return {"out": total(as_id, neighbour), "in": total(neighbour, as_id)}
 
 
-def _flags(agreements: list[dict], split: dict | None) -> list[str]:
+def _flags(agreements: list[dict], split: dict | None, unpaid_mb: float = 0.0) -> list[str]:
     flags = []
     bought_transit = any(a["kind"] == "transit" and a["side"] == "we buy" for a in agreements)
     if bought_transit and split is not None:
@@ -119,8 +123,11 @@ def _flags(agreements: list[dict], split: dict | None) -> list[str]:
         beyond = split["out"]["ours_beyond"] + split["in"]["beyond_to_us"]
         if own > 0 and beyond == 0:
             flags.append(TRANSIT_FLAG)
-    if {"peer", "transit"} <= {a["kind"] for a in agreements}:
+    # Only a transit we buy loses routes to the peer label; a buyer of ours is listed in signed.txt.
+    if bought_transit and any(a["kind"] == "peer" for a in agreements):
         flags.append(LABEL_FLAG)
+    if unpaid_mb >= UNPAID_MIN_MB:
+        flags.append(UNPAID_FLAG.format(mb=unpaid_mb))
     return flags
 
 
@@ -137,6 +144,10 @@ def link_rows(as_id: int, team_by_as: dict[int, str], legs: list[dict], me: str,
     neighbours |= {r.dst if r.src == as_id else r.src for r in readings or [] if as_id in (r.src, r.dst)}
     neighbours |= {key[0] for key in mix or {}}
     selected_routes, roles = diary if diary else (None, None)
+    customers = {as_by_team[l["buyer"]] for l in legs
+                 if l["kind"] == "transit" and l["seller"] == me and l["buyer"] in as_by_team}
+    # A flow that enters or leaves through a buyer's link is billed there, whoever its ends are.
+    billed = {(s, t) for (nb, _, s, t, _) in mix or {} if nb in customers}
     rows = []
     for neighbour in neighbours - {as_id, TIER1_AS}:
         agreements = sorted({(l["id"], l["kind"], _side(l, me)) for l in by_neighbour[neighbour]})
@@ -154,8 +165,13 @@ def link_rows(as_id: int, team_by_as: dict[int, str], legs: list[dict], me: str,
             "label": None if roles is None else roles.get(neighbour, []),
             "routes_used": None if selected_routes is None else
                 [{"dest": r["dest"], "as_path": r["as_path"]} for r in selected_routes if r["neighbour"] == neighbour],
-            "flags": _flags(agreements, split),
+            "unpaid_mb": sum(p["mb"] for p in pairs if as_id not in (p["src"], p["dst"])
+                             and p["src"] not in customers and p["dst"] not in customers
+                             and (p["src"], p["dst"]) not in billed),
+            "flags": [],
         })
+    for row in rows:
+        row["flags"] = _flags(row["agreements"], row["replay"], row["unpaid_mb"])
     volume = lambda row: sum(v["mb"] for v in row["metered"].values()) if row["metered"] else sum(p["mb"] for p in row["pairs"])
     return sorted(rows, key=lambda row: (-(row["received"] + row["paid"]), -volume(row), row["neighbour"]))
 

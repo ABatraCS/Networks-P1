@@ -131,6 +131,31 @@ class LinkRowsTest(unittest.TestCase):
         self.assertEqual(row["agreements"], [{"id": 509, "kind": "transit", "side": "we sell"}])
         self.assertEqual(row["flags"], [])
 
+    def test_sold_transit_beside_peering_is_not_flagged(self):
+        legs = [leg(813, ME, "123455", "peer"), leg(897, "123455", ME, "transit")]
+        row = rows_for(legs, {(19, "in", 19, US, "Web"): 30.0})[19]
+        self.assertEqual(row["flags"], [])
+
+    def test_peer_carried_through_us_to_another_peer_is_unpaid(self):
+        legs = [leg(636, ME, "Rapid Otters", "peer"), leg(1, ME, "Toyotathon", "peer")]
+        mix = {(THEM, "in", THEM, FAR, "Video"): 12.0, (THEM, "in", THEM, US, "Video"): 30.0}
+        row = rows_for(legs, mix)[THEM]
+        self.assertEqual(row["unpaid_mb"], 12.0)
+        self.assertEqual(row["flags"], ["Unpaid transit: 12 Mb between ASes that don't pay us crossed this link"])
+
+    def test_traffic_to_a_transit_buyer_is_paid(self):
+        legs = [leg(636, ME, "Rapid Otters", "peer"), leg(509, "123455", ME, "transit")]
+        row = rows_for(legs, {(THEM, "in", THEM, 19, "Video"): 12.0})[THEM]
+        self.assertEqual(row["unpaid_mb"], 0)
+        self.assertEqual(row["flags"], [])
+
+    def test_flow_billed_on_a_buyers_link_is_paid_on_every_link(self):
+        legs = [leg(636, ME, "Rapid Otters", "peer"), leg(509, "123455", ME, "transit")]
+        mix = {(19, "in", FAR, THEM, "Video"): 12.0, (THEM, "out", FAR, THEM, "Video"): 12.0}
+        rows = rows_for(legs, mix)
+        self.assertEqual(rows[THEM]["unpaid_mb"], 0)
+        self.assertEqual(rows[19]["unpaid_mb"], 0)
+
     def test_traffic_without_agreement_and_tier1(self):
         rows = rows_for([], {(FAR, "in", FAR, US, "Web"): 2.0, (TIER1, "in", 201, US, "Video"): 9.0})
         self.assertEqual(list(rows), [FAR])
