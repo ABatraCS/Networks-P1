@@ -8,6 +8,8 @@ old theories, snapshot dashboards and one-off experiments are in
 |---|---|
 | [round-decisions.md](round-decisions.md) | Running log of each round's decisions, reasons and follow-ups |
 | [round-4-findings.md](round-4-findings.md) | Round 4 results by world, each finding labelled business or switch; scripts in [tools/replay_analysis/](../tools/replay_analysis/) |
+| [money-audit-r5.md](money-audit-r5.md) | Money still on the table after Round 5, ranked by dollars per unit of effort, with the click list |
+| [messages-r6.txt](messages-r6.txt) | Round 6 chat drafts (LAN Lords) |
 | [insight.md](insight.md) | Strategy ideas and their rule limits |
 | [dubious-practices.md](dubious-practices.md) | Hardball tactics, their rule status, and decisions per case |
 | [findings.md](findings.md) | Current mechanics and implementation status |
