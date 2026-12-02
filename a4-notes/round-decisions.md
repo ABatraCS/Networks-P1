@@ -10,6 +10,21 @@ the website before clicking.
 Agents: add a row whenever a decision is made or its status changes, and move
 every open "Revisit" item into the next round's section when that round starts.
 
+## Round 6 (cutoff 2026-12-03T04:00Z)
+
+Read API `as_of` 2026-12-02T01:28:34Z (`runs/state.json`). Nothing below has
+been uploaded, signed or declined by the agent. Round 5's open "Revisit" items
+are not carried forward yet; see the Round 5 section.
+
+### Agreements
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| W4 | Decline the renewal of free peering #1101 (LAN Lords); keep transit #1438 ($0.80 per on-time Mb, cap $800, 1 round) | #1101 beside #1438 labels the pair peer, so in Round 5 LAN Lords passed us only its own routes (route to AS30 only; W4 still dropped traffic to 19 ASes). #1438 billed $23.62 for 29.5 Mb that #1101 carried free. Same trap as Rapid Otters in Round 4 | #1101, #1438 | **To do**: a person declines before 22:00 CT Dec 2. Already decided in Round 5 ("decline #1101 once #1438 is signed"); #1438 was signed 2026-12-01T03:49Z | After Round 6: check that W4 routes through AS30 reach sectors 6, 7 and 0. If not, decline #1438 |
+| W4 | [proposed] Replace #1438 with one transit file we buy from LAN Lords: $0.80 per on-time Mb both ways above a free 30 Mb a round, 1 round, cap to be chosen ($300 suggested) | Gives the customer label (their routes) while the traffic peering used to carry stays free: 26.6 Mb (Round 4) and 29.5 Mb (Round 5) on time, mostly their homes and ours. Saves about $24 a round. The meter can't split destinations, so the allowance is a volume discount: the first 30 Mb are free whatever they are | Not built. Rule `examples/agreements/sell/transit_ontime.rs` with the parties reversed (the sell generator only builds files where we sell) | **Proposed** | Decline #1438's renewal only after LAN Lords signs the new file: two transit files bill the same bytes (TD-01). If unsigned, #1438 renews and still gives the routes once #1101 ends |
+| W1 | Sign #1422, Claude 2's joint bid on the consortium cable (860 cr: Claude 2 300, JalebiStreet 160, LAN Lords 200, network 200), landing at IXP 2 | Decided "SIGN" in Round 5 but not done; our Round 5 messages to LAN Lords and network said we're signing. network signed 2026-12-01T18:58Z; JalebiStreet and LAN Lords are unsigned. Gives us our own link IXP 2 → IXP 6 for Rounds 7–9; credits are worth nothing after the season | #1422 | **To do**: a person signs before Auction 3 closes (Thu Dec 3, 20:00 CT) | Needs LAN Lords' signature too; it lapses if unsigned at the close |
+| W1, W4 | Message LAN Lords: #1101 is declined so #1438 is our only W4 agreement; keep #1438 renewing and give us full routes (sectors 6, 7, 0); please sign #1422 | Their switch must announce its peer and provider routes to us; #1422 needs their signature | `a4-notes/messages-r6.txt` | **To do**: a person sends it after signing #1422 and declining #1101 | Add a line about the 30 Mb free-allowance file if the team goes ahead with it |
+
 ## Round 5 (cutoff 2026-12-01T04:00Z)
 
 Read API `as_of` 2026-11-30T18:39:27Z for the first six agreement rows and
