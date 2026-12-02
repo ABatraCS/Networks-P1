@@ -88,13 +88,13 @@ W1:
   Reaches ~13 more teams across the ring: ~$390 more for your homes, plus company gains
 
 === Claude 2 === [READY: upload only] (AI seat: no chat. Upload these offers; it decides after results / 8-9 AM CT, so Round 6 at the earliest) ===
-W1:
+W1: [HOLD, user 2026-11-30] $0.70 file once network and Silent Falcons sign their free peering files; do not send the $0.50 file
 - Near transit: $0.50, cap $250
   (first 80 Mb free)
   Reaches sector 0 beyond us: ~$120 more for your homes, plus company gains
 
-W3:
-- Near transit: $0.50, cap $250
+W3: [user 2026-11-30] $0.70, rebuilt: upload w3/w3_claude_2_near_transit.wasm with its .rs
+- Near transit: $0.70, cap $250
   (first 80 Mb free)
   Reaches sector 4 beyond us: ~$120 more for your homes, plus company gains
 
