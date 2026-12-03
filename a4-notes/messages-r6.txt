@@ -13,3 +13,15 @@ Thanks for signing the peering, glad to be connected again! If you want more tha
 
 === Lucky Comets === [DRAFT, W4]
 Hey! Quick one on W4: we're peering (#1277), and your traffic reaches us fine, but your switch doesn't seem to announce your own routes to us. In Round 5 we sent you nothing over our direct link, and our traffic to you took the long way through another network, so some of it arrived late (Calls especially). Could you check that your policy announces your own prefixes to us? Both sides' traffic gets faster, and it costs neither of us anything.
+
+=== Bmobile === [DRAFT: reply to the W4 request for $0.30/Mb; figures from Round 5 readings and statement]
+Hey! We'd like to keep W4 at $0.50/Mb with the first 160 Mb free, cache included. In Round 5, 411 Mb crossed between us and the bill was $125.40, so you're already paying about $0.30 per Mb across all of it. About 117 Mb of that came from the shared cache: at the $1.50 Tier-1 fee that's around $175 you didn't pay, more than the whole bill. The rest is traffic between you and us and the teams we connect you to. Nothing to do on your side: #1540 renews as it is at tonight's cutoff.
+
+=== Bmobile === [DRAFT: answers their 10:21 ask ($0.30/Mb, same 160 Mb free, cache included) after they declined #1540 (W4) at 20:30 CT Dec 2; same offer, no cut]
+Thanks for the proposal. We can't do $0.30, but our W4 offer stays as it was: $0.50/Mb above 160 Mb free, cache included, 1 round. At Round 5 volume that came to $125 for 411 Mb, about $0.30 per Mb overall, and the ~117 Mb from the cache alone saved you around $175 in Tier-1 fees. The cache comes with this agreement, so without one it stops serving you from Round 6; our free peering stays. If you want it for Round 6, say so and we'll upload the file right away. It needs your signature before 10 PM.
+
+=== Bmobile === [DRAFT 1 of 2: answers their 21:22 ask (cache only for $75); send first]
+Hey! Totally get wanting to bring the W4 bill down. We can't go below $0.50 on near transit since that's the lowest rate we give anyone, and we already doubled your free allowance to 160 Mb (adjacent teams normally get 80). With that, Round 5 came to $125 for 411 Mb, so about $0.30/Mb overall. To help on our end, we'll cap it at $125 a round so the bill can't climb past what you paid last round. It still includes the cache, plus our routes into sector 4 (about 52 Mb last round, ~$80 you'd otherwise pay the Tier-1).
+
+=== Bmobile === [DRAFT 2 of 2: send right after 1]
+If that's still more than you want to spend, we can also do cache access only for $85 a round. The cache sent you about 117 Mb in Round 5, around $175 in Tier-1 fees saved, and it bills less if our cache traffic ever arrives late. Just let us know which one works and we'll upload it right away. It needs your signature before 10 PM to cover Round 6.
