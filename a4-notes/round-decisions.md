@@ -56,6 +56,17 @@ access, W4 Bmobile #1653).
 | All | [claude] `tools/sync_sales.py` flips a cache partner to `block` when its only signed file is the buyer's own transit file (W1 123455 #1459, W2 Rapid Otters #1542: both include cache access and renew into R6). Corrected by hand to `allow` after each run, with a comment on the line | `tools/sync_sales.py` (cache-access rule counts only our sell files) | Revisit: teach the script buyer-uploaded transit files (or a hand-override marker) before the next sync |
 | All | [claude] No border filter (drop dumped traffic) in Round 6; build it for Round 7. Cost is not speed: 3 more stages (7 of 8) add 0.3 µs per switch, ~1 µs across our AS, no recirculation, a few hundred table entries of 65,536. The risk is dropping paid traffic: backup traffic between a buyer's towns (we sell backup: W4 boneless #714, W2 bevo_baddies #1268 and Burst Lanterns #1269, W3 Stray Otters #849, all renewing into R6 at `as_of` 03:52:37Z) arrives for destinations we never announce to that buyer; the filter must use our `announce_with` (buyers, route swaps); the brief's code uses table 4, which our `border::T_PROBE` and cache gate already use. Not enough time before 22:00 to port and test it | Round-6-update-agent-pickup.md §5; `examples/a4_switch/src/border.rs` | Revisit for Round 7: port on branch `abatra/border-filter` (ask first); tests: practice world with nobody dumping (filter drops nothing, utility unchanged, backup and buyer traffic intact) and with a neighbour dumping on us (dropped, counted apart from the cache gate). Add `border R W` to `na4.py` and pull the R5 reports as a baseline |
 
+### Round 6 results
+
+What the Round 6 statements, readings, border reports, logs and W2-W4
+replays show (read API `as_of` 2026-12-03T05:51:28Z):
+[round-6-findings.md](round-6-findings.md). Scores W1 100.5, W2 110.4,
+W3 104.3, W4 128.5. No dumping on us; our own `unannounced` is 0. Its
+recommendations are **proposed**, not decided. Revisit answers: W3 #1544
+stayed inside its 100 Mb free ($0); W4 GPT 1 (#1573) and LAN Lords
+(#1438) both carry transit beyond themselves; #1614's $400 cap bound at
+956 Mb, and Network Champions' bill rose $289.
+
 ## Round 5 (cutoff 2026-12-01T04:00Z)
 
 Read API `as_of` 2026-11-30T18:39:27Z for the first six agreement rows and
