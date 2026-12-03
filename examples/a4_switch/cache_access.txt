@@ -27,15 +27,15 @@
 # Anything after # is a comment: put the agreement number and when you read
 # it there.
 
-w1 123455          allow
+w1 123455          allow   # their own transit file #1459 (incl. cache IXP 1) renews into Round 6 (read 2026-12-03T03:52:37Z)
 w1 Bmobile         allow
 
-w2 Rapid Otters    allow
+w2 Rapid Otters    allow   # their own transit file #1542 (incl. cache IXP 7) renews into Round 6 (read 2026-12-03T03:52:37Z)
 w2 spatulameow     allow
-w2 Burst Lanterns  block
+w2 Burst Lanterns  allow   # #1615 cache access + #1616 full transit, Round 6
 w2 bevo_baddies    block
 
 w3 jknetwork       allow
 w3 spatulameow     allow
 
-w4 Bmobile         allow
+w4 Bmobile         allow   # #1653 cache access signed by both for Round 6 (read 2026-12-03T03:52:37Z); near transit #1651 unsigned
