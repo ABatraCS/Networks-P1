@@ -30,6 +30,11 @@ target/
 !/runs/log-w[1-4]-r5.log
 !/runs/readings-w[1-4]-r5.csv
 !/runs/replay-w[1-4]-r5.simlog
+# Round 6 downloads.
+!/runs/statement-w[1-4]-r6.json
+!/runs/log-w[1-4]-r6.log
+!/runs/readings-w[1-4]-r6.csv
+!/runs/replay-w[1-4]-r6.simlog
 *.oracle.jsonl
 *.dump
 /.review/
