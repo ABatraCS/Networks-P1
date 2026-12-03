@@ -35,6 +35,8 @@ target/
 !/runs/log-w[1-4]-r6.log
 !/runs/readings-w[1-4]-r6.csv
 !/runs/replay-w[1-4]-r6.simlog
+# Border reports (read API, from Round 5).
+!/runs/border-w[1-4]-r[5-9].csv
 *.oracle.jsonl
 *.dump
 /.review/
