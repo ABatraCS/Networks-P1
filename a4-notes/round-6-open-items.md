@@ -73,9 +73,9 @@ in [round-6-decision-sheet.md](round-6-decision-sheet.md); per-world losses in
 
 - W3 Network Champions path delivers 46%, ~$93 a round lost; alternatives never checked.
 - W1: ~$223 of home loss the subagent couldn't explain [inf].
-- Jane Street q is 0.23–0.46 in every world ($25–291 a round per world). Ranking low-latency routes for Trading destinations never tried (one route per destination, not per class).
+- Jane Street q is 0.23–0.46 in every world ($25–291 a round per world). Ranking low-latency routes for Trading destinations never tried. The policy picks one neighbour per destination AS, but every address block is one class (`.32` is Jane Street Trading), so the switch can already choose the link per class among the links to that neighbour and the Tier-1.
 - W3 shared-seat leak: inferring the world from AS paths (AS3 only in W3, AS30 only in W4) works only on some calls; its coverage was never measured.
-- Switch backup preference and loop guard: not built (the lower port wins).
+- Switch backup preference, per-prefix split across backup sellers, and loop guard: not built (the lower port wins). The platform allows one backup per pair, any number of sellers, and offers each seller's route for each of our blocks.
 - W1 Calls over the Tier-1 are always late: a switch change saves ~$11 a round.
 - Round 5 statements: payments never checked against each file's terms.
 
@@ -85,6 +85,12 @@ in [round-6-decision-sheet.md](round-6-decision-sheet.md); per-world losses in
 - 123455's W4 link across the ring: buying over it deferred (label risk to #509's income).
 - Silent Falcons: 10 files lapsed, no reply ever.
 - Selling transit to W3 neighbours: undercut by the shared-seat leak (they already get our routes free).
+
+### Route choice, backups and agreement levers
+
+Per-class link choice, splitting across backup sellers, and ways to cut
+signing clicks (after the professor's reply to our Ed draft):
+[routing-and-backup-options.md](routing-and-backup-options.md).
 
 ### Cheapest next
 

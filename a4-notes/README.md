@@ -10,6 +10,7 @@ old theories, snapshot dashboards and one-off experiments are in
 | [round-4-findings.md](round-4-findings.md) | Round 4 results by world, each finding labelled business or switch; scripts in [tools/replay_analysis/](../tools/replay_analysis/) |
 | [money-audit-r5.md](money-audit-r5.md) | Money still on the table after Round 5, ranked by dollars per unit of effort, with the click list |
 | [round-6-open-items.md](round-6-open-items.md) | Round 6: done, left before the cutoff, open decisions, and what's not yet investigated (prices, routes) |
+| [routing-and-backup-options.md](routing-and-backup-options.md) | What the platform already allows: per-class link choice, splitting across backup sellers, agreement levers to cut clicks; Ed draft changes |
 | [auction-3-table.md](auction-3-table.md) | Auction 3 (closes Thu Dec 3, 20:00 CT): our credits, live lots, hardware we own, what stacks |
 | [credit-balances-estimate.md](credit-balances-estimate.md) | Free and held credits for every team in W1–W4 before Auction 3 closes, computed from the Auction 1–2 results pages (prices in auction-results-a1-a2.py) and live A3 holds |
 | [counterfactual-sim.md](counterfactual-sim.md) | `tools/cfsim`: rebuild W1–W4 as local worlds from our downloads, run our wasm, diff variants (program, agreements, hardware); how each world was reconstructed, Round 6 validation gaps, worked W3/W1 Round 7 examples, data that would improve it |
