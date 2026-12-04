@@ -35,7 +35,7 @@ worlds.
 ## 1. What changed
 
 - **The weather turns: heavier failures from the Round 3 cutoff (Tue Nov 17,
-  10:00 AM Central).** Traffic does not change.
+  10:00 PM Central).** Traffic does not change.
   Each world, each round:
   - 6 or 7 passes go down for 2.7 s, each in a different sector (a pass
     takes down the crossings of both ASes in it), with start times spread
@@ -56,7 +56,7 @@ worlds.
   - There is no cap on how many units of a lot one team may win.
   - Any lot can be bought by a joint bid (section 4).
   - An item won can be installed from the Round 4 cutoff (Thu Nov 19,
-    10:00 AM) and counts in Rounds 4 to 9.
+    10:00 PM) and counts in Rounds 4 to 9.
 - **`rules.json`.** New `hardware` keys `cdn_cache`, `shared_cache` and
   `low_latency_access`, and the Auction 2 lots in `auctions.lots`
   (`"auction": 2`). `provisional` is now `false`. No other number changed.
@@ -161,11 +161,11 @@ the end of the season. Section 7 of the agreements brief applies.
 
 - [ ] Update unpacked and the simulator rebuilt.
 - [ ] Program tested against `storm.toml` and dry run on the website
-      before the Round 3 cutoff (Tue Nov 17, 10:00 AM).
+      before the Round 3 cutoff (Tue Nov 17, 10:00 PM).
 - [ ] Old-form agreements the team wants to keep re-signed as files
       before the same cutoff.
 - [ ] A decision sheet (`harness/common/network-coach-auction.md`, section 5) with a top
       price and a reason for every lot the team bids on.
 - [ ] Bids placed, and joint bids signed by every team, before Auction 2
       closes (Wed Nov 18, 8:00 PM).
-- [ ] Items won installed before the Round 4 cutoff (Thu Nov 19, 10:00 AM).
+- [ ] Items won installed before the Round 4 cutoff (Thu Nov 19, 10:00 PM).
