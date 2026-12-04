@@ -156,6 +156,10 @@ Money also shows previous settlement receipts,
 counterpart traffic volumes, and aggregate outgoing traffic by neighbour.
 The Traffic 3D tab shows class-coloured traffic and customer income, with
 replay-based views for our homes and companies and our crossing between towns.
+Own-customer replay traffic supports Mb or allocated actual income. Dollar
+attribution splits each class's statement home/company income using the matching
+observed endpoint volumes; it is an estimate, not measured per-destination
+earnings. Income without matching observed traffic stays explicitly unallocated.
 **Opportunity · remaining income** ranks missed home income and conditional
 company-income gains from the statement. Company headroom assumes our q reaches
 1 while rivals' inferred q-squared sum stays fixed. Its towers allocate those

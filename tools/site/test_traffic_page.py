@@ -67,8 +67,35 @@ state.companyScenario='ceiling';renderPanel();
 assert.ok(text(element('#totals .body')).includes('$6020'));
 state.companyScenario='fixed';renderPanel();
 assert.ok(!text(element('#income .body')).includes('NaN'));
+entry().replay={status:'ok',duration_s:10,scope:'own customers',source:'saved',mb_scale:.1,meter_difference_fraction:0,
+ link:'51 to 52',crossing_mb:1,crossing_mbps:.1,directions_mb:{},outages:[],local_dropped_mb:{},during_outage_dropped_mb:{},during_outage_home_value:0,
+ tiles:{7:{Web:{mb:10}}},income_allocation:{tiles:{7:{Web:{mb:10,home_dollars:80,company_dollars:50}}},
+ allocated:{homes:{Web:80},companies:{Amazon:50}},unallocated:{homes:{Video:100,Calls:350},companies:{Netflix:150,Zoom:400,'Jane Street':200}},
+ basis:'Actual statement income',limits:'Estimated attribution'}};
+state.layer='replay';state.metric='dollars';renderPanel();
+assert.ok(text(element('map-totals')).includes('Allocated actual income'));
+assert.ok(text(element('#totals .body')).includes('$130 allocated on the map · $1200 unallocated'));
+assert.ok(text(element('#reconcile .body')).includes('$1330 = allocated + unallocated'));
+assert.ok(text(element('#notes .body')).includes('Estimated attribution'));
+
 '''
         result = subprocess.run(["node", "-e", script+"\nstate.data="+json.dumps(data)+";\n"+checks], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is needed for control checks")
+    def test_replay_dollars_control_stays_enabled(self):
+        script = re.search(r"<script>(.*?)</script>", PAGE.read_text(), re.S)[1].split('$("world").addEventListener')[0]
+        checks = r'''
+const assert=require('node:assert/strict');
+const nodes=new Map();
+const control=id=>{if(!nodes.has(id))nodes.set(id,{options:['both','in','out'].map(value=>({value})),querySelector:()=>({})});return nodes.get(id);};
+global.document={getElementById:control};
+state.data={rounds:[]};state.layer='replay';state.metric='dollars';labelLayers();
+assert.equal(state.metric,'dollars');assert.equal(control('metric').disabled,false);
+assert.equal(control('income-kind').disabled,false);
+state.layer='crossing';labelLayers();assert.equal(state.metric,'mb');assert.equal(control('metric').disabled,true);
+'''
+        result = subprocess.run(["node", "-e", script+checks], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is needed for chart calculation checks")
@@ -184,6 +211,16 @@ assert.deepEqual(incomeGroups(round).map(g=>g.total),[48,900]);
 assert.equal(JSON.stringify(round.layers),original);
 state.layer="replay";round.replay.status="ok";state.metric="mb";
 close(tileValues(round)[7].total,8); // Switching back restores replay values.
+state.metric='dollars';assert.equal(mapTotals(round).dollars,null); // No fallback to a misleading home-price value.
+round.replay.income_allocation={tiles:{7:{Web:{mb:8,home_dollars:6,company_dollars:10},Trading:{mb:2,home_dollars:0,company_dollars:90}}}};
+close(tileValues(round)[7].total,106);close(mapTotals(round).dollars,106);
+close(stackSegments(tileValues(round)[7],106).at(-1).z1,9.08);
+assert.deepEqual(stackSegments(tileValues(round)[7],106).map(s=>s.name),['Web','Trading']);
+state.incomeKind='homes';close(tileValues(round)[7].total,6);
+state.incomeKind='companies';close(tileValues(round)[7].total,100);
+state.incomeKind='both';state.metric='mb';close(tileValues(round)[7].total,8);
+assert.deepEqual(incomeGroups(round).map(g=>g.total),[48,900]);
+
 '''
         result = subprocess.run(["node", "-e", calculations + checks], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)

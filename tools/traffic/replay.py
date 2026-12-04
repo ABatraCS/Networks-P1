@@ -117,11 +117,15 @@ def _analyze(path, as_id, readings, rules_json, duration, signature):
         remote = next((ip for ip in ips if ip not in own), ips[0])
         remote_as = (remote >> 16) & 255
         if remote_as == 250: remote_as = 100
-        classified[pid] = (str(remote_as), ours[0][1], sum(e[2] == 'home' for e in ours))
-    tiles = defaultdict(lambda: defaultdict(lambda: {'mb':0}))
+        classified[pid] = (str(remote_as), ours[0][1], sum(e[2] == 'home' for e in ours),
+                           sum(e[2] == 'company' for e in ours))
+    tiles = defaultdict(lambda: defaultdict(lambda: {'mb':0, 'home_mb':0, 'company_mb':0}))
     crossing = defaultdict(lambda: defaultdict(lambda: {'mb':0}))
-    for pid,(remote,c,_) in classified.items():
-        tiles[remote][c]['mb'] += packets[pid]['size_bytes'] * mb_per_byte
+    for pid,(remote,c,homes,companies) in classified.items():
+        amount = packets[pid]['size_bytes'] * mb_per_byte
+        tiles[remote][c]['mb'] += amount
+        tiles[remote][c]['home_mb'] += amount * homes
+        tiles[remote][c]['company_mb'] += amount * companies
     intervals, active, link_intervals = [], {}, []
     for t,name,ev in records:
         if name == 'LinkFailed' and ev['id'] in crossing_ids: active.setdefault(ev['id'],t)
@@ -137,7 +141,7 @@ def _analyze(path, as_id, readings, rules_json, duration, signature):
     for t,name,ev in records:
         pid = ev.get('packet_id')
         if pid not in classified: continue
-        remote,c,homes = classified[pid]; amount = packets[pid]['size_bytes'] * mb_per_byte
+        remote,c,homes,_ = classified[pid]; amount = packets[pid]['size_bytes'] * mb_per_byte
         if name == 'PacketEgress' and ev['link'] in crossing_ids:
             amount = ev['size_bytes'] * mb_per_byte
             crossing[remote][c]['mb'] += amount
@@ -157,3 +161,30 @@ def _analyze(path, as_id, readings, rules_json, duration, signature):
             'outages':intervals,'link_outages':link_intervals,'local_dropped_mb':dict(drops),'during_outage_dropped_mb':dict(outage_drops),
             'during_outage_home_value':home_dollars,'counterfactual_lost_dollars':None,
             'limits':'Replay counts observed packets, not traffic lost before reaching our AS. Remote delivery and on-time outcomes are unknown. Crossing counts transmissions, including repeated traversals. Outage windows mean at least one crossing link failed, not necessarily all parallel links. Local drops during an outage are not proof that the outage caused them. Company income uses competitive q² shares; no per-Mb company dollar loss is inferred.'}
+
+
+def allocate_income(observed, statement, raw_rules):
+    """Allocate actual class income by observed own-home / own-company volume.
+
+    Overlapping home/company packets can receive both income streams, but their
+    traffic volume still counts once. No observed eligible traffic means income
+    remains unallocated; transit and another AS's companies receive none.
+    """
+    tiles = {key: {name: {**cell, 'home_dollars': 0.0, 'company_dollars': 0.0}
+                   for name, cell in classes.items()} for key, classes in observed['tiles'].items()}
+    allocated = {'homes': {}, 'companies': {}}
+    unallocated = {'homes': {}, 'companies': {}}
+    for c in raw_rules['classes']:
+        name = c['name']
+        cells = [classes[name] for classes in tiles.values() if name in classes]
+        for kind, label, weight, output in [('homes', name, 'home_mb', 'home_dollars'),
+                                           ('companies', c['company'], 'company_mb', 'company_dollars')]:
+            earned = statement.get(kind, {}).get(label, 0.0)
+            total = sum(cell.get(weight, 0.0) for cell in cells)
+            for cell in cells:
+                cell[output] = earned * cell.get(weight, 0.0) / total if total > 0 else 0.0
+            allocated[kind][label] = earned if total > 0 else 0.0
+            unallocated[kind][label] = earned if total <= 0 else 0.0
+    return {'tiles': tiles, 'allocated': allocated, 'unallocated': unallocated,
+            'basis': 'Actual statement income per class, allocated by observed own-home and own-company endpoint Mb separately.',
+            'limits': 'Destination attribution is an estimate, not measured per-packet earnings. Observed volumes include late and dropped packets and omit traffic lost before reaching us. Local home/company packets can receive both payments; transit is excluded. Income with no observed matching endpoints remains unallocated.'}

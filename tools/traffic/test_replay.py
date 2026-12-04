@@ -74,6 +74,43 @@ class ReplayTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'disagree'):
             self.analyze()
 
+    def test_income_uses_own_endpoint_roles_and_reconciles_unallocated(self):
+        self.packet(1,ip(1,1),ip(2,17))  # Our home, another AS's company.
+        self.packet(2,ip(1,17),ip(2,1))  # Our company, another AS's home.
+        self.packet(3,ip(1,1),ip(1,17))  # One packet earns both income streams.
+        self.packet(4,ip(1,1),ip(1,129)) # Two paying own-home endpoints.
+        self.packet(2,ip(1,17),ip(2,1))  # Repeated ingress does not increase shares.
+        self.packet(5,ip(2,1),ip(3,17))  # Transit earns neither own-customer payment.
+        self.egress(1,2)
+        observed=self.analyze()
+        self.assertAlmostEqual(observed['tiles']['1']['Web']['mb'],.16)
+        self.assertAlmostEqual(observed['tiles']['1']['Web']['home_mb'],.24)
+        self.assertAlmostEqual(observed['tiles']['1']['Web']['company_mb'],.08)
+        self.assertAlmostEqual(observed['tiles']['2']['Web']['home_mb'],.08)
+        self.assertAlmostEqual(observed['tiles']['2']['Web']['company_mb'],.08)
+        rules={'classes':[{'name':'Web','company':'Amazon'},{'name':'Trading','company':'Jane Street'}]}
+        statement={'homes':{'Web':64},'companies':{'Amazon':100,'Jane Street':20}}
+        original=json.dumps(observed,sort_keys=True)
+        allocated=replay.allocate_income(observed,statement,rules)
+        own=allocated['tiles']['1']['Web']; remote=allocated['tiles']['2']['Web']
+        self.assertAlmostEqual(own['home_dollars'],48)
+        self.assertAlmostEqual(remote['home_dollars'],16)
+        self.assertAlmostEqual(own['company_dollars'],50)
+        self.assertAlmostEqual(remote['company_dollars'],50)
+        self.assertEqual(allocated['unallocated']['companies']['Jane Street'],20)
+        for kind in ['homes','companies']:
+            self.assertAlmostEqual(sum(allocated['allocated'][kind].values())+sum(allocated['unallocated'][kind].values()),
+                                   sum(statement[kind].values()))
+        self.assertEqual(json.dumps(observed,sort_keys=True),original)
+
+    def test_no_observed_role_never_allocates_income_to_wrong_packets(self):
+        self.packet(1,ip(1,1),ip(2,17));self.egress(1,2)
+        allocated=replay.allocate_income(self.analyze(),{'homes':{'Web':0},'companies':{'Amazon':80}},
+                                        {'classes':[{'name':'Web','company':'Amazon'}]})
+        self.assertEqual(allocated['tiles']['2']['Web']['home_dollars'],0)
+        self.assertEqual(allocated['tiles']['2']['Web']['company_dollars'],0)
+        self.assertEqual(allocated['unallocated']['companies']['Amazon'],80)
+
     def test_zero_observed_outage_is_not_counterfactual_zero(self):
         self.packet(1,ip(1,1),ip(2,17));self.egress(1,2)
         result=self.analyze()

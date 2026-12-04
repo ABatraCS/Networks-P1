@@ -50,6 +50,9 @@ def build(api_roots: list[Path], log_roots: list[Path], rules_path: Path = RULES
                                     if replay_file else {"status": "missing", "error": "No saved replay for this world and round."})
             except (OSError, ValueError, KeyError, TypeError) as error:
                 result["replay"] = {"status": "error", "error": str(error)}
+            if result["replay"]["status"] == "ok":
+                result["replay"] = {**result["replay"], "income_allocation": replay.allocate_income(
+                    result["replay"], result["statement"], raw_rules)}
             result["company_estimate"] = company_estimate(files, state, raw_rules)
             try:
                 result["ideal_expected"] = ideal.expected(raw_rules, state.get("worlds", {}).get(str(files.world), {}),
