@@ -195,8 +195,9 @@ per partner, `w2 Burst Lanterns allow`; change the last word to `block`, run
   row there. A typo, a team that is not a partner in that world, a missing
   world, a word other than allow/block or a duplicate line fails the build.
 - [claude] W3 and W4 share AS13 and the switch has no world id, so their
-  lines merge by AS number. A block is refused if the same AS number is an
-  allowed cache partner in the other world (none is today).
+  lines merge by AS number. [user] A block whose AS number is an allowed
+  cache partner in the other world is relaxed to allow (build warning,
+  `relaxed` in the generated table); none is today. Lean to allow.
 - [claude] No stage is added. Stage three builds
   `1<<34 | (ip_dst & 0x00FF0000) << 8 | (ip_src & 0x00FFC000)` into m14
   (no shift instruction: eight doublings); stage four looks it up in the

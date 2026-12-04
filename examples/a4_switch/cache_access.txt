@@ -22,7 +22,7 @@
 # World 3 and World 4: our seat is AS13 in both and the switch cannot tell
 # them apart. That is harmless today (no AS is a cache partner in both), but
 # a block that would also hit an allowed partner with the same AS number in
-# the other world fails the build.
+# the other world is relaxed to allow, with a build warning [user: lenient].
 #
 # Anything after # is a comment: put the agreement number and when you read
 # it there.

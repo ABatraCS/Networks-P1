@@ -113,13 +113,20 @@ fn world_3_and_world_4_merge_on_the_shared_seat() {
 }
 
 #[test]
-fn a_block_that_also_hits_an_allowed_partner_in_the_other_world_fails() {
-    // Hypothetical: AS15 is a cache partner in both W3 and W4.
+fn a_block_that_also_hits_an_allowed_partner_in_the_other_world_is_relaxed_to_allow() {
+    // [user] Lean to allow on cross-world conflicts. Hypothetical: AS15 is a
+    // cache partner in both W3 and W4.
     let partners: &[(u32, u32, &str)] = &[(3, 15, "A"), (4, 15, "B"), (4, 10, "C")];
     for text in ["w3 A block\nw4 B allow", "w3 A block", "w4 B block\nw3 A allow", "w4 B block"] {
-        let e = cache_access::parse(text, partners).unwrap_err();
-        assert!(e.contains("cannot tell them apart") && e.contains("AS15"), "{text}: {e}");
+        let lines = cache_access::parse(text, partners).unwrap();
+        assert!(cache_access::blocked(&lines).is_empty(), "{text}");
+        assert_eq!(lines.iter().filter(|l| l.relaxed).count(), 1, "{text}");
+        assert!(cache_access::render(&lines).contains("relaxed to allow"), "{text}");
     }
+    // Both worlds blocking still blocks, and nothing is relaxed.
+    let lines = cache_access::parse("w3 A block\nw4 B block", partners).unwrap();
+    assert_eq!(cache_access::blocked(&lines), vec![(13, 15)]);
+    assert!(lines.iter().all(|l| !l.relaxed));
     // Blocking an AS that is no partner in the other world is fine.
     assert_eq!(cache_access::blocked(&cache_access::parse("w4 C block\nw3 A allow", partners).unwrap()), vec![(13, 10)]);
     assert!(cache_access::parse("w3 A allow\nw4 B allow", partners).unwrap().iter().all(|l| !l.block));
