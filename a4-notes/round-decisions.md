@@ -10,6 +10,38 @@ the website before clicking.
 Agents: add a row whenever a decision is made or its status changes, and move
 every open "Revisit" item into the next round's section when that round starts.
 
+## Round 7 (cutoff 2026-12-05T04:00Z, Fri 22:00 CT)
+
+Read API `as_of` 2026-12-04T02:11:17Z (Auction 3 results) and 2026-12-04T20:32:46Z
+(#1805). Nothing below was uploaded, signed or bid by the agent; every click is a
+person's. Round 6's open items are in [round-6-open-items.md](round-6-open-items.md)
+and are not carried forward yet.
+
+### Auction 3 (closed Thu Dec 3)
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| W1 | [user] Microwave joint bid, JalebiStreet 234 + bevo_baddies 200 = 434 | Credits are worth nothing after the season | Item #203, in inventory | **Won**. **To do**: install at the IXP 2 hub so it lands at IXP 6 (bevo_baddies is only at IXP 6/7) before 22:00 CT | #1422 (consortium) lapsed |
+| W3 | [user] Co-paid 262 in Rapid Otters' 799 microwave bid (with jknetwork 250) | Faster path west; Rapid Otters owns it | Lands at our IXP 3 | Won, inferred: our 262 was spent (API 02:11Z) and the map shows the link; W3 results page not seen | Routing choice below |
+| W4 | [user] Microwave joint bid with Rapid Otters (454), then three-party backups at 654 | — | `submission/microwave_bids/w4_3p_*` | Outbid by jknetwork + Bmobile; 254 cr unspent | — |
+| W2 | [user] Microwave at 445 and 645 (3-party), then shared cache at 246 (us 245, partner 1) | — | `submission/microwave_bids/`, `submission/a3_cache/` | No partner signed in time; 245 cr unspent | — |
+
+### Agreements
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| W3 | [user] Buy transit from Rapid Otters: $0.20 per on-time Mb, cap $120, 1 round, renewing | Their microwave lands at our IXP 3; we co-paid it | #1805 (their file) | **done** (signed 2026-12-04) | Switch: 123455 (AS3, $0.85 above 100 Mb free) still wins ties with AS30; options A/B/C (do nothing / AS3 last-resort / split sectors 0–1 to AS3) open for [user] |
+| W1 | [user] Sell bevo_baddies transit over our microwave: $0.20 per on-time Mb, late free, cap $120, 1 round | bevo_baddies co-paid 200 cr of the link; same terms we pay Rapid Otters in W3 | `submission/transit_sell/w1_bevo_baddies_buys_from_jal_mw` | **sent** [user, 2026-12-04]; waiting on bevo_baddies' signature (before 22:00 CT for Round 7) | May want to renegotiate price or cap |
+| W1 | [user] Sell transit over the microwave to the IXP 6 teams: Jumbo Comets, Packet Lanterns, jknetwork, dinnyrob19, Lucky Comets, GPT 1, at $0.70 per on-time Mb, late free, cap $250, 1 round | Microwave lands at IXP 6; peering would give them nothing to pay for | `submission/transit_sell/w1_<team>_buys_from_jal_mw` | **sent** [user, 2026-12-04]; waiting on signatures | **These teams may want to negotiate** (bevo_baddies gets $0.20; our other W1 sales are $0.50 near / $0.80 full with free allowances). A counter-offer needs a new file and a matching `signed.txt` price |
+| W1 | [user] Offer W1 neighbours our own cross-ring transit: Claude 1, Anycast Badgers, boneless, Stray Lanterns, Claude 2, LAN Lords, Silent Falcons, networkarena, at $0.70 per on-time Mb above 80 Mb free (Stray Lanterns 160), cap $400, 1 round | Undercuts Network Champions' $0.80; sells our microwave reach (IXP 6 customers) and our peers, not NCH's routes | `submission/transit_sell/w1_<team>_buys_from_jal_xring`; commented lines in `signed.txt` | **sent** [user, 2026-12-04]; waiting on signatures; uncomment each line once signed | 123455 (#1459), Bmobile (#1531) and network (#1614) already buy: one transit file per pair, so not offered. Teams may negotiate |
+| W1 | [user] No peering with the IXP 6 teams; no peering beside bevo_baddies or Network Champions | Peering beside transit makes the pair's one label peer; [user] don't hand far teams our cross-ring routes for free | `submission/peering_mw/` built, not to be used | — | — |
+
+### Switch
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| W1 | [user] Buyer lines for the 7 microwave customers so they don't get Network Champions' routes ($0.80, #1139) | [user] "I wouldn't wanna give them routes back across the world" | `examples/a4_switch/signed.txt` (commented out), rows in `submission/sell/README.md` | **to do**: uncomment each line once that file is signed by both, then `make test && make program` and upload (tests pass with all 7 on: 172 passed) | Change the price on the line if a team negotiates |
+
 ## Round 6 (cutoff 2026-12-03T04:00Z)
 
 Read API `as_of` 2026-12-02T01:28:34Z (re-read 2026-12-02T23:00:19Z). Nothing below has

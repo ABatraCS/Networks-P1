@@ -88,6 +88,21 @@ In every file JalebiStreet can only be paid. All run 1 round, then renew unless 
 | World | Team | What | Why |
 |---|---|---|---|
 | 1 | Network Champions | all | we buy transit from them or hold an open buy offer (#1139) |
+| 1 | bevo_baddies | 28 | IXP 6, over our microwave | `../transit_sell/w1_bevo_baddies_buys_from_jal_mw.wasm` | transit | $0.20/Mb on time | $120 | hand-added 2026-12-04, not from build.py |
+| 1 | Jumbo Comets | 21 | IXP 6, over our microwave | `../transit_sell/w1_jumbo_comets_buys_from_jal_mw.wasm` | transit | $0.70/Mb on time | $250 | hand-added 2026-12-04, not from build.py |
+| 1 | Packet Lanterns | 22 | IXP 6, over our microwave | `../transit_sell/w1_packet_lanterns_buys_from_jal_mw.wasm` | transit | $0.70/Mb on time | $250 | hand-added 2026-12-04, not from build.py |
+| 1 | jknetwork | 23 | IXP 6, over our microwave | `../transit_sell/w1_jknetwork_buys_from_jal_mw.wasm` | transit | $0.70/Mb on time | $250 | hand-added 2026-12-04, not from build.py |
+| 1 | dinnyrob19 | 24 | IXP 6, over our microwave | `../transit_sell/w1_dinnyrob19_buys_from_jal_mw.wasm` | transit | $0.70/Mb on time | $250 | hand-added 2026-12-04, not from build.py |
+| 1 | GPT 1 | 25 | IXP 6, over our microwave | `../transit_sell/w1_gpt_1_buys_from_jal_mw.wasm` | transit | $0.70/Mb on time | $250 | hand-added 2026-12-04, not from build.py |
+| 1 | Lucky Comets | 26 | IXP 6, over our microwave | `../transit_sell/w1_lucky_comets_buys_from_jal_mw.wasm` | transit | $0.70/Mb on time | $250 | hand-added 2026-12-04, not from build.py |
+| 1 | Claude 1 | 1 | adjacent | `../transit_sell/w1_claude_1_buys_from_jal_xring.wasm` | transit | $0.70/Mb on time above 80 Mb | $400 | hand-added 2026-12-04: own cross-ring reach (microwave), no Network Champions routes |
+| 1 | Anycast Badgers | 2 | adjacent | `../transit_sell/w1_anycast_badgers_buys_from_jal_xring.wasm` | transit | $0.70/Mb on time above 80 Mb | $400 | hand-added 2026-12-04: own cross-ring reach (microwave), no Network Champions routes |
+| 1 | boneless | 4 | adjacent | `../transit_sell/w1_boneless_buys_from_jal_xring.wasm` | transit | $0.70/Mb on time above 80 Mb | $400 | hand-added 2026-12-04: own cross-ring reach (microwave), no Network Champions routes |
+| 1 | Stray Lanterns | 7 | sector-mate | `../transit_sell/w1_stray_lanterns_buys_from_jal_xring.wasm` | transit | $0.70/Mb on time above 160 Mb | $400 | hand-added 2026-12-04: own cross-ring reach (microwave), no Network Champions routes |
+| 1 | Claude 2 | 9 | adjacent | `../transit_sell/w1_claude_2_buys_from_jal_xring.wasm` | transit | $0.70/Mb on time above 80 Mb | $400 | hand-added 2026-12-04: own cross-ring reach (microwave), no Network Champions routes |
+| 1 | LAN Lords | 10 | adjacent | `../transit_sell/w1_lan_lords_buys_from_jal_xring.wasm` | transit | $0.70/Mb on time above 80 Mb | $400 | hand-added 2026-12-04: own cross-ring reach (microwave), no Network Champions routes |
+| 1 | Silent Falcons | 11 | adjacent | `../transit_sell/w1_silent_falcons_buys_from_jal_xring.wasm` | transit | $0.70/Mb on time above 80 Mb | $400 | hand-added 2026-12-04: own cross-ring reach (microwave), no Network Champions routes |
+| 1 | networkarena | 12 | adjacent | `../transit_sell/w1_networkarena_buys_from_jal_xring.wasm` | transit | $0.70/Mb on time above 80 Mb | $400 | hand-added 2026-12-04: own cross-ring reach (microwave), no Network Champions routes |
 | 2 | GPT 1 | all | we buy transit from them or hold an open buy offer (#1273) |
 | 2 | RedBull | all | we buy transit from them or hold an open buy offer (#498) |
 | 2 | 123455 | all | we buy transit from them or hold an open buy offer (#434) |

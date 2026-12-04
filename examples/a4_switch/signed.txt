@@ -50,3 +50,25 @@ transit w4 AS9 $0.50/Mb                     # #897 GPT 2
 shared-seat-ok w4:AS9
 transit w4 AS19 $0.50/Mb                    # #509 123455
 shared-seat-ok w4:AS19
+
+# [user, 2026-12-04] W1 microwave customers at IXP 6. Uncomment each line once the
+# website shows that file signed by both sides. The line keeps Network Champions'
+# routes ($0.80, #1139) from them; without it the customer label gets everything.
+# transit w1 AS28 $0.20/Mb                  # bevo_baddies, w1_bevo_baddies_buys_from_jal_mw ($0.20 on-time Mb, cap $120)
+# transit w1 AS21 $0.70/Mb                  # Jumbo Comets, w1_jumbo_comets_buys_from_jal_mw
+# transit w1 AS22 $0.70/Mb                  # Packet Lanterns, w1_packet_lanterns_buys_from_jal_mw
+# transit w1 AS23 $0.70/Mb                  # jknetwork, w1_jknetwork_buys_from_jal_mw
+# transit w1 AS24 $0.70/Mb                  # dinnyrob19, w1_dinnyrob19_buys_from_jal_mw
+# transit w1 AS25 $0.70/Mb                  # GPT 1, w1_gpt_1_buys_from_jal_mw
+# transit w1 AS26 $0.70/Mb                  # Lucky Comets, w1_lucky_comets_buys_from_jal_mw
+
+# [user, 2026-12-04] W1 neighbours: our own cross-ring reach at $0.70 (undercuts Network Champions' $0.80;
+# the $0.70 line keeps NCH's routes from them). Uncomment once signed by both sides.
+# transit w1 AS1 $0.70/Mb                 # Claude 1, w1_claude_1_buys_from_jal_xring (80 Mb free)
+# transit w1 AS2 $0.70/Mb                 # Anycast Badgers, w1_anycast_badgers_buys_from_jal_xring (80 Mb free)
+# transit w1 AS4 $0.70/Mb                 # boneless, w1_boneless_buys_from_jal_xring (80 Mb free)
+# transit w1 AS7 $0.70/Mb                 # Stray Lanterns, w1_stray_lanterns_buys_from_jal_xring (160 Mb free)
+# transit w1 AS9 $0.70/Mb                 # Claude 2, w1_claude_2_buys_from_jal_xring (80 Mb free)
+# transit w1 AS10 $0.70/Mb                # LAN Lords, w1_lan_lords_buys_from_jal_xring (80 Mb free)
+# transit w1 AS11 $0.70/Mb                # Silent Falcons, w1_silent_falcons_buys_from_jal_xring (80 Mb free)
+# transit w1 AS12 $0.70/Mb                # networkarena, w1_networkarena_buys_from_jal_xring (80 Mb free)
