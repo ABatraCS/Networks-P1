@@ -1,0 +1,25 @@
+{
+ "label": "lcswap",
+ "_doc": "W3: route swap with Lucky Comets, upper bound: #1257 relabelled so Lucky Comets is our free provider (we get every route it has, incl. sector 0 over its IXP 4->0 microwave); a real swap gives fewer",
+ "program_us": "tools/cfsim/wasm/w34r7-miss-base.wasm",
+ "drop_agreements": [
+  1257
+ ],
+ "add_agreements": [
+  {
+   "id": 1257,
+   "links": [
+    [
+     13,
+     18,
+     "transit"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "hypothetical swap upper bound"
+  }
+ ]
+}

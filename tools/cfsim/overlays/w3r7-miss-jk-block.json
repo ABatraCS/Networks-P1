@@ -1,0 +1,5 @@
+{
+ "label": "jkblock",
+ "_doc": "W3: no cache file and the switch blocks our cache to jknetwork (cache_access.txt w3 jknetwork block)",
+ "program_us": "tools/cfsim/wasm/w34r7-miss-jkblock.wasm"
+}

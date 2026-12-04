@@ -1,0 +1,27 @@
+{
+ "label": "bmotr",
+ "_doc": "W4: Bmobile (AS10) buys near transit $0.50/Mb above 160 Mb free, cap $125, cache included; cache file #1653 ends; peer #594 stays (label peer); buyer line AS10 (W3 Anycast Badgers gets routes too)",
+ "program_us": "tools/cfsim/wasm/w34r7-miss-as10.wasm",
+ "drop_agreements": [
+  1653
+ ],
+ "add_agreements": [
+  {
+   "id": 990010,
+   "links": [
+    [
+     10,
+     13,
+     "transit"
+    ]
+   ],
+   "cap": 125,
+   "settle": {
+    "model": "transit",
+    "price": 0.5,
+    "free_mb": 160
+   },
+   "source": "hypothetical: submission/sell/w4/w4_bmobile_near_transit (cap $125)"
+  }
+ ]
+}

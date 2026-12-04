@@ -1,0 +1,24 @@
+{
+ "label": "bontr",
+ "_doc": "W4: boneless (AS16) buys near transit $0.50/Mb above 160 Mb free, cap $250; buyer line AS16 (W3 Stray Otters gets routes too); peer #639 stays",
+ "program_us": "tools/cfsim/wasm/w34r7-miss-as16.wasm",
+ "add_agreements": [
+  {
+   "id": 990016,
+   "links": [
+    [
+     16,
+     13,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit",
+    "price": 0.5,
+    "free_mb": 160
+   },
+   "source": "hypothetical: submission/sell/w4/w4_boneless_near_transit"
+  }
+ ]
+}

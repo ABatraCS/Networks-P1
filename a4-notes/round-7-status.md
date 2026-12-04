@@ -62,10 +62,8 @@ Round 7 sales". Our utility per round, against no sale:
 
 | Agent | Output file | Covers |
 |---|---|---|
-| W3 + W4 missing agreements | `a4-notes/missing-agreements-w3w4-r7.md` | Same, plus the shared AS13 seat's cross-world effects |
 
-These files get committed and pushed as each agent finishes. If one isn't
-there yet, that agent is still running.
+**All agents have finished** (19:00 CT); their files are in section 5b.
 
 ## 5b. Finished analyses
 
@@ -108,6 +106,21 @@ there yet, that agent is still running.
   - `tools/cfsim/wasm/r7-snapshot-base.wasm` wrongly blocks Burst Lanterns'
     cache, so W2 absolute numbers built on it run ~$148 low (paired diffs are
     fine).
+- [missing-agreements-w3w4-r7.md](missing-agreements-w3w4-r7.md): W3/W4
+  (every neighbour already has a file; the missing items are agreement types).
+  - W3 Network Champions near transit (an AS11 line, safe in both worlds): up
+    to +$239. That's an upper bound, and it moves our traffic onto a lossy
+    path.
+  - W3 Lucky Comets route swap: up to +$96.
+  - W3 Claude 2 and Anycast Badgers near transit: +$68 each. The Anycast Badgers
+    line also makes W4 Bmobile a customer for free.
+  - W3 spatulameow transit replacing cache file #1480: +$65.
+  - **W3 jknetwork declined #1522, but `cache_access.txt` still allows them:**
+    from R7 they get our cache free (they paid $50 in R6).
+  - The switch's `PAID_PROVIDERS (13,30,$0.80)` row prices W3 Rapid Otters
+    ($0.20 really) and W4 LAN Lords alike. AS3 (W3) and AS17 (W4) have no row.
+  - Peer files that can still be declined tonight: W3 #841, #1256, #1257, #691;
+    W4 #594, #1277.
 - **Sim caveat:** cfsim bills Network Champions #1139 (and W2 #1273, W4 #1438,
   #1573) on every Mb instead of on-time Mb, because the API prints plain "$/Mb".
   That overstates savings from moving traffic off them. The W1 analysis

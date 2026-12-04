@@ -1,0 +1,24 @@
+{
+ "label": "nctr",
+ "_doc": "W4: Network Champions (AS11) buys near transit $0.50/Mb above 80 Mb free, cap $250; buyer line AS11; peer #637 stays",
+ "program_us": "tools/cfsim/wasm/w34r7-miss-as11.wasm",
+ "add_agreements": [
+  {
+   "id": 990011,
+   "links": [
+    [
+     11,
+     13,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit",
+    "price": 0.5,
+    "free_mb": 80
+   },
+   "source": "hypothetical: submission/sell/w4/w4_network_champions_near_transit"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "label": "bmotrlbl",
+ "_doc": "W4: as bmo-transit, but #594 and #1653 both end, so the pair is labelled customer",
+ "program_us": "tools/cfsim/wasm/w34r7-miss-as10.wasm",
+ "drop_agreements": [
+  594,
+  1653
+ ],
+ "add_agreements": [
+  {
+   "id": 594,
+   "links": [
+    [
+     10,
+     13,
+     "transit"
+    ]
+   ],
+   "cap": 125,
+   "settle": {
+    "model": "transit",
+    "price": 0.5,
+    "free_mb": 160
+   },
+   "source": "hypothetical: transit file alone"
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "label": "abtr",
+ "_doc": "W3: Anycast Badgers (AS10) buys near transit $0.50/Mb above 80 Mb free, cap $100; buyer line AS10 (also makes W4 Bmobile a buyer); peer #622 stays",
+ "program_us": "tools/cfsim/wasm/w34r7-miss-as10.wasm",
+ "add_agreements": [
+  {
+   "id": 990010,
+   "links": [
+    [
+     10,
+     13,
+     "transit"
+    ]
+   ],
+   "cap": 100,
+   "settle": {
+    "model": "transit",
+    "price": 0.5,
+    "free_mb": 80
+   },
+   "source": "hypothetical: submission/sell/w3/w3_anycast_badgers_near_transit"
+  }
+ ]
+}

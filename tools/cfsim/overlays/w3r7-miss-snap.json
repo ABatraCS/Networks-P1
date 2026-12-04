@@ -1,0 +1,1 @@
+{"label": "snap", "_doc": "Sanity: the r7 snapshot build (r7-snapshot-base) instead of the live build w34r7-miss-base; should differ by ~0 in W3", "program_us": "tools/cfsim/wasm/r7-snapshot-base.wasm"}

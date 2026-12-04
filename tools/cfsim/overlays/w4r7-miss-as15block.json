@@ -1,0 +1,5 @@
+{
+ "label": "as15block",
+ "_doc": "W4 side effect of blocking W3 jknetwork (AS15) in the cache gate: AS15 is Anycast Owls here",
+ "program_us": "tools/cfsim/wasm/w34r7-miss-jkblock.wasm"
+}
