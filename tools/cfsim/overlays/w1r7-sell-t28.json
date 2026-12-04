@@ -1,0 +1,34 @@
+{
+ "label": "t28",
+ "_doc": "W1 R7: microwave + only bevo_baddies (AS28) signs its transit offer; buyer line in signed.txt",
+ "program_us": "tools/cfsim/wasm/r7-sell-mw.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "add_agreements": [
+  {
+   "id": 910028,
+   "links": [
+    [
+     28,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0
+   },
+   "source": "offer submission/transit_sell/w1_bevo_baddies_buys_from_jal_mw (unsigned): bevo_baddies buys, $0.20/on-time Mb either way, cap $120"
+  }
+ ]
+}

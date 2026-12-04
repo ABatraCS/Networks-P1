@@ -261,6 +261,123 @@ Where it comes from:
 - The peer's own gain, and whether it would sign, are not modelled; the default gives every far-side team peerings
   at its own IXPs only.
 
+## W1 Round 7 sales (the 15 transit offers, run 2026-12-04)
+
+Question: what do the unsigned W1 R7 transit offers in `submission/transit_sell/` pay us, and what do they cost us?
+They are bevo_baddies (AS28, $0.20 per on-time Mb, cap $120), the six IXP 6 teams (AS21–26, $0.70, cap $250) and
+eight near neighbours' "xring" files (AS1, 2, 4, 7, 9, 10, 11, 12; $0.70 above 80 Mb free, 160 for AS7, cap $400).
+World: `assumptions/w1-r7.json` plus our microwave IXP 2 → IXP 6. Seeds 1–3, `storm` failures. Every number below
+is the mean of the 3 paired differences (sd in brackets).
+
+```sh
+JOBS=5 python3 tools/cfsim/sell_sweep.py 1,2,3 tools/cfsim/overlays/w1r7-sell-*.json   # ~15 min on 12 cores
+python3 tools/cfsim/sell_sweep.py --parse                                              # microwave load per run
+```
+
+How it was modelled:
+
+- Overlays are `overlays/w1r7-sell-*.json`. Each new file is `transit_on_time` (both directions, on-time Mb only,
+  `free_mb`, cap), with id 910000+AS. That id is higher than any real file's, so an existing peering keeps the
+  pair's label `peer`, as in the game.
+- The withheld Network Champions routes are modelled exactly. Each signed buyer runs a rebuilt switch with its
+  `signed.txt` buyer line (`wasm/r7-sell-*.wasm`, built from the R7 snapshot with `A4_SIGNED_LIST` pointing at a
+  scratch list; the real `signed.txt` was untouched). The real policy code then treats the buyer as a customer
+  even under a `peer` label, and gives it Network Champions' ($0.80) routes only at a price of $0.80 or more.
+  Wasms: `mw` (lines for 21–26 and 28), `mw-xN` (those plus AS N), `all` (all 15), `xonly` (the 8 xring lines).
+  sha256 prefixes: all f81155d2, mw 4478256f, mw-x1 641d40de, x2 f0465780, x4 08eac59b, x7 31bd2fef, x9 70e6407f,
+  x10 e1e0f1e9, x11 c595fb4b, x12 c2ed79ee, xonly 00b22b0e.
+- Control: `mw0ctl` (the `mw` wasm, no new agreements) equals `mw0` (snapshot wasm) to the cent on every seed.
+  An unsigned buyer line changes nothing, and the rebuild matches the snapshot.
+- Plain-peering runs (`pN`) use the snapshot wasm (no buyer line), so a peer gets only the usual rule's routes.
+- Silent Falcons (AS11) holds **no peering with us**: four files lapsed unsigned (#805, #1250, #1279, #1603). Its
+  xring file is therefore customer-labelled transit alone, and `mwall-p11` is its plain-peering comparison. The
+  other seven near neighbours peer with us today.
+- Microwave load is read from our replay: link hub 52 ↔ switch 55, 50 Mb/s, replay bytes × 10 = game Mb. "Full"
+  means the share of 100 ms bins at ≥ 95% of capacity. Queue-full drops are counted at switch 55 (inbound; its
+  other ports are the far ports at 4× capacity) and at 52 (an upper bound for outbound).
+
+Results. dU is the paired utility difference, "recv" what that buyer pays us, and "mw" the microwave Mb in/out
+with the share of bins full (inbound).
+
+| Variant | vs | dU (sd) | recv | d#1139 paid | dJane Street | dValue | mw in/out, full | Buyer Mb us→x / x→us (on time) |
+|---|---|---|---|---|---|---|---|---|
+| Microwave, nothing signed (`mw0`) | — | 0 | — | — | — (q 0.355) | — | 217/14, 0% | — |
+| Jumbo Comets 21 transit | mw0 | +192 (45) | 184 | −12 | 0 | −29 | 334/200, 8% | 176 (154) / 178 (109) |
+| Jumbo Comets 21 peering | mw0 | +21 (4) | — | −23 | −1 | −14 | 286/98, 2% | |
+| Packet Lanterns 22 transit / peering | mw0 | +221 (36) / +19 (5) | 212 | −12 / −24 | −1 / −2 | −30 / −18 | 358/217, 14% | 197 (175) / 202 (128) |
+| jknetwork 23 transit / peering | mw0 | +223 (31) / +22 (1) | 225 | −12 / −25 | −2 / +1 | −42 / −15 | 352/217, 13% | 197 (192) / 220 (131) |
+| dinnyrob19 24 transit / peering | mw0 | +227 (28) / +23 (4) | 226 | −12 / −25 | 0 / 0 | −39 / −17 | 357/217, 9% | 197 (192) / 223 (135) |
+| GPT 1 25 transit / peering | mw0 | +187 (25) / +19 (5) | 200 | −12 / −25 | −26 / −3 | −51 / −18 | 333/209, 6% | 191 (166) / 165 (119) |
+| Lucky Comets 26 transit / peering | mw0 | +185 (26) / +17 (4) | 201 | −12 / −25 | −32 / −8 | −55 / −21 | 338/208, 6% | 190 (165) / 165 (121) |
+| bevo_baddies 28 transit $0.20 / peering | mw0 | +40 (15) / +17 (6) | 63 | −12 / −25 | −32 / −7 | −64 / −21 | 339/210, 7% | 190 (188) / 187 (128) |
+| bevo_baddies 28 transit at $0.70 | mw0 | +96 (10) | 120 (cap) | −12 | −32 | −64 | same | same |
+| bevo $0.70 vs $0.20 | t28 | +57 (5) | +57 | 0 | 0 | 0 | same | same routes |
+| All 7 microwave buyers (`mwall`) | mw0 | +362 (52) | 434 total (65–77 each; bevo 22) | −90 | −63 (q 0.395) | −291 | 492/480, **92%** | |
+| + Claude 1 1 xring | mwall | +169 (35) | 139 | −1 | −3 | −8 | full | 150 (147) / 216 (132) |
+| + Anycast Badgers 2 xring | mwall | +164 (28) | 136 | −1 | −3 | −9 | full | 146 (143) / 217 (131) |
+| + boneless 4 xring | mwall | +144 (39) | 116 | 0 | −4 | −7 | full | 145 (128) / 195 (117) |
+| + Stray Lanterns 7 xring | mwall | +30 (2) | 30 | 0 | 0 | 0 | full | 105 (103) / 182 (100) |
+| + Claude 2 9 xring | mwall | +199 (30) | 173 | −1 | −6 | −11 | full | 174 (160) / 254 (167) |
+| + LAN Lords 10 xring | mwall | +212 (21) | 160 | 0 | +13 | +33 | full | 133 (122) / 293 (187) |
+| + Silent Falcons 11 xring (no peering) | mwall | +190 (20) | 140 | −30 | 0 | −17 | full | 172 (155) / 218 (126) |
+| + Silent Falcons 11 plain peering | mwall | +52 (17) | — | −57 | +6 | −5 | full | 95 (85) / 175 (86) |
+| + networkarena 12 xring | mwall | +219 (23) | 190 | −1 | −3 | −10 | full | 178 (172) / 273 (178) |
+| All 15 sign (`all`) | mw0 | **+1,510 (126)** | 1,564 total | −121 | −112 (q 0.405) | −344 | 493/486, 94% | |
+| All 15 vs the 7 microwave buyers | mwall | +1,148 (74) | | −30 | −49 | −53 | | |
+| 8 xring only (`xonly`) | mw0 | +980 (138) | 886 total (108–149 each; AS7 0) | −30 | −60 | −41 | 218/14, 0% | |
+
+"d#1139 paid" is the change in what we pay Network Champions (negative means we pay less). Absolute utility:
+`mw0` 3,392, `mwall` 3,754, `all` 4,902, `xonly` 4,372.
+
+What drives it:
+
+- **One IXP 6 buyer alone** pays $184–226 of its $250 cap at $0.70. It sends 165–223 Mb to us over the
+  microwave, and only 60–74% of that arrives on time (87–99% in the other direction), so the on-time-only
+  billing bites. Plain peering with the same team is worth +$17–23, mostly a smaller Network Champions bill. A single buyer leaves the microwave below
+  saturation (6–14% of bins full).
+- **All seven microwave buyers together saturate the microwave.** It is 98% busy inbound, 92 of 100 bins are full,
+  and about 1,060 Mb inbound and up to 845 Mb outbound are lost to queue-full drops at its ends (mw0: 10 and 4).
+  Each IXP 6 buyer then pays only $65–77 and bevo $22, because only 37–43% of each buyer's Mb (both
+  directions) arrives on time; its x→us volume is unchanged (165–224 Mb), and us→x falls to about 63 Mb. Our own
+  value falls by $291: homes −$226 and companies −$64, of which Jane Street −$63 even though our q rises to 0.395. Net +$362.
+  On the link, each IXP 6 customer carries 111–134 Mb, and each of our near peers (AS1, 2, 3, 4, 6, 7, 8, 9, 12)
+  59–69 Mb. Customer routes go to every peer under the usual rule, so our peers reach the IXP 6 customers through
+  us without buying anything.
+- **The xring files bill traffic the existing peering already carries free.** With peering alone, AS1, 2, 4, 7, 9
+  and 12 already exchange 128–202 on-time Mb a round with us, well over the 80 Mb allowance. Even with no
+  microwave customer (`xonly`), each xring buyer pays $108–149 (AS7, with 160 Mb free, pays $0). Our value moves
+  only −$41 there, and the microwave stays at mw0 load. When the microwave buyers are signed, the xring buyers do
+  not reach them through us any more than before: they already do over peering.
+- **bevo_baddies at $0.20 vs $0.70**: the routes are identical, and $0.70 hits the $120 cap (+$57).
+- **Existing buyers pay more too** (not in the table). Bmobile #1531 pays +$12–14 with one microwave buyer and
+  about +$68 with all seven. network #1614 pays +$13–14 with one, +$63 with all seven, and +$97–106 with xring
+  buyers, where it reaches its $400 cap (`all`, `xonly`); in `mw0` it pays $294. This is the part of dU not
+  explained by the other columns (for example bevo at $0.20: $63 received, −$64 value, +$12 #1139, +$27 from
+  these two). Caution: in the real Round 6 network already paid its $400 cap (sim $238, see Validation), so the
+  #1614 part of these gains may not exist in the game. Bmobile paid $118 of its $250 cap in Round 6, so it has room.
+  #123455's #1459 and the #1619 backup do not move.
+- **Jane Street falls** in every variant that adds buyers (−$26 to −$32 for AS25, 26, 28 alone; −$112 for all
+  15), even when our own q rises. Measured cause: our sector-mates' Jane Street q rises more than ours, and R10
+  splits the contract by q². Our q, AS6, AS7, AS8: `mw0` 0.355, 0.296, 0.269, 0.038; `t28` 0.366, 0.328, 0.301,
+  0.068; `mwall` 0.395, 0.385, 0.342, 0.112; `all` 0.405, 0.369, 0.343, 0.366. They reach the far side through
+  our new customers too. This line depends most on other teams' unknown deals (see Validation).
+- bevo_baddies transit vs plain peering differ by about +$23 (per seed +$50, +$50, +$18 against +$9, +$17,
+  +$25): not cleanly separated on 3 seeds.
+
+Limits for these questions:
+
+- Buyers run the starter. They send us everything our announcements cover, ranked by the usual rule (a
+  peer-labelled xring buyer sees us as a peer and prefers us over its providers). Real teams may route less
+  through us, or filter. The billed volume (x→us especially) rests on that, and on the assumed default peering
+  among far teams at IXP 6.
+- Whether a team signs, renegotiates, or drops its free peering once asked to pay for the same traffic is not
+  modelled. Nor is a reviewer's view of billing traffic that peering carried free (R33 looks at payments against
+  the traffic's value).
+- The failures are a sample. The microwave is modelled as a 50 Mb/s, 12 ms link, with no microwave-specific
+  failure behaviour.
+- Absolute dollars are 5–10% off against real rounds (Validation); use the paired differences. Three seeds:
+  per-seed spreads are in the table.
+
 ## Known gaps
 
 - Other teams run the starter. Real teams fail over, use backups, filter, dump or throttle. In particular the

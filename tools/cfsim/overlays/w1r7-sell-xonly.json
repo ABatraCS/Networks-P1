@@ -1,0 +1,153 @@
+{
+ "label": "xonly",
+ "_doc": "W1 R7: the 8 xring offers signed, none of the microwave buyers",
+ "program_us": "tools/cfsim/wasm/r7-sell-xonly.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "add_agreements": [
+  {
+   "id": 910001,
+   "links": [
+    [
+     1,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "offer submission/transit_sell/w1_claude_1_buys_from_jal_xring (unsigned): Claude 1 buys, $0.70/on-time Mb either way above 80 Mb free, cap $400"
+  },
+  {
+   "id": 910002,
+   "links": [
+    [
+     2,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "offer submission/transit_sell/w1_anycast_badgers_buys_from_jal_xring (unsigned): Anycast Badgers buys, $0.70/on-time Mb either way above 80 Mb free, cap $400"
+  },
+  {
+   "id": 910004,
+   "links": [
+    [
+     4,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "offer submission/transit_sell/w1_boneless_buys_from_jal_xring (unsigned): boneless buys, $0.70/on-time Mb either way above 80 Mb free, cap $400"
+  },
+  {
+   "id": 910007,
+   "links": [
+    [
+     7,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 160
+   },
+   "source": "offer submission/transit_sell/w1_stray_lanterns_buys_from_jal_xring (unsigned): Stray Lanterns buys, $0.70/on-time Mb either way above 160 Mb free, cap $400"
+  },
+  {
+   "id": 910009,
+   "links": [
+    [
+     9,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "offer submission/transit_sell/w1_claude_2_buys_from_jal_xring (unsigned): Claude 2 buys, $0.70/on-time Mb either way above 80 Mb free, cap $400"
+  },
+  {
+   "id": 910010,
+   "links": [
+    [
+     10,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "offer submission/transit_sell/w1_lan_lords_buys_from_jal_xring (unsigned): LAN Lords buys, $0.70/on-time Mb either way above 80 Mb free, cap $400"
+  },
+  {
+   "id": 910011,
+   "links": [
+    [
+     11,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "offer submission/transit_sell/w1_silent_falcons_buys_from_jal_xring (unsigned): Silent Falcons buys, $0.70/on-time Mb either way above 80 Mb free, cap $400"
+  },
+  {
+   "id": 910012,
+   "links": [
+    [
+     12,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "offer submission/transit_sell/w1_networkarena_buys_from_jal_xring (unsigned): networkarena buys, $0.70/on-time Mb either way above 80 Mb free, cap $400"
+  }
+ ]
+}

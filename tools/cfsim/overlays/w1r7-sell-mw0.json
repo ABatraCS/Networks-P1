@@ -1,0 +1,16 @@
+{
+ "label": "mw0",
+ "_doc": "W1 R7: microwave IXP 2 -> 6, none of the new offers signed (= mw-ixp6-none)",
+ "program_us": "tools/cfsim/wasm/r7-snapshot-base.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "add_agreements": []
+}

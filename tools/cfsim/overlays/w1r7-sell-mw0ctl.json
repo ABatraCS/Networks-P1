@@ -1,0 +1,16 @@
+{
+ "label": "mw0ctl",
+ "_doc": "Control: mw0 with the rebuilt r7-sell-mw.wasm (7 unsigned buyer lines, no new agreements); should equal mw0",
+ "program_us": "tools/cfsim/wasm/r7-sell-mw.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "add_agreements": []
+}
