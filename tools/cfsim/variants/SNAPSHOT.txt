@@ -1,0 +1,7 @@
+ M README.md
+ M cache_access.txt
+ M src/cache_access.rs
+ M src/cache_gate_tests.rs
+0a07aa73a5084e81cd42a53a364241c17b227ff1
+2026-12-04T14:53:50-06:00
+signed.txt at snapshot time: unmodified (HEAD 0a07aa7). Later (by 2026-12-04 ~16:30 CT) another session added only commented-out lines (sha256 28e2135b...); no table changes, so the built wasms are unaffected. Note: the scratch build.rs reads signed.txt from the live repo root at build time.

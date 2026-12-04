@@ -1,0 +1,5 @@
+{"label": "floor", "_doc": "The game's floor run: every AS on the reference program (we use the starter), Tier-1 only.",
+ "programs": {"5": "examples/a4_starter/target/wasm32-unknown-unknown/release/a4_starter.wasm",
+              "13": "examples/a4_starter/target/wasm32-unknown-unknown/release/a4_starter.wasm",
+              "29": "examples/a4_starter/target/wasm32-unknown-unknown/release/a4_starter.wasm"},
+ "drop_agreements_all": true, "drop_inferred": true, "others_default": "none"}

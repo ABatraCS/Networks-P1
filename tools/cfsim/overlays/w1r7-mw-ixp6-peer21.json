@@ -1,0 +1,31 @@
+{
+ "label": "mw-ixp6-peer21",
+ "_doc": "W1 R7: our microwave IXP 2 -> IXP 6 plus settlement-free peering with AS21 (Jumbo Comets)",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203, 434 cr), landing option IXP 2 -> IXP 6 (not installed yet)"
+  }
+ ],
+ "add_agreements": [
+  {
+   "id": 900021,
+   "links": [
+    [
+     5,
+     21,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "hypothetical peering with AS21 Jumbo Comets over the microwave"
+  }
+ ]
+}

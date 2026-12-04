@@ -1,0 +1,2 @@
+{"label": "lastresort", "_doc": "W3 R7: 123455 (AS3, #1544) ranked as a last-resort provider: LAST_RESORT_PROVIDERS gets (13, 3). Built from a scratch copy of examples/a4_switch (tools/cfsim/variants/lastresort.patch).",
+ "program_us": "tools/cfsim/wasm/r7-snapshot-lastresort.wasm"}

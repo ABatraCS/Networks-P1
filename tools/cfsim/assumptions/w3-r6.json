@@ -1,0 +1,973 @@
+{
+ "world": 3,
+ "round": 6,
+ "us": 13,
+ "generated_from": {
+  "state": "runs/state-2026-12-04T2032Z.json",
+  "state_as_of": "2026-12-04T20:32:46Z"
+ },
+ "seats": {
+  "1": {
+   "team": "GPT 2",
+   "ai": true
+  },
+  "2": {
+   "team": "LAN Lords",
+   "ai": false
+  },
+  "3": {
+   "team": "123455",
+   "ai": false
+  },
+  "4": {
+   "team": "bevo_baddies",
+   "ai": false
+  },
+  "5": {
+   "team": "Toyotathon",
+   "ai": false
+  },
+  "6": {
+   "team": "Bmobile",
+   "ai": false
+  },
+  "7": {
+   "team": "Burst Lanterns",
+   "ai": false
+  },
+  "8": {
+   "team": "dinnyrob19",
+   "ai": false
+  },
+  "9": {
+   "team": "Claude 2",
+   "ai": true
+  },
+  "10": {
+   "team": "Anycast Badgers",
+   "ai": false
+  },
+  "11": {
+   "team": "Network Champions",
+   "ai": false
+  },
+  "12": {
+   "team": "Wi-Fighters",
+   "ai": false
+  },
+  "13": {
+   "team": "JalebiStreet",
+   "ai": false
+  },
+  "14": {
+   "team": "Net_doesnt_work",
+   "ai": false
+  },
+  "15": {
+   "team": "jknetwork",
+   "ai": false
+  },
+  "16": {
+   "team": "Stray Otters",
+   "ai": false
+  },
+  "17": {
+   "team": "Claude 1",
+   "ai": true
+  },
+  "18": {
+   "team": "Lucky Comets",
+   "ai": false
+  },
+  "19": {
+   "team": "spatulameow",
+   "ai": false
+  },
+  "20": {
+   "team": "networkarena",
+   "ai": false
+  },
+  "21": {
+   "team": "Lucky Herons",
+   "ai": false
+  },
+  "22": {
+   "team": "Packet Lanterns",
+   "ai": false
+  },
+  "23": {
+   "team": "Anycast Owls",
+   "ai": false
+  },
+  "24": {
+   "team": "network",
+   "ai": false
+  },
+  "25": {
+   "team": "GPT 1",
+   "ai": true
+  },
+  "26": {
+   "team": "RedBull",
+   "ai": false
+  },
+  "27": {
+   "team": "Silent Falcons",
+   "ai": false
+  },
+  "28": {
+   "team": "boneless",
+   "ai": false
+  },
+  "29": {
+   "team": "Jumbo Comets",
+   "ai": false
+  },
+  "30": {
+   "team": "Rapid Otters",
+   "ai": false
+  },
+  "31": {
+   "team": "Stray Lanterns",
+   "ai": false
+  },
+  "32": {
+   "team": "Lossless Pilots",
+   "ai": false
+  }
+ },
+ "programs": {
+  "default": "examples/a4_starter/target/wasm32-unknown-unknown/release/a4_starter.wasm",
+  "13": "tools/cfsim/wasm/r6-switch-5a26710c.wasm"
+ },
+ "others_default": "peer_shared_ixp",
+ "others_default_choices": [
+  "none",
+  "peer_shared_ixp"
+ ],
+ "hardware": [
+  {
+   "as": 18,
+   "key": "cross_ring.microwave",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 4,
+   "far": 0
+  },
+  {
+   "as": 5,
+   "key": "cross_ring.ordinary",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 1,
+   "far": 5
+  },
+  {
+   "as": 3,
+   "key": "private_interconnect",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "note": "partner unknown: not modelled"
+  },
+  {
+   "as": 5,
+   "key": "upgrades.buffer",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "note": "which switch is unknown: applied to both hubs"
+  },
+  {
+   "as": 2,
+   "key": "upgrades.buffer",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "note": "which switch is unknown: applied to both hubs"
+  },
+  {
+   "as": 7,
+   "key": "upgrades.buffer",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "note": "which switch is unknown: applied to both hubs"
+  },
+  {
+   "as": 2,
+   "key": "upgrades.program_memory",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 10,
+   "key": "upgrades.program_memory",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 20,
+   "key": "upgrades.program_memory",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 8,
+   "key": "second_cable",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 2,
+   "key": "second_cable",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 31,
+   "key": "second_cable",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 13,
+   "key": "second_cable",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 30,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 6,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 4,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 20,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 13,
+   "key": "shared_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff); partners from state hardware #92",
+   "partners": [
+    15,
+    19
+   ]
+  },
+  {
+   "as": 25,
+   "key": "shared_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "partners": [],
+   "note": "partners unknown: modelled as a cache for the owner only"
+  },
+  {
+   "as": 11,
+   "key": "cross_ring.microwave",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 2,
+   "far": 6
+  },
+  {
+   "as": 3,
+   "key": "cross_ring.microwave",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 0,
+   "far": 4
+  },
+  {
+   "as": 16,
+   "key": "cross_ring.ordinary",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 3,
+   "far": 7
+  },
+  {
+   "as": 17,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 10,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 7,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 1,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 12,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 15,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 8,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 2,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 25,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 12,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 13,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 8,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 25,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 5,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 7,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 13,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 30,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 15,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 6,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 1,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 10,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  }
+ ],
+ "agreements": [
+  {
+   "id": 127,
+   "links": [
+    [
+     17,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3_peer_JalebiStreet.wasm",
+   "source": "state agreement_files #127: signed for this round"
+  },
+  {
+   "id": 166,
+   "links": [
+    [
+     9,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "aw3_JalebiStreet.wasm",
+   "source": "state agreement_files #166: signed for this round"
+  },
+  {
+   "id": 622,
+   "links": [
+    [
+     13,
+     10,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-anycast-badgers.wasm",
+   "source": "state agreement_files #622: signed for this round"
+  },
+  {
+   "id": 624,
+   "links": [
+    [
+     13,
+     17,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-claude-1.wasm",
+   "source": "state agreement_files #624: signed for this round"
+  },
+  {
+   "id": 625,
+   "links": [
+    [
+     13,
+     9,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-claude-2.wasm",
+   "source": "state agreement_files #625: signed for this round"
+  },
+  {
+   "id": 627,
+   "links": [
+    [
+     13,
+     12,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-fastnetworkteam.wasm",
+   "source": "state agreement_files #627: signed for this round"
+  },
+  {
+   "id": 629,
+   "links": [
+    [
+     13,
+     11,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-network-champions.wasm",
+   "source": "state agreement_files #629: signed for this round"
+  },
+  {
+   "id": 631,
+   "links": [
+    [
+     13,
+     20,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-networkarena.wasm",
+   "source": "state agreement_files #631: signed for this round"
+  },
+  {
+   "id": 632,
+   "links": [
+    [
+     13,
+     19,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-spatulameow.wasm",
+   "source": "state agreement_files #632: signed for this round"
+  },
+  {
+   "id": 633,
+   "links": [
+    [
+     13,
+     16,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-stray-otters.wasm",
+   "source": "state agreement_files #633: signed for this round"
+  },
+  {
+   "id": 691,
+   "links": [
+    [
+     20,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "peering-w3-JAL.wasm",
+   "source": "state agreement_files #691: signed for this round"
+  },
+  {
+   "id": 841,
+   "links": [
+    [
+     15,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-jalebi-street.wasm",
+   "source": "state agreement_files #841: signed for this round"
+  },
+  {
+   "id": 849,
+   "links": [
+    [
+     13,
+     16,
+     "backup"
+    ],
+    [
+     16,
+     13,
+     "backup"
+    ]
+   ],
+   "cap": 150,
+   "settle": {
+    "model": "backup",
+    "price_web": 0.6,
+    "price_video": 0.6,
+    "price_calls": 15.0,
+    "price_trading": 4.0
+   },
+   "terms_raw": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "15.00",
+     15000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "4.00",
+     4000000
+    ]
+   ],
+   "file": "w3_jal_stray_otters_mutual.wasm",
+   "source": "state agreement_files #849: signed for this round"
+  },
+  {
+   "id": 1060,
+   "links": [
+    [
+     3,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3_jal_peer.wasm",
+   "source": "state agreement_files #1060: signed for this round"
+  },
+  {
+   "id": 1256,
+   "links": [
+    [
+     13,
+     14,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3_peer_net_doesnt_work.wasm",
+   "source": "state agreement_files #1256: signed for this round"
+  },
+  {
+   "id": 1257,
+   "links": [
+    [
+     13,
+     18,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3_peer_lucky_comets.wasm",
+   "source": "state agreement_files #1257: signed for this round"
+  },
+  {
+   "id": 1272,
+   "links": [
+    [
+     13,
+     15,
+     "backup"
+    ]
+   ],
+   "cap": 200,
+   "settle": {
+    "model": "backup",
+    "price_web": 0.6,
+    "price_video": 0.6,
+    "price_calls": 15.0,
+    "price_trading": 4.0
+   },
+   "terms_raw": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "15.00",
+     15000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "4.00",
+     4000000
+    ]
+   ],
+   "file": "w3_jal_buys_from_jknetwork.wasm",
+   "source": "state agreement_files #1272: signed for this round"
+  },
+  {
+   "id": 1480,
+   "links": [
+    [
+     19,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 90,
+   "settle": {
+    "model": "cache_access",
+    "price": 0.75,
+    "cache_mb": 120.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb",
+     "0.75",
+     750000
+    ],
+    [
+     "cache_mb",
+     "Mb",
+     "120",
+     120000000
+    ]
+   ],
+   "file": "w3_spatulameow_cache_access.wasm",
+   "source": "state agreement_files #1480: signed for this round"
+  },
+  {
+   "id": 1522,
+   "links": [
+    [
+     15,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 50,
+   "settle": {
+    "model": "cache_access",
+    "price": 0.75,
+    "cache_mb": 120.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb",
+     "0.75",
+     750000
+    ],
+    [
+     "cache_mb",
+     "Mb",
+     "120",
+     120000000
+    ]
+   ],
+   "file": "w3_jknetwork_cache_access.wasm",
+   "source": "state agreement_files #1522: signed for this round"
+  },
+  {
+   "id": 1544,
+   "links": [
+    [
+     13,
+     3,
+     "transit"
+    ]
+   ],
+   "cap": 800,
+   "settle": {
+    "model": "transit",
+    "price": 0.85,
+    "free_mb": 100.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb",
+     "0.85",
+     850000
+    ],
+    [
+     "free_mb",
+     "Mb",
+     "100.0",
+     100000000
+    ]
+   ],
+   "file": "w3_jal_transit_100free.wasm",
+   "source": "state agreement_files #1544: signed for this round"
+  }
+ ],
+ "inferred_agreements": [
+  {
+   "links": [
+    [
+     21,
+     11,
+     "transit"
+    ]
+   ],
+   "confidence": "21 buys transit from 11 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 11 21"
+  },
+  {
+   "links": [
+    [
+     22,
+     11,
+     "transit"
+    ]
+   ],
+   "confidence": "22 buys transit from 11 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 11 22"
+  },
+  {
+   "links": [
+    [
+     25,
+     11,
+     "transit"
+    ]
+   ],
+   "confidence": "25 buys transit from 11 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 11 25 23"
+  },
+  {
+   "links": [
+    [
+     23,
+     25,
+     "transit"
+    ]
+   ],
+   "confidence": "23 buys transit from 25 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 11 25 23"
+  },
+  {
+   "links": [
+    [
+     26,
+     11,
+     "transit"
+    ]
+   ],
+   "confidence": "26 buys transit from 11 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 11 26"
+  },
+  {
+   "links": [
+    [
+     29,
+     26,
+     "transit"
+    ]
+   ],
+   "confidence": "29 buys transit from 26 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 11 26 29"
+  },
+  {
+   "links": [
+    [
+     32,
+     26,
+     "transit"
+    ]
+   ],
+   "confidence": "32 buys transit from 26 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 11 26 32"
+  },
+  {
+   "links": [
+    [
+     31,
+     16,
+     "transit"
+    ]
+   ],
+   "confidence": "31 buys transit from 16 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 16 31"
+  },
+  {
+   "links": [
+    [
+     2,
+     18,
+     "transit"
+    ]
+   ],
+   "confidence": "2 buys transit from 18 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 18 2"
+  },
+  {
+   "links": [
+    [
+     6,
+     3,
+     "transit"
+    ]
+   ],
+   "confidence": "6 buys transit from 3 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r6 routes_offered path 3 6"
+  }
+ ],
+ "failures": {
+  "mode": "observed+storm",
+  "observed_source": "replay",
+  "observed": [
+   {
+    "link": [
+     161,
+     162
+    ],
+    "down_ms": 1150,
+    "up_ms": 3850,
+    "source": "readings: 83.3 Mb of AS16 returned through us in epoch 0; timing assumed (centred), pass failure assumed",
+    "pass": true
+   }
+  ],
+  "expand": true,
+  "storm_includes_us": false,
+  "_doc": "observed: our own outages (replay/diary) and neighbours whose traffic came back through us; storm: a seeded sample in the game's failure shape for everyone else"
+ },
+ "notes": [],
+ "hardware_since_filter": "items with since <= round are used",
+ "score_ref": {
+  "floor": 160.86967963361985,
+  "par": 3156.7504825206524,
+  "source": "runs/statement-w3-r6.json"
+ }
+}

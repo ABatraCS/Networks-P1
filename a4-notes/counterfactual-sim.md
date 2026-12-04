@@ -1,0 +1,319 @@
+# Counterfactual simulator (tools/cfsim)
+
+Built 2026-12-04 (Fri, before the Round 7 cutoff at 22:00 CT). It answers "what would Round 6 (or Round 7) have
+paid us if we had changed X?", where X is our switch program, our agreements or our hardware. It rebuilds each of
+our four worlds as a local `run-a4` world, runs our real switch wasm in our seat, and prints our statement lines
+(value, homes and companies by class, Jane Street q, settlements by agreement, Tier-1 fee, utility, score on that
+round's floor/par) for a baseline and any number of variants, averaged over traffic seeds, with paired differences.
+
+It reads local files only. It never reads or acts on the website; the one website-derived input that changes each
+round is the state snapshot a person (or `na4.py state`) saves.
+
+Everything here is a model of the game, not the game. **Other teams' agreements, programs and most failures are
+unknown**, and they move our numbers as much as our own choices do (see Validation). Treat differences between two
+variants on the same seeds as the output, not the absolute utility. Numbers for any decision must be checked on
+the website first.
+
+## Files
+
+| Path | What |
+|---|---|
+| `tools/cfsim/cfsim.py` | Everything: `infer` (data to assumptions), `run`, `diff`, `validate` |
+| `tools/cfsim/assumptions/wN-rR.json` | One editable assumptions file per world and round. Every entry has a `source` |
+| `tools/cfsim/known/extra.json` | Facts typed in by hand: Auction 3 hardware, ledger pairs between other teams |
+| `tools/cfsim/overlays/*.json` | Variants (switch wasm, add/drop/relabel agreements, add hardware, failure mode) |
+| `tools/cfsim/wasm/` | `r6-switch-5a26710c.wasm` (the Round 6 build, see below); `r7-snapshot-{base,lastresort,split}.wasm` |
+| `tools/cfsim/variants/*.patch`, `SNAPSHOT.txt` | How the two variant wasms differ from the snapshot of `examples/a4_switch` |
+| `runs/state-2026-12-04T2032Z.json` | The read-API state used (as_of 2026-12-04T20:32:46Z), copied from a scratch read |
+| `target/cfsim-runs/<tag>/seedN/` | Each run: `world.toml`, `failures.toml`, `statement.json`, `readings/`, stdout |
+| `target/cfsim-cache/` | Decoded diaries and replay link events (rebuilt on demand) |
+
+## Commands
+
+```sh
+cargo build --release                                     # the simulator, once
+cargo build --locked --release --manifest-path tools/a4_replay/Cargo.toml --bin a4_diary --bin a4_traffic
+
+# 1. Data -> assumptions (rerun after every new download; then re-apply hand edits, see "Repeat next round")
+python3 tools/cfsim/cfsim.py infer --world 3 --round 6 --state runs/state-2026-12-04T2032Z.json
+python3 tools/cfsim/cfsim.py infer --world 3 --round 7 --state runs/state-2026-12-04T2032Z.json \
+    --program tools/cfsim/wasm/r7-snapshot-base.wasm
+
+# 2. Validate a past round against its statement, readings and border report
+python3 tools/cfsim/cfsim.py validate tools/cfsim/assumptions/w3-r6.json --seeds 1,2,3
+
+# 3. Baseline vs variants (same seeds, paired), with our chosen route per destination
+python3 tools/cfsim/cfsim.py diff tools/cfsim/assumptions/w3-r7.json \
+    --overlay tools/cfsim/overlays/w3r7-lastresort-as3.json \
+    --overlay tools/cfsim/overlays/w3r7-split.json --seeds 1,2,3,4,5,6 --routes
+
+# One variant alone
+python3 tools/cfsim/cfsim.py run tools/cfsim/assumptions/w1-r7.json --overlay tools/cfsim/overlays/w1r7-mw-ixp5-none.json
+```
+
+Switches: `--others none|peer_shared_ixp` (other teams' default deals), `--failures observed|storm|observed+storm|none`,
+`--jobs N` (parallel runs; one run is ~7 s on 3-4 cores), `--json out.json` (per-seed numbers).
+Run time: 3 seeds of one config ~15 s; a 3-variant, 6-seed diff ~2 min.
+
+Overlay keys: `program_us`, `programs` {AS: wasm}, `add_agreements` / `drop_agreements` [ids] /
+`drop_agreements_all` / `relabel` [{id, links}], `add_other_agreements`, `drop_inferred`, `add_hardware` /
+`drop_hardware`, `others_default`, `failures` {..}. An agreement is
+`{"id", "links": [[A, B, "peer"|"transit"|"backup"]], "cap", "settle": {"model": ...}}`; for transit and backup
+the first AS buys from the second. Settle models: `none`, `transit` (`price`, `free_mb`; optional
+`min_on_time`/`refund`), `transit_on_time` (price per on-time Mb), `backup` (`price_web` … per on-time returned Mb,
+late Mb refunded), `cache_access` (`price`, `cache_mb`, scaled by the on-time share of our Web+Video to them).
+
+## How a world is rebuilt (the process, step by step)
+
+`infer` writes the assumptions file; `build` (inside run/diff/validate) turns it into a world. Each step, its source,
+and what is inferred:
+
+1. **Map and traffic: `worlds/practice/full.toml`.** The kit says it has the game's map and traffic pattern. Checked:
+   our offered Mb in the sim (W3: Calls 28, Video 1265, Web 508) match the R6 statement (32, 1263, 515), and the
+   all-starter, no-agreement run (the game's floor) gives W3 $139 ± 12 against the statement's floor of $161. The
+   world seed is the traffic seed (each app's Poisson stream); seeds 1, 2, 3, … stand in for the round's unknown
+   draw. AS numbers, sectors and switch ids are the game's.
+2. **Seats and teams: state `worlds[N].map`.** Team name to AS per world (team names differ per world).
+3. **Programs.** Our seat runs the chosen wasm; every other seat runs `examples/a4_starter` (the usual rule; no
+   failover and no backup use, see Gaps). Editable per AS in `programs`.
+   - Round 6 build: `submission/switch.wasm`, sha256 `5a26710c…`, 287,874 B, built 2026-11-30 21:58 CT from
+     4424b8d. No switch commit or rebuild exists between then and the R6 cutoff (git log/reflog, wasm mtime), so
+     this is taken as the R6 program. Not proven: the read API does not expose the submitted program, and the
+     real log header (`version=6 build=0`) does not identify a build. Simulated W3 routes at t=0 match the real
+     R6 diary exactly (every destination, label and AS path), which supports it.
+   - Round 7 snapshot: `examples/a4_switch` copied at 2026-12-04 14:53 CT, including another session's uncommitted
+     edits (`cache_access.txt`, `src/cache_access.rs`, gate tests; `variants/SNAPSHOT.txt`). Built in
+     `target/cfsim-build/` with absolute SDK paths; the real directory was not touched. It is **not** necessarily
+     what will be uploaded for R7.
+4. **Hardware: the saved Worlds pages** (`runs/NetworkArena Grid · Worlds*.html`, saved 2026-12-02 16:58 CT,
+   before the R6 cutoff; embedded `mapdata` JSON lists every AS's items). Modelled per `docs/a4-api-guide.md` §6
+   and `tools/try-hardware.py`: second cable (+10 sim Mb/s on the crossing), links across the ring (switch 10a+5,
+   hub link 5 or 10 sim Mb/s at 12/22 ms, 20 Mb/s far ports to every hub at the far IXP), low-latency access
+   (2 ms), content cache and shared cache (`try-hardware` cache, 40%), buffer (both hubs, which switch is unknown),
+   program memory, repair crew (halves that AS's outages). Our shared caches' partners come from the state
+   (`hardware[].partners`; the n-th map row is paired with the n-th installed cache). **Not modelled**: private interconnects (partner not shown), other teams' shared-cache
+   partners (modelled as a cache for the owner only). Round 7 adds `known/extra.json`: W3 Rapid Otters' microwave
+   IXP 7 → IXP 3 (lands at our IXP 3), W4 repair crews for RedBull and Stray Lanterns and a GPT 2 shared cache.
+   W4 Toyotathon's consortium cable is left out (landing IXP unknown).
+5. **Our agreements: state `agreement_files`.** Every signed file whose `in_force` covers the round; for a round
+   after `in_force` ends, the file is **assumed renewed** unless `renewal_declined_by` is set (written in each
+   entry's `source`). Links and labels come from `links` (names mapped through `parties_as_written`); the game's
+   label for a pair is the first file by id (`src/a4/mod.rs` `rel()` takes the first matching link), which the sim
+   reproduces by writing agreements in id order. This matters: in W3 R6 peer #1060 (id < #1544) kept 123455
+   labelled peer, as the real diary shows. Payment terms are parsed from `terms` into a settle model and computed in
+   Python on the sim's meter readings (the sim's own agreement programs are all the peering template, so it only
+   creates the routes). Joint-bid files (no links) are skipped.
+6. **Other teams' agreements (unknown).** Three layers, in this order:
+   - Inferred from our switches' logged AS paths (`runs/log-wN-rR.log` decoded by `a4_diary`, `routes_offered.csv`,
+     every record): in a path learned from a peer or customer, each next AS is a transit customer of the one
+     before it (the usual rule only passes customer routes to peers); a path learned from our provider only shows
+     that a link exists (label assumed peer). Only chosen routes are logged, so absence proves nothing.
+   - Ledger pairs typed into `known/extra.json` (W1 #1696 Packet Lanterns–GPT 2, #1669 Silent Falcons–Toyotathon;
+     W3 #1695 123455–GPT 2; W4 #1670 Silent Falcons–Toyotathon), label assumed peer, only for their rounds.
+   - A default for every other pair: `others_default = peer_shared_ixp` (every two other ASes that share an IXP,
+     including far ports of links across the ring, peer). `none` (Tier-1 only) is the alternative. Validation
+     chose `peer_shared_ixp`: with `none`, W3 company income came out $866 too high and every border carried 2–9×
+     the real Mb, because rivals with no deals deliver badly and route everything through us.
+   - `others_isolated` (W1: network, AS8): an AS that peers only with its sector-mates by default. Evidence:
+     `border-w1-r6.csv` shows network handed us 406 Mb of transit and took 472 Mb, all to itself, and it paid the
+     $400 cap on #1614. Without it the sim had network pay us $0.
+7. **Failures.** The game's schedule is secret; we see only our own links.
+   - Our outages from the replay (`LinkFailed`/`LinkRestored` on links touching our switches; `a4_traffic`), else
+     from the diary's hello-detected link records (W1 R6 has no replay; both hub logs filled at 5.0 and 7.5 s,
+     so later outages are unseen). These times already include our repair crew.
+   - Expansion: if our crossing was down for half of 2.7 s (we have a crew), it was a pass failure, so our
+     pass-mate's crossing is failed too; a link to one neighbour hub failing alone means that hub's IXP port
+     failed, so every IXP link of that hub is failed.
+   - Neighbours' crossings: a neighbour whose own traffic came back to it through us (`returned` > 0 in
+     `readings-wN-rR.csv`) had its crossing down in that 5 s epoch; assumed a 2.7 s pass failure centred in the
+     epoch, with its pass-mate (W3 R6: Stray Otters, epoch 0; W4 R6: Anycast Owls, epoch 0).
+   - Everyone else: a seeded sample in the Round 3+ shape (6 or 7 passes in different sectors for 2.7 s, one IXP
+     port and one crossing for 3 s, each halved for an AS with a repair crew). Mode `observed+storm` for past
+     rounds; `storm` (us included) for a future round, so each seed is a different weather draw.
+8. **Score.** Our utility = sim value − sim Tier-1 fee + Python settlements; score uses the round's real floor and
+   par from `runs/statement-wN-rR.json` (for Round 7, Round 6's, flagged in `score_ref.source`).
+
+## Validation against Round 6
+
+Run 2026-12-04 with the Round 6 build in our seat, final defaults (`peer_shared_ixp`, `observed+storm`,
+W1 `others_isolated: [8]`), seeds 1–3. Outputs: `target/cfsim-runs/final-validate-wN-r6.txt`
+(`validate` prints all of the below).
+
+| World | Real utility | Sim utility (± sd) | Gap, final | Gap, observed failures only | Real / sim score | Value gap | Settlements real / sim | Tier-1 fee real / sim |
+|---|---|---|---|---|---|---|---|---|
+| W1 (AS5) | 3,125.5 | 3,290 ± 81 | +165 (+5%) | −109 (no isolation) | 100.5 / 106.0 | +200 | +95 / +19 | 354 / 313 |
+| W2 (AS29) | 3,329.5 | 3,652 ± 82 | +322 (+10%) | +316 (before the cache-partner fix) | 110.4 / 121.3 | +403 | +227 / +70 | 238 / 162 |
+| W3 (AS13) | 3,285.6 | 3,028 ± 40 | −258 (−8%) | −205 | 104.3 / 95.7 | −22 | +234 / +113 | 363 / 477 |
+| W4 (AS13) | 3,592.8 | 3,279 ± 62 | −314 (−9%) | −260 | 128.5 / 117.3 | −166 | +82 / −98 | 300 / 268 |
+
+"Observed only" is the same world with no sampled failures outside our borders. Adding the sample brings the
+Video and Web on-time shares closer to the real ones (W1 Video 0.966 → 0.910 against real 0.863) but does not
+shrink the utility gap: it grows in W1, W3 and W4. Both are reported; the sample is the default because the game
+does fail 6–7 passes, a port and a crossing every round.
+
+Other checks:
+
+- **Floor** (all starter, no agreements, our hardware and failures): W3 sim $139 ± 12 against the statement's
+  floor $161. Traffic, hardware and the Tier-1 model are about right before any agreement is involved.
+- **Routes** (our chosen route per destination at t=0, sim vs the real R6 diary): W3 24 of 24 identical; W1 29 of
+  31 (sim reaches 11 via Network Champions where the real diary has no route; 18 via peer 123455 where real went
+  via Network Champions); W4 31 of 33 (27, 28 via LAN Lords in the sim, via GPT 1 or none in reality); W2 26 of
+  33 (sim prefers GPT 1 for 13, 16, 18 where real used 123455, and the reverse for 21; sim has routes to 10 and 27
+  via RedBull that real did not; real had a backup route to ourselves via bevo_baddies the sim lacks). Example
+  (b) rests on W1, whose routes match well.
+- **Homes**: Calls within $11–62 in every world. Video and Web on-time come out 5–11 points high in W1 and W2:
+  the real worlds lose more of our home traffic in other networks than the sample does.
+- **Companies**: Zoom, Netflix and Amazon within $45. **Jane Street is the worst line**: W2 +$210, W1 +$77,
+  W3 −$60 (q 0.36 against 0.45). Our Jane Street income depends on rivals' Trading q, i.e. on their unknown deals
+  and links, and on our own far routes.
+- **Settlements, by counterparty**: exact or within $10 for W1 123455, W2 spatulameow, W3 jknetwork and
+  spatulameow, W4 Bmobile and GPT 1. Off where a buyer's volume depends on its own routing: W1 network
+  ($400 real / $238 sim) and Bmobile ($118 / $55), W2 Burst Lanterns ($400 / $144) and 123455 (−$258 / −$97),
+  RedBull (−$40 / −$135), W4 GPT 2 and 123455 (real about twice the sim). W3 Stray Otters' backup ($94 / $0):
+  the starter in their seat never uses a backup. W4 Anycast Owls backup: the sim pays us $42 in late refunds, the
+  real file paid $0 (it probably floors at zero; our model does not).
+- **Per-neighbour Mb** (readings, both directions within ±35%): W4 7 of 12 neighbours, W3 5 of 12, W1 3 of 11,
+  W2 3 of 12. The misses are mostly transit volumes: neighbours that use us (or we use) as transit more than the
+  default deals imply (W1 network, 123455, Network Champions; W2 Burst Lanterns, GPT 2, 123455; W3 Claude 2 and
+  Anycast Badgers about 2× high, Stray Otters' backup half). With `others_default: none` most borders carried 2–9×
+  the real Mb (W3 company income +$866).
+- **Not done**: the border report's split of each neighbour's traffic into `to_them` and `announced` (transit) was
+  read (it set W1 network's isolation) but not compared line by line against the sim, which does not write a
+  border report; a replay-based comparison (`a4_traffic` on a sim `as-N.simlog` plus
+  `tools/replay_analysis/transit.py`) is the next step. W3's Tier-1 Mb is +76 high in the sim, the other worlds
+  low; with W3 Jane Street q −0.09, this points at far routes the real W3 had and the sim lacks.
+
+What drives the gaps: (1) other teams' deals (default peering guessed, real ledger not used); (2) other teams'
+programs (starter: no failover, no backup use); (3) failures beyond our borders (sampled).
+
+## Worked example (a): W3 Round 7, 123455 last resort vs a left/right split
+
+Question: with #1805 (we buy transit from Rapid Otters, AS30, $0.20 per on-time Mb, cap $120) and Rapid Otters'
+microwave landing at our IXP 3, what changes if 123455 (AS3, #1544, $0.85/Mb above 100 Mb free, cap $800) is a
+last-resort provider, or if providers are split by destination (sectors 6–7 via AS30, sectors 0–1 via AS3)?
+
+World `assumptions/w3-r7.json`: R6 world plus #1805, Rapid Otters' microwave IXP 7 → IXP 3, #1060 (123455 peer)
+and #1522 (jknetwork cache access) ended, every other file assumed renewed, ledger pair 123455–GPT 2 (#1695) as
+peers, failures `storm` (each seed a different draw, us included), score on R6's floor/par. Our program: the R7
+snapshot (`r7-snapshot-base.wasm`). Variants are one-line changes in a scratch copy (`variants/*.patch`).
+
+```sh
+python3 tools/cfsim/cfsim.py diff tools/cfsim/assumptions/w3-r7.json \
+  --overlay tools/cfsim/overlays/w3r7-lastresort-as3.json --overlay tools/cfsim/overlays/w3r7-split.json \
+  --seeds 1,2,3,4,5,6 --routes
+```
+
+| Line (mean of 6 seeds) | Current policy | 123455 last resort | Split |
+|---|---|---|---|
+| Utility | 3,101 ± 101 | 3,147 ± 97 | 3,101 ± 101 |
+| Paired difference vs current | — | **+46.0** (sd 6.3; per seed +42, +52, +49, +46, +52, +34) | **0.0** (identical routes) |
+| #1544 123455 (paid) | −141.0 | −89.5 | −141.0 |
+| #1805 Rapid Otters (paid) | −24.9 | −35.7 | −24.9 |
+| Value | 3,461.8 | 3,467.1 (+5.3; Jane Street +4.3) | 3,461.8 |
+| Tier-1 fee | 291.9 | 291.9 | 291.9 |
+
+Routes chosen (seed 1): with the current policy, destinations 1, 3, 4, 5, 6, 7, 8 go via AS3 (ties with AS30 on
+path length go to the lower AS path, i.e. AS3) and 27, 28, 30 via AS30. Last resort moves 1, 3, 4 and 6 to AS30
+(5, 7, 8 stay on AS3: AS30 offers no route to them). The split changes nothing because sectors 0–1 already go
+via AS3 and the sector 6–7 destinations are reached through peers (Network Champions' microwave to IXP 6 via
+AS11, and AS16), which rank above any provider; AS30 already carries 27, 28 and 30. Destination 24 has no route
+but the Tier-1 in this reconstruction.
+
+Caveats: the AS3 and AS30 route sets depend on their (unknown) deals; here both have the default peerings at their
+IXPs (AS30 also at IXP 3 through its microwave). One program runs as AS13 in W3 and W4: the last-resort entry does
+nothing in W4 (AS3 is not our provider there); the split rule would demote GPT 1 for sectors 0–1 and LAN Lords
+(W4 AS30) is favoured for sectors 6–7 there. The last-resort entry is inert in W4 because there AS3 is not our
+neighbour; the split rule's W4 effect was not run.
+
+## Worked example (b): W1 Round 7, our microwave at each landing
+
+Question: our W1 microwave (item #203, not installed yet) lands at IXP 5 (from hub 51, IXP 1) or at IXP 6 (from
+hub 52, IXP 2). What is it worth with no agreement at the far IXP, and with settlement-free peering with one
+far-side team?
+
+World `assumptions/w1-r7.json` (R6 world, ledger pairs #1696 and #1669, every R6 file assumed renewed, including
+#1139 Network Champions transit, network as `others_isolated`, `storm` failures), R7 snapshot wasm, seeds 1–3.
+Each variant adds the microwave (50 Mb/s, 12 ms; far ports 200 Mb/s to every hub at the far IXP) and, for
+`peerN`, a peering file with AS N. Output: `target/cfsim-runs/cf-w1-r7.txt` / `.json`.
+
+```sh
+python3 tools/cfsim/cfsim.py diff tools/cfsim/assumptions/w1-r7.json \
+  --overlay tools/cfsim/overlays/w1r7-mw-ixp5-none.json --overlay tools/cfsim/overlays/w1r7-mw-ixp5-peer19.json \
+  --overlay tools/cfsim/overlays/w1r7-mw-ixp6-none.json --overlay tools/cfsim/overlays/w1r7-mw-ixp6-peer23.json --seeds 1,2,3
+```
+
+Baseline (no microwave): utility 3,301. Paired utility differences (3 seeds, sd in brackets):
+
+| Far IXP | No agreement | Peering with … |
+|---|---|---|
+| IXP 5 (from IXP 1) | −0.5 (0.7) | GPT 2 (17) +34 (6); RedBull (18) +30 (3); spatulameow (19) +72 (5); Wi-Fighters (20) +74 (5); Jumbo Comets (21) +58 (2); Packet Lanterns (22) +55 (1); jknetwork (23) +55 (2); dinnyrob19 (24) +56 (5) |
+| IXP 6 (from IXP 2) | **+90 (11)** | Jumbo Comets (21) +111 (8); Packet Lanterns (22) +109 (16); jknetwork (23) +112 (11); dinnyrob19 (24) +113 (9); GPT 1 (25) +109 (16); Lucky Comets (26) +108 (13); Network Champions (27) +90 (11, same as none); bevo_baddies (28) +107 (5) |
+
+Where it comes from:
+
+- IXP 6 with no new agreement is worth +$90 because Network Champions (AS27), our W1 transit provider (#1139),
+  sits at IXP 6: an agreement covers every link between the pair, so the microwave becomes a 12 ms path to our
+  provider. Almost all of it is Jane Street (+$100; q 0.271 → 0.355). This assumes #1139 renews (in force R4–R6,
+  no decline recorded at the read); checked with #1139 dropped (`overlays/w1r7-no1139*.json`): the IXP 6 microwave with no agreement then adds −$0.1. (In the same run, dropping #1139 itself moves utility by −$170, sd 17: −$370 paid, −$30 Jane Street, and lost delivery.)
+  A peering file with AS27 adds nothing because #1139's transit label comes first.
+- IXP 5 with a peer: +$30–74. spatulameow or Wi-Fighters peering also lowers our Tier-1 fee ($313 → $289) and
+  raises Jane Street (+$20); sector-5 peers raise transit sales (#1531 Bmobile +$15) and lower #1139's bill by $24.
+- The peer's own gain, and whether it would sign, are not modelled; the default gives every far-side team peerings
+  at its own IXPs only.
+
+## Known gaps
+
+- Other teams run the starter. Real teams fail over, use backups, filter, dump or throttle. In particular the
+  starter never uses a backup route, so backup we **sell** earns nothing in the sim (W3 R6: Stray Otters paid us
+  $94 under #849; sim $0). Backup we buy works (our program uses it).
+- Other teams' agreements are a default plus a few inferred pairs; their labels and our rivals' company q follow
+  from that guess. Jane Street q is the most sensitive line (it needs low-latency far routes).
+- Failures outside our borders are a sample, not the round's schedule; the per-epoch "returned" evidence gives
+  only the epoch, not the time.
+- Settlement models are re-implementations of the files' stated rules, not their wasm; caps are applied per file.
+  Files whose terms do not fit a model are listed with model `none` and must be edited by hand.
+- Round 7 renewals are assumed (no decline recorded at 2026-12-04T20:32Z); a decline after that read changes the
+  world.
+- The R7 W3/W4 shared seat: one program runs as AS13 in both, so a rule keyed on AS13 changes W4 too (W4 AS3 is
+  not our provider; W4 AS30 is LAN Lords). W4 effects of the variants were not run.
+- Unmodelled hardware: private interconnects, other teams' shared-cache partners, W4 Toyotathon's consortium cable.
+
+## Repeat next round with fresh downloads
+
+1. Save the round's downloads under `runs/` with the usual names: `statement-wN-rR.json`, `readings-wN-rR.csv`,
+   `log-wN-rR.log`, `replay-wN-rR.simlog`, `border-wN-rR.csv`.
+2. Save one read-API state after the results (`python3 harness/tools/na4.py state`, as AGENTS.md describes, once)
+   to `runs/state-<as_of>.json`. Save the Worlds page for each world if the hardware changed (the person saves the
+   page; the files go to `runs/`).
+3. Add new facts to `tools/cfsim/known/extra.json` (auction results, ledger pairs between other teams, with rounds).
+4. `infer` the finished round and the next one for each world. `infer` overwrites the file, so re-apply hand edits
+   (currently only W1 `others_isolated: [8]`) or keep them in an overlay.
+5. `validate` the finished round; read the per-counterparty settlements and per-neighbour Mb. Use the border report
+   (`announced` = transit through us, `to_them` = traffic to that AS itself) to decide whether a neighbour needs
+   `others_isolated` or an explicit other-team agreement; rerun until the lines that matter for the question are
+   within the seed spread or the gap is explained.
+6. Build variant wasms only in a scratch copy (`target/cfsim-build/`, `CARGO_TARGET_DIR` separate, SDK path made
+   absolute in `Cargo.toml` and the `build.rs` root); save the diff in `tools/cfsim/variants/`.
+7. `diff` the next round with ≥ 6 seeds and `--routes`; quote paired differences with their sd.
+
+## Data that would most improve fidelity
+
+Ordered by how much each would move the reconstruction. All are pages a person opens and saves (or reads) by
+hand; none needs an agent on the website.
+
+1. **Ledger page, every world, saved after Round 6 results and again after the Round 7 cutoff.** The rule book
+   says every agreement, renewal, cancellation and payment between any two teams is on it. Wanted per row: world,
+   the two teams, kind/label (peer, transit with buyer, backup), rounds, and each round's payment. This replaces
+   the `peer_shared_ixp` guess for other teams, which is the largest single source of error (W2 Jane Street
+   +$281, W1/W2 settlements, every rival's company q). Today only four pairs are known (pasted by the user).
+2. **Worlds page, each world, saved after the Round 7 cutoff** (the `mapdata` JSON): installed Auction 3
+   hardware with `ixp`/`far` (W4 Toyotathon's consortium cable landing; W1/W2 Auction 3 winners; whether Rapid
+   Otters' W3 microwave is installed at IXP 3 as assumed).
+3. **Hardware details, each world**: partner of every private interconnect (W1 AS10, W2 AS6, W3 AS3, W4 AS19 and
+   AS30) and the IXP and partners of every other team's shared cache (W1 AS25, W3 AS25, W4 AS23, W4 GPT 2's new
+   one), as shown on the Auctions/Hardware page or the seat card.
+4. **W1 Round 6 replay** (`runs/replay-w1-r6.simlog`): missing; our W1 failures after 5.0–7.5 s are unknown.
+5. **The switch program actually submitted for Round 6 and Round 7** (Programs page: upload time and file, or the
+   sha256 of the file a person uploaded): confirms the wasm the validation ran.
+6. **Results page, per world: other teams' utility or score for Round 6** (if the leaderboard shows per-world
+   points): a check on whether rivals' company q in the sim is in the right range.

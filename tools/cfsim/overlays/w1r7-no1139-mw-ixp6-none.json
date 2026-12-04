@@ -1,0 +1,2 @@
+{"label": "no1139mw6", "_doc": "W1 R7: #1139 not renewed, microwave IXP 2 -> IXP 6, no far agreement", "drop_agreements": [1139],
+ "add_hardware": [{"as": 5, "key": "cross_ring.microwave", "ixp": 2, "far": 6, "since": 7, "source": "Auction 3: our W1 microwave, landing option IXP 2 -> IXP 6"}]}

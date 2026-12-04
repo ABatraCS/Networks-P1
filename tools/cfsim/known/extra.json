@@ -1,0 +1,30 @@
+{
+ "_doc": "Facts from outside state/map files, typed in by hand. hardware rows: team (resolved to AS per world), key, ixp/far for links across the ring, since = first round it counts. other_agreements: pairs from the ledger; label and terms unknown, so 'peer' is assumed. Only rounds within `rounds` use them.",
+ "w1": {
+  "hardware": [],
+  "other_agreements": [
+   {"a": "Packet Lanterns", "b": "GPT 2", "rounds": [7, 8], "label": "peer", "source": "ledger W1 #1696 (pasted by the user): pair and rounds only"},
+   {"a": "Silent Falcons", "b": "Toyotathon", "rounds": [7, 9], "label": "peer", "source": "ledger W1 #1669 (pasted by the user): pair and rounds only"}
+  ]
+ },
+ "w2": {"hardware": [], "other_agreements": []},
+ "w3": {
+  "hardware": [
+   {"team": "Rapid Otters", "key": "cross_ring.microwave", "ixp": 7, "far": 3, "since": 7, "source": "Auction 3 result (W3 joint bid #1719, we co-paid): lands at our IXP 3 (brief from the user)"}
+  ],
+  "other_agreements": [
+   {"a": "123455", "b": "GPT 2", "rounds": [7, 9], "label": "peer", "source": "ledger W3 #1695 (pasted by the user): pair and rounds only"}
+  ]
+ },
+ "w4": {
+  "hardware": [
+   {"team": "RedBull", "key": "repair_crew", "since": 7, "source": "Auction 3 result (brief from the user)"},
+   {"team": "Stray Lanterns", "key": "repair_crew", "since": 7, "source": "Auction 3 result (brief from the user)"},
+   {"team": "GPT 2", "key": "shared_cache", "partners": [], "since": 7, "source": "Auction 3 result (brief from the user); IXP and partners unknown, modelled as owner-only cache"}
+  ],
+  "other_agreements": [
+   {"a": "Silent Falcons", "b": "Toyotathon", "rounds": [7, 9], "label": "peer", "source": "ledger W4 #1670 (pasted by the user): pair and rounds only"}
+  ],
+  "_not_modelled": "Toyotathon's consortium cable (890 cr): landing IXP unknown"
+ }
+}

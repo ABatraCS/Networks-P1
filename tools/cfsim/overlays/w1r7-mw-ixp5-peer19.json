@@ -1,0 +1,31 @@
+{
+ "label": "mw-ixp5-peer19",
+ "_doc": "W1 R7: our microwave IXP 1 -> IXP 5 plus settlement-free peering with AS19 (spatulameow)",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 1,
+   "far": 5,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203, 434 cr), landing option IXP 1 -> IXP 5 (not installed yet)"
+  }
+ ],
+ "add_agreements": [
+  {
+   "id": 900019,
+   "links": [
+    [
+     5,
+     19,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "hypothetical peering with AS19 spatulameow over the microwave"
+  }
+ ]
+}

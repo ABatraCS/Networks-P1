@@ -1,0 +1,14 @@
+{
+ "label": "mw-ixp6-none",
+ "_doc": "W1 R7: our microwave installed IXP 2 -> IXP 6, no agreement at the far IXP",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203, 434 cr), landing option IXP 2 -> IXP 6 (not installed yet)"
+  }
+ ]
+}

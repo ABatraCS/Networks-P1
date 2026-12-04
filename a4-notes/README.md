@@ -25,6 +25,7 @@ old theories, snapshot dashboards and one-off experiments are in
 | [microwave-map/](microwave-map/README.md) | Standalone propagation model; not a valuation or live network map |
 | [tools/site](../tools/site/server.py) | `make site`: Money analysis and the microwave model |
 | [harness/common/team.md](../harness/common/team.md) | Season notes; world-specific planning lives in each harness world folder |
+| [counterfactual-sim.md](counterfactual-sim.md) | `tools/cfsim`: rebuild W1–W4 as local worlds from our downloads, run our wasm, diff variants (program, agreements, hardware); how each world was reconstructed, Round 6 validation gaps, worked W3/W1 Round 7 examples, data that would improve it |
 
 The harness does not replace the local simulator, replay decoder, Money tools,
 or original round evidence. No website reads or actions are authorized by these

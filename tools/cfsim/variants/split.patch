@@ -1,0 +1,15 @@
+diff -ru a4_switch_base/src/policy.rs a4_switch_split/src/policy.rs
+--- a4_switch_base/src/policy.rs	2026-11-30 12:25:40.547972220 -0600
++++ a4_switch_split/src/policy.rs	2026-12-04 14:54:13.007588574 -0600
+@@ -76,6 +76,11 @@
+         wire::A4_CUSTOMER => 1, // a customer pays you to carry it
+         wire::A4_PEER => 2,     // free
+         wire::A4_PROVIDER if t.last_resort.contains(&(input.as_id, r.neighbour)) => 4,
++        // cfsim variant (W3 R7 left/right split): for AS13, destinations in sectors 6-7 (ASes 25-32) prefer
++        // provider AS30 (Rapid Otters, #1805), sectors 0-1 (ASes 1-8) prefer provider AS3 (123455, #1544): any
++        // other provider route to those destinations ranks after them. NB: W4 is also AS13 (AS30 = LAN Lords).
++        wire::A4_PROVIDER if input.as_id == 13 && (25..=32).contains(&input.dest) && r.neighbour != 30 => 4,
++        wire::A4_PROVIDER if input.as_id == 13 && (1..=8).contains(&input.dest) && r.neighbour != 3 => 4,
+         _ => 3, // a provider charges you
+     };
+     (0..input.routes.len())

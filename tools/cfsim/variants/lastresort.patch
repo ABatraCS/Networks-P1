@@ -1,0 +1,13 @@
+diff -ru a4_switch_base/src/policy_rules.rs a4_switch_lastresort/src/policy_rules.rs
+--- a4_switch_base/src/policy_rules.rs	2026-11-30 21:32:17.094638547 -0600
++++ a4_switch_lastresort/src/policy_rules.rs	2026-12-04 14:54:13.007588574 -0600
+@@ -60,6 +60,9 @@
+     // W2 RedBull (AS14, #498). [user, TODO.md] prefer GPT 1's transit over
+     // RedBull's; 123455's routes also win over it.
+     (29, 14),
++    // cfsim variant: W3 123455 (AS3, #1544) last-resort provider. Our seat is AS13 in W3 and W4; in W4 AS3 is not
++    // our provider, so the entry does nothing there.
++    (13, 3),
+ ];
+ 
+ /// A route swap with a peer: an export the usual rule forbids (a peer's

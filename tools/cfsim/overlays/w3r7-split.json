@@ -1,0 +1,2 @@
+{"label": "split", "_doc": "W3 R7: provider split by destination: sectors 6-7 (AS25-32) prefer Rapid Otters (AS30, #1805), sectors 0-1 (AS1-8) prefer 123455 (AS3, #1544). Built from a scratch copy of examples/a4_switch (tools/cfsim/variants/split.patch). The same program runs in W4 (also AS13), where AS30 is LAN Lords.",
+ "program_us": "tools/cfsim/wasm/r7-snapshot-split.wasm"}

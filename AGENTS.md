@@ -54,6 +54,29 @@ How to respond:
 - Every number read from the API says when it was read (`as_of`); a person
   checks it on the website before clicking.
 
+## Simulate every agreement we are about to propose (async)
+
+[user, 2026-12-04] Whenever you build an agreement file we may propose
+(transit, peering, backup, cache access, joint bid with payment terms), hand the
+file to the user first, then check it with the counterfactual simulator in the
+background (a background subagent or `run_in_background`). Never make the user
+wait for the sim before they get the file: they may need to upload it at once.
+
+- Tool: `tools/cfsim/cfsim.py`; how to use it, its overlay format and its
+  validation gaps are in `a4-notes/counterfactual-sim.md`. Use the current
+  round's `tools/cfsim/assumptions/wN-rR.json` (run `infer` first if it is
+  missing or stale).
+- Compare at least: **the agreement as built**, **no agreement**, and
+  **plain peering** with the same team; add others that fit (a different price
+  or free allowance, the team's existing file, a backup instead). Write each as
+  an overlay in `tools/cfsim/overlays/` and run `diff` with 3+ seeds.
+- Report the paired differences (our utility, settlements, Tier-1 fee, Jane
+  Street) to the user when the run finishes, as information: the user decides.
+  Say plainly what the sim cannot model (other teams' unknown deals, their
+  programs, our own buyers' routing) and that absolute dollars are off by
+  5–10% against real rounds; the paired difference is the useful number.
+- Log the result in the agreement's row in `a4-notes/round-decisions.md`.
+
 ## Files to read
 
 At the start of every session, before planning or changing this project, read all
