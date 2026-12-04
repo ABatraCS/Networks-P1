@@ -60,7 +60,48 @@
   const central = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " CT";
   const money = x => "$" + Number(x).toFixed(2);
 
-  let state = null, world = "1";
+  let state = null, world = "1", exposure = null, exposureError = "";
+
+  // What our switch announces to each partner and whether our cache serves it (/api/partner-exposure).
+  const GROUPS = [["customer", "Customer and signed-buyer routes"], ["peer", "Peer routes"], ["provider", "Provider routes"]];
+  function exportCell(p) {
+    if (!p.export.own) return el("div", { class: "reads" }, "Nothing: no ordinary link, so no routes either way.");
+    const lines = [el("div", {}, "Our own blocks: announced")];
+    for (const [key, name] of GROUPS) {
+      const xs = p.export.groups[key] || [];
+      if (!xs.length) continue;
+      const yes = xs.filter(x => x.announced), no = xs.filter(x => !x.announced);
+      const head = !no.length ? `${name}: all (${yes.map(x => x.team).join(", ")})`
+        : !yes.length ? `${name}: none (${no[0].why})`
+        : `${name}: ${yes.map(x => `${x.team}${x.why.startsWith("peer swap") ? " (direct route only)" : ""}`).join(", ")}`;
+      lines.push(el("div", {}, head));
+      const why = new Map();
+      for (const x of no) why.set(x.why, [...(why.get(x.why) || []), x.team]);
+      if (yes.length || why.size > 1)
+        lines.push(el("div", { class: "muted" }, "withheld: " + [...why].map(([r, ts]) => `${ts.join(", ")} (${r})`).join("; ")));
+    }
+    lines.push(el("div", { class: "muted" }, "Tier-1 routes: never"));
+    if (p.granted.length) lines.push(el("div", { class: "muted" }, "Why: " + p.granted.join("; ")));
+    return el("div", { class: "reads" }, ...lines);
+  }
+  function exposureRows(w) {
+    return exposure.worlds[w].partners.map(p => [
+      p.as_id ?? "?", p.team,
+      el("div", {}, ...p.agreements.map(a => el("div", {}, `#${a.id} ${a.type} (${a.role}${a.price ? ", " + a.price : ""}), ${a.status}, ${a.covers}`))),
+      p.label ? `${p.label}${p.buyer ? " · signed buyer" : ""}` : el("span", { class: "muted" }, "none"),
+      exportCell(p),
+      el("div", { class: "reads" }, pill(p.cache.access === "allow" ? "ok" : p.cache.access === "block" ? "warn" : "", p.cache.access), " ", p.cache.reason),
+      p.warnings.length ? el("div", { class: "reads" }, ...p.warnings.map(x => el("div", { class: "alert" }, "⚠ " + x))) : el("span", { class: "muted" }, "none"),
+    ]);
+  }
+  function exposureSection(w) {
+    const head = el("h3", {}, "What our switch gives each partner");
+    if (!exposure) return [head, el("p", { class: "alert" }, `Partner exposure unavailable: ${exposureError || "loading"}`)];
+    if (!exposure.worlds[w]) return [head, el("p", { class: "muted" }, "No partners in this world.")];
+    return [head,
+      el("p", { class: "muted" }, `Our AS ${exposure.worlds[w].our_as}. Derived from ${exposure.sources}, as the build reads them now; agreements read ${central(exposure.as_of)}. The label is expected, not read from the platform (peer + transit was labelled peer in Round 3).`),
+      table(["AS", "Team", "Agreements", "Label", "Routes we announce to it", "Shared cache", "Mismatches"], exposureRows(w))];
+  }
 
   // What each agreement means for us: partner, kind, and the rounds it runs.
   function ourFiles(w) {
@@ -147,6 +188,7 @@
     body.replaceChildren(
       el("p", { class: "muted" }, `Our seat: AS ${seat.as_id}, sector ${seat.sector}, slot ${seat.slot}. Coverage is for Round ${n}.`),
       el("h3", {}, "Neighbours"), table(["AS", "Team", "Sector/slot", `Round ${n}`, "Agreements"], neighbourRows),
+      ...exposureSection(w),
       el("h3", {}, "Agreement files"),
       fileRows.length ? table(["Id", "Status", "With", "Kind", "Rounds", "Cap", "Reads", "Would have paid (us / them)"], fileRows) : el("p", { class: "muted" }, "None."),
       el("h3", {}, "Old-form agreements"),
@@ -169,6 +211,10 @@
       button.onclick = () => { world = w; renderWorld(); };
       picker.append(button);
     }
+    try {
+      const r = await fetch("/api/partner-exposure");
+      if (r.ok) exposure = await r.json(); else exposureError = await r.text();
+    } catch (error) { exposureError = error.message; }
     renderTodo();
     renderWorld();
   }

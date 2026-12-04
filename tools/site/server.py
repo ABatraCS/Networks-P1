@@ -58,6 +58,12 @@ def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: li
                 if state is None:
                     return 404, "text/plain; charset=utf-8", b"no state.json in the roots: run make site to read the API"
                 return 200, JSON, state.read_bytes()
+            if path == "/api/partner-exposure":
+                from tools.site import partner_exposure
+                try:
+                    return 200, JSON, json.dumps(partner_exposure.build(roots)).encode()
+                except ValueError as error:
+                    return 404, "text/plain; charset=utf-8", str(error).encode()
             if path == "/api/hardware-analysis":
                 from tools.site import hardware
                 return 200, JSON, json.dumps(hardware.build(roots, replay_roots=replay_roots)).encode()

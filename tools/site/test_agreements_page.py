@@ -12,7 +12,7 @@ ME = "JalebiStreet"
 # A stub DOM just big enough for agreements.html; prints the text of every table row it rendered.
 RUNNER = r'''
 const fs = require('node:fs'), vm = require('node:vm');
-const gameState = JSON.parse(fs.readFileSync(0, 'utf8'));
+const input = JSON.parse(fs.readFileSync(0, 'utf8')), gameState = input.state, exposureData = input.exposure;
 class Element {
   constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.textContent = ''; }
   setAttribute(k, v) { this.attrs[k] = v; }
@@ -28,7 +28,9 @@ global.document = {
   querySelectorAll: () => [],
 };
 global.Node = Element;
-global.fetch = async () => ({ ok: true, json: async () => gameState });
+global.fetch = async url => url.includes('partner-exposure')
+  ? (exposureData ? { ok: true, json: async () => exposureData } : { ok: false, text: async () => 'no exposure' })
+  : { ok: true, json: async () => gameState };
 const html = fs.readFileSync(process.argv[1], 'utf8');
 vm.runInThisContext(html.match(/<script>([\s\S]*)<\/script>/)[1]);
 const rows = node => node instanceof Element ? [...(node.tag === 'tr' ? [node.text] : []), ...node.children.flatMap(rows)] : [];
@@ -53,8 +55,9 @@ def state(files, teams):
 
 @unittest.skipUnless(shutil.which("node"), "Node needed to run the page script")
 class AgreementsPageTest(unittest.TestCase):
-    def render(self, files, teams):
-        result = subprocess.run(["node", "-e", RUNNER, str(PAGE)], input=json.dumps(state(files, teams)),
+    def render(self, files, teams, exposure=None):
+        result = subprocess.run(["node", "-e", RUNNER, str(PAGE)],
+                                input=json.dumps({"state": state(files, teams), "exposure": exposure}),
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
@@ -89,6 +92,28 @@ class AgreementsPageTest(unittest.TestCase):
                            signed(1278, "Rapid Otters", "transit", [4, 4], 1, declined=ME)], ["boneless", "Rapid Otters"])
         self.assertIn("3–4, renews into Round 5", self.row(out["world"], "714", "signed"))
         self.assertIn("4–4, renewal declined", self.row(out["world"], "1278", "signed"))
+
+    def test_partner_exposure_rows_show_routes_cache_and_warnings(self):
+        exposure = {"as_of": "2026-11-30T20:35:21Z", "sources": "signed.txt", "worlds": {"1": {"our_as": 5, "partners": [
+            {"as_id": 10, "team": "GPT 1", "label": "peer", "buyer": False, "granted": ["label peer from #82 peer"],
+             "agreements": [{"id": 82, "role": "peer", "type": "peer", "status": "signed", "covers": "in term 3-5", "price": None},
+                            {"id": 90, "role": "customer", "type": "near transit", "status": "signed", "covers": "in term 5-5", "price": "$0.50"}],
+             "export": {"own": True, "tier1": False, "groups": {
+                 "peer": [{"team": "boneless", "announced": False, "why": "usual rule: no peer routes to a peer"}],
+                 "provider": [{"team": "RedBull", "announced": False, "why": "AS14 is local-only (PAID_PROVIDERS)"}]}},
+             "cache": {"access": "block", "reason": "cache_access.txt \"w1 GPT 1 block\"; entitled by #90 near transit"},
+             "warnings": ["buys transit from us (#90) but is labelled peer and is not in signed.txt"]}]}}}
+        out = self.render([signed(82, "GPT 1", "peer", [3, 5], 3)], ["GPT 1"], exposure)
+        row = self.row(out["world"], "GPT 1", "#82 peer")
+        self.assertIn("#90 near transit (customer, $0.50)", row)
+        self.assertIn("Peer routes: none (usual rule", row)
+        self.assertIn("Provider routes: none (AS14 is local-only", row)
+        self.assertIn("block", row)
+        self.assertIn("labelled peer and is not in signed.txt", row)
+
+    def test_page_still_renders_without_partner_exposure(self):
+        out = self.render([signed(82, "GPT 1", "peer", [3, 4], 1)], ["GPT 1"])
+        self.assertIn("covered", self.row(out["world"], "GPT 1", "1/0"))
 
 
 if __name__ == "__main__":

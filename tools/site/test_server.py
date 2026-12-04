@@ -92,6 +92,19 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertIn(b"make site", body)
 
+    def test_partner_exposure_api(self):
+        with tempfile.TemporaryDirectory() as tmp, running_server([Path(tmp)]) as base:
+            status, _, body = fetch(base + "/api/partner-exposure")
+            self.assertEqual(status, 404)
+            self.assertIn(b"make site", body)
+            (Path(tmp) / "state.json").write_text(json.dumps({
+                "team": "JalebiStreet", "as_of": "x", "next_round": {"n": 5}, "agreements": [], "agreement_files": [],
+                "worlds": {"1": {"seat": {"as_id": 5}, "map": [{"as_id": 6, "team": "Bmobile"}]}}}))
+            status, headers, body = fetch(base + "/api/partner-exposure")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Content-Type"], "application/json")
+        self.assertEqual(json.loads(body)["worlds"]["1"]["our_as"], 5)
+
     def test_replay_pages_receive_explicit_replay_roots(self):
         saved = Path("saved-replays")
         for endpoint, builder in (("network", "tools.network.build.build"), ("traffic", "tools.traffic.build.build")):
