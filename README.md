@@ -187,6 +187,17 @@ policy. It traces potential packet paths and checks a team-entered intended
 destination set. See [transit exposure](docs/transit-exposure.md) for evidence
 limits and offline build instructions.
 
+The **Trading** tab compares Jane Street company q and contract income across
+saved rounds, with our sector share and the other three ASes' inferred RMS q.
+Individual rivals' q, income and destination coverage are unavailable. Its
+outgoing destination table separates fully reached, partially reached, proven
+success of uncertain extent, none on time, and unknown/unobserved outcomes.
+On-time bounds reconcile replay traffic against each neighbour/arrival-epoch
+Trading meter, including transit in the aggregate denominator. Unmatched buckets
+and repeated exits remain uncertain. Company q counts both directions; this
+outgoing reach table does not reconstruct q. The page documents its formulas,
+saved source files and team-name snapshot timestamp, and makes no game API calls.
+
 Save downloaded replays as `runs/replay-wN-rN.simlog`. The server searches
 `runs/` recursively; use `--replay-roots` to select other locations. To serve
 already saved data without refreshing the game API:

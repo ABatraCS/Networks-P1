@@ -66,6 +66,9 @@ def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: li
                 return 200, JSON, json.dumps(agreement_traffic.build(roots, log_roots, replay_roots)).encode()
             if path == "/api/traffic":
                 return 200, JSON, json.dumps(traffic.build(roots, list(log_roots), replay_roots=list(replay_roots))).encode()
+            if path == "/api/trading":
+                from tools.site import trading
+                return 200, JSON, json.dumps(trading.build(roots, replay_roots=list(replay_roots))).encode()
             if path == "/assets/route-exposure.js":
                 return 200, "text/javascript; charset=utf-8", (REPO_ROOT / "tools/site/route-exposure.js").read_bytes()
             if path == "/api/route-exposure":

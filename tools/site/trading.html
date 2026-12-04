@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading</title>
+<style>
+:root {color-scheme:light dark;--bg:#fcfcfb;--ink:#18212b;--muted:#5b6570;--line:#deded9;--good:#18785c;--partial:#a76416;--soft:#efefeb}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1a19;--ink:#f0efec;--muted:#b8bcbf;--line:#3b3e3d;--good:#69ceaa;--partial:#edba6b;--soft:#282b29}}
+body{margin:0;padding:24px;font:14px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1{margin:0;font-size:24px}h2{font-size:17px;margin:26px 0 10px}p{line-height:1.55;max-width:1100px}.muted,small{color:var(--muted)}
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}select,button{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.card{border:1px solid var(--line);padding:16px;border-radius:8px}.card strong{display:block;font-size:27px;margin:5px 0}.good{color:var(--good)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{font-size:12px;color:var(--muted)}th:first-child,td:first-child{text-align:left}tr.selected{background:var(--soft)}
+.choose{cursor:pointer}.choose:hover{background:var(--soft)}.badge{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 9px;font-size:12px}.full{color:var(--good)}.partial,.reached{color:var(--partial)}
+.summary{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sharebar{height:14px;display:flex;background:var(--line);border-radius:4px;overflow:hidden;max-width:700px}.sharebar span{background:var(--good)}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}summary{cursor:pointer}code{overflow-wrap:anywhere;white-space:normal}.error{color:#c44}
+</style>
+</head>
+<body>
+<h1>Trading</h1>
+<p class="muted">Jane Street performance, our share of the sector contract, and where our outgoing Trading traffic arrived on time.</p>
+<div id="loading" role="status">Reading saved round evidence…</div>
+<main id="report" hidden>
+<div class="toolbar"><label>World <select id="world"></select></label><label>Round <select id="round"></select></label><span id="provenance" class="muted"></span></div>
+<div id="cards" class="cards"></div>
+<h2>Compared with our sector mates</h2>
+<div id="comparison"></div>
+<h2>Across saved rounds</h2><div id="history" class="scroll"></div>
+<h2>Destination reach · outgoing only</h2>
+<p class="muted" id="definition"></p>
+<div id="counts" class="summary"></div>
+<div class="toolbar"><label>Show <select id="status"><option value="all">All destinations</option><option value="full">Fully reached</option><option value="partial">Partially reached</option><option value="reached">Reached, extent uncertain</option><option value="none">None on time</option><option value="unknown">Unknown outcome</option><option value="unobserved">Unobserved</option></select></label></div>
+<div id="destinations" class="scroll"></div>
+<p id="quality" class="muted"></p>
+<details><summary>Evidence and how to read these numbers</summary><div id="methods"></div><div id="sources"></div></details>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const labels = {full:'Fully reached',partial:'Partially reached',reached:'Reached, extent uncertain',none:'None on time',unknown:'Unknown outcome',unobserved:'Unobserved'};
+let data;
+const node = (tag, text, cls) => {const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+const pct = n => n==null ? 'Unknown' : (n*100).toFixed(1)+'%';
+const money = n => n==null ? 'Unknown' : '$'+n.toFixed(2);
+const mb = n => n.toFixed(2);
+function table(headers, rows){const t=node('table'),head=node('thead'),h=node('tr');headers.forEach(x=>h.append(node('th',x)));head.append(h);t.append(head);const body=node('tbody');rows.forEach(r=>body.append(r));t.append(body);return t;}
+function row(values){const r=node('tr');values.forEach(v=>{const c=node('td');c.append(v instanceof Node?v:String(v));r.append(c);});return r;}
+function options(id,values){$(id).replaceChildren(...values.map(v=>{const o=node('option',v);o.value=v;return o;}));}
+function card(label,value,note){const c=node('div',undefined,'card');c.append(node('span',label,'muted'),node('strong',value),node('small',note));return c;}
+function rounds(){options('round',data.rounds.filter(r=>r.world===$('world').value*1).map(r=>r.round).sort((a,b)=>b-a));}
+function render(){
+ const r=data.rounds.find(r=>r.world===$('world').value*1&&r.round===$('round').value*1);
+ if(!r)return;
+ $('provenance').textContent=`Saved Round ${r.round} downloads · AS ${r.as_id ?? '?'} · target ${data.target_ms} ms`;
+ if(r.error){$('cards').replaceChildren(node('p',r.error,'error'));for(const id of ['comparison','history','counts','destinations','quality','sources'])$(id).replaceChildren();return;}
+ $('cards').replaceChildren(card('Our company q',pct(r.q),'Statement · both directions'),card('Jane Street income',money(r.earned),`${pct(r.share)} of ${money(r.contract)}`),card('Rivals’ RMS q',pct(r.rivals_rms_q),'Inferred across the other three ASes'),card('Vs equal contract share',r.share==null?'Unknown':`${r.share>=r.equal_share?'+':''}${((r.share-r.equal_share)*100).toFixed(1)} pp`,`Equal split: ${pct(r.equal_share)}`));
+ const bar=node('div',undefined,'sharebar');const ours=node('span');ours.style.width=Math.max(0,Math.min(100,(r.share??0)*100))+'%';bar.append(ours);bar.setAttribute('aria-label',`Our contract share ${pct(r.share)}`);
+ const verdict=r.share==null?'Contract share unavailable.':`We earned ${pct(r.share)} of the sector contract; the other three ASes together earned ${pct(1-r.share)}. ${r.share>r.equal_share?'Above':r.share<r.equal_share?'Below':'At'} the equal split. This does not establish our rank against individual rivals.`;
+ $('comparison').replaceChildren(bar,node('p',verdict),table(['Team','Company q','Jane Street income'],[row([`Us · AS ${r.as_id}`,pct(r.q),money(r.earned)]),...r.sector_mates.map(m=>row([`${m.team} · AS ${m.as_id}`,'Not exposed','Not exposed']))]));
+ const history=data.rounds.filter(x=>x.world===r.world).map(x=>{const tr=row([`Round ${x.round}`,x.error?'Unavailable':pct(x.q),pct(x.rivals_rms_q),money(x.earned),pct(x.share)]);tr.className='choose'+(x.round===r.round?' selected':'');tr.tabIndex=0;tr.setAttribute('role','button');const choose=()=>{$('round').value=x.round;render();};tr.onclick=choose;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}};return tr;});
+ $('history').replaceChildren(table(['Round','Our q','Rivals RMS q','Our income','Our share'],history));
+ $('definition').textContent='Full = all observed outgoing traffic proven on time. Partial = some proven on time and some proven not on time. “Reached, extent uncertain” proves success but cannot distinguish full from partial. Bounds apply to observed outgoing Mb, not company q.';
+ const reach=r.reach;
+ $('counts').replaceChildren();$('quality').textContent='';
+ if(reach.status!=='ok'){$('destinations').replaceChildren(node('p',reach.error,'muted'));}
+ else{
+  $('counts').replaceChildren(...Object.entries(labels).map(([key,label])=>node('span',`${reach.counts[key]||0} ${label.toLowerCase()}`,'badge '+key)));
+  const rows=reach.destinations.filter(d=>$('status').value==='all'||d.status===$('status').value).map(d=>row([`${d.team} · AS ${d.as_id}`,node('span',labels[d.status],'badge '+d.status),mb(d.observed_mb),mb(d.forwarded_mb),d.observed_mb?`${mb(d.on_time_low_mb)}–${mb(d.on_time_high_mb)}`:'—',d.observed_mb?`${pct(d.on_time_low_mb/d.observed_mb)}–${pct(d.on_time_high_mb/d.observed_mb)}`:'—',mb(d.local_drop_mb),d.via.map(a=>a===100?'Tier-1':`AS ${a}`).join(', ')||'—']));
+  $('destinations').replaceChildren(rows.length?table(['Destination','On-time reach','Observed Mb','Forwarded Mb','On-time Mb bounds','On-time % bounds','Local drop Mb','Via'],rows):node('p','No destinations in this category.','muted'));
+  $('quality').textContent=`${reach.matched_cohorts}/${reach.total_cohorts} outgoing Trading meter buckets reconcile. ${reach.repeated_exit_packets} packets have repeated exits. Unmatched buckets and repeated exits do not prove success. Forwarded Mb alone is not delivery.`;
+ }
+ $('methods').replaceChildren(...[data.comparison_method,data.reach_method,data.limits,`Team names snapshot as_of: ${data.names_as_of||'unavailable'}. Rules provisional: ${data.rules_provisional}.`].map(t=>node('p',t,'muted')));
+ $('sources').replaceChildren(...[r.statement_source,reach.source,reach.readings_source].filter(Boolean).map(p=>{const para=node('p');para.append(node('code',p));return para;}));
+}
+$('world').onchange=()=>{rounds();render();};$('round').onchange=render;$('status').onchange=render;
+fetch('/api/trading').then(r=>{if(!r.ok)throw Error(`Could not read Trading data (${r.status})`);return r.json();}).then(d=>{data=d;if(!d.rounds.length){$('loading').textContent='No saved statements found. Add round downloads under runs/.';return;}options('world',[...new Set(d.rounds.map(r=>r.world))].sort());rounds();$('loading').hidden=true;$('report').hidden=false;render();}).catch(e=>{$('loading').textContent=e.message;$('loading').className='error';});
+</script>
+</body>
+</html>
