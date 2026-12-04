@@ -3,6 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hardware</title>
 <style>
   :root {
@@ -36,6 +37,17 @@
   input { width:70px; }
   details { margin:12px 0; }
   p { max-width:1100px; line-height:1.5; }
+  .scroll { overflow-x: auto; }
+  .analysis-card { border: 1px solid var(--grid); border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+  .analysis-card h3 { margin-top: 0; }
+  .analysis-card p { max-width: 1000px; line-height: 1.5; }
+  details { margin: 12px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .nowrap { white-space: nowrap; }
+  #interconnect table { width: 100%; }
+  #interconnect td { min-width: 75px; }
+  #interconnect td:first-child { min-width: 150px; }
+  .source { overflow-wrap: anywhere; font-size: 12px; }
   .placement-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,650px),1fr)); gap:14px; }
   .placement-card { border:1px solid var(--grid); border-radius:8px; padding:12px; min-width:0; }
   .placement-card h3 { margin-top:0; }
@@ -50,6 +62,7 @@
 <body>
 <h1>Hardware</h1>
 <div id="asof" class="muted">Loading...</div>
+<p><a href="#interconnect">Private-interconnect placement · R3</a></p>
 
 <section id="partner-view">
 <h2>Shared-cache partners · compare both IXPs in every world</h2>
@@ -81,6 +94,7 @@
 
 <section id="summary"><h2>Every world</h2><div class="body">Loading...</div></section>
 <section id="items"><h2>Our items</h2><div class="body">Loading...</div></section>
+<section id="interconnect"><h2>Private interconnect · Round 3 evidence</h2><div class="body" aria-live="polite">Analyzing saved simlogs...</div></section>
 <section id="lots"><h2>Open lots</h2><div class="body">Loading...</div></section>
 
 <script>
@@ -190,11 +204,15 @@
     const ws=data.worlds.filter(w=>!w.error);
     document.getElementById("analysis-status").textContent=`${data.basis} ${multiplier>1 ? multiplier+' repeated rounds; this is an extrapolation.' : 'Per round.'} ` + data.worlds.filter(w=>w.error).map(w=>`W${w.world}: ${w.error}`).join(" ");
     const headers=["Item / assumption",...ws.map(w=>`W${w.world} · R${w.round} evidence`)];
+    const transitSavings = w => {
+      const bill = w.world === 2 ? [14,19].reduce((sum,as)=>sum+(w.paid_to?.[as]||0),0) : 0;
+      return bill > 0 ? ` (+${range(0,bill,multiplier)} potential transit savings; upper limit = existing provider bill, replacement unverified)` : "";
+    };
     document.getElementById("direct").replaceChildren(table(headers,[
       ["Content cache · first unit, fees less east-town outage exposure",...ws.map(w=>range(w.cache.conditional_low,w.cache.conditional_high,multiplier))],
       ["Shared cache · owner's own benefit, before service income",...ws.map(w=>range(w.cache.conditional_low,w.cache.conditional_high,multiplier))],
-      ["Microwave · no far agreement / all 8 far ASes peer, best hub (Web/Video only)",...ws.map(w=>`${usd(0)} / ${usd(Math.max(...w.cross_ring.map(l=>l.conditional_home_fee_gain))*multiplier)} conditional`)],
-      ["Ordinary link · same Web/Video scenario; more capacity, more delay",...ws.map(w=>`${usd(0)} / ${usd(Math.max(...w.cross_ring.map(l=>l.conditional_home_fee_gain))*multiplier)} conditional`)],
+      ["Microwave · no far agreement / all 8 far ASes peer, best hub (Web/Video only)",...ws.map(w=>`${usd(0)} / ${usd(Math.max(...w.cross_ring.map(l=>l.conditional_home_fee_gain))*multiplier)} conditional${transitSavings(w)}`)],
+      ["Ordinary link · same Web/Video scenario; more capacity, more delay",...ws.map(w=>`${usd(0)} / ${usd(Math.max(...w.cross_ring.map(l=>l.conditional_home_fee_gain))*multiplier)} conditional${transitSavings(w)}`)],
       ["Repair crew · home drops in the half-outage it removes (exposure, not gain)",...ws.map(w=>w.already_has_crew ? "$0 for a second crew" : `${usd(w.observed.crew_recovery_window_dropped_home_value*multiplier)} exposed; ${w.observed.failures.length} observed failures`)],
       ["Low-latency access · home late-income ceiling (not a forecast)",...ws.map(w=>range(0,w.low_latency_home_ceiling,multiplier))],
     ]));
@@ -279,6 +297,96 @@
     render(await response.json());
   }
 
+  const number = n => Number(n).toFixed(1);
+  const percent = n => `${number(n * 100)}%`;
+  const partner = r => `${r.team} · AS${r.as_id} @ IXP ${r.ixp ?? "unknown"}`;
+  const scrollTable = (headers, rows) => el("div", {class: "scroll"}, table(headers, rows));
+  const agreements = r => r.agreements.length
+    ? r.agreements.map(a => `#${a.id} ${a.kind}: ${a.status}`).join("; ")
+    : "No next-round coverage established by this snapshot; verify manually.";
+
+  function renderInterconnect(data) {
+    const body = document.querySelector("#interconnect .body");
+    body.replaceChildren(el("p", {class: "muted"},
+      `R3 downloaded statements, readings and simlogs. Inventory, targets and agreements read ${central(data.as_of)} (${data.as_of}); next round ${data.next_round.n}. Check current status on the website before installing.`));
+    const valid = data.worlds.filter(w => !w.error);
+    const quiet = valid.length && valid.every(w => w.max_peak_10ms_utilization < .5);
+    body.append(el("p", {}, el("strong", {}, quiet
+      ? "No strong capacity case in R3. " : "Screen capacity before choosing a partner. "),
+      quiet ? "Every observed neighbor link stayed below 50% in both directions even at the busiest 10 ms bucket. " : "Compare each direction with its own capacity. ",
+      "The shortlist below is where to place an already-owned spare if you want to use it. It is not evidence of a meaningful profit gain. A private interconnect adds capacity; it does not create routes or protect against an IXP-port outage."));
+    body.append(scrollTable(["World", "Spare-item placement", "Peak out / in · Mb/s", "Peak use now → +200 Mb/s", "Assessment"],
+      data.worlds.map(w => {
+        if (w.error) return [`W${w.world}`, w.error, "—", "—", "Evidence unavailable"];
+        const c = w.candidate;
+        return [`W${w.world}`, c ? partner(c) : "No measured eligible target",
+          c ? `${number(c.directions.out.peak_mbps)} / ${number(c.directions.in.peak_mbps)}` : "—",
+          c ? `${percent(c.peak_utilization)} → ${percent(c.after_peak_utilization)}` : "—",
+          c && c.peak_utilization < .5 ? "Optional; capacity benefit unproven" : "Inspect detailed evidence"];
+      })));
+    body.append(el("p", {class: "muted"},
+      "Peaks above use 100 ms buckets; out / in are separate directions. The after-upgrade percentage holds R3 traffic fixed, not a simulated result. Ranked by the larger directional peak, then total volume. Small differences between lightly loaded links are weak reasons to choose a partner."));
+
+    for (const w of data.worlds) {
+      const card = el("article", {class: "analysis-card"}, el("h3", {}, `World ${w.world}`));
+      body.append(card);
+      if (w.error) { card.append(el("p", {class: "alert"}, w.error)); continue; }
+      const c = w.candidate;
+      card.append(el("p", {}, c
+        ? `First spare-item candidate: ${partner(c)}, hub ${c.hub} ↔ switch ${c.peer_switch}. Its peak is ${number(c.peak_mbps)} Mb/s against ${number(c.capacity_mbps)} Mb/s; the 10 ms peak is ${number(c.peak_10ms_mbps)} Mb/s (${percent(c.peak_10ms_utilization)}).`
+        : "No eligible, unupgraded link has measured R3 traffic."));
+      if (c) card.append(el("p", {class: "muted"}, `Agreement context for R${data.next_round.n}: ${agreements(c)}. Partner approval is also required for installation.`));
+      for (const r of w.upgraded_links) {
+        card.append(el("p", {}, el("strong", {}, `Already upgraded in R3: ${partner(r)}. `),
+          `The simlog records ${number(r.capacity_mbps)} Mb/s. Its ${number(r.peak_mbps)} Mb/s peak uses ${percent(r.peak_utilization)} now, or ${percent(r.base_peak_utilization)} of the standard ${number(w.base_capacity_mbps)} Mb/s link. `,
+          r.base_peak_utilization < .5
+            ? "R3 does not demonstrate a need for the extra capacity. Keep the existing link if convenient, but do not stack our spare here on capacity grounds. "
+            : "The no-upgrade comparison is a fixed-load screen, not a rerun. ",
+          "Topology proves the capacity, not the owner or exact hardware source."));
+      }
+      card.append(el("p", {class: "muted"}, "Our private-interconnect inventory: ",
+        w.hardware.length ? w.hardware.map(h => `#${h.id}: ${h.state}`).join("; ") : "none recorded",
+        w.upgraded_links.length && w.hardware.every(h => !installed(h))
+          ? ". Our items are uninstalled in the API snapshot despite the upgraded replay link; partner-provided capacity is possible, ownership is unconfirmed." : "."));
+      const excluded = w.links.filter(r => !r.eligible && r.total_mb > 0);
+      if (excluded.length) card.append(el("p", {class: "muted"},
+        "Not offered as installation targets in this snapshot: ", excluded.map(partner).join("; "),
+        ". Their traffic is shown below, but they are excluded from the placement ranking."));
+      card.append(el("p", {},
+        `${w.queue_full_drops} local QueueFull drops in R3${w.queue_full_drops ? "; no output-port evidence is available to attribute them to a candidate link" : ""}. `,
+        `Tier-1 peak utilization: ${percent(w.tier1_peak_utilization)} (100 ms). `,
+        w.failures.length ? `Recorded local link failures: ${w.failures.map(f => `${f.a} ↔ ${f.b}, ${f.intervals.map(([a,b]) => `${number(a)}–${number(b)} s`).join(", ")}`).join("; ")}. ` : "No local link failures recorded. ",
+        "Adding private-link capacity does not fix Tier-1 capacity, deliberate policy drops, or crossing failures."));
+
+      const details = el("details", {}, el("summary", {}, "Compare every observed neighbor link"));
+      details.append(scrollTable(["Neighbor / IXP", "Placement", "Avg out / in · Mb/s", "100 ms peak out / in", "10 ms peak", "Capacity · Mb/s", "100 ms use", "Pair meter on time"],
+        w.links.map(r => [partner(r), r.upgraded ? "Already upgraded" : r.eligible ? "Eligible" : "Not offered",
+          `${number(r.directions.out.avg_mbps)} / ${number(r.directions.in.avg_mbps)}`,
+          `${number(r.directions.out.peak_mbps)} / ${number(r.directions.in.peak_mbps)}`,
+          number(r.peak_10ms_mbps), number(r.capacity_mbps), percent(r.peak_utilization),
+          r.meter.on_time_fraction === null ? "unknown" : percent(r.meter.on_time_fraction)])));
+      details.append(el("p", {class: "muted"}, "Pair meter on-time fraction combines classes, directions and both towns. It is end-to-end delivery, not loss measured on this link; repeated traversal can count more than once."));
+      if (w.unobserved_targets.length) details.append(el("p", {class: "muted"},
+        "Eligible targets without an R3 replay link (unknown demand, not measured zero): ", w.unobserved_targets.map(partner).join("; "), "."));
+      card.append(details);
+      const sources = el("details", {}, el("summary", {}, "Sources and checks"),
+        el("p", {class: "muted"}, `${number(w.duration_s)} s replay; mb_scale ${w.mb_scale}; outgoing customer bytes reconcile with meters within ${percent(w.meter_difference_fraction)}.`));
+      for (const s of w.sources) sources.append(el("p", {class: "source muted"}, `${s.path} · SHA-256 ${s.sha256}`));
+      card.append(sources);
+    }
+    body.append(el("details", {}, el("summary", {}, "Method and limits"), el("p", {}, data.method), el("p", {}, data.limits),
+      el("p", {}, "Doubling a 200 Mb/s game link at these replays’ scale (0.1) saves about 0.2 ms of serialization for a 1,000-byte packet, before queueing. Small deadline effects remain possible; this analysis does not price them. Sources: docs/a4-api-guide.md §6, hardware handout §2, and local rules.json (provisional: false; later course changes require new evidence).")));
+  }
+
+  async function loadInterconnect() {
+    try {
+      const response = await fetch("/api/private-interconnect");
+      if (!response.ok) throw new Error(await response.text());
+      renderInterconnect(await response.json());
+    } catch (error) {
+      document.querySelector("#interconnect .body").replaceChildren(el("p", {class: "alert"}, `Private-interconnect analysis unavailable: ${error.message}`));
+    }
+  }
   async function loadAnalysis() {
     try {
       const response=await fetch("/api/hardware-analysis");
@@ -289,6 +397,7 @@
   for(const id of ["service-price","cache-partners","horizon"])document.getElementById(id).addEventListener("change",()=>{if(analysisData)renderAnalysis(analysisData);});
   load().catch(error=>{document.getElementById("asof").textContent=String(error);});
   loadAnalysis();
+  loadInterconnect();
   for(const id of ["partner-world","partner-search","partner-human"])document.getElementById(id).addEventListener("input",()=>{if(partnerData)renderPartners(partnerData);});
   document.getElementById("partner-refresh").addEventListener("click",()=>loadPartners(true));
   loadPartners();

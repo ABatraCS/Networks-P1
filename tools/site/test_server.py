@@ -107,7 +107,8 @@ class ServerTest(unittest.TestCase):
 
     def test_replay_pages_receive_explicit_replay_roots(self):
         saved = Path("saved-replays")
-        for endpoint, builder in (("network", "tools.network.build.build"), ("traffic", "tools.traffic.build.build")):
+        for endpoint, builder in (("network", "tools.network.build.build"), ("traffic", "tools.traffic.build.build"),
+                                  ("private-interconnect", "tools.site.interconnect.build")):
             with self.subTest(endpoint=endpoint), patch(builder, return_value={"rounds": [], "source": "saved replay"}) as build:
                 with running_server([], replay_roots=[saved]) as base:
                     status, headers, body = fetch(base + "/api/" + endpoint)

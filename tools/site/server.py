@@ -83,6 +83,9 @@ def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: li
             if path == "/api/network":
                 from tools.network import build as network
                 return 200, JSON, json.dumps(network.build(roots, replay_roots=list(replay_roots))).encode()
+            if path == "/api/private-interconnect":
+                from tools.site import interconnect
+                return 200, JSON, json.dumps(interconnect.build(roots, replay_roots=list(replay_roots))).encode()
             if path == "/api/season":
                 data = summary.season(inputs.find_rounds(roots, log_roots), rules.load_rules(RULES_FILE))
                 return 200, JSON, json.dumps(data).encode()
