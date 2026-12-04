@@ -43,6 +43,7 @@ and are not carried forward yet.
 | W1 | [user] Buyer lines for the 7 microwave customers so they don't get Network Champions' routes ($0.80, #1139) | [user] "I wouldn't wanna give them routes back across the world" | `examples/a4_switch/signed.txt` (commented out), rows in `submission/sell/README.md` | **to do**: uncomment each line once that file is signed by both, then `make test && make program` and upload (tests pass with all 7 on: 172 passed) | Change the price on the line if a team negotiates |
 | W3/W4 | [user] Cache gate: a W3/W4 `block` whose AS is an allowed cache partner in the other world is relaxed to allow, with a build warning | Shared AS13 seat; blocking a paying partner in one world costs more than giving a non-payer cache traffic | 1e740a3 (`cache_access.rs`) | Committed; in the next build | None clash today |
 | W2 | [claude] `sync_sales`: any team paying us for transit keeps cache access (incl. plain uploads, old-form files); aborts without `next_round.n` | Payers must not lose the cache by file type | e58b441 | Committed | — |
+| W1 | [user rule] bevo_baddies buyer line uncommented: #1815 signed Fri 15:15 CT (ledger) | signed.txt says uncomment once signed | `signed.txt` line 57; switch.wasm `3be6884d` | Built 17:25 CT; **upload before 22:00** | Other W1 sale lines as they get signed |
 
 ## Round 6 (cutoff 2026-12-03T04:00Z)
 

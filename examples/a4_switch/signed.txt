@@ -54,7 +54,7 @@ shared-seat-ok w4:AS19
 # [user, 2026-12-04] W1 microwave customers at IXP 6. Uncomment each line once the
 # website shows that file signed by both sides. The line keeps Network Champions'
 # routes ($0.80, #1139) from them; without it the customer label gets everything.
-# transit w1 AS28 $0.20/Mb                  # bevo_baddies, w1_bevo_baddies_buys_from_jal_mw ($0.20 on-time Mb, cap $120)
+transit w1 AS28 $0.20/Mb                    # #1815 signed Fri 15:15 CT (ledger); bevo_baddies, w1_bevo_baddies_buys_from_jal_mw ($0.20 on-time Mb, cap $120)
 # transit w1 AS21 $0.70/Mb                  # Jumbo Comets, w1_jumbo_comets_buys_from_jal_mw
 # transit w1 AS22 $0.70/Mb                  # Packet Lanterns, w1_packet_lanterns_buys_from_jal_mw
 # transit w1 AS23 $0.70/Mb                  # jknetwork, w1_jknetwork_buys_from_jal_mw

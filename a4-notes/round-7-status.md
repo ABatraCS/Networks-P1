@@ -1,0 +1,86 @@
+# Round 7: status and handoff
+
+Written Fri Dec 4, 17:30 CT. The Round 7 cutoff is **tonight, 22:00 CT**
+(2026-12-05T04:00Z). The full decision log is the Round 7 section of
+[round-decisions.md](round-decisions.md). Check every number on the website
+before clicking.
+
+## 1. Before 22:00 CT (a person clicks)
+
+| # | What | Where |
+|---|---|---|
+| 1 | **Upload `submission/switch.wasm`** (sha256 `3be6884d…`, built 17:25 CT) and check its dry run. It adds the bevo_baddies buyer line (#1815, signed 15:15) | Programs page |
+| 2 | Install the W1 microwave (item #203) at our IXP 2 hub, facing IXP 6, if it isn't installed yet. All the W1 sales below ride on it | W1 hardware page |
+| 3 | When another W1 sale file shows signed by both sides, uncomment its line in `examples/a4_switch/signed.txt`, then run `make test && make program` and upload again | — |
+| 4 | Decide: add `transit w1 AS8 $0.80/Mb` to `signed.txt`? network pays us under #1614 (it hit its $400 cap in R6), but with no buyer line our switch gives it only peer routes, not the transit it pays for | `signed.txt` |
+| 5 | Decide: W3 option B, one line `(13, 3)` in `LAST_RESORT_PROVIDERS` (sim: +$46 a round) | round-decisions, Switch table |
+
+## 2. What we offered this round (W1, over our microwave)
+
+All sent by Karmanyaah on Dec 4. Only bevo_baddies has signed so far.
+
+| Buyers | Price | Cap | Status |
+|---|---|---|---|
+| bevo_baddies (AS28) | $0.20 per on-time Mb | $120 | **Signed #1815**; line on |
+| IXP 6: Jumbo Comets, Packet Lanterns, jknetwork, dinnyrob19, GPT 1, Lucky Comets | $0.70 per on-time Mb | $250 | Offered; may want to negotiate |
+| Near neighbours: Claude 1, Anycast Badgers, boneless, Stray Lanterns, Claude 2, LAN Lords, Silent Falcons, networkarena | $0.70 per on-time Mb, above 80 Mb free (Stray Lanterns: 160) | $400 | Offered. No Network Champions routes |
+
+W3: we buy from Rapid Otters over their microwave (#1805, $0.20, cap $120;
+we co-paid 262 cr of it).
+
+## 3. Sim results for those offers (cfsim, 3 seeds, paired)
+
+Details are in [counterfactual-sim.md](counterfactual-sim.md), section "W1
+Round 7 sales". Our utility per round, against no sale:
+
+- One IXP 6 buyer alone: +$185–227. bevo_baddies at $0.20: +$40.
+- **All 7 microwave buyers: +$362 total.** The 50 Mb/s microwave saturates:
+  each buyer pays only $65–77, and our own value falls $291.
+- The near-neighbour files: +$144–219 each, +$980 for all 8. Most of that bills
+  traffic their free peering carries today, so expect pushback.
+- All 15 sign: +$1,510.
+- The sim assumes buyers send everything we announce, so treat these figures as
+  an upper bound.
+
+## 4. Built, not yet live
+
+- **PR #55, microwave queueing** (https://github.com/ABatraCS/Networks-P1/pull/55).
+  - It ships off. Equal mode shares the microwave fairly between buyers; Price
+    mode serves the higher payers first.
+  - To turn it on: one line in `examples/a4_switch/src/microwave.rs`, then
+    rebuild.
+  - It has had no website dry run yet. Relevant because the sim shows the link
+    saturating.
+- **Two test failures share one cause:** the W1 LAN Lords route swap
+  (`PEER_SWAP_EXPORTS` W1-EXPORT-001/002). Its own test fails on p4-main, and a
+  `make test-site` routes test expects the swap not to exist. Keep the swap
+  (and fix the tests), or delete it? LAN Lords never signed the paid-peering
+  file.
+
+## 5. Agents still running (results land in these files)
+
+| Agent | Output file | Covers |
+|---|---|---|
+| Transit buying, all worlds | `a4-notes/transit-buy-options-r7.md` | Who to buy transit from, incl. Toyotathon (cables in all 4 worlds) and jknetwork (W2/W4 microwaves), with sim runs |
+| W1 missing agreements | `a4-notes/missing-agreements-w1-r7.md` | Every sell, peer, paid-peering, cache or swap deal we don't have, with pros, cons and sim runs |
+| W2 missing agreements | `a4-notes/missing-agreements-w2-r7.md` | Same, for W2 |
+| W3 + W4 missing agreements | `a4-notes/missing-agreements-w3w4-r7.md` | Same, plus the shared AS13 seat's cross-world effects |
+
+These files get committed and pushed as each agent finishes. If one isn't
+there yet, that agent is still running.
+
+## 6. Done today (all pushed)
+
+- Auction 3: won the W1 microwave; co-paid the W3 microwave (Rapid Otters owns
+  it); lost W2 and W4. See [auction-3-table.md](auction-3-table.md) and
+  [credit-balances-estimate.md](credit-balances-estimate.md).
+- The counterfactual simulator, `tools/cfsim`. AGENTS.md now requires a sim
+  run for every agreement we're about to propose.
+- Cleanup commits:
+  - cache gate: a W3/W4 block that clashes with the other world becomes allow;
+  - sync_sales: any team paying us for transit keeps cache access;
+  - site tabs: Trading, partner exposure, interconnect;
+  - shared-cache and routing notes;
+  - the Round 5 deal review.
+- [tips.md](tips.md): in Round 9, don't pay providers to carry traffic from
+  transit customers whose files have no on-time clause.
