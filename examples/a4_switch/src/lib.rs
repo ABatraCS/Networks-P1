@@ -18,6 +18,9 @@ mod control;
 #[cfg(feature = "source-fairness")]
 mod fairness;
 mod link_delay;
+mod microwave;
+#[cfg(test)]
+mod microwave_tests;
 mod lsa;
 mod offered;
 mod policy;
@@ -60,6 +63,8 @@ pub struct A4Switch {
     /// Prefixes whose route leaves through the Tier-1 (`tier1.rs`).
     tier1: BTreeSet<(u32, u8)>,
     configured: bool,
+    /// W1 microwave queueing on this switch (`microwave.rs`), if any.
+    microwave: Option<microwave::Plan>,
     /// Runtime queue sizing, one per port (default build only: the
     /// fairness build keeps its own static seven-queue layout).
     #[cfg(not(feature = "source-fairness"))]
@@ -107,7 +112,8 @@ impl A4Switch {
         let mut down = self.control.down(&self.info, self.me);
         down.extend(self.border.down(self.me));
         let routes = router::table(&self.info, self.me, &down, exit_rank);
-        let mut out = router::reinstall(&mut self.installed, &routes, &mut self.next_id, &self.tier1);
+        let mw = self.microwave.as_ref().map(|p| p.port);
+        let mut out = router::reinstall_with(&mut self.installed, &routes, &mut self.next_id, &self.tier1, mw);
         out.extend(self.log_routes(&out));
         #[cfg(feature = "source-fairness")]
         let out = {
@@ -185,7 +191,14 @@ impl SwitchProgram for A4Switch {
         let routes = router::table(&info, input.switch_id, &BTreeSet::new(), exit_rank);
         let tier1 = tier1::prefixes(&info);
         let gate = cache_gate::entries(cache_gate::BLOCKED, info.as_id);
-        let mut setup = router::setup(&routes, &tier1, gate);
+        // The fairness build keeps its own seven-queue layout everywhere.
+        let microwave = if cfg!(feature = "source-fairness") {
+            None
+        } else {
+            microwave::plan(microwave::MODE, &info, input.switch_id)
+        };
+        let mw = microwave.as_ref().map(|p| p.port);
+        let mut setup = router::setup_with(&routes, &tier1, gate, microwave.as_ref());
         border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
         let sampler = sampler::Sampler::new(&info, input.switch_id);
         if !cfg!(feature = "source-fairness") {
@@ -196,13 +209,14 @@ impl SwitchProgram for A4Switch {
         let installed: Vec<_> = routes
             .iter()
             .enumerate()
-            .map(|(i, &(a, l, p))| (tier1::route_id(1000 + i as u64, &tier1, a, l), a, l, p))
+            .map(|(i, &(a, l, p))| (router::route_id(1000 + i as u64, &tier1, a, l, p, mw), a, l, p))
             .collect();
         let next_id = 1000 + routes.len() as u64;
         #[cfg(not(feature = "source-fairness"))]
         let sizers = input
             .local_ports
             .iter()
+            .filter(|&&port| Some(port) != mw)
             .map(|&port| (port, queues::QueueSizer::new(info.queue_bytes)))
             .collect();
         let control = control::Control::new(&info, input.switch_id);
@@ -236,6 +250,7 @@ impl SwitchProgram for A4Switch {
                 next_id,
                 tier1,
                 configured: false,
+                microwave,
                 #[cfg(not(feature = "source-fairness"))]
                 sizers,
             },
@@ -250,6 +265,10 @@ impl SwitchProgram for A4Switch {
         self.observed.on_timer(&ev);
         if !self.configured {
             for &port in &self.ports {
+                if let Some(plan) = self.microwave.as_ref().filter(|p| p.port == port) {
+                    out.push(actions::set_queues(port, plan.discipline(), plan.specs(self.info.queue_bytes)));
+                    continue;
+                }
                 #[cfg(not(feature = "source-fairness"))]
                 let specs = queues::specs(self.info.queue_bytes);
                 #[cfg(feature = "source-fairness")]

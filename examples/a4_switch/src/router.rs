@@ -240,15 +240,69 @@ pub fn table(
 /// destination, then a queue by class.
 /// `gate` holds the shared-cache gate's drop entries (`cache_gate::entries`).
 pub fn setup(routes: &[(u32, u8, u16)], tier1: &BTreeSet<(u32, u8)>, gate: Vec<TableEntry>) -> ProgramSetup {
+    setup_with(routes, tier1, gate, None)
+}
+
+/// Stage three's tail on the two W1 microwave switches (`microwave.rs`):
+/// for a packet whose route entry carries `microwave::FLAG` (bit 36) in m1,
+/// look up `microwave::KEY (bit 35) | dst AS << 24 | src AS << 16 | dscp` in
+/// the class table, reusing the cache-gate key in r3 (dst AS already moved
+/// up eight bits, src AS in place) and the DSCP in r2. A hit sets the queue.
+const MICROWAVE_TAIL: &str = "
+                loadm   r7, m1
+                const   r8, 68719476736
+                and     r7, r7, r8
+                const   r9, 0
+                eq      r7, r7, r9
+                bif     r7 -> 34
+                const   r8, 4294901760
+                and     r7, r3, r8
+                or      r7, r7, r2
+                const   r8, 34359738368
+                or      r7, r7, r8
+                table   t2, r7 -> m16
+                noop
+";
+
+/// The pipeline: `PIPELINE` itself, or with the microwave tail in stage
+/// three (still four stages; stage three 35 instructions, 24 ALU, 2 lookups).
+pub fn pipeline(microwave: bool) -> String {
+    if !microwave {
+        return PIPELINE.to_string();
+    }
+    let header = "stage alu=15 mem=1";
+    let branch = "bif     r0 -> 22";
+    let tail = "storem  m14, r3\n                noop\n";
+    for part in [header, branch, tail] {
+        assert_eq!(PIPELINE.matches(part).count(), 1, "stage three changed: {part}");
+    }
+    PIPELINE
+        .replace(header, "stage alu=24 mem=2")
+        .replace(branch, "bif     r0 -> 34")
+        .replace(tail, &format!("storem  m14, r3{MICROWAVE_TAIL}"))
+}
+
+/// `setup`, plus the microwave queue plan on the two W1 link switches.
+pub fn setup_with(
+    routes: &[(u32, u8, u16)],
+    tier1: &BTreeSet<(u32, u8)>,
+    gate: Vec<TableEntry>,
+    microwave: Option<&crate::microwave::Plan>,
+) -> ProgramSetup {
+    let mw_entries = microwave.map(|p| p.entries()).unwrap_or_default();
+    let mw_port = microwave.map(|p| p.port);
     let mut setup = ProgramSetup::new();
     setup.declare_table(T_PROTO, MatchKind::Exact, 65536);
     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
-    setup.declare_table(T_CLASS, MatchKind::Exact, 64);
+    setup.declare_table(T_CLASS, MatchKind::Exact, 64 + mw_entries.len() as u32);
     setup.declare_table(crate::border::T_PROBE, MatchKind::Exact, 4096);
-    setup.set_program(text::parse_tiny_program(PIPELINE).unwrap());
+    setup.set_program(text::parse_tiny_program(&pipeline(microwave.is_some())).unwrap());
     for (i, &(addr, len, port)) in routes.iter().enumerate() {
-        let id = crate::tier1::route_id(1000 + i as u64, tier1, addr, len);
+        let id = route_id(1000 + i as u64, tier1, addr, len, port, mw_port);
         setup.add_entry(T_ROUTE, route_entry(id, addr, len, port));
+    }
+    for entry in mw_entries {
+        setup.add_entry(T_CLASS, entry);
     }
     for entry in crate::tier1::entries(crate::tier1::DROP) {
         setup.add_entry(crate::border::T_PROBE, entry);
@@ -295,6 +349,22 @@ pub fn reinstall(
     next_id: &mut u64,
     tier1: &BTreeSet<(u32, u8)>,
 ) -> Vec<Action> {
+    reinstall_with(old, new, next_id, tier1, None)
+}
+
+/// A route entry's id: Tier-1 flag by prefix, microwave flag by port.
+pub fn route_id(n: u64, tier1: &BTreeSet<(u32, u8)>, addr: u32, len: u8, port: u16, mw: Option<u16>) -> u64 {
+    crate::microwave::flag(crate::tier1::route_id(n, tier1, addr, len), port, mw)
+}
+
+/// `reinstall`, flagging routes that leave on the microwave port `mw`.
+pub fn reinstall_with(
+    old: &mut Vec<(u64, u32, u8, u16)>,
+    new: &[(u32, u8, u16)],
+    next_id: &mut u64,
+    tier1: &BTreeSet<(u32, u8)>,
+    mw: Option<u16>,
+) -> Vec<Action> {
     let mut out = Vec::new();
     let want: BTreeMap<(u32, u8), u16> = new.iter().map(|&(a, l, p)| ((a, l), p)).collect();
     let mut keep = Vec::new();
@@ -308,7 +378,7 @@ pub fn reinstall(
     for (&(a, l), &p) in &want {
         if !keep.iter().any(|&(_, ka, kl, _)| ka == a && kl == l) {
             *next_id += 1;
-            let id = crate::tier1::route_id(*next_id, tier1, a, l);
+            let id = route_id(*next_id, tier1, a, l, p, mw);
             out.push(actions::install_entry(T_ROUTE, route_entry(id, a, l, p)));
             keep.push((id, a, l, p));
         }

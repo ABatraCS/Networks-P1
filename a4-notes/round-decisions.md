@@ -10,6 +10,16 @@ the website before clicking.
 Agents: add a row whenever a decision is made or its status changes, and move
 every open "Revisit" item into the next round's section when that round starts.
 
+## Round 7 (cutoff 2026-12-05T04:00Z)
+
+Round 6's open "Revisit" items are not carried forward here yet; see Round 6.
+
+### Switch
+
+| World | Decision | Where | Status / revisit |
+|---|---|---|---|
+| W1 | [claude] Queueing on both ends of our W1 microwave link (hub 52 port to it, far switch 55 port to the hub) for when it is full: `Equal` (one DRR queue per paying far-IXP customer, AS21-26 and AS28) or `Price` (strict priority by source + destination price, $1.40 > $0.90 > $0.70 > $0.40 > $0.20 > nobody). In both, Calls, Trading and our own Web/Video (10.5.x.x) drain first. Gated to AS5 and the two link switches; no stage added | `examples/a4_switch/src/microwave.rs` (`DEFAULT_MODE`), branch `w1-microwave-queueing` | **proposed**, shipped `Off` (no change). The user picks the mode; measured numbers in the PR. Revisit `PRICES` when microwave customers sign, decline or change price |
+
 ## Round 6 (cutoff 2026-12-03T04:00Z)
 
 Read API `as_of` 2026-12-02T01:28:34Z (re-read 2026-12-02T23:00:19Z). Nothing below has
