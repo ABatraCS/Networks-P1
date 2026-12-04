@@ -229,7 +229,10 @@ def sync(root, state, out):
     files = state.get('agreement_files')
     if not files:
         raise Abort('state has no agreement_files: refusing to block everyone on an empty read')
-    n = int(state['next_round']['n'])
+    try:
+        n = int(state['next_round']['n'])
+    except (KeyError, TypeError, ValueError):
+        raise Abort('state has no usable next_round.n: refusing to guess the round')
     rows, sums = sell_files(root)
     maps = {int(w): {m['as_id']: m['team'] for m in v.get('map') or []} for w, v in (state.get('worlds') or {}).items()}
 
@@ -243,6 +246,12 @@ def sync(root, state, out):
 
     # Signed sell files, by (world, team).
     held = {}      # (world, team) -> [(cat, row, file)]
+    paying = {}    # (world, team) -> ['#id transit ...']: transit we sell that is not a sell file
+    for a in state.get('agreements') or []:   # old form: a buys from b; never renews
+        rounds = a.get('rounds') or [0, 0]
+        if (a.get('kind') == 'transit' and a.get('b') == US and not a.get('declined')
+                and rounds[0] <= n <= rounds[1]):
+            paying.setdefault((a.get('world'), a.get('a')), []).append(f'old-form #{a.get("id")} transit')
     signed_rows = []
     ignored = []
     for f in files:
@@ -264,6 +273,7 @@ def sync(root, state, out):
         if not row:
             stem = re.sub(r'\.wasm$', '', Path(f.get('file') or '').name, flags=re.I)
             if we_sell_transit(f):
+                paying.setdefault((f.get('world'), team), []).append(f'#{f["id"]} transit (not a sell file)')
                 as_id = next((a for a, t in maps.get(f.get('world'), {}).items() if t == team), None)
                 p = term_price(f)
                 if (f.get('world'), as_id) in hand:
@@ -321,6 +331,7 @@ def sync(root, state, out):
         if maps and team not in maps.get(w, {}).values():
             warn.append(f'cache_access.txt: W{w} {team!r} is not a team in World {w} of the state (typo?)')
         why = [f'#{f["id"]} {c}' for c, _, f in held.get((w, team), []) if c == 'cache' or c in TRANSIT]
+        why += paying.get((w, team), [])   # anyone paying us for transit keeps the cache (transit bundles it)
         want = 'allow' if why else 'block'
         reason = ', '.join(why) if why else 'no signed cache-access or transit file'
         mark = f'{word} -> {want}' if want != word else f'{want} (unchanged)'

@@ -147,6 +147,30 @@ class SyncSales(unittest.TestCase):
         self.assertIn('allow -> block', out)
         self.assertTrue(out.rstrip().splitlines()[-1].startswith('Next: make test && make program'))
 
+    def test_any_paying_transit_buyer_keeps_the_cache(self):
+        # [user] Paying for transit must never get a partner blocked, even when the file
+        # is not one of our sell files (plain upload) or is an old-form template agreement.
+        fs = [f(20, 2, 'spatulameow', 'w2_old_plain_upload', by_sha=False, price=500_000,
+                links=[['link', 'JalebiStreet', 'transit']])]
+        st = state(fs)
+        st['agreements'] = [dict(id=21, world=4, kind='transit', a='Bmobile', b='JalebiStreet', rounds=[5, 5],
+                                 declined=False, terms={'price': 0.5}, max=100.0),
+                            dict(id=22, world=1, kind='transit', a='JalebiStreet', b='Bmobile', rounds=[5, 5],
+                                 declined=False, terms={'price': 0.5}, max=100.0)]   # we buy: no
+        code, out = self.run_sync(st)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.word(2, 'spatulameow'), 'allow')
+        self.assertEqual(self.word(4, 'Bmobile'), 'allow')
+        self.assertEqual(self.word(1, 'Bmobile'), 'block')
+        self.assertEqual(self.word(2, 'Rapid Otters'), 'block')
+
+    def test_missing_next_round_aborts(self):
+        st = state()
+        del st['next_round']
+        code, out = self.run_sync(st)
+        self.assertEqual(code, 2, out)
+        self.assertEqual(self.cache(), CACHE)
+
     def test_signed_block_and_hand_line(self):
         self.run_sync()
         text = self.signed()
