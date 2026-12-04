@@ -1,0 +1,24 @@
+{
+ "drop_agreements": [
+  1273
+ ],
+ "add_agreements": [
+  {
+   "id": 920001,
+   "links": [
+    [
+     29,
+     1,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "[inf] hypothetical"
+  }
+ ],
+ "label": "gpt1-peer",
+ "_doc": "W2 R7: GPT 1 plain peering instead of #1273"
+}

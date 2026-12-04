@@ -1,0 +1,26 @@
+{
+ "label": "lco",
+ "_doc": "W3 R7: decline Lucky Comets peering #1257 and buy from Lucky Comets (AS18, microwave IXP4->0) at $0.70 per on-time Mb, cap $250 (its R2 price, #1135)",
+ "drop_agreements": [
+  1257
+ ],
+ "add_agreements": [
+  {
+   "id": 920018,
+   "links": [
+    [
+     13,
+     18,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "[inf] hypothetical; Lucky Comets sold us $0.70 in R2 (#1135)"
+  }
+ ]
+}

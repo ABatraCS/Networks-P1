@@ -1,0 +1,54 @@
+{
+ "program_us": "tools/cfsim/wasm/r7-sell-mw.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "drop_agreements": [
+  1139
+ ],
+ "add_agreements": [
+  {
+   "id": 1139,
+   "links": [
+    [
+     5,
+     27,
+     "transit"
+    ]
+   ],
+   "cap": 600,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.8,
+    "free_mb": 0
+   },
+   "source": "#1139 Network Champions, $0.80 per on-time Mb (R6 statement: $522.56 = 653.2 on-time Mb x 0.80), renews R7-R9 (read API as_of 2026-12-04T21:24:08Z)"
+  },
+  {
+   "id": 1815,
+   "links": [
+    [
+     28,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0
+   },
+   "source": "#1815 bevo_baddies buys over our microwave, $0.20 per on-time Mb, cap $120, R7 (read API as_of 2026-12-04T21:24:08Z)"
+  }
+ ],
+ "label": "base",
+ "_doc": "W1 R7 buy study, today: microwave IXP2->6, #1815 signed, #1139 renews (on-time billing). Six other microwave sale offers unsigned."
+}

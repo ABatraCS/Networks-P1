@@ -1,0 +1,42 @@
+{
+ "drop_agreements": [
+  1438,
+  1573
+ ],
+ "add_agreements": [
+  {
+   "id": 1438,
+   "links": [
+    [
+     13,
+     30,
+     "transit"
+    ]
+   ],
+   "cap": 800,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.8,
+    "free_mb": 0
+   },
+   "source": "#1438 LAN Lords, $0.80 per on-time Mb (R6: $219.90 = 275 on-time Mb), renews (read API as_of 2026-12-04T21:24:08Z)"
+  },
+  {
+   "id": 920017,
+   "links": [
+    [
+     13,
+     17,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "[inf] hypothetical"
+  }
+ ],
+ "label": "gpt1-peer",
+ "_doc": "W4 R7: GPT 1 plain peering instead of #1573"
+}

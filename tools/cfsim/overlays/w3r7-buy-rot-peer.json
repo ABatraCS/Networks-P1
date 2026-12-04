@@ -1,0 +1,24 @@
+{
+ "label": "rot-peer",
+ "_doc": "W3 R7: Rapid Otters plain peering instead of #1805",
+ "drop_agreements": [
+  1805
+ ],
+ "add_agreements": [
+  {
+   "id": 920030,
+   "links": [
+    [
+     13,
+     30,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "[inf] hypothetical"
+  }
+ ]
+}

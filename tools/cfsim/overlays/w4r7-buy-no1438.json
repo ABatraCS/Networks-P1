@@ -1,0 +1,27 @@
+{
+ "drop_agreements": [
+  1438,
+  1573
+ ],
+ "add_agreements": [
+  {
+   "id": 1573,
+   "links": [
+    [
+     13,
+     17,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0
+   },
+   "source": "#1573 GPT 1, $0.50 per on-time Mb (R6: $176.96 = 354 on-time Mb), renews (read API as_of 2026-12-04T21:24:08Z)"
+  }
+ ],
+ "label": "no1438",
+ "_doc": "W4 R7: decline LAN Lords #1438 renewal"
+}

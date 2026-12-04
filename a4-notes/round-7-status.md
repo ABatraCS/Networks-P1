@@ -62,7 +62,6 @@ Round 7 sales". Our utility per round, against no sale:
 
 | Agent | Output file | Covers |
 |---|---|---|
-| Transit buying, all worlds | `a4-notes/transit-buy-options-r7.md` | Who to buy transit from, incl. Toyotathon (cables in all 4 worlds) and jknetwork (W2/W4 microwaves), with sim runs |
 | W2 missing agreements | `a4-notes/missing-agreements-w2-r7.md` | Same, for W2 |
 | W3 + W4 missing agreements | `a4-notes/missing-agreements-w3w4-r7.md` | Same, plus the shared AS13 seat's cross-world effects |
 
@@ -78,6 +77,24 @@ there yet, that agent is still running.
   - 123455 cap raised to $250–350: +$150–223 (R6 arithmetic);
   - LAN Lords transit: +$169;
   - Silent Falcons transit: +$157.
+- [transit-buy-options-r7.md](transit-buy-options-r7.md): who to buy transit
+  from, all worlds (API 21:24Z). Sim, paired against today:
+  - **W1:**
+    - #1139 (Network Champions) **renews for 3 rounds, R7–R9**; each $0.10 off
+      its price saves ~$65 a round, so ask for a lower price before tonight.
+    - Declining it with nothing in its place: −$221.
+    - Adding GPT 1 at $0.50 beside it: +$101 [inf price]. That clashes with our
+      open sale #1823 to GPT 1, and would need a `PAID_PROVIDERS` line.
+  - **W2:**
+    - Silent Falcons peering: +$67 (transit at $0.70: +$18).
+    - Keep GPT 1 #1273: declining it costs −$274.
+    - #498 (RedBull) renews for R7–R8.
+  - **W3:** Lucky Comets transit at $0.40: +$51 [inf]. It needs peer #1257
+    declined tonight.
+  - **W4:** no new seller helps. Keep #1438 and #1573 (declining costs −$342
+    and −$374).
+  - Toyotathon and jknetwork can't sell to us in any world: their cables don't
+    land at our IXPs.
 - **Sim caveat:** cfsim bills Network Champions #1139 (and W2 #1273, W4 #1438,
   #1573) on every Mb instead of on-time Mb, because the API prints plain "$/Mb".
   That overstates savings from moving traffic off them. The W1 analysis
