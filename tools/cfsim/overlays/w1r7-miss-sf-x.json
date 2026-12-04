@@ -1,0 +1,51 @@
+{
+ "label": "sf-x",
+ "_doc": "Silent Falcons signs #1830 xring transit ($0.70 on-time above 80 free, cap $400), no peering; AS11 buyer line",
+ "program_us": "tools/cfsim/wasm/r7-miss-x11.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "add_agreements": [
+  {
+   "id": 1815,
+   "links": [
+    [
+     28,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0
+   },
+   "source": "#1815 signed (read API 2026-12-04T21:27:33Z): bevo_baddies buys, $0.20/on-time Mb, cap $120, R7"
+  },
+  {
+   "id": 1830,
+   "links": [
+    [
+     11,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "open offer #1830"
+  }
+ ]
+}

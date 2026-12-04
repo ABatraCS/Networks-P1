@@ -1,0 +1,54 @@
+{
+ "label": "net-070",
+ "_doc": "network: #1614 replaced by a $0.70 tier without Network Champions routes (every Mb above 160 free, cap $400)",
+ "program_us": "tools/cfsim/wasm/r7-miss-net070.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "add_agreements": [
+  {
+   "id": 1815,
+   "links": [
+    [
+     28,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0
+   },
+   "source": "#1815 signed (read API 2026-12-04T21:27:33Z): bevo_baddies buys, $0.20/on-time Mb, cap $120, R7"
+  },
+  {
+   "id": 991614,
+   "links": [
+    [
+     8,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit",
+    "price": 0.7,
+    "free_mb": 160
+   },
+   "source": "hypothetical $0.70 tier"
+  }
+ ],
+ "drop_agreements": [
+  1614
+ ]
+}

@@ -1,0 +1,136 @@
+{
+ "label": "ix6-x",
+ "_doc": "All six IXP 6 teams sign their $0.70 microwave transit offers (#1816-1823)",
+ "program_us": "tools/cfsim/wasm/r7-miss-ix6.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "add_agreements": [
+  {
+   "id": 1815,
+   "links": [
+    [
+     28,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0
+   },
+   "source": "#1815 signed (read API 2026-12-04T21:27:33Z): bevo_baddies buys, $0.20/on-time Mb, cap $120, R7"
+  },
+  {
+   "id": 1816,
+   "links": [
+    [
+     21,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "open offer #1816"
+  },
+  {
+   "id": 1818,
+   "links": [
+    [
+     22,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "open offer #1818"
+  },
+  {
+   "id": 1820,
+   "links": [
+    [
+     23,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "open offer #1820"
+  },
+  {
+   "id": 1821,
+   "links": [
+    [
+     24,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "open offer #1821"
+  },
+  {
+   "id": 1823,
+   "links": [
+    [
+     25,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "open offer #1823"
+  },
+  {
+   "id": 1822,
+   "links": [
+    [
+     26,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "open offer #1822"
+  }
+ ]
+}

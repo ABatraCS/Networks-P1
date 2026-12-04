@@ -1,0 +1,49 @@
+{
+ "label": "sf-peer",
+ "_doc": "Silent Falcons: settlement-free peering (none today)",
+ "program_us": "tools/cfsim/wasm/r7-miss-base.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "add_agreements": [
+  {
+   "id": 1815,
+   "links": [
+    [
+     28,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0
+   },
+   "source": "#1815 signed (read API 2026-12-04T21:27:33Z): bevo_baddies buys, $0.20/on-time Mb, cap $120, R7"
+  },
+  {
+   "id": 991603,
+   "links": [
+    [
+     11,
+     5,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "hypothetical peering, like lapsed #1603"
+  }
+ ]
+}

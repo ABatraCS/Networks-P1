@@ -9,7 +9,8 @@ before clicking.
 
 | # | What | Where |
 |---|---|---|
-| 1 | **Upload `submission/switch.wasm`** (sha256 `3be6884d…`, built 17:25 CT) and check its dry run. It adds the bevo_baddies buyer line (#1815, signed 15:15) | Programs page |
+| 1 | **Upload `submission/switch.wasm`** (sha256 `521e479a…`, built 17:45 CT) and check its dry run. It adds the buyer lines for bevo_baddies (#1815) and boneless (#1825) | Programs page |
+| 1b | **GPT 1 countered #1823 with #1848**: $0.50 per on-time Mb, cap $100, 1 round. GPT 1 has signed; it waits on us. Sign, or leave #1823 open (GPT 1 says it declines #1823) | W1 agreements page |
 | 2 | Install the W1 microwave (item #203) at our IXP 2 hub, facing IXP 6, if it isn't installed yet. All the W1 sales below ride on it | W1 hardware page |
 | 3 | When another W1 sale file shows signed by both sides, uncomment its line in `examples/a4_switch/signed.txt`, then run `make test && make program` and upload again | — |
 | 4 | Decide: add `transit w1 AS8 $0.80/Mb` to `signed.txt`? network pays us under #1614 (it hit its $400 cap in R6), but with no buyer line our switch gives it only peer routes, not the transit it pays for | `signed.txt` |
@@ -17,7 +18,7 @@ before clicking.
 
 ## 2. What we offered this round (W1, over our microwave)
 
-All sent by Karmanyaah on Dec 4. Only bevo_baddies has signed so far.
+All sent by Karmanyaah on Dec 4. Signed so far: bevo_baddies (#1815) and boneless (#1825). GPT 1 countered (#1848).
 
 | Buyers | Price | Cap | Status |
 |---|---|---|---|
@@ -62,12 +63,25 @@ Round 7 sales". Our utility per round, against no sale:
 | Agent | Output file | Covers |
 |---|---|---|
 | Transit buying, all worlds | `a4-notes/transit-buy-options-r7.md` | Who to buy transit from, incl. Toyotathon (cables in all 4 worlds) and jknetwork (W2/W4 microwaves), with sim runs |
-| W1 missing agreements | `a4-notes/missing-agreements-w1-r7.md` | Every sell, peer, paid-peering, cache or swap deal we don't have, with pros, cons and sim runs |
 | W2 missing agreements | `a4-notes/missing-agreements-w2-r7.md` | Same, for W2 |
 | W3 + W4 missing agreements | `a4-notes/missing-agreements-w3w4-r7.md` | Same, plus the shared AS13 seat's cross-world effects |
 
 These files get committed and pushed as each agent finishes. If one isn't
 there yet, that agent is still running.
+
+## 5b. Finished analyses
+
+- [missing-agreements-w1-r7.md](missing-agreements-w1-r7.md). Top items, sim
+  paired against today:
+  - all six IXP 6 teams buying: +$480;
+  - network moved to a $0.70 tier without Network Champions' routes: +$321;
+  - 123455 cap raised to $250–350: +$150–223 (R6 arithmetic);
+  - LAN Lords transit: +$169;
+  - Silent Falcons transit: +$157.
+- **Sim caveat:** cfsim bills Network Champions #1139 (and W2 #1273, W4 #1438,
+  #1573) on every Mb instead of on-time Mb, because the API prints plain "$/Mb".
+  That overstates savings from moving traffic off them. The W1 analysis
+  corrected for it; the earlier sales-sim numbers (section 3) did not.
 
 ## 6. Done today (all pushed)
 
