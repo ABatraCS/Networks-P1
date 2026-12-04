@@ -1,0 +1,274 @@
+{
+  "status": "incomplete_draft_not_uploadable",
+  "world": 4,
+  "lot": "shared_cache",
+  "owner": "JalebiStreet",
+  "owner_as": 13,
+  "installation": {
+    "side": "east",
+    "ixp": 4
+  },
+  "parties": [
+    "JalebiStreet",
+    "Rapid Otters",
+    "123455",
+    "boneless"
+  ],
+  "partners_selected": true,
+  "candidate_partners": [
+    {
+      "team": "123455",
+      "as_id": 19,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 1,
+      "cache_bids": [
+        {
+          "world": 4,
+          "lot_id": 44,
+          "key": "shared_cache",
+          "lot": "Shared cache at an IXP",
+          "owner": "jknetwork",
+          "role": "partner",
+          "amount": 52,
+          "share": 13,
+          "partner_status": "confirmed",
+          "at": "Wed Nov 18 13:04",
+          "serves_if_won": true,
+          "co_bidders": [
+            "jknetwork",
+            "Toyotathon",
+            "Rapid Otters"
+          ]
+        }
+      ],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Rapid Otters",
+      "as_id": 18,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 3,
+      "cache_bids": [
+        {
+          "world": 4,
+          "lot_id": 44,
+          "key": "shared_cache",
+          "lot": "Shared cache at an IXP",
+          "owner": "jknetwork",
+          "role": "partner",
+          "amount": 52,
+          "share": 13,
+          "partner_status": "confirmed",
+          "at": "Wed Nov 18 13:04",
+          "serves_if_won": true,
+          "co_bidders": [
+            "jknetwork",
+            "Toyotathon",
+            "123455"
+          ]
+        }
+      ],
+      "activity": "Visible winning bid",
+      "availability_observation": {
+        "source": "user",
+        "date": "2026-11-18",
+        "observation": "online now",
+        "exact_time": null
+      },
+      "commitment_followup": "Already in another W4 shared-cache bid in saved API/ledger evidence; confirm interest in an additional or alternative arrangement."
+    },
+    {
+      "team": "dinnyrob19",
+      "as_id": 20,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 7,
+      "cache_bids": [],
+      "activity": "Signature visible",
+      "outreach_status": "deprioritized_fallback",
+      "decision_source": "User, 2026-11-18",
+      "decision_reason": "User reports not ready until the very last minute last time; retain as fallback, not excluded."
+    },
+    {
+      "team": "Anycast Owls",
+      "as_id": 15,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 16,
+      "cache_bids": [],
+      "activity": "Signature visible",
+      "outreach_status": "deprioritized_fallback",
+      "decision_source": "User preference reported 2026-11-18; assistant prioritization",
+      "decision_reason": "User expressed concern about working with this team; not excluded."
+    },
+    {
+      "team": "GPT 1",
+      "as_id": 17,
+      "ai": true,
+      "sector_mate": false,
+      "rank": 21,
+      "cache_bids": [
+        {
+          "world": 4,
+          "lot_id": 40,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "GPT 1",
+          "role": "owner",
+          "amount": 19,
+          "share": null,
+          "partner_status": null,
+          "at": "Wed Nov 18 06:21",
+          "serves_if_won": true,
+          "co_bidders": []
+        }
+      ],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "boneless",
+      "as_id": 16,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 22,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    }
+  ],
+  "total_bid_cr": 100,
+  "shares_cr": {
+    "JalebiStreet": 25,
+    "Rapid Otters": 25,
+    "123455": 25,
+    "boneless": 25
+  },
+  "maximum_total_bid_cr": 200,
+  "recurring_payment_rule": null,
+  "cap_dollars": null,
+  "links": [],
+  "concurrent_other_ixp_bid_authorized": null,
+  "source_as_of": "2026-11-18T21:11:17Z",
+  "standings_as_of": "After Round 3",
+  "snapshot_lot_minimum_cr": 55,
+  "note": "Candidate eligibility and winning bids are a dated snapshot. The lot minimum is not a proposed bid or ceiling. Select one to three partners and agree all financial terms before building. Both placement bids can win.",
+  "proposed_partners": [
+    "Rapid Otters",
+    "123455",
+    "boneless"
+  ],
+  "credit_split_rule": "Equal whole-credit shares among all final parties, including JalebiStreet; total must be divisible by party count.",
+  "proposed_party_count": 4,
+  "fee_design_pending": "80% of secondary-cache estimated savings is $86.40/round; awaiting whether this is flat for everyone or $144 first-cache / $86.40 second-cache.",
+  "initial_per_party_cr": 25,
+  "maximum_per_party_cr": 50,
+  "maximum_shares_cr": {
+    "JalebiStreet": 50,
+    "Rapid Otters": 50,
+    "123455": 50,
+    "boneless": 50
+  },
+  "partner_amount_acceptance_confirmed": false,
+  "amount_basis": "User revised W4 east on 2026-11-18 to 25 credits each initially, retaining 50 each ceiling. Four user-selected parties; counterparty acceptance unconfirmed.",
+  "partner_overlap_across_distinct_ixps_allowed": true,
+  "overlap_basis": "User instruction 2026-11-18: fine to include people in two bids at different IXPs; partner consent to both commitments remains unconfirmed.",
+  "excluded_candidates": [
+    {
+      "team": "Lucky Comets",
+      "as_id": 14,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 19,
+      "cache_bids": [],
+      "activity": "No visible signal",
+      "outreach_status": "excluded",
+      "decision_source": "User, 2026-11-18",
+      "decision_reason": "Has not replied to the user; exclude from shared-cache outreach."
+    }
+  ],
+  "fallback_partners": [
+    "Anycast Owls",
+    "dinnyrob19"
+  ],
+  "proposal_revision_reason": "User selected both Rapid Otters and 123455 despite their existing cache bid; JalebiStreet owner and boneless retained. Counterparties and fee rule unconfirmed.",
+  "partner_selection_source": "User, 2026-11-18: include both Rapid Otters and 123455 in the proposed group with boneless.",
+  "counterparty_participation_confirmed": false,
+  "partner_responses": {
+    "123455": {
+      "source": "User-supplied screenshot; full transcript in a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context; screenshot shows times only",
+      "timezone": "America/Chicago",
+      "outreach_time": "16:08",
+      "reply_header_time": "16:15",
+      "replies": [
+        "W1, W4 would be perfect!",
+        "I'll be online nw!"
+      ],
+      "interested_worlds": [
+        1,
+        4
+      ],
+      "availability_response": "positive reply to 19:30-20:20 request; no exact attendance interval restated",
+      "communicated_initial_per_party_cr": 25,
+      "communicated_maximum_per_party_cr": 50,
+      "explicit_amount_acceptance": false,
+      "hosting_fee_disclosed": false,
+      "hosting_fee_accepted": false,
+      "agreement_signature_evidenced": false
+    }
+  },
+  "partner_priorities": {
+    "123455": {
+      "priority": "high",
+      "source": "User, 2026-11-18",
+      "reason": "User wants to include the leading team; 123455 also replied positively for W1/W4 and availability.",
+      "standings_evidence": {
+        "rank": 1,
+        "as_of": "After Round 3",
+        "source": "a4-notes/auction-2-standings-r3.json"
+      },
+      "planning_instruction": "Preserve in this proposed group while confirming agreement terms."
+    }
+  },
+  "outreach_thread_evidence": {
+    "123455": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:15",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Rapid Otters": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "boneless": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "dinnyrob19": {
+      "source": "User report: and dinnyrob and net doesn't",
+      "date": "2026-11-18",
+      "timezone": "America/Chicago",
+      "latest_thread_time": null,
+      "contacted_user_confirmed": true,
+      "message_contents_shown": false,
+      "response_status": "pending_no_reply_supplied",
+      "reply_or_acceptance_established": false
+    }
+  }
+}

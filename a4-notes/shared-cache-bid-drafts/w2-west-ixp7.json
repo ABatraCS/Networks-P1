@@ -1,0 +1,254 @@
+{
+  "status": "incomplete_draft_not_uploadable",
+  "world": 2,
+  "lot": "shared_cache",
+  "owner": "JalebiStreet",
+  "owner_as": 29,
+  "installation": {
+    "side": "west",
+    "ixp": 7
+  },
+  "parties": [
+    "JalebiStreet"
+  ],
+  "partners_selected": false,
+  "candidate_partners": [
+    {
+      "team": "Rapid Otters",
+      "as_id": 26,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 3,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "bevo_baddies",
+      "as_id": 32,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 4,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Burst Lanterns",
+      "as_id": 31,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 10,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "network",
+      "as_id": 28,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 14,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "GPT 2",
+      "as_id": 25,
+      "ai": true,
+      "sector_mate": false,
+      "rank": 27,
+      "cache_bids": [
+        {
+          "world": 2,
+          "lot_id": 38,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "GPT 2",
+          "role": "owner",
+          "amount": 24,
+          "share": null,
+          "partner_status": null,
+          "at": "Wed Nov 18 10:01",
+          "serves_if_won": true,
+          "co_bidders": []
+        },
+        {
+          "world": 2,
+          "lot_id": 38,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "GPT 2",
+          "role": "owner",
+          "amount": 24,
+          "share": null,
+          "partner_status": null,
+          "at": "Wed Nov 18 10:01",
+          "serves_if_won": true,
+          "co_bidders": []
+        },
+        {
+          "world": 2,
+          "lot_id": 42,
+          "key": "shared_cache",
+          "lot": "Shared cache at an IXP",
+          "owner": "GPT 2",
+          "role": "owner",
+          "amount": 50,
+          "share": null,
+          "partner_status": null,
+          "at": "Mon Nov 16 11:47",
+          "serves_if_won": true,
+          "co_bidders": [
+            "Lucky Herons"
+          ]
+        }
+      ],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Anycast Badgers",
+      "as_id": 30,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 29,
+      "cache_bids": [],
+      "activity": "Signature visible"
+    },
+    {
+      "team": "Silent Falcons",
+      "as_id": 27,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 32,
+      "cache_bids": [],
+      "activity": "No visible signal"
+    }
+  ],
+  "total_bid_cr": 80,
+  "shares_cr": {
+    "JalebiStreet": 20,
+    "Rapid Otters": 20,
+    "Burst Lanterns": 20,
+    "network": 20
+  },
+  "maximum_total_bid_cr": 200,
+  "recurring_payment_rule": null,
+  "cap_dollars": null,
+  "links": [],
+  "concurrent_other_ixp_bid_authorized": null,
+  "source_as_of": "2026-11-18T21:11:17Z",
+  "standings_as_of": "After Round 3",
+  "snapshot_lot_minimum_cr": 50,
+  "note": "Candidate eligibility and winning bids are a dated snapshot. The lot minimum is not a proposed bid or ceiling. Select one to three partners and agree all financial terms before building. Both placement bids can win.",
+  "proposed_partners": [
+    "Rapid Otters",
+    "Burst Lanterns",
+    "network"
+  ],
+  "credit_split_rule": "Equal whole-credit shares among all final parties, including JalebiStreet; total must be divisible by party count.",
+  "proposed_party_count": 4,
+  "fee_design_pending": "80% of secondary-cache estimated savings is $86.40/round; awaiting whether this is flat for everyone or $144 first-cache / $86.40 second-cache.",
+  "initial_per_party_cr": 20,
+  "maximum_per_party_cr": 50,
+  "maximum_shares_cr": {
+    "JalebiStreet": 50,
+    "Rapid Otters": 50,
+    "Burst Lanterns": 50,
+    "network": 50
+  },
+  "partner_amount_acceptance_confirmed": false,
+  "amount_basis": "User instruction 2026-11-18: propose 20 credits each initially, willing to go up to 50 each. Totals use proposed, unconfirmed parties.",
+  "partner_overlap_across_distinct_ixps_allowed": true,
+  "overlap_basis": "User instruction 2026-11-18: fine to include people in two bids at different IXPs; partner consent to both commitments remains unconfirmed.",
+  "outreach_thread_evidence": {
+    "Rapid Otters": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "bevo_baddies": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:11",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Burst Lanterns": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:10",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "network": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:10",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Anycast Badgers": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:11",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Silent Falcons": {
+      "source": "User explicitly reports texted these 3; supplied DM sidebar screenshot",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:44",
+      "sidebar_worlds": [
+        1,
+        2
+      ],
+      "contacted_user_confirmed": true,
+      "message_contents_shown": false,
+      "response_status": "pending_no_reply_shown",
+      "reply_or_acceptance_established_by_sidebar": false
+    }
+  },
+  "partner_responses": {
+    "Burst Lanterns": {
+      "source": "User-supplied screenshot; a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "screenshot heading WED NOV 18; year from conversation",
+      "timezone": "America/Chicago",
+      "outreach_time": "16:10",
+      "reply_time": "16:32",
+      "reply": "hi jalebi yeah im down for w2, 25 initially and up to 50 each if needed. we share ixp 7 and 0 so either should work for hosting. send over the file and source when ready, assuming no ongoing hosting fee",
+      "interested_worlds": [
+        2
+      ],
+      "acceptable_ixps": [
+        7,
+        0
+      ],
+      "accepted_initial_per_party_cr_in_chat": 25,
+      "accepted_maximum_per_party_cr_in_chat": 50,
+      "acceptance_condition": "No ongoing hosting fee",
+      "user_acceptance_of_no_fee_condition_confirmed": false,
+      "fee_bearing_agreement_accepted": false,
+      "both_ixp_bids_accepted": false,
+      "requested_artifacts": [
+        "agreement WASM",
+        "source"
+      ],
+      "closing_window_availability_confirmed": false,
+      "agreement_signature_evidenced": false
+    }
+  },
+  "outreach_amount_reconciliation_needed": "Burst Lanterns was offered and conditionally accepted 25 each initially; this older draft still says 20. Reconcile before building."
+}

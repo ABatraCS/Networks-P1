@@ -18,6 +18,9 @@ old theories, snapshot dashboards and one-off experiments are in
 | [round-6-decision-sheet.md](round-6-decision-sheet.md) | Round 6 options with numbers: peer beside transit, unpaid transit, paid files' cost vs traffic |
 | [round-6-findings.md](round-6-findings.md) | Round 6 results: red flags (caps, loss inside neighbours, W4 failover) and missed opportunities, with numbers and proposed actions |
 | [messages-r6.txt](messages-r6.txt) | Round 6 chat drafts (LAN Lords) |
+| [shared-cache-owner-strategy.md](shared-cache-owner-strategy.md) | Owner-hosted cache strategy, both-IXP bid drafts, savings math and outreach |
+| [shared-cache-traffic.md](shared-cache-traffic.md) | What traffic the shared caches send, where it enters (always west access x3), Round 4 paths per partner, and options for splitting its routes |
+| [shared-cache-outreach-log.md](shared-cache-outreach-log.md) | Human-sent cache proposals, partner replies and confirmation status |
 | [insight.md](insight.md) | Strategy ideas and their rule limits |
 | [dubious-practices.md](dubious-practices.md) | Hardball tactics, their rule status, and decisions per case |
 | [findings.md](findings.md) | Current mechanics and implementation status |

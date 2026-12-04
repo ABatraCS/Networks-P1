@@ -1,0 +1,20 @@
+Agreement for world 2
+
+Parties: JalebiStreet, Rapid Otters, Burst Lanterns, bevo_baddies
+
+Links:
+  none
+
+Payments:
+  1. A joint bid of 200 cr on the shared cache: JalebiStreet 50, Rapid Otters 50, Burst Lanterns 50, bevo_baddies 50.
+  2. JalebiStreet owns the cache and will install it at IXP 7 (its west IXP), where it serves Rapid Otters, Burst Lanterns and bevo_baddies.
+
+Numbers:
+  bid = 200 shared_cache
+  share_1 = 50 cr
+  share_2 = 50 cr
+  share_3 = 50 cr
+  share_4 = 50 cr
+
+Cap: no party pays more than $0 in a round
+Rounds: 3, then it must be renewed

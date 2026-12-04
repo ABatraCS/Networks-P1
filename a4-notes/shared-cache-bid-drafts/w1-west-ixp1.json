@@ -1,0 +1,226 @@
+{
+  "status": "incomplete_draft_not_uploadable",
+  "world": 1,
+  "lot": "shared_cache",
+  "owner": "JalebiStreet",
+  "owner_as": 5,
+  "installation": {
+    "side": "west",
+    "ixp": 1
+  },
+  "parties": [
+    "JalebiStreet"
+  ],
+  "partners_selected": false,
+  "candidate_partners": [
+    {
+      "team": "123455",
+      "as_id": 3,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 1,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Bmobile",
+      "as_id": 6,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 8,
+      "cache_bids": [],
+      "activity": "Signature visible"
+    },
+    {
+      "team": "network",
+      "as_id": 8,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 14,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Stray Lanterns",
+      "as_id": 7,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 20,
+      "cache_bids": [],
+      "activity": "Signature visible"
+    },
+    {
+      "team": "boneless",
+      "as_id": 4,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 22,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Claude 1",
+      "as_id": 1,
+      "ai": true,
+      "sector_mate": false,
+      "rank": 23,
+      "cache_bids": [
+        {
+          "world": 1,
+          "lot_id": 37,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "Claude 1",
+          "role": "owner",
+          "amount": 50,
+          "share": null,
+          "partner_status": null,
+          "at": "Wed Nov 18 00:33",
+          "serves_if_won": true,
+          "co_bidders": []
+        }
+      ],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Anycast Badgers",
+      "as_id": 2,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 29,
+      "cache_bids": [],
+      "activity": "Signature visible"
+    }
+  ],
+  "total_bid_cr": 80,
+  "shares_cr": {
+    "JalebiStreet": 20,
+    "123455": 20,
+    "Bmobile": 20,
+    "boneless": 20
+  },
+  "maximum_total_bid_cr": 200,
+  "recurring_payment_rule": null,
+  "cap_dollars": null,
+  "links": [],
+  "concurrent_other_ixp_bid_authorized": null,
+  "source_as_of": "2026-11-18T21:11:17Z",
+  "standings_as_of": "After Round 3",
+  "snapshot_lot_minimum_cr": 50,
+  "note": "Candidate eligibility and winning bids are a dated snapshot. The lot minimum is not a proposed bid or ceiling. Select one to three partners and agree all financial terms before building. Both placement bids can win.",
+  "proposed_partners": [
+    "123455",
+    "Bmobile",
+    "boneless"
+  ],
+  "credit_split_rule": "Equal whole-credit shares among all final parties, including JalebiStreet; total must be divisible by party count.",
+  "proposed_party_count": 4,
+  "fee_design_pending": "80% of secondary-cache estimated savings is $86.40/round; awaiting whether this is flat for everyone or $144 first-cache / $86.40 second-cache.",
+  "initial_per_party_cr": 20,
+  "maximum_per_party_cr": 50,
+  "maximum_shares_cr": {
+    "JalebiStreet": 50,
+    "123455": 50,
+    "Bmobile": 50,
+    "boneless": 50
+  },
+  "partner_amount_acceptance_confirmed": false,
+  "amount_basis": "User instruction 2026-11-18: propose 20 credits each initially, willing to go up to 50 each. Totals use proposed, unconfirmed parties.",
+  "partner_overlap_across_distinct_ixps_allowed": true,
+  "overlap_basis": "User instruction 2026-11-18: fine to include people in two bids at different IXPs; partner consent to both commitments remains unconfirmed.",
+  "partner_responses": {
+    "123455": {
+      "source": "User-supplied screenshot; full transcript in a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context; screenshot shows times only",
+      "timezone": "America/Chicago",
+      "outreach_time": "16:08",
+      "reply_header_time": "16:15",
+      "replies": [
+        "W1, W4 would be perfect!",
+        "I'll be online nw!"
+      ],
+      "interested_worlds": [
+        1,
+        4
+      ],
+      "availability_response": "positive reply to 19:30-20:20 request; no exact attendance interval restated",
+      "communicated_initial_per_party_cr": 25,
+      "communicated_maximum_per_party_cr": 50,
+      "explicit_amount_acceptance": false,
+      "hosting_fee_disclosed": false,
+      "hosting_fee_accepted": false,
+      "agreement_signature_evidenced": false
+    }
+  },
+  "outreach_amount_reconciliation_needed": "Sent message to 123455 says 25 each initially; this earlier draft still says 20. Reconcile before building.",
+  "partner_priorities": {
+    "123455": {
+      "priority": "high",
+      "source": "User, 2026-11-18",
+      "reason": "User wants to include the leading team; 123455 also replied positively for W1/W4 and availability.",
+      "standings_evidence": {
+        "rank": 1,
+        "as_of": "After Round 3",
+        "source": "a4-notes/auction-2-standings-r3.json"
+      },
+      "planning_instruction": "Preserve in this proposed group while confirming agreement terms."
+    }
+  },
+  "outreach_thread_evidence": {
+    "123455": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:15",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Bmobile": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "network": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:10",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Stray Lanterns": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:10",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "boneless": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Anycast Badgers": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:11",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    }
+  }
+}

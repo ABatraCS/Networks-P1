@@ -1,0 +1,124 @@
+{
+  "base_commit": "fbb674f",
+  "date": "2026-11-18",
+  "files": [
+    {
+      "file": "w1_east_ixp2_50_each.wasm",
+      "source": "w1_east_ixp2_50_each.rs",
+      "world": 1,
+      "ixp": 2,
+      "parties": [
+        "JalebiStreet",
+        "Bmobile"
+      ],
+      "each_cr": 50,
+      "total_cr": 100,
+      "sha256": "5c9627b51e6a3c7447eb499a6f7fd1496d01affdad2610f5f9723c1ad4211218",
+      "validation": "embedded terms and placement checked; ABI 2 executed twice, zero payments and preserved state"
+    },
+    {
+      "file": "w1_west_ixp1_50_each.wasm",
+      "source": "w1_west_ixp1_50_each.rs",
+      "world": 1,
+      "ixp": 1,
+      "parties": [
+        "JalebiStreet",
+        "123455",
+        "Bmobile"
+      ],
+      "each_cr": 50,
+      "total_cr": 150,
+      "sha256": "45d346457c47f20d568e874a9fe7ac7893ec8f58f3590b36341eb933f5d4260b",
+      "validation": "embedded terms and placement checked; ABI 2 executed twice, zero payments and preserved state"
+    },
+    {
+      "file": "w2_east_ixp0_50_each.wasm",
+      "source": "w2_east_ixp0_50_each.rs",
+      "world": 2,
+      "ixp": 0,
+      "parties": [
+        "JalebiStreet",
+        "Burst Lanterns",
+        "spatulameow",
+        "bevo_baddies"
+      ],
+      "each_cr": 50,
+      "total_cr": 200,
+      "sha256": "c0eeee4d9a1dc627a2d8399842510c7144ec4b7d6171674c7cb610c8e303a419",
+      "validation": "embedded terms and placement checked; ABI 2 executed twice, zero payments and preserved state"
+    },
+    {
+      "file": "w2_west_ixp7_50_each.wasm",
+      "source": "w2_west_ixp7_50_each.rs",
+      "world": 2,
+      "ixp": 7,
+      "parties": [
+        "JalebiStreet",
+        "Rapid Otters",
+        "Burst Lanterns",
+        "bevo_baddies"
+      ],
+      "each_cr": 50,
+      "total_cr": 200,
+      "sha256": "40847509280159fa2e00601e4009e9e7f82fc1d46d370238039aec6cef436b91",
+      "validation": "embedded terms and placement checked; ABI 2 executed twice, zero payments and preserved state"
+    },
+    {
+      "file": "w3_east_ixp4_50_each.wasm",
+      "source": "w3_east_ixp4_50_each.rs",
+      "world": 3,
+      "ixp": 4,
+      "parties": [
+        "JalebiStreet",
+        "jknetwork",
+        "spatulameow"
+      ],
+      "each_cr": 50,
+      "total_cr": 150,
+      "sha256": "c5ccbfda4dfdfc0ba5bde7ea511ef633c0c2a1df727dbd2d1e5db8b607491d20",
+      "validation": "embedded terms and placement checked; ABI 2 executed twice, zero payments and preserved state"
+    },
+    {
+      "file": "w3_west_ixp3_50_each.wasm",
+      "source": "w3_west_ixp3_50_each.rs",
+      "world": 3,
+      "ixp": 3,
+      "parties": [
+        "JalebiStreet",
+        "jknetwork"
+      ],
+      "each_cr": 50,
+      "total_cr": 100,
+      "sha256": "5834d25adb84194a918c8e5c0260c9c2b0e723b0a2ebb2bf2187bc864bedfbf8",
+      "validation": "embedded terms and placement checked; ABI 2 executed twice, zero payments and preserved state"
+    },
+    {
+      "file": "w4_east_ixp4_50_each.wasm",
+      "source": "w4_east_ixp4_50_each.rs",
+      "world": 4,
+      "ixp": 4,
+      "parties": [
+        "JalebiStreet",
+        "123455"
+      ],
+      "each_cr": 50,
+      "total_cr": 100,
+      "sha256": "d17e29d6be11719b059fb413c6cebda4744a4c86eba4b08d1e7fa927ada0dc50",
+      "validation": "embedded terms and placement checked; ABI 2 executed twice, zero payments and preserved state"
+    },
+    {
+      "file": "w4_west_ixp3_50_each.wasm",
+      "source": "w4_west_ixp3_50_each.rs",
+      "world": 4,
+      "ixp": 3,
+      "parties": [
+        "JalebiStreet",
+        "Bmobile"
+      ],
+      "each_cr": 50,
+      "total_cr": 100,
+      "sha256": "fd4f893680af049a9dd17de0ec3edaedb4e1d0811812740e29cc489f081f13e3",
+      "validation": "embedded terms and placement checked; ABI 2 executed twice, zero payments and preserved state"
+    }
+  ]
+}

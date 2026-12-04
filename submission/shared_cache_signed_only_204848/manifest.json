@@ -1,0 +1,46 @@
+{
+  "as_of": "2026-11-19T02:48:48Z",
+  "pricing_assumption": "50 credits per person, minimum 100 total",
+  "files": [
+    {
+      "world": 2,
+      "ixp": 0,
+      "name": "w2_east_ixp0",
+      "replaces_file": 999,
+      "parties": [
+        "JalebiStreet",
+        "spatulameow",
+        "bevo_baddies"
+      ],
+      "excluded_unsigned": [
+        "Burst Lanterns"
+      ],
+      "each_cr": 50,
+      "total_cr": 150,
+      "file": "w2_east_ixp0_signed_only_50_each.wasm",
+      "source": "w2_east_ixp0_signed_only_50_each.rs",
+      "sha256": "31ed2915a95ec5b1239379f4d3f5b08535b2c96168934e76f13179739cb99d1a",
+      "verified": "compiled; ABI2 runtime zero payments/state preserved; embedded parties, pricing and IXP checked against signature snapshot"
+    },
+    {
+      "world": 2,
+      "ixp": 7,
+      "name": "w2_west_ixp7",
+      "replaces_file": 998,
+      "parties": [
+        "JalebiStreet",
+        "bevo_baddies"
+      ],
+      "excluded_unsigned": [
+        "Rapid Otters",
+        "Burst Lanterns"
+      ],
+      "each_cr": 50,
+      "total_cr": 100,
+      "file": "w2_west_ixp7_signed_only_50_each.wasm",
+      "source": "w2_west_ixp7_signed_only_50_each.rs",
+      "sha256": "1e9b0873168bdf112985578bd2871859193e99de98ef60a33c62f2308ee87662",
+      "verified": "compiled; ABI2 runtime zero payments/state preserved; embedded parties, pricing and IXP checked against signature snapshot"
+    }
+  ]
+}

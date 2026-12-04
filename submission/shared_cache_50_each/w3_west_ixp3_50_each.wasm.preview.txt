@@ -1,0 +1,18 @@
+Agreement for world 3
+
+Parties: JalebiStreet, jknetwork
+
+Links:
+  none
+
+Payments:
+  1. A joint bid of 100 cr on the shared cache: JalebiStreet 50, jknetwork 50.
+  2. JalebiStreet owns the cache and will install it at IXP 3 (its west IXP), where it serves jknetwork.
+
+Numbers:
+  bid = 100 shared_cache
+  share_1 = 50 cr
+  share_2 = 50 cr
+
+Cap: no party pays more than $0 in a round
+Rounds: 3, then it must be renewed

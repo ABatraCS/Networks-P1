@@ -1,0 +1,233 @@
+{
+  "status": "incomplete_draft_not_uploadable",
+  "world": 4,
+  "lot": "shared_cache",
+  "owner": "JalebiStreet",
+  "owner_as": 13,
+  "installation": {
+    "side": "west",
+    "ixp": 3
+  },
+  "parties": [
+    "JalebiStreet"
+  ],
+  "partners_selected": false,
+  "candidate_partners": [
+    {
+      "team": "Bmobile",
+      "as_id": 10,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 8,
+      "cache_bids": [],
+      "activity": "Signature visible"
+    },
+    {
+      "team": "Stray Otters",
+      "as_id": 12,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 9,
+      "cache_bids": [],
+      "activity": "Signature visible"
+    },
+    {
+      "team": "Anycast Owls",
+      "as_id": 15,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 16,
+      "cache_bids": [],
+      "activity": "Signature visible",
+      "outreach_status": "deprioritized_fallback",
+      "decision_source": "User preference reported 2026-11-18; assistant prioritization",
+      "decision_reason": "User expressed concern about working with this team; not excluded."
+    },
+    {
+      "team": "Network Champions",
+      "as_id": 11,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 17,
+      "cache_bids": [
+        {
+          "world": 4,
+          "lot_id": 40,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "Network Champions",
+          "role": "owner",
+          "amount": 23,
+          "share": null,
+          "partner_status": null,
+          "at": "Tue Nov 17 14:22",
+          "serves_if_won": true,
+          "co_bidders": []
+        }
+      ],
+      "activity": "Visible winning bid",
+      "later_ledger_evidence": {
+        "source": "user-pasted ledger",
+        "timezone": "America/Chicago",
+        "direct_bid_at": "2026-11-18T08:00",
+        "w4_private_cache_outbid_at": "2026-11-18T15:41",
+        "note": "Outbid supersedes older W4 private-cache winning-bid record; not evidence of being online at that time."
+      }
+    },
+    {
+      "team": "boneless",
+      "as_id": 16,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 22,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "GPT 2",
+      "as_id": 9,
+      "ai": true,
+      "sector_mate": false,
+      "rank": 27,
+      "cache_bids": [
+        {
+          "world": 4,
+          "lot_id": 40,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "GPT 2",
+          "role": "owner",
+          "amount": 20,
+          "share": null,
+          "partner_status": null,
+          "at": "Wed Nov 18 10:02",
+          "serves_if_won": true,
+          "co_bidders": []
+        },
+        {
+          "world": 4,
+          "lot_id": 40,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "GPT 2",
+          "role": "owner",
+          "amount": 19,
+          "share": null,
+          "partner_status": null,
+          "at": "Wed Nov 18 10:02",
+          "serves_if_won": true,
+          "co_bidders": []
+        },
+        {
+          "world": 4,
+          "lot_id": 44,
+          "key": "shared_cache",
+          "lot": "Shared cache at an IXP",
+          "owner": "GPT 2",
+          "role": "owner",
+          "amount": 50,
+          "share": null,
+          "partner_status": null,
+          "at": "Mon Nov 16 11:49",
+          "serves_if_won": true,
+          "co_bidders": [
+            "Lucky Herons"
+          ]
+        }
+      ],
+      "activity": "Visible winning bid"
+    }
+  ],
+  "total_bid_cr": 80,
+  "shares_cr": {
+    "JalebiStreet": 20,
+    "Bmobile": 20,
+    "Stray Otters": 20,
+    "Network Champions": 20
+  },
+  "maximum_total_bid_cr": 200,
+  "recurring_payment_rule": null,
+  "cap_dollars": null,
+  "links": [],
+  "concurrent_other_ixp_bid_authorized": null,
+  "source_as_of": "2026-11-18T21:11:17Z",
+  "standings_as_of": "After Round 3",
+  "snapshot_lot_minimum_cr": 55,
+  "note": "Candidate eligibility and winning bids are a dated snapshot. The lot minimum is not a proposed bid or ceiling. Select one to three partners and agree all financial terms before building. Both placement bids can win.",
+  "proposed_partners": [
+    "Bmobile",
+    "Stray Otters",
+    "Network Champions"
+  ],
+  "credit_split_rule": "Equal whole-credit shares among all final parties, including JalebiStreet; total must be divisible by party count.",
+  "proposed_party_count": 4,
+  "fee_design_pending": "80% of secondary-cache estimated savings is $86.40/round; awaiting whether this is flat for everyone or $144 first-cache / $86.40 second-cache.",
+  "initial_per_party_cr": 20,
+  "maximum_per_party_cr": 50,
+  "maximum_shares_cr": {
+    "JalebiStreet": 50,
+    "Bmobile": 50,
+    "Stray Otters": 50,
+    "Network Champions": 50
+  },
+  "partner_amount_acceptance_confirmed": false,
+  "amount_basis": "User instruction 2026-11-18: propose 20 credits each initially, willing to go up to 50 each. Totals use proposed, unconfirmed parties.",
+  "partner_overlap_across_distinct_ixps_allowed": true,
+  "overlap_basis": "User instruction 2026-11-18: fine to include people in two bids at different IXPs; partner consent to both commitments remains unconfirmed.",
+  "excluded_candidates": [
+    {
+      "team": "Lucky Comets",
+      "as_id": 14,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 19,
+      "cache_bids": [],
+      "activity": "No visible signal",
+      "outreach_status": "excluded",
+      "decision_source": "User, 2026-11-18",
+      "decision_reason": "Has not replied to the user; exclude from shared-cache outreach."
+    }
+  ],
+  "fallback_partners": [
+    "Anycast Owls"
+  ],
+  "proposal_revision_reason": "Assistant outreach proposal following user report that Rapid Otters is online, concern about Anycast Owls, and preference to deprioritize dinnyrob19. Final parties unconfirmed.",
+  "outreach_thread_evidence": {
+    "Bmobile": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Stray Otters": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Network Champions": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "boneless": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    }
+  }
+}

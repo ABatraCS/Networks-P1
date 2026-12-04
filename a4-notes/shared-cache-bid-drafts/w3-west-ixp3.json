@@ -1,0 +1,238 @@
+{
+  "status": "incomplete_draft_not_uploadable",
+  "world": 3,
+  "lot": "shared_cache",
+  "owner": "JalebiStreet",
+  "owner_as": 13,
+  "installation": {
+    "side": "west",
+    "ixp": 3
+  },
+  "parties": [
+    "JalebiStreet"
+  ],
+  "partners_selected": false,
+  "candidate_partners": [
+    {
+      "team": "Stray Otters",
+      "as_id": 16,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 9,
+      "cache_bids": [],
+      "activity": "Signature visible"
+    },
+    {
+      "team": "jknetwork",
+      "as_id": 15,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 11,
+      "cache_bids": [],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Network Champions",
+      "as_id": 11,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 17,
+      "cache_bids": [
+        {
+          "world": 3,
+          "lot_id": 39,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "Network Champions",
+          "role": "owner",
+          "amount": 23,
+          "share": null,
+          "partner_status": null,
+          "at": "Tue Nov 17 14:22",
+          "serves_if_won": true,
+          "co_bidders": []
+        }
+      ],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Claude 2",
+      "as_id": 9,
+      "ai": true,
+      "sector_mate": false,
+      "rank": 25,
+      "cache_bids": [
+        {
+          "world": 3,
+          "lot_id": 39,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "Claude 2",
+          "role": "owner",
+          "amount": 26,
+          "share": null,
+          "partner_status": null,
+          "at": "Wed Nov 18 00:39",
+          "serves_if_won": true,
+          "co_bidders": []
+        }
+      ],
+      "activity": "Visible winning bid"
+    },
+    {
+      "team": "Anycast Badgers",
+      "as_id": 10,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 29,
+      "cache_bids": [],
+      "activity": "Signature visible"
+    },
+    {
+      "team": "fastnetworkteam",
+      "as_id": 12,
+      "ai": false,
+      "sector_mate": false,
+      "rank": 30,
+      "cache_bids": [],
+      "activity": "Signature visible"
+    },
+    {
+      "team": "Net_doesnt_work",
+      "as_id": 14,
+      "ai": false,
+      "sector_mate": true,
+      "rank": 31,
+      "cache_bids": [
+        {
+          "world": 3,
+          "lot_id": 39,
+          "key": "cdn_cache",
+          "lot": "Content cache",
+          "owner": "Net_doesnt_work",
+          "role": "owner",
+          "amount": 30,
+          "share": null,
+          "partner_status": null,
+          "at": "Wed Nov 18 13:31",
+          "serves_if_won": true,
+          "co_bidders": []
+        }
+      ],
+      "activity": "Visible winning bid"
+    }
+  ],
+  "total_bid_cr": 60,
+  "shares_cr": {
+    "JalebiStreet": 20,
+    "Anycast Badgers": 20,
+    "fastnetworkteam": 20
+  },
+  "maximum_total_bid_cr": 150,
+  "recurring_payment_rule": null,
+  "cap_dollars": null,
+  "links": [],
+  "concurrent_other_ixp_bid_authorized": null,
+  "source_as_of": "2026-11-18T21:11:17Z",
+  "standings_as_of": "After Round 3",
+  "snapshot_lot_minimum_cr": 50,
+  "note": "Candidate eligibility and winning bids are a dated snapshot. The lot minimum is not a proposed bid or ceiling. Select one to three partners and agree all financial terms before building. Both placement bids can win.",
+  "proposed_partners": [
+    "Anycast Badgers",
+    "fastnetworkteam"
+  ],
+  "credit_split_rule": "Equal whole-credit shares among all final parties, including JalebiStreet; total must be divisible by party count.",
+  "proposed_party_count": 3,
+  "fee_design_pending": "80% of secondary-cache estimated savings is $86.40/round; awaiting whether this is flat for everyone or $144 first-cache / $86.40 second-cache.",
+  "initial_per_party_cr": 20,
+  "maximum_per_party_cr": 50,
+  "maximum_shares_cr": {
+    "JalebiStreet": 50,
+    "Anycast Badgers": 50,
+    "fastnetworkteam": 50
+  },
+  "partner_amount_acceptance_confirmed": false,
+  "amount_basis": "User instruction 2026-11-18: propose 20 credits each initially, willing to go up to 50 each. Totals use proposed, unconfirmed parties.",
+  "partner_overlap_across_distinct_ixps_allowed": true,
+  "overlap_basis": "User instruction 2026-11-18: fine to include people in two bids at different IXPs; partner consent to both commitments remains unconfirmed.",
+  "partner_responses": {
+    "jknetwork": {
+      "source": "User-supplied screenshot; a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context; screenshot shows times only",
+      "timezone": "America/Chicago",
+      "reply_time": "16:18",
+      "proposed_three_party_agreement": true,
+      "accepted_initial_per_party_cr_in_chat": 25,
+      "accepted_maximum_per_party_cr_in_chat": 50,
+      "acceptance_quote": "yea sure that works with me",
+      "world_and_ixp_explicit": false,
+      "exact_lineup_explicit": false,
+      "jalebistreet_ownership_accepted": false,
+      "hosting_fee_disclosed": false,
+      "hosting_fee_accepted": false,
+      "agreement_signature_evidenced": false,
+      "exact_closing_window_availability_confirmed": false
+    }
+  },
+  "outreach_additions": {
+    "jknetwork": "Include in outreach despite existing owner-led proposal; eligible at both W3 IXPs, placement of negotiated group not explicitly confirmed."
+  },
+  "outreach_thread_evidence": {
+    "Stray Otters": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "jknetwork": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:18",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Network Champions": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:09",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Anycast Badgers": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:11",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "fastnetworkteam": {
+      "source": "User screenshot of DIRECT sidebar; see a4-notes/shared-cache-outreach-log.md",
+      "date": "2026-11-18",
+      "date_basis": "conversation context",
+      "timezone": "America/Chicago",
+      "latest_thread_time": "16:11",
+      "message_direction_shown": false,
+      "reply_or_acceptance_established_by_sidebar": false
+    },
+    "Net_doesnt_work": {
+      "source": "User report: and dinnyrob and net doesn't",
+      "date": "2026-11-18",
+      "timezone": "America/Chicago",
+      "latest_thread_time": null,
+      "contacted_user_confirmed": true,
+      "message_contents_shown": false,
+      "response_status": "pending_no_reply_supplied",
+      "reply_or_acceptance_established": false
+    }
+  }
+}
