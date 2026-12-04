@@ -1,0 +1,30 @@
+{
+ "label": "spat-none",
+ "_doc": "W2 R7: no agreement with spatulameow (drop peer #620 and cache access #1529)",
+ "program_us": "tools/cfsim/wasm/w2r7-miss-base.wasm",
+ "drop_agreements": [
+  620,
+  1529
+ ],
+ "add_hardware": [
+  {
+   "as": 26,
+   "key": "shared_cache",
+   "partners": [
+    32
+   ],
+   "since": 7,
+   "source": "Auction 3 (ledger pasted by the user, Dec 4 ~15:30 CT): Rapid Otters' shared cache with bevo_baddies; IXP inferred 7 (the only IXP they share) [inf]; applied after our two caches"
+  },
+  {
+   "as": 1,
+   "key": "shared_cache",
+   "partners": [
+    2,
+    4
+   ],
+   "since": 7,
+   "source": "Auction 3 (ledger pasted by the user): GPT 1's shared cache with Packet Lanterns and Stray Otters; IXP 0 or 1 [inf]"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "label": "net-transit",
+ "_doc": "W2 R7: network buys full transit ($0.85/Mb above 80 Mb free, cap $400) + buyer line; peer #1604 keeps the label peer",
+ "program_us": "tools/cfsim/wasm/w2r7-miss-net-transit.wasm",
+ "add_agreements": [
+  {
+   "id": 190128,
+   "links": [
+    [
+     28,
+     29,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit",
+    "price": 0.85,
+    "free_mb": 80
+   },
+   "source": "submission/sell/w2/w2_network_full_transit (lapsed as #1293-style)"
+  }
+ ],
+ "add_hardware": [
+  {
+   "as": 26,
+   "key": "shared_cache",
+   "partners": [
+    32
+   ],
+   "since": 7,
+   "source": "Auction 3 (ledger pasted by the user, Dec 4 ~15:30 CT): Rapid Otters' shared cache with bevo_baddies; IXP inferred 7 (the only IXP they share) [inf]; applied after our two caches"
+  },
+  {
+   "as": 1,
+   "key": "shared_cache",
+   "partners": [
+    2,
+    4
+   ],
+   "since": 7,
+   "source": "Auction 3 (ledger pasted by the user): GPT 1's shared cache with Packet Lanterns and Stray Otters; IXP 0 or 1 [inf]"
+  }
+ ]
+}

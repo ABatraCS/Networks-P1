@@ -1,0 +1,45 @@
+{
+ "label": "bevo-cache",
+ "_doc": "W2 R7: bevo_baddies signs cache access (w2_bevo_baddies_cache_access: $0.75 x 192 Mb x on-time share, cap $144); gate allow",
+ "program_us": "tools/cfsim/wasm/w2r7-miss-bevo-cache.wasm",
+ "add_agreements": [
+  {
+   "id": 190032,
+   "links": [
+    [
+     32,
+     29,
+     "peer"
+    ]
+   ],
+   "cap": 144,
+   "settle": {
+    "model": "cache_access",
+    "price": 0.75,
+    "cache_mb": 192
+   },
+   "source": "submission/sell/w2/w2_bevo_baddies_cache_access (lapsed as #1617)"
+  }
+ ],
+ "add_hardware": [
+  {
+   "as": 26,
+   "key": "shared_cache",
+   "partners": [
+    32
+   ],
+   "since": 7,
+   "source": "Auction 3 (ledger pasted by the user, Dec 4 ~15:30 CT): Rapid Otters' shared cache with bevo_baddies; IXP inferred 7 (the only IXP they share) [inf]; applied after our two caches"
+  },
+  {
+   "as": 1,
+   "key": "shared_cache",
+   "partners": [
+    2,
+    4
+   ],
+   "since": 7,
+   "source": "Auction 3 (ledger pasted by the user): GPT 1's shared cache with Packet Lanterns and Stray Otters; IXP 0 or 1 [inf]"
+  }
+ ]
+}

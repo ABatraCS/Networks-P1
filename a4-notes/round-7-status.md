@@ -62,7 +62,6 @@ Round 7 sales". Our utility per round, against no sale:
 
 | Agent | Output file | Covers |
 |---|---|---|
-| W2 missing agreements | `a4-notes/missing-agreements-w2-r7.md` | Same, for W2 |
 | W3 + W4 missing agreements | `a4-notes/missing-agreements-w3w4-r7.md` | Same, plus the shared AS13 seat's cross-world effects |
 
 These files get committed and pushed as each agent finishes. If one isn't
@@ -95,6 +94,20 @@ there yet, that agent is still running.
     and −$374).
   - Toyotathon and jknetwork can't sell to us in any world: their cables don't
     land at our IXPs.
+- [missing-agreements-w2-r7.md](missing-agreements-w2-r7.md): W2, sim
+  against a base rebuilt from the live switch, 6 seeds:
+  - bevo_baddies cache access ($0.75 × 192 Mb, cap $144): +$136;
+  - bevo_baddies full transit: +$149 (but our 123455 bill rises $160);
+  - Silent Falcons peering: +$60;
+  - spatulameow full transit in place of cache access #1529: +$55;
+  - Packet Lanterns near transit: +$23;
+  - Anycast Badgers full transit: −$11 (it loses money).
+  - Pattern: full transit at $0.85 resells 123455's $0.85-every-Mb routes, so
+    $105–180 of each buyer's bill goes straight back out. Near transit ($0.50)
+    avoids that.
+  - `tools/cfsim/wasm/r7-snapshot-base.wasm` wrongly blocks Burst Lanterns'
+    cache, so W2 absolute numbers built on it run ~$148 low (paired diffs are
+    fine).
 - **Sim caveat:** cfsim bills Network Champions #1139 (and W2 #1273, W4 #1438,
   #1573) on every Mb instead of on-time Mb, because the API prints plain "$/Mb".
   That overstates savings from moving traffic off them. The W1 analysis
