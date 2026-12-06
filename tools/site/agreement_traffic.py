@@ -2,6 +2,7 @@
 
 Our replay shows only our own border (R6): it says where traffic was headed or came
 from, not whether a neighbour delivered it. Bytes are per link, not per agreement.
+The border report flags neighbours that drop or delay the traffic we hand them.
 """
 import json
 from collections import defaultdict
@@ -9,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from tools.money import inputs
+from tools.site import border_report
 from tools.traffic import routes
 from tools.traffic.replay import endpoint, export_path, find_replay
 
@@ -176,7 +178,8 @@ def link_rows(as_id: int, team_by_as: dict[int, str], legs: list[dict], me: str,
     return sorted(rows, key=lambda row: (-(row["received"] + row["paid"]), -volume(row), row["neighbour"]))
 
 
-def _round(files: inputs.RoundFiles, state: dict, tier1_capacity_mbps: float, replay_roots: list[Path]) -> dict:
+def _round(files: inputs.RoundFiles, state: dict, tier1_capacity_mbps: float, replay_roots: list[Path],
+           target_ms: dict[int, float]) -> dict:
     statement = inputs.load_statement(files.statement)
     as_id = statement["as_id"]
     errors, mix, diary, replay = [], None, None, None
@@ -199,10 +202,23 @@ def _round(files: inputs.RoundFiles, state: dict, tier1_capacity_mbps: float, re
     team_by_as = {seat["as_id"]: seat.get("team") for seat in world_state.get("map", [])}
     legs = [l for l in routes.agreement_links(state, files.world, files.round) if l["active"]]
     readings = inputs.load_readings(files.readings)
+    links = link_rows(as_id, team_by_as, legs, state.get("team"), statement, readings, mix, diary)
+    border_name = f"border-w{files.world}-r{files.round}.csv"
+    border_path = files.statement.with_name(border_name)
+    if not border_path.exists():
+        errors.append(f"No saved {border_name}: download it from the Results page to flag drops and delays "
+                      "inside neighbours (reports start at Round 5)")
+    else:
+        try:
+            border = border_report.load(border_path)
+            for row in links:
+                row["flags"] += border_report.flags(border, as_id, row["neighbour"], target_ms)
+        except ValueError as error:
+            errors.append(f"Border report: {error}")
     return {
         "world": files.world, "round": files.round, "as_id": as_id, "teams": team_by_as,
         "replay": str(replay) if replay else None, "log": str(files.log) if files.log else None, "errors": errors,
-        "links": link_rows(as_id, team_by_as, legs, state.get("team"), statement, readings, mix, diary),
+        "links": links,
     }
 
 
@@ -210,8 +226,10 @@ def build(roots: list[Path], log_roots: list[Path] = (), replay_roots: list[Path
     roots = [Path(root) for root in roots]
     state_file = next((root / "state.json" for root in roots if (root / "state.json").is_file()), None)
     state = json.loads(state_file.read_text()) if state_file else {}
-    capacity = json.loads((REPO_ROOT / "rules.json").read_text())["network"]["tier1_link"]["capacity_mbps"]
-    rounds = [_round(files, state, capacity, [Path(r) for r in replay_roots])
+    rules = json.loads((REPO_ROOT / "rules.json").read_text())
+    capacity = rules["network"]["tier1_link"]["capacity_mbps"]
+    target_ms = {cls["id"]: cls["target_ms"] for cls in rules["classes"]}
+    rounds = [_round(files, state, capacity, [Path(r) for r in replay_roots], target_ms)
               for files in inputs.find_rounds(roots, [Path(r) for r in log_roots])]
     return {
         "state_as_of": state.get("as_of"),

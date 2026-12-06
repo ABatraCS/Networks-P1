@@ -59,6 +59,7 @@
   <li>Our replay shows only our own border: where traffic was headed or came from, not whether a neighbour delivered it. The meter's on-time share is per link, not per destination.</li>
   <li>Traffic is per link. A link with two agreements (a peer file and a transit file) is one row, and its bytes cannot be split between them.</li>
   <li>"Routes used" are the routes our switch chose through that neighbour, from the round's switch log. Routes offered but not chosen are not logged.</li>
+  <li>"Drops our traffic" and "Slow inside them" come from the round's border report: per class of the traffic we handed that neighbour, the share lost inside them, and its time inside them against other ASes' traffic there and the class's target.</li>
 </ul>
 <div class="picker" id="world-picker"></div>
 <div class="picker" id="round-picker"></div>

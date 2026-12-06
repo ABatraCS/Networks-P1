@@ -168,23 +168,44 @@ class LinkRowsTest(unittest.TestCase):
         self.assertEqual(row["flags"], [])
 
 
+BORDER_HEADER = ("from,from_team,to,to_team,class,class_name,bytes,to_them,announced,unannounced,lost_inside,"
+                 "inside_ms,others_inside_ms\n")
+
+
+def build_saved_round(border=None):
+    """World 4 Round 4 with a transit we buy from AS18, 8 Mb metered to it, and optionally a border report."""
+    state = {"team": ME, "as_of": "2026-11-30T18:39:00Z",
+             "worlds": {"4": {"map": [{"as_id": a, "team": t} for a, t in TEAMS.items()]}},
+             "agreements": [], "agreement_files": [
+                 {"id": 1278, "world": 4, "status": "signed", "in_force": [4, 4],
+                  "parties_as_written": [ME, "Rapid Otters"],
+                  "parties": [{"team": ME}, {"team": "Rapid Otters"}],
+                  "links": [[ME, "Rapid Otters", "transit"]]}]}
+    readings = ("from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,on_time,late,lost,"
+                "returned,returned_on_time\n13,JalebiStreet,18,Rapid Otters,0,0,5,2,Video,1000000,1000000,0,0,0,0\n")
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "state.json").write_text(json.dumps(state))
+        (root / "statement-w4-r4.json").write_text(json.dumps({"as_id": US, "paid_by": {}, "paid_to": {"18": 4.0}}))
+        (root / "readings-w4-r4.csv").write_text(readings)
+        if border is not None:
+            (root / "border-w4-r4.csv").write_text(BORDER_HEADER + border)
+        return at.build([root], replay_roots=[root])
+
+
 class BuildTest(unittest.TestCase):
+    def test_border_report_flags_a_neighbour_that_drops_and_delays_our_traffic(self):
+        data = build_saved_round("13,JalebiStreet,18,Rapid Otters,2,Video,1000000,1000000,0,0,500000,250.0,20.0\n")
+        [row] = data["rounds"][0]["links"]
+        self.assertIn("Drops our traffic inside them: Video 50% (4.0 of 8.0 Mb)", row["flags"])
+        self.assertIn("Slow inside them: Video 250.0 ms (others' 20.0 ms, target 400 ms)", row["flags"])
+
+    def test_round_without_border_report_says_so(self):
+        [round_data] = build_saved_round()["rounds"]
+        self.assertTrue(any("border-w4-r4.csv" in error for error in round_data["errors"]))
+
     def test_round_without_replay_reports_it(self):
-        state = {"team": ME, "as_of": "2026-11-30T18:39:00Z",
-                 "worlds": {"4": {"map": [{"as_id": a, "team": t} for a, t in TEAMS.items()]}},
-                 "agreements": [], "agreement_files": [
-                     {"id": 1278, "world": 4, "status": "signed", "in_force": [4, 4],
-                      "parties_as_written": [ME, "Rapid Otters"],
-                      "parties": [{"team": ME}, {"team": "Rapid Otters"}],
-                      "links": [[ME, "Rapid Otters", "transit"]]}]}
-        readings = ("from,from_team,to,to_team,epoch,start_s,end_s,class,class_name,bytes,on_time,late,lost,"
-                    "returned,returned_on_time\n13,JalebiStreet,18,Rapid Otters,0,0,5,2,Video,1000000,1000000,0,0,0,0\n")
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root / "state.json").write_text(json.dumps(state))
-            (root / "statement-w4-r4.json").write_text(json.dumps({"as_id": US, "paid_by": {}, "paid_to": {"18": 4.0}}))
-            (root / "readings-w4-r4.csv").write_text(readings)
-            data = at.build([root], replay_roots=[root])
+        data = build_saved_round()
         self.assertEqual(data["state_as_of"], "2026-11-30T18:39:00Z")
         [round_data] = data["rounds"]
         self.assertIsNone(round_data["replay"])
