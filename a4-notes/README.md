@@ -9,6 +9,7 @@ old theories, snapshot dashboards and one-off experiments are in
 | [round-decisions.md](round-decisions.md) | Running log of each round's decisions, reasons and follow-ups |
 | [round-4-findings.md](round-4-findings.md) | Round 4 results by world, each finding labelled business or switch; scripts in [tools/replay_analysis/](../tools/replay_analysis/) |
 | [money-audit-r5.md](money-audit-r5.md) | Money still on the table after Round 5, ranked by dollars per unit of effort, with the click list |
+| [round-7-findings.md](round-7-findings.md) | Round 7 results: what each agreement paid, border losses (W1 microwave inbound, W2 GPT 1, W3 Network Champions), R7 sim validation, Round 8 value of each agreement (cfsim, 6 seeds) |
 | [round-7-status.md](round-7-status.md) | **Start here for Round 7**: to-click list before the cutoff, offers out, sim results, agents still running and their output files |
 | [round-6-open-items.md](round-6-open-items.md) | Round 6: done, left before the cutoff, open decisions, and what's not yet investigated (prices, routes) |
 | [routing-and-backup-options.md](routing-and-backup-options.md) | What the platform already allows: per-class link choice, splitting across backup sellers, agreement levers to cut clicks; Ed draft changes |

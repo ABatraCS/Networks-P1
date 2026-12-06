@@ -10,6 +10,17 @@ the website before clicking.
 Agents: add a row whenever a decision is made or its status changes, and move
 every open "Revisit" item into the next round's section when that round starts.
 
+## Round 8 (cutoff 2026-12-08T04:00Z, Mon 22:00 CT)
+
+Read API `as_of` 2026-12-06T06:07:16Z. Round 7's open "Revisit" items are not
+carried forward yet. Nothing below was uploaded, signed or declined by the agent.
+
+### Agreements
+
+| World | Decision | Why | Where | Status | Revisit |
+|---|---|---|---|---|---|
+| All | [claude] Round 7 results and Round 8 value of each agreement: options only, no decision | Sim [claude, cfsim 6 seeds, paired vs every file renewing, R7 build `ca6342b0`]: W1 without #1139 +$162 (sd 9; locked R7–R9, tiered #1893 lapsed unsigned); keep #1848 (−$152 if dropped) and #1815 (−$105) despite 22–35% loss on the microwave inbound; W2 decline #434 +$33 (sd 13); W2 #1273 −$267 if dropped, but GPT 1 loses 46% of our traffic to it (border report) and the sim can't see that; W3 #1805 −$212, #1544 −$58; W4 #1573 −$368, #1438 −$298, #509 −$246. Caps left on the table in R7: #1459 $100 of $313, #1614 $400 of $603, #1848 $100 of $113; #1815 at $0.20 paid $38 (at $0.70 it would hit the $120 cap). R7 validation: W1 −4%, W2 +11%, W3 +8%, W4 −4% | [round-7-findings.md](round-7-findings.md); overlays `tools/cfsim/overlays/w*r8-*.json`; output `target/cfsim-runs/r8-w*.txt` | Info for [user] | Other teams' deals since R7 need the Ledger page saved by a person. Switch follow-ups: W1 microwave inbound loss, demote W2 GPT 1, route W3 Video around Network Champions. W1 #420 (123455 peering) ends after R8 |
+
 ## Round 7 (cutoff 2026-12-05T04:00Z, Fri 22:00 CT)
 
 Read API `as_of` 2026-12-04T02:11:17Z (Auction 3 results) and 2026-12-04T20:32:46Z
