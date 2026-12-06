@@ -1,0 +1,9 @@
+{
+ "drop_agreements": [
+  1614,
+  1602,
+  1619
+ ],
+ "label": "none-network",
+ "_doc": "W1 R8: no agreement with network (#1614 transit sale, #1602 peering, #1619 backup)"
+}

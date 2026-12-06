@@ -1,0 +1,8 @@
+{
+ "drop_agreements": [
+  894,
+  617
+ ],
+ "label": "none-gpt2",
+ "_doc": "W2 R8: no agreement with GPT 2 (#894 transit sale, #617 peering)"
+}

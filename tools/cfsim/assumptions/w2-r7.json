@@ -3,8 +3,8 @@
  "round": 7,
  "us": 29,
  "generated_from": {
-  "state": "runs/state-2026-12-04T2032Z.json",
-  "state_as_of": "2026-12-04T20:32:46Z"
+  "state": "runs/state-2026-12-06T0607Z.json",
+  "state_as_of": "2026-12-06T06:07:16Z"
  },
  "seats": {
   "1": {
@@ -138,7 +138,7 @@
  },
  "programs": {
   "default": "examples/a4_starter/target/wasm32-unknown-unknown/release/a4_starter.wasm",
-  "29": "tools/cfsim/wasm/r7-snapshot-base.wasm"
+  "29": "tools/cfsim/wasm/r7-switch-ca6342b0.wasm"
  },
  "others_default": "peer_shared_ixp",
  "others_default_choices": [
@@ -393,7 +393,7 @@
    },
    "terms_raw": [],
    "file": "w2_PLA-JAL.wasm",
-   "source": "state agreement_files #264: assumed renewed (in_force 3-6, no decline recorded)"
+   "source": "state agreement_files #264: signed for this round"
   },
   {
    "id": 330,
@@ -450,7 +450,7 @@
     ]
    ],
    "file": "w2_jal_transit.wasm",
-   "source": "state agreement_files #434: assumed renewed (in_force 3-6, no decline recorded)"
+   "source": "state agreement_files #434: signed for this round"
   },
   {
    "id": 454,
@@ -467,7 +467,7 @@
    },
    "terms_raw": [],
    "file": "w2_BLA_JAL_peer.wasm",
-   "source": "state agreement_files #454: assumed renewed (in_force 3-6, no decline recorded)"
+   "source": "state agreement_files #454: signed for this round"
   },
   {
    "id": 498,
@@ -493,7 +493,7 @@
     ]
    ],
    "file": "w2-transit-JalebiStreet.wasm",
-   "source": "state agreement_files #498: assumed renewed (in_force 3-6, no decline recorded)"
+   "source": "state agreement_files #498: signed for this round"
   },
   {
    "id": 616,
@@ -604,7 +604,7 @@
     ]
    ],
    "file": "w2_gpt_2_buys_from_jal.wasm",
-   "source": "state agreement_files #894: assumed renewed (in_force 3-6, no decline recorded)"
+   "source": "state agreement_files #894: signed for this round"
   },
   {
    "id": 1268,
@@ -650,7 +650,7 @@
     ]
    ],
    "file": "w2_bevo_baddies_buys_from_jal.wasm",
-   "source": "state agreement_files #1268: assumed renewed (in_force 4-6, no decline recorded)"
+   "source": "state agreement_files #1268: signed for this round"
   },
   {
    "id": 1269,
@@ -696,7 +696,7 @@
     ]
    ],
    "file": "w2_burst_lanterns_buys_from_jal.wasm",
-   "source": "state agreement_files #1269: assumed renewed (in_force 4-6, no decline recorded)"
+   "source": "state agreement_files #1269: signed for this round"
   },
   {
    "id": 1270,
@@ -742,7 +742,7 @@
     ]
    ],
    "file": "w2_jal_buys_from_bevo_baddies.wasm",
-   "source": "state agreement_files #1270: assumed renewed (in_force 4-6, no decline recorded)"
+   "source": "state agreement_files #1270: signed for this round"
   },
   {
    "id": 1273,
@@ -755,7 +755,7 @@
    ],
    "cap": 200,
    "settle": {
-    "model": "transit",
+    "model": "transit_on_time",
     "price": 0.65,
     "free_mb": 0.0
    },
@@ -768,7 +768,7 @@
     ]
    ],
    "file": "w2_jal_buys_from_gpt_1.wasm",
-   "source": "state agreement_files #1273: assumed renewed (in_force 4-6, no decline recorded)"
+   "source": "state agreement_files #1273: signed for this round; [hand] billed on on-time Mb: R7 statement payment = price x on-time Mb in runs/readings-w2-r7.csv"
   },
   {
    "id": 1529,
@@ -800,7 +800,7 @@
     ]
    ],
    "file": "w2_spatulameow_cache_access.wasm",
-   "source": "state agreement_files #1529: assumed renewed (in_force 5-6, no decline recorded)"
+   "source": "state agreement_files #1529: signed for this round"
   },
   {
    "id": 1542,
@@ -832,7 +832,7 @@
     ]
    ],
    "file": "world-2-rapid-otters-buys-jalebistreet-n",
-   "source": "state agreement_files #1542: assumed renewed (in_force 5-6, no decline recorded)"
+   "source": "state agreement_files #1542: signed for this round"
   },
   {
    "id": 1604,
@@ -881,7 +881,7 @@
     ]
    ],
    "file": "w2_burst_lanterns_full_transit.wasm",
-   "source": "state agreement_files #1616: assumed renewed (in_force 6-6, no decline recorded)"
+   "source": "state agreement_files #1616: signed for this round"
   }
  ],
  "inferred_agreements": [
@@ -894,7 +894,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 1 5"
+   "source": "diary diary-w2-r7 routes_offered path 1 5"
   },
   {
    "links": [
@@ -905,7 +905,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 1 6"
+   "source": "diary diary-w2-r7 routes_offered path 1 6"
   },
   {
    "links": [
@@ -916,7 +916,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 1 7"
+   "source": "diary diary-w2-r7 routes_offered path 1 7"
   },
   {
    "links": [
@@ -927,7 +927,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 1 8"
+   "source": "diary diary-w2-r7 routes_offered path 1 8"
   },
   {
    "links": [
@@ -938,7 +938,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 1 14 9"
+   "source": "diary diary-w2-r7 routes_offered path 1 14 9"
   },
   {
    "links": [
@@ -949,7 +949,7 @@
     ]
    ],
    "confidence": "9 buys transit from 14 (a provider announced it to us; usual rule)",
-   "source": "diary diary-w2-r6 routes_offered path 1 14 9"
+   "source": "diary diary-w2-r7 routes_offered path 1 14 9"
   },
   {
    "links": [
@@ -960,7 +960,7 @@
     ]
    ],
    "confidence": "11 buys transit from 5 (a provider announced it to us; usual rule)",
-   "source": "diary diary-w2-r6 routes_offered path 1 5 11"
+   "source": "diary diary-w2-r7 routes_offered path 1 5 11"
   },
   {
    "links": [
@@ -971,7 +971,7 @@
     ]
    ],
    "confidence": "12 buys transit from 5 (a provider announced it to us; usual rule)",
-   "source": "diary diary-w2-r6 routes_offered path 1 5 12"
+   "source": "diary diary-w2-r7 routes_offered path 1 5 12"
   },
   {
    "links": [
@@ -982,7 +982,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 1 15"
+   "source": "diary diary-w2-r7 routes_offered path 1 15"
   },
   {
    "links": [
@@ -993,7 +993,18 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 1 17"
+   "source": "diary diary-w2-r7 routes_offered path 1 17"
+  },
+  {
+   "links": [
+    [
+     1,
+     18,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w2-r7 routes_offered path 1 18"
   },
   {
    "links": [
@@ -1004,7 +1015,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 1 20"
+   "source": "diary diary-w2-r7 routes_offered path 1 20"
   },
   {
    "links": [
@@ -1015,7 +1026,7 @@
     ]
    ],
    "confidence": "21 buys transit from 17 (a provider announced it to us; usual rule)",
-   "source": "diary diary-w2-r6 routes_offered path 1 17 21"
+   "source": "diary diary-w2-r7 routes_offered path 1 17 21"
   },
   {
    "links": [
@@ -1026,7 +1037,18 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 1 24"
+   "source": "diary diary-w2-r7 routes_offered path 1 24"
+  },
+  {
+   "links": [
+    [
+     27,
+     5,
+     "transit"
+    ]
+   ],
+   "confidence": "27 buys transit from 5 (a provider announced it to us; usual rule)",
+   "source": "diary diary-w2-r7 routes_offered path 1 5 27"
   },
   {
    "links": [
@@ -1037,7 +1059,7 @@
     ]
    ],
    "confidence": "28 buys transit from 25 (a peer announced it to us; usual rule)",
-   "source": "diary diary-w2-r6 routes_offered path 25 28"
+   "source": "diary diary-w2-r7 routes_offered path 25 28"
   },
   {
    "links": [
@@ -1048,7 +1070,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 19 13"
+   "source": "diary diary-w2-r7 routes_offered path 19 13"
   },
   {
    "links": [
@@ -1059,18 +1081,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 19 16"
-  },
-  {
-   "links": [
-    [
-     19,
-     18,
-     "peer"
-    ]
-   ],
-   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 19 18"
+   "source": "diary diary-w2-r7 routes_offered path 19 16"
   },
   {
    "links": [
@@ -1081,7 +1092,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 19 22"
+   "source": "diary diary-w2-r7 routes_offered path 19 22"
   },
   {
    "links": [
@@ -1092,22 +1103,43 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w2-r6 routes_offered path 19 23"
+   "source": "diary diary-w2-r7 routes_offered path 19 23"
   }
  ],
  "failures": {
-  "mode": "storm",
-  "observed_source": "none: future round",
-  "observed": [],
+  "mode": "observed+storm",
+  "observed_source": "replay",
+  "observed": [
+   {
+    "link": [
+     291,
+     292
+    ],
+    "down_ms": 6200,
+    "up_ms": 7550,
+    "source": "replay runs/replay-w2-r7.simlog"
+   },
+   {
+    "link": [
+     11,
+     292
+    ],
+    "down_ms": 6100,
+    "up_ms": 7600,
+    "source": "replay runs/replay-w2-r7.simlog"
+   }
+  ],
   "expand": true,
-  "storm_includes_us": true,
-  "_doc": "future round: a seeded sample in the game's failure shape (6-7 passes 2.7 s, one IXP port and one crossing 3 s), us included; each seed draws its own"
+  "storm_includes_us": false,
+  "_doc": "observed: our own outages (replay/diary) and neighbours whose traffic came back through us; storm: a seeded sample in the game's failure shape for everyone else"
  },
- "notes": [],
+ "notes": [
+  "hardware carried from committed w2-r7.json (Worlds pages saved 2026-12-02 no longer on disk) + 0 new rows from known/extra.json"
+ ],
  "hardware_since_filter": "items with since <= round are used",
  "score_ref": {
-  "floor": 44.72685341619672,
-  "par": 3019.064463334354,
-  "source": "runs/statement-w2-r6.json (previous round: this round has no statement yet)"
+  "floor": -43.672847471568275,
+  "par": 2789.1689458080896,
+  "source": "runs/statement-w2-r7.json"
  }
 }

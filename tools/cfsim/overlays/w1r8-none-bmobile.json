@@ -1,0 +1,8 @@
+{
+ "drop_agreements": [
+  1531,
+  571
+ ],
+ "label": "none-bmobile",
+ "_doc": "W1 R8: no agreement with Bmobile (#1531 transit sale, #571 peering)"
+}

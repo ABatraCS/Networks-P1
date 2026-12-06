@@ -3,8 +3,8 @@
  "round": 7,
  "us": 5,
  "generated_from": {
-  "state": "runs/state-2026-12-04T2032Z.json",
-  "state_as_of": "2026-12-04T20:32:46Z"
+  "state": "runs/state-2026-12-06T0607Z.json",
+  "state_as_of": "2026-12-06T06:07:16Z"
  },
  "seats": {
   "1": {
@@ -138,7 +138,7 @@
  },
  "programs": {
   "default": "examples/a4_starter/target/wasm32-unknown-unknown/release/a4_starter.wasm",
-  "5": "tools/cfsim/wasm/r7-snapshot-base.wasm"
+  "5": "tools/cfsim/wasm/r7-switch-ca6342b0.wasm"
  },
  "others_default": "peer_shared_ixp",
  "others_default_choices": [
@@ -386,6 +386,14 @@
    "as": 17,
    "key": "low_latency_access",
    "source": "map NetworkArena Grid \u00b7 Worlds.html (saved before R6 cutoff)"
+  },
+  {
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "read API state hardware #203 (as_of 2026-12-06T06:07:16Z): installed at hub 52, IXP 2 -> IXP 6",
+   "as": 5
   }
  ],
  "agreements": [
@@ -455,7 +463,7 @@
    },
    "terms_raw": [],
    "file": "bmo_w1_peer_jalebistreet.wasm",
-   "source": "state agreement_files #571: assumed renewed (in_force 3-6, no decline recorded)"
+   "source": "state agreement_files #571: signed for this round"
   },
   {
    "id": 610,
@@ -523,7 +531,7 @@
    },
    "terms_raw": [],
    "file": "peering-w1-JAL.wasm",
-   "source": "state agreement_files #676: assumed renewed (in_force 3-6, no decline recorded)"
+   "source": "state agreement_files #676: signed for this round"
   },
   {
    "id": 804,
@@ -553,7 +561,7 @@
    ],
    "cap": 600,
    "settle": {
-    "model": "transit",
+    "model": "transit_on_time",
     "price": 0.8,
     "free_mb": 0.0
    },
@@ -566,7 +574,7 @@
     ]
    ],
    "file": "w1_transit_JalebiStreet.wasm",
-   "source": "state agreement_files #1139: assumed renewed (in_force 4-6, no decline recorded)"
+   "source": "state agreement_files #1139: signed for this round; [hand] billed on on-time Mb: R7 statement payment = price x on-time Mb in runs/readings-w1-r7.csv"
   },
   {
    "id": 1428,
@@ -583,7 +591,7 @@
    },
    "terms_raw": [],
    "file": "agreement_r4_w1_as05_free_peer.wasm",
-   "source": "state agreement_files #1428: assumed renewed (in_force 5-6, no decline recorded)"
+   "source": "state agreement_files #1428: signed for this round"
   },
   {
    "id": 1459,
@@ -615,7 +623,7 @@
     ]
    ],
    "file": "w1_buy_jal_80free.wasm",
-   "source": "state agreement_files #1459: assumed renewed (in_force 5-6, no decline recorded)"
+   "source": "state agreement_files #1459: signed for this round"
   },
   {
    "id": 1531,
@@ -647,7 +655,7 @@
     ]
    ],
    "file": "w1_bmobile_near_transit.wasm",
-   "source": "state agreement_files #1531: assumed renewed (in_force 5-6, no decline recorded)"
+   "source": "state agreement_files #1531: signed for this round"
   },
   {
    "id": 1602,
@@ -696,7 +704,7 @@
     ]
    ],
    "file": "w1_network_full_transit.wasm",
-   "source": "state agreement_files #1614: assumed renewed (in_force 6-6, no decline recorded)"
+   "source": "state agreement_files #1614: signed for this round"
   },
   {
    "id": 1619,
@@ -742,7 +750,123 @@
     ]
    ],
    "file": "w1_jal_buys_from_network.wasm",
-   "source": "state agreement_files #1619: assumed renewed (in_force 6-6, no decline recorded)"
+   "source": "state agreement_files #1619: signed for this round"
+  },
+  {
+   "id": 1815,
+   "links": [
+    [
+     28,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb on time",
+     "0.20",
+     200000
+    ]
+   ],
+   "file": "w1_bevo_baddies_buys_from_jal_mw.wasm",
+   "source": "state agreement_files #1815: signed for this round"
+  },
+  {
+   "id": 1825,
+   "links": [
+    [
+     4,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb on time",
+     "0.70",
+     700000
+    ],
+    [
+     "free_mb",
+     "Mb",
+     "80",
+     80000000
+    ]
+   ],
+   "file": "w1_boneless_buys_from_jal_xring.wasm",
+   "source": "state agreement_files #1825: signed for this round"
+  },
+  {
+   "id": 1826,
+   "links": [
+    [
+     1,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb on time",
+     "0.70",
+     700000
+    ],
+    [
+     "free_mb",
+     "Mb",
+     "80",
+     80000000
+    ]
+   ],
+   "file": "w1_claude_1_buys_from_jal_xring.wasm",
+   "source": "state agreement_files #1826: signed for this round"
+  },
+  {
+   "id": 1848,
+   "links": [
+    [
+     25,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 100,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb on time",
+     "0.5",
+     500000
+    ]
+   ],
+   "file": "R7W1JalebiReply1823_50c100Ontime",
+   "source": "state agreement_files #1848: signed for this round"
   }
  ],
  "inferred_agreements": [
@@ -755,7 +879,7 @@
     ]
    ],
    "confidence": "29 buys transit from 3 (a peer announced it to us; usual rule)",
-   "source": "diary diary-w1-r6 routes_offered path 3 29 16 10"
+   "source": "diary diary-w1-r7 routes_offered path 3 29 16 10"
   },
   {
    "links": [
@@ -766,7 +890,7 @@
     ]
    ],
    "confidence": "16 buys transit from 29 (a peer announced it to us; usual rule)",
-   "source": "diary diary-w1-r6 routes_offered path 3 29 16 10"
+   "source": "diary diary-w1-r7 routes_offered path 3 29 16 10"
   },
   {
    "links": [
@@ -777,7 +901,7 @@
     ]
    ],
    "confidence": "10 buys transit from 16 (a peer announced it to us; usual rule)",
-   "source": "diary diary-w1-r6 routes_offered path 3 29 16 10"
+   "source": "diary diary-w1-r7 routes_offered path 3 29 16 10"
   },
   {
    "links": [
@@ -788,7 +912,18 @@
     ]
    ],
    "confidence": "13 buys transit from 3 (a peer announced it to us; usual rule)",
-   "source": "diary diary-w1-r6 routes_offered path 3 13"
+   "source": "diary diary-w1-r7 routes_offered path 3 13 11"
+  },
+  {
+   "links": [
+    [
+     11,
+     13,
+     "transit"
+    ]
+   ],
+   "confidence": "11 buys transit from 13 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w1-r7 routes_offered path 3 13 11"
   },
   {
    "links": [
@@ -799,29 +934,7 @@
     ]
    ],
    "confidence": "14 buys transit from 3 (a peer announced it to us; usual rule)",
-   "source": "diary diary-w1-r6 routes_offered path 3 14"
-  },
-  {
-   "links": [
-    [
-     17,
-     3,
-     "transit"
-    ]
-   ],
-   "confidence": "17 buys transit from 3 (a peer announced it to us; usual rule)",
-   "source": "diary diary-w1-r6 routes_offered path 3 17 15"
-  },
-  {
-   "links": [
-    [
-     15,
-     17,
-     "transit"
-    ]
-   ],
-   "confidence": "15 buys transit from 17 (a peer announced it to us; usual rule)",
-   "source": "diary diary-w1-r6 routes_offered path 3 17 15"
+   "source": "diary diary-w1-r7 routes_offered path 3 14"
   },
   {
    "links": [
@@ -832,7 +945,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 14 18"
+   "source": "diary diary-w1-r7 routes_offered path 27 14 18"
   },
   {
    "links": [
@@ -843,7 +956,7 @@
     ]
    ],
    "confidence": "18 buys transit from 14 (a provider announced it to us; usual rule)",
-   "source": "diary diary-w1-r6 routes_offered path 27 14 18"
+   "source": "diary diary-w1-r7 routes_offered path 27 14 18"
   },
   {
    "links": [
@@ -854,7 +967,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 21"
+   "source": "diary diary-w1-r7 routes_offered path 27 21"
   },
   {
    "links": [
@@ -865,7 +978,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 22"
+   "source": "diary diary-w1-r7 routes_offered path 27 22"
   },
   {
    "links": [
@@ -876,7 +989,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 23"
+   "source": "diary diary-w1-r7 routes_offered path 27 23"
   },
   {
    "links": [
@@ -887,18 +1000,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 24"
-  },
-  {
-   "links": [
-    [
-     27,
-     25,
-     "peer"
-    ]
-   ],
-   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 25"
+   "source": "diary diary-w1-r7 routes_offered path 27 24"
   },
   {
    "links": [
@@ -909,18 +1011,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 26"
-  },
-  {
-   "links": [
-    [
-     27,
-     28,
-     "peer"
-    ]
-   ],
-   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 28"
+   "source": "diary diary-w1-r7 routes_offered path 27 26"
   },
   {
    "links": [
@@ -931,7 +1022,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 30"
+   "source": "diary diary-w1-r7 routes_offered path 27 30"
   },
   {
    "links": [
@@ -942,7 +1033,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 31"
+   "source": "diary diary-w1-r7 routes_offered path 27 31"
   },
   {
    "links": [
@@ -953,7 +1044,7 @@
     ]
    ],
    "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
-   "source": "diary diary-w1-r6 routes_offered path 27 32"
+   "source": "diary diary-w1-r7 routes_offered path 27 32"
   },
   {
    "links": [
@@ -979,22 +1070,24 @@
   }
  ],
  "failures": {
-  "mode": "storm",
-  "observed_source": "none: future round",
+  "mode": "observed+storm",
+  "observed_source": "replay",
   "observed": [],
   "expand": true,
-  "storm_includes_us": true,
-  "_doc": "future round: a seeded sample in the game's failure shape (6-7 passes 2.7 s, one IXP port and one crossing 3 s), us included; each seed draws its own"
+  "storm_includes_us": false,
+  "_doc": "observed: our own outages (replay/diary) and neighbours whose traffic came back through us; storm: a seeded sample in the game's failure shape for everyone else"
  },
- "notes": [],
+ "notes": [
+  "hardware carried from committed w1-r7.json (Worlds pages saved 2026-12-02 no longer on disk) + 1 new rows from known/extra.json"
+ ],
  "hardware_since_filter": "items with since <= round are used",
  "score_ref": {
-  "floor": 112.01321800467849,
-  "par": 3110.4667791837514,
-  "source": "runs/statement-w1-r6.json (previous round: this round has no statement yet)"
+  "floor": 120.66928950934835,
+  "par": 3122.6266313394117,
+  "source": "runs/statement-w1-r7.json"
  },
  "others_isolated": [
   8
  ],
- "others_isolated_source": "carried from w1-r6 (same evidence)"
+ "others_isolated_source": "carried from w1-r6/r7 (border-w1-r6 evidence); recheck against border-w1-r7"
 }
