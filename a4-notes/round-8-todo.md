@@ -139,6 +139,29 @@ not refunds.
 | W3 #1805 | Rapid Otters | 0% lost, 22 ms (microwave), 97% on time | on-time only | No |
 | W4 #1573 | GPT 1 | 0% lost, 17 ms vs 8 | on-time only | No |
 
+### Every partner losing more than 5% of what we hand it (R7 border reports)
+
+| World | Partner | Agreement | Lost inside them | Their ms (others') | ≈ Mb lost |
+|---|---|---|---|---|---|
+| W2 | GPT 1 | we buy #1273 | 44.9% | 68.6 (37.8) | 110 |
+| W3 | Network Champions | peer #629 | 34.7% | 32.2 (26.2) | 56 |
+| W1 | Network Champions | we buy #1139 | 11.5% | 29.1 (14.3) | 39 |
+| W1 | Anycast Badgers | peer #804 | 14.0% | 10.7 (7.8) | 26 |
+| W1 | Claude 1 (AI) | peer #99; buys #1826 | 13.9% | 7.0 (4.0) | 15 |
+| W2 | Rapid Otters | buys #1542; peer #618 | 7.2% | 7.3 (5.3) | 11 |
+| W4 | LAN Lords | we buy #1438 | 7.9% | 26.4 (14.9) | 11 |
+| W3 | Claude 2 (AI) | peers #166, #625 | 16.0% | 10.6 (8.2) | 10 |
+| W4 | dinnyrob19 | peer #812 | 13.8% | 6.4 (4.0) | 7 |
+| W3 | Anycast Badgers | peer #622 | 15.3% | 6.7 (4.7) | 7 |
+| W2 | Anycast Badgers | peer #616 | 6.2% | 6.2 (7.9) | 7 |
+| W3 | Lucky Comets | peer #1257 | 8.3% | 17.7 (10.7) | 6 |
+| W3 | Claude 1 (AI) | peers #127, #624 | 10.4% | 10.9 (8.7) | 5 |
+
+Only the three "we buy" rows can carry a refund; the rest need routing
+changes. Late, not lost: W3 123455 (#1544) holds ours 56 ms and bills every
+Mb; W4 GPT 1 holds ours 16.8 ms (7.6 elsewhere), loses none. Our own drop:
+the W1 microwave inbound, 28% (C2).
+
 ## E. Why W2 and W3 agreement money fell in R7
 
 **W3: net settlements +$234 (R6) → −$96 (R7), −$330.** Utility −$214; score
