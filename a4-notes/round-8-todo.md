@@ -71,16 +71,15 @@ Read this section first. Nothing below was clicked by an agent.
 3b. **Partners losing >10% of our traffic: one-way delivery-penalty file** ([user], 15:55 and 16:05 CT).
    Files **not built yet**: whoever picks this up builds them, runs each on the
    R7 readings (`tests/a4_settle_on_readings.rs`), and only then uploads.
-   - **File A, strict (peering label, no fee):** the partner pays us $1.00 per Mb
-     of ours handed to it that arrives late or is lost (our Web/Video home
-     price). Cap $100, 1 round.
+   - **The file (peering label, no fee):** the partner pays us **$0.50 per Mb**
+     of ours handed to it that arrives late or is lost ([user], 16:10 CT).
+     Only they pay; we never do. Cap $100, 1 round.
    - **One-way only** ([user], 16:05 CT). We never pay under any of these files.
      No mutual version: it would bill us wherever we lose their traffic (W3
      Claude 2: we lose 10.7% of theirs; W1 NCH: our microwave drops 28%).
-   - **Timing:** offer A now to every partner below.
-   - **If a partner objects or declines A:** offer the softer one-way version
-     instead: they pay $0.50 per Mb of ours late or lost, **only above the first
-     5%** of what we hand them; cap $100. Still never paid by us.
+   - **Timing:** offer it now to every partner below.
+   - **If a partner objects or declines:** offer the same file, with the
+     penalty only above the first 5% of what we hand them. Still never paid by us.
    - **Declining:**
      - The peer files below run through R8 whatever happens (`in_force`
        [3, 8]), so declining their renewal only removes R9.
