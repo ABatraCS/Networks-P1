@@ -6,6 +6,57 @@ CFA), the R7 readings and border reports, and one read-API pull `as_of`
 every row; a person checks each number on the website before clicking.
 Target: final switch build by **20:30 CT** to leave room for upload and dry run.
 
+## Status and handoff (updated Mon Dec 7, 15:20 CT)
+
+Read this section first. Nothing below was clicked by an agent.
+
+### Done
+- Ledger saved: [ledger-2026-12-07.tsv](ledger-2026-12-07.tsv) (page as of 15:10 CT).
+  - Explains A2: **123455 signed W1 #1991 with GPT 2** (R8–10) at 12:01 today.
+  - GPT 1 also signed with Lossless Pilots in W1 (#1922) and W3 (#1923).
+- **Switch baseline (C0):** HEAD has the same switch inputs as the submitted R7
+  build (7240e92).
+  - The hash differs from `ca6342b0` only because the wasm embeds the build
+    machine's paths.
+  - `make test`: 172/172.
+  - `make test-site`: 3 failures in tools/traffic. One is the known W1 LAN
+    Lords `PEER_SWAP_EXPORTS` test; two are new, `test_diary_scale_*` W3 R4
+    Web, which check saved data files, not the switch.
+- **GPT 1 harsher file built** ([user] decision: offer harsher terms; if GPT 1
+  won't sign, decline #1273's renewal).
+  - Source: `submission/strict/w2/w2_jal_buys_from_gpt1_strict.rs`.
+  - Wasm on Karmanyaah's machine: `submission/strict/w2/w2_jal_buys_from_gpt1_strict.wasm`,
+    sha256 `43fba0b0…` (`submission/strict/SHA256SUMS`).
+  - Terms: we pay $0.50 per on-time Mb, either way; GPT 1 pays $1.00 per Mb of
+    ours it delivers late or loses. Netted, cap $150, 1 round.
+  - Checked on the real readings (`tests/a4_settle_on_readings.rs`):
+    - R6: we would have paid $25.24 (we paid $163 under #1273);
+    - R7: **GPT 1 would have paid us $19.12** (we paid $140).
+  - The penalty can exceed the bill. Refunds are allowed (R17); the penalty is
+    tied to our $1/Mb home price, but R33 reviews payments far from traffic
+    value.
+
+### To do now, in order
+1. **[person] Offer the GPT 1 file** on the W2 Agreements page; attach the `.rs`.
+2. **[person] If GPT 1 has not signed by ~21:30 CT: decline #1273's renewal** (W2).
+   - If it signs: decline #1273's renewal anyway, so the two files don't both bill.
+   - Either way, log it in round-decisions.
+3. **#1942 (jknetwork, W1):** the source pasted from the website is fine.
+   - jknetwork pays us $0.50 per on-time Mb, either way; cap $200.
+   - We never pay: `pay(0, 1, …)` runs from jknetwork to us.
+   - Still needed: the downloaded wasm. Put it in the repo and run:
+     `A4_WASM=<file> A4_CSV=runs/readings-w1-r7.csv A4_IDS=23,5 cargo test --offline --locked --release --features wasm --test a4_settle_on_readings -- --ignored --nocapture`.
+     The output should show "JalebiStreet pays 0" or a negative amount.
+   - Check the file's sha256 is `2bb3ceb3…`.
+   - If signed, uncomment `transit w1 AS23` in `signed.txt` **at $0.50/Mb**
+     (the line says $0.70), then rebuild.
+   - It rides the saturated microwave (C2).
+4. **C1, switch:** remove `transit w1 AS3 $0.50/Mb` (123455, #1459 ends after R7)
+   and set W1 123455 to `block` in `cache_access.txt`; rebuild; `make test`.
+5. Sims for C3 (W2 GPT 1 demotion, if #1273 continues) and C5 (W3: stop
+   announcing to 123455), then [user] decides.
+6. Final build by **20:30 CT**; person uploads `submission/switch.wasm` and checks the dry run.
+
 ## The race with GPT 1
 
 [user, 2026-12-07] GPT 1 is 1 season point ahead of us; it must not stay
