@@ -434,3 +434,31 @@ hand; none needs an agent on the website.
    sha256 of the file a person uploaded): confirms the wasm the validation ran.
 6. **Results page, per world: other teams' utility or score for Round 6** (if the leaderboard shows per-world
    points): a check on whether rivals' company q in the sim is in the right range.
+
+## W2 GPT 1 strict file (R8)
+
+Run 2026-12-07 [claude]: `submission/strict/w2/w2_jal_buys_from_gpt1_strict.rs` (we buy from GPT 1; we pay $0.50
+per on-time Mb either way, GPT 1 pays $1.00 per Mb of ours handed to it that arrives late or is lost, netted, cap
+$150) against #1273 ($0.65 per on-time Mb, cap $200). `assumptions/w2-r8.json`, `storm`, seeds 1–6. The R7 wasm
+`ca6342b0` is no longer on disk; the run used `submission/switch.wasm` (built 15:14 CT from HEAD, same switch inputs
+as R7, round-8-todo C0) through a scratch copy of the assumptions. Overlays `overlays/w2r8-gpt1strict{-none,}.json`;
+output `target/cfsim-runs/w2r8-gpt1strict.{txt,json}`, runs `target/cfsim-runs/w2r8gs-storm*`. cfsim has no penalty
+model: (c) ran as #1273 at $0.50/cap $150, and the penalty was computed by hand from
+`w2r8gs-storm-gstrict/seedN/readings/as-29.json` (AS29→AS1 late + lost Mb × $1, netted, capped).
+
+| Line (mean of 6 seeds, paired vs (a)) | (a) #1273 renews | (b) no #1273, nothing | (c) strict file |
+|---|---|---|---|
+| dU (sd) | 0 | −267 (68) | **+60 (14)**, all seeds +50 to +85 |
+| Paid to GPT 1 = GPT 1 receives | $199 (cap $200 binds 5 of 6) | $0 | $140 (sd 15; cap $150 binds 3 of 6) |
+| of which bill / penalty | $200 / — | — | $183 / −$30 |
+| Other settlements | — | #434 123455 −$233, #498 RedBull −$117, #1616 Burst Lanterns +$80 | 0 |
+| Tier-1 fee | — | +$92 | 0 |
+| Jane Street | — | −$88 (q 0.48 → 0.37) | 0 |
+
+Routing and value are identical in (a) and (c) (same links and label), so the gain is only the smaller payment.
+The sim's GPT 1 runs the starter: it lost or delayed 4–19% (mean 13%) of what we handed it, almost all from sampled
+failures, against 52% in real R7. So the sim understates the penalty and overstates #1273's value in (b). On the
+real R7 readings (246 Mb out, 119 on time; 98 Mb in, 97 on time) the strict file nets **GPT 1 pays us $19.12**,
+where #1273 paid GPT 1 $140; (b)'s −$267 assumes GPT 1 delivers like a starter and is an upper bound on what
+dropping it costs. Other teams' unknown deals and programs, and our buyers' routing, are not modelled; absolute
+dollars are 5–10% off.

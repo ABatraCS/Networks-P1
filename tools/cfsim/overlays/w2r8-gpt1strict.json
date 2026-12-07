@@ -1,0 +1,14 @@
+{
+ "label": "gstrict",
+ "drop_agreements": [1273],
+ "add_agreements": [
+  {
+   "id": 1273,
+   "links": [[29, 1, "transit"]],
+   "cap": 150,
+   "settle": {"model": "transit_on_time", "price": 0.50, "free_mb": 0.0},
+   "source": "offer submission/strict/w2/w2_jal_buys_from_gpt1_strict (unsigned): we buy from GPT 1, $0.50/on-time Mb either way, minus $1.00/Mb of our AS29->AS1 traffic late or lost, netted, cap $150. cfsim has no penalty model: bill only here, penalty computed by hand from target/cfsim-runs/<tag>/seedN/readings/as-29.json"
+  }
+ ],
+ "_doc": "W2 R8 GPT 1 strict check, variant (c): the strict file in place of #1273 (same id so the label order is unchanged)"
+}
