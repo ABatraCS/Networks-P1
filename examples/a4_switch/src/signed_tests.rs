@@ -9,7 +9,8 @@ use switch_program_sdk::wire::*;
 // policy.rs + policy_rules.rs), to prove an empty list changes nothing.
 mod before {
     use switch_program_sdk::wire::{self, AnnounceInputW, RankInputW};
-    // Synced to the Round 4 rule tables (GPT 1 added, W4 swaps gone, W2 RedBull last).
+    // Synced to the Round 4 rule tables (GPT 1 added, W4 swaps gone, W2 RedBull last),
+    // plus W3 123455 last (Round 7).
     const LOCAL_ONLY: &[(u32, u32)] = &[(29, 19), (29, 14), (29, 1)];
     const SWAPS: &[(u32, &[u32], &[u32])] = &[(5, &[10], &[1, 2, 3, 4]), (5, &[1, 2, 3, 4], &[10])];
     pub fn rank(input: &RankInputW) -> usize {
@@ -18,7 +19,9 @@ mod before {
             wire::A4_PEER => 2,
             _ => 3,
         };
-        let last = |r: &wire::PolicyRouteW| input.as_id == 29 && r.neighbour == 14 && r.rel == wire::A4_PROVIDER;
+        let last = |r: &wire::PolicyRouteW| {
+            [(29, 14), (13, 3)].contains(&(input.as_id, r.neighbour)) && r.rel == wire::A4_PROVIDER
+        };
         (0..input.routes.len())
             .min_by_key(|&i| {
                 let r = &input.routes[i];

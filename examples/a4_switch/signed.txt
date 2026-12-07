@@ -59,12 +59,12 @@ transit w1 AS28 $0.20/Mb                    # #1815 signed Fri 15:15 CT (ledger)
 # transit w1 AS22 $0.70/Mb                  # Packet Lanterns, w1_packet_lanterns_buys_from_jal_mw
 # transit w1 AS23 $0.70/Mb                  # jknetwork, w1_jknetwork_buys_from_jal_mw
 # transit w1 AS24 $0.70/Mb                  # dinnyrob19, w1_dinnyrob19_buys_from_jal_mw
-# transit w1 AS25 $0.70/Mb                  # GPT 1, w1_gpt_1_buys_from_jal_mw
+transit w1 AS25 $0.50/Mb                    # #1848 signed by both (API as_of 2026-12-05T03:38:55Z); GPT 1's counter to #1823: $0.50 on-time Mb, cap $100
 # transit w1 AS26 $0.70/Mb                  # Lucky Comets, w1_lucky_comets_buys_from_jal_mw
 
 # [user, 2026-12-04] W1 neighbours: our own cross-ring reach at $0.70 (undercuts Network Champions' $0.80;
 # the $0.70 line keeps NCH's routes from them). Uncomment once signed by both sides.
-# transit w1 AS1 $0.70/Mb                 # Claude 1, w1_claude_1_buys_from_jal_xring (80 Mb free)
+transit w1 AS1 $0.70/Mb                   # #1826 signed by both (API as_of 2026-12-05T03:38:55Z); Claude 1, w1_claude_1_buys_from_jal_xring (80 Mb free)
 # transit w1 AS2 $0.70/Mb                 # Anycast Badgers, w1_anycast_badgers_buys_from_jal_xring (80 Mb free)
 transit w1 AS4 $0.70/Mb                   # #1825 signed (API as_of 2026-12-04T23:30:57Z); boneless, w1_boneless_buys_from_jal_xring (80 Mb free)
 # transit w1 AS7 $0.70/Mb                 # Stray Lanterns, w1_stray_lanterns_buys_from_jal_xring (160 Mb free)

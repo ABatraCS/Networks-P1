@@ -35,7 +35,7 @@ w2 spatulameow     allow
 w2 Burst Lanterns  allow   # #1615 cache access + #1616 full transit, Round 6
 w2 bevo_baddies    block
 
-w3 jknetwork       allow
+w3 jknetwork       block   # [user, 2026-12-04 21:42 CT] jknetwork declined #1522's renewal; no signed file (API as_of 2026-12-05T03:23:14Z)
 w3 spatulameow     allow
 
 w4 Bmobile         allow   # #1653 cache access signed by both for Round 6 (read 2026-12-03T03:52:37Z); near transit #1651 unsigned

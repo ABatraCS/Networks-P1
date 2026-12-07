@@ -60,6 +60,10 @@ pub const LAST_RESORT_PROVIDERS: &[(u32, u32)] = &[
     // W2 RedBull (AS14, #498). [user, TODO.md] prefer GPT 1's transit over
     // RedBull's; 123455's routes also win over it.
     (29, 14),
+    // W3 123455 (AS3, #1544, $0.85/Mb above 100 Mb free): Rapid Otters
+    // (#1805, $0.20) wins where both offer a route. [user, 2026-12-04]
+    // option B, cfsim +$46 a round. Inert in W4 (AS3 is not a neighbour).
+    (13, 3),
 ];
 
 /// A route swap with a peer: an export the usual rule forbids (a peer's
