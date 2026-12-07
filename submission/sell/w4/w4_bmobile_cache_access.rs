@@ -44,7 +44,7 @@ switch_program_sdk::agreement_program! {
     world: 4,
     parties: ["Bmobile", "JalebiStreet"],
     links: [("Bmobile", "JalebiStreet", "peer")],
-    cap: 90,
+    cap: 85,
     rounds: 1,
     terms: [("price", "$/Mb", 0.75), ("cache_mb", "Mb", 120)],
     reads: [
@@ -54,6 +54,6 @@ switch_program_sdk::agreement_program! {
         "times the share of JalebiStreet's Web and Video to Bmobile that arrived on time that round (the meter does not mark cache traffic). Nothing sent, nothing owed.",
         "Estimates from rules.json traffic rates. One cache: about 120 Mb a round, $180 at the Tier-1's $1.50/Mb. Two caches: about 192 Mb a round, $288. This file: one cache.",
         "A team signs this or the transit file, not both: the transit file already includes cache access.",
-        "At most $90 a round. 1 round, then renews unless either side declines.",
+        "At most $85 a round. 1 round, then renews unless either side declines.",
     ],
 }

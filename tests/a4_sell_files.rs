@@ -39,6 +39,17 @@ fn files() -> Vec<File> {
 
 fn name(f: &File) -> String { f.path.file_stem().unwrap().to_str().unwrap().into() }
 
+/// Negotiated caps (build.py CAP_OVERRIDE): Bmobile declined #1540 in W4 and gets near transit at $125 or cache access at $85.
+fn cap_override(n: &str) -> Option<u64> {
+    match n { "w4_bmobile_near_transit" => Some(125), "w4_bmobile_cache_access" => Some(85), _ => None }
+}
+
+/// A cache-access file's bill when `share` of our Web and Video to them arrived on time: price x cache_mb x share, then the cap.
+fn cache_bill(f: &File, share: f64) -> f64 {
+    let full = term(f, "price") as f64 / 1e6 * term(f, "cache_mb") as f64 / 1e6;
+    ((full * share * 1e4).round() / 1e4).min(f.deal.cap as f64)
+}
+
 fn term(f: &File, n: &str) -> i64 { f.deal.terms.iter().find(|t| t.0 == n).map_or(0, |t| t.3) }
 
 /// What each party pays in dollars after the signed cap: [team, JalebiStreet].
@@ -76,7 +87,7 @@ fn embedded_deals_are_as_specified() {
                 let (price, cap) = if n.ends_with("_near_transit") { (500_000, 100) } else { assert!(n.ends_with("_full_transit"), "{n}"); (if f.world == 1 { 800_000 } else { 850_000 }, 300) };
                 // Caps raised to $250 / $400 except for the three teams messaged at the old caps.
                 let old = ["w1_123455_", "w3_123455_", "w4_123455_", "w1_anycast_badgers_", "w2_anycast_badgers_", "w3_anycast_badgers_", "w4_anycast_owls_"].iter().any(|p| n.starts_with(p));
-                let cap = if old { cap } else if cap == 100 { 250 } else { 400 };
+                let cap = cap_override(&n).unwrap_or(if old { cap } else if cap == 100 { 250 } else { 400 });
                 assert_eq!(d.cap, cap, "{n}");
                 let free = term(&f, "free_mb");
                 assert!([40_000_000, 80_000_000, 160_000_000].contains(&free), "{n}: free_mb {free}");
@@ -86,7 +97,8 @@ fn embedded_deals_are_as_specified() {
                 let max_mb = term(&f, "cache_mb");
                 assert!(max_mb == 120_000_000 || max_mb == 192_000_000, "{n}: cache_mb {max_mb}");
                 assert_eq!(terms, [("price", 750_000), ("cache_mb", max_mb)], "{n}");
-                assert_eq!(d.cap as i64, (750_000 * (max_mb / 1_000_000) + 999_999) / 1_000_000, "{n}: cap = ceil(0.75 x max_mb)");
+                let cap = cap_override(&n).map_or((750_000 * (max_mb / 1_000_000) + 999_999) / 1_000_000, |c| c as i64);
+                assert_eq!(d.cap as i64, cap, "{n}: cap = ceil(0.75 x max_mb) unless negotiated");
                 assert!(d.reads.iter().any(|r| r.contains("One cache: about 120 Mb") && r.contains("$180") && r.contains("Two caches: about 192 Mb") && r.contains("$288")), "{n}");
             }
         }
@@ -142,14 +154,14 @@ fn rule_arithmetic() {
                 assert_eq!(p(vec![rd(T, J, 0, 2, free + 5000, 0, 0)], vec![]), [cap, -cap], "{n}");
             }
             _ => {
-                let cap = f.deal.cap as f64;
+                let (cap, bill) = (f.deal.cap as f64, |share: f64| cache_bill(&f, share));
                 // All of our Web and Video to them on time: the full fee, however much crossed.
                 assert_eq!(p(vec![rd(J, T, 0, 2, 900, 0, 0), rd(J, T, 1, 1, 5, 0, 0)], vec![]), [cap, -cap], "{n}");
                 // Scaled by the on-time share over the whole round: 300 of 400 Mb on time is 3/4 of the fee.
-                assert_eq!(p(vec![rd(J, T, 0, 2, 200, 50, 0), rd(J, T, 1, 1, 100, 0, 50)], vec![]), [cap * 0.75, -cap * 0.75], "{n}");
+                assert_eq!(p(vec![rd(J, T, 0, 2, 200, 50, 0), rd(J, T, 1, 1, 100, 0, 50)], vec![]), [bill(0.75), -bill(0.75)], "{n}");
                 // Only our Web and Video to them count: their traffic to us, and our Calls and Trading, do not.
                 assert_eq!(p(vec![rd(J, T, 0, 1, 10, 10, 0), rd(T, J, 0, 2, 0, 0, 500), rd(J, T, 0, 3, 0, 0, 90),
-                                  rd(J, T, 1, 4, 0, 90, 0)], vec![]), [cap * 0.5, -cap * 0.5], "{n}");
+                                  rd(J, T, 1, 4, 0, 90, 0)], vec![]), [bill(0.5), -bill(0.5)], "{n}");
                 // Outages change nothing by themselves; only what arrived counts.
                 assert_eq!(p(vec![rd(J, T, 0, 2, 40, 0, 0)], vec![outage(T, 2, 0, 10_000)]), [cap, -cap], "{n}");
                 // Nothing of ours delivered on time: nothing owed.
@@ -200,7 +212,7 @@ fn bills_on_saved_round_3_readings() {
                 // cache_mb x price, scaled by the on-time share of our Web and Video to them.
                 let ours = rows.iter().filter(|r| r.from == us && r.to == them && (r.class == 1 || r.class == 2));
                 let (sent, on) = ours.fold((0u64, 0u64), |(s, o), r| (s + r.bytes, o + r.on_time.min(r.bytes)));
-                let want = if sent == 0 { 0.0 } else { f.deal.cap as f64 * on as f64 / sent as f64 };
+                let want = if sent == 0 { 0.0 } else { cache_bill(&f, on as f64 / sent as f64) };
                 assert!((team - want).abs() < 0.01, "{}: {team}, expected {want}", name(&f));
             }
         }
