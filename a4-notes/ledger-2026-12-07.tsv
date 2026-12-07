@@ -1,0 +1,404 @@
+# Ledger page, all worlds, saved by the user from the website 2026-12-07 ~15:10 CT (cutoff in 06:50:20).
+# One row per entry: When (CT) <TAB> World <TAB> Kind <TAB> What. Payments show only to the two teams.
+# The page showed entries down to agreement No. 468 renewed at the R7 cutoff; older ones were not saved.
+When	World	Kind	What
+Mon Dec 7 14:44	W3	agreement signed	Rapid Otters ↔ Anycast Badgers · agreement No. 1897 · Rounds 8–8
+Mon Dec 7 14:40	W4	agreement signed	Lossless Pilots ↔ Anycast Badgers · agreement No. 1981 · Rounds 8–9
+Mon Dec 7 14:39	W1	agreement signed	Lossless Pilots ↔ Anycast Badgers · agreement No. 1967 · Rounds 8–9
+Mon Dec 7 14:07	W1	agreement signed	Lossless Pilots ↔ Toyotathon · agreement No. 1966 · Rounds 8–9
+Mon Dec 7 12:01	W1	agreement signed	123455 ↔ GPT 2 · agreement No. 1991 · Rounds 8–10
+Mon Dec 7 00:34	W4	agreement signed	jknetwork ↔ Lossless Pilots · agreement No. 1952 · Rounds 8–9
+Mon Dec 7 00:34	W3	agreement signed	Lossless Pilots ↔ GPT 1 · agreement No. 1923 · Rounds 8–8
+Mon Dec 7 00:34	W1	agreement signed	Lossless Pilots ↔ GPT 1 · agreement No. 1922 · Rounds 8–8
+Sun Dec 6 09:22	W3	agreement signed	jknetwork ↔ Rapid Otters · agreement No. 1899 · Rounds 8–8
+Sat Dec 5 20:24	W4	agreement signed	Bmobile ↔ jknetwork · agreement No. 1940 · Rounds 8–10
+Sat Dec 5 20:24	W2	agreement signed	Bmobile ↔ jknetwork · agreement No. 1939 · Rounds 8–10
+Fri Dec 4 22:07	W4	payment	123455 → JalebiStreet · $212.60 · Round 7
+Fri Dec 4 22:07	W4	payment	boneless → JalebiStreet · $94.34 · Round 7
+Fri Dec 4 22:07	W4	payment	JalebiStreet → LAN Lords · $191.23 · Round 7
+Fri Dec 4 22:07	W4	payment	JalebiStreet → GPT 1 · $191.52 · Round 7
+Fri Dec 4 22:07	W4	payment	Bmobile → JalebiStreet · $85 · Round 7
+Fri Dec 4 22:07	W4	payment	GPT 2 → JalebiStreet · $201.84 · Round 7
+Fri Dec 4 22:07	W3	payment	spatulameow → JalebiStreet · $90 · Round 7
+Fri Dec 4 22:07	W3	payment	JalebiStreet → Rapid Otters · $28.43 · Round 7
+Fri Dec 4 22:07	W3	payment	JalebiStreet → jknetwork · $45.60 · Round 7
+Fri Dec 4 22:07	W3	payment	JalebiStreet → 123455 · $111.72 · Round 7
+Fri Dec 4 22:07	W2	payment	Burst Lanterns → JalebiStreet · $236.84 · Round 7
+Fri Dec 4 22:07	W2	payment	JalebiStreet → bevo_baddies · $44.57 · Round 7
+Fri Dec 4 22:07	W2	payment	JalebiStreet → 123455 · $209.92 · Round 7
+Fri Dec 4 22:07	W2	payment	JalebiStreet → RedBull · $39.92 · Round 7
+Fri Dec 4 22:07	W2	payment	JalebiStreet → GPT 1 · $140.40 · Round 7
+Fri Dec 4 22:07	W2	payment	Rapid Otters → JalebiStreet · $56.04 · Round 7
+Fri Dec 4 22:07	W2	payment	GPT 2 → JalebiStreet · $126.64 · Round 7
+Fri Dec 4 22:07	W2	payment	spatulameow → JalebiStreet · $81.84 · Round 7
+Fri Dec 4 22:07	W1	payment	bevo_baddies → JalebiStreet · $37.68 · Round 7
+Fri Dec 4 22:07	W1	payment	GPT 1 → JalebiStreet · $100 · Round 7
+Fri Dec 4 22:07	W1	payment	network → JalebiStreet · $400 · Round 7
+Fri Dec 4 22:07	W1	payment	Bmobile → JalebiStreet · $142.44 · Round 7
+Fri Dec 4 22:07	W1	payment	JalebiStreet → Network Champions · $429.89 · Round 7
+Fri Dec 4 22:07	W1	payment	boneless → JalebiStreet · $273.50 · Round 7
+Fri Dec 4 22:07	W1	payment	123455 → JalebiStreet · $100 · Round 7
+Fri Dec 4 22:07	W1	payment	Claude 1 → JalebiStreet · $64.96 · Round 7
+Fri Dec 4 22:00	—	cutoff	Round 7 snapshot · sha256 9fa25ca48b88d50e757ad241a8176aa5bfc0036706948b957064fe0ce780112f
+Fri Dec 4 22:00	W4	agreement renewed	Bmobile ↔ JalebiStreet · agreement No. 1653 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Rapid Otters ↔ 123455 · agreement No. 1650 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	123455 ↔ Bmobile · agreement No. 1645 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ Bmobile · agreement No. 1642 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Toyotathon ↔ GPT 2 · agreement No. 1637 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	JalebiStreet ↔ network · agreement No. 1619 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Burst Lanterns ↔ JalebiStreet · agreement No. 1616 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	network ↔ JalebiStreet · agreement No. 1614 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	123455 ↔ spatulameow · agreement No. 1613 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Burst Lanterns ↔ Bmobile · agreement No. 1608 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	GPT 1 ↔ RedBull · agreement No. 1601 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	123455 ↔ Lucky Comets · agreement No. 1595 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	GPT 1 ↔ Network Champions · agreement No. 1583 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	JalebiStreet ↔ GPT 1 · agreement No. 1573 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	GPT 1 ↔ network · agreement No. 1565 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	LAN Lords ↔ Stray Otters · agreement No. 1546 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ JalebiStreet · agreement No. 1544 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ spatulameow · agreement No. 1543 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Rapid Otters ↔ JalebiStreet · agreement No. 1542 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Stray Otters ↔ LAN Lords · agreement No. 1534 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ JalebiStreet · agreement No. 1531 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	spatulameow ↔ JalebiStreet · agreement No. 1529 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Rapid Otters ↔ Lucky Comets · agreement No. 1527 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Rapid Otters ↔ Lucky Comets · agreement No. 1526 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Rapid Otters ↔ Lucky Comets · agreement No. 1524 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Rapid Otters ↔ Lucky Comets · agreement No. 1521 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Bmobile ↔ Claude 2 · agreement No. 1512 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Bmobile ↔ 123455 · agreement No. 1511 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Anycast Badgers ↔ Rapid Otters · agreement No. 1502 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Anycast Badgers ↔ RedBull · agreement No. 1501 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Anycast Badgers ↔ Claude 1 · agreement No. 1498 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	dinnyrob19 ↔ Anycast Owls · agreement No. 1497 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	dinnyrob19 ↔ Anycast Owls · agreement No. 1495 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	dinnyrob19 ↔ LAN Lords · agreement No. 1494 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	123455 ↔ Packet Lanterns · agreement No. 1490 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	spatulameow ↔ JalebiStreet · agreement No. 1480 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	123455 ↔ JalebiStreet · agreement No. 1459 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	JalebiStreet ↔ Anycast Owls · agreement No. 1449 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	JalebiStreet ↔ LAN Lords · agreement No. 1438 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	LAN Lords ↔ Anycast Owls · agreement No. 1433 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	LAN Lords ↔ JalebiStreet · agreement No. 1428 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Stray Lanterns ↔ Stray Otters · agreement No. 1416 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Stray Otters ↔ Packet Lanterns · agreement No. 1410 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Stray Otters ↔ Lucky Herons · agreement No. 1409 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Stray Otters ↔ Net_doesnt_work · agreement No. 1404 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	jknetwork ↔ Lossless Pilots · agreement No. 1378 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	jknetwork ↔ Claude 2 · agreement No. 1376 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Anycast Owls ↔ GPT 1 · agreement No. 1369 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Lucky Herons ↔ GPT 1 · agreement No. 1367 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Anycast Owls ↔ GPT 1 · agreement No. 1364 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Burst Lanterns ↔ GPT 1 · agreement No. 1361 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Lossless Pilots ↔ GPT 1 · agreement No. 1343 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Anycast Owls ↔ GPT 1 · agreement No. 1341 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	GPT 1 ↔ dinnyrob19 · agreement No. 1338 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	GPT 1 ↔ Lucky Comets · agreement No. 1337 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	GPT 1 ↔ Network Champions · agreement No. 1336 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Claude 2 ↔ RedBull · agreement No. 1315 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	Net_doesnt_work ↔ RedBull · agreement No. 1314 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	JalebiStreet ↔ Lucky Comets · agreement No. 1277 · Rounds 7–9
+Fri Dec 4 22:00	W2	agreement renewed	JalebiStreet ↔ GPT 1 · agreement No. 1273 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	JalebiStreet ↔ jknetwork · agreement No. 1272 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	JalebiStreet ↔ bevo_baddies · agreement No. 1270 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Burst Lanterns ↔ JalebiStreet · agreement No. 1269 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	bevo_baddies ↔ JalebiStreet · agreement No. 1268 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ Lucky Comets · agreement No. 1259 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Toyotathon ↔ Claude 2 · agreement No. 1258 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	JalebiStreet ↔ Lucky Comets · agreement No. 1257 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	JalebiStreet ↔ Net_doesnt_work · agreement No. 1256 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	dinnyrob19 ↔ Lucky Comets · agreement No. 1251 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Anycast Badgers ↔ Net_doesnt_work · agreement No. 1247 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Stray Otters ↔ Net_doesnt_work · agreement No. 1245 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Stray Otters ↔ Lucky Comets · agreement No. 1244 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Stray Otters ↔ Jumbo Comets · agreement No. 1241 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Stray Otters ↔ bevo_baddies · agreement No. 1237 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Stray Otters ↔ Burst Lanterns · agreement No. 1235 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Anycast Badgers ↔ Stray Lanterns · agreement No. 1232 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	RedBull ↔ Stray Otters · agreement No. 1225 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Stray Lanterns ↔ RedBull · agreement No. 1215 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	GPT 1 ↔ RedBull · agreement No. 1214 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Jumbo Comets ↔ RedBull · agreement No. 1213 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Claude 2 ↔ RedBull · agreement No. 1210 · Rounds 7–9
+Fri Dec 4 22:00	W2	agreement renewed	Claude 1 ↔ RedBull · agreement No. 1209 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	GPT 2 ↔ RedBull · agreement No. 1208 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	Stray Otters ↔ RedBull · agreement No. 1207 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	spatulameow ↔ Burst Lanterns · agreement No. 1206 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Jumbo Comets ↔ RedBull · agreement No. 1205 · Rounds 7–9
+Fri Dec 4 22:00	W2	agreement renewed	123455 ↔ Jumbo Comets · agreement No. 1203 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Wi-Fighters ↔ Net_doesnt_work · agreement No. 1198 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Wi-Fighters ↔ Packet Lanterns · agreement No. 1197 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Wi-Fighters ↔ network · agreement No. 1196 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Wi-Fighters ↔ Net_doesnt_work · agreement No. 1193 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Wi-Fighters ↔ Burst Lanterns · agreement No. 1192 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Wi-Fighters ↔ Bmobile · agreement No. 1191 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ Stray Lanterns · agreement No. 1190 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ spatulameow · agreement No. 1189 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ Toyotathon · agreement No. 1188 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ Stray Otters · agreement No. 1187 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ Packet Lanterns · agreement No. 1185 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ network · agreement No. 1184 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ Lucky Herons · agreement No. 1183 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ Lucky Comets · agreement No. 1182 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ GPT 2 · agreement No. 1180 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Wi-Fighters ↔ boneless · agreement No. 1179 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Wi-Fighters ↔ Packet Lanterns · agreement No. 1178 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Wi-Fighters ↔ Jumbo Comets · agreement No. 1177 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Wi-Fighters ↔ GPT 2 · agreement No. 1176 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Wi-Fighters ↔ dinnyrob19 · agreement No. 1175 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Wi-Fighters ↔ 123455 · agreement No. 1173 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	spatulameow ↔ Claude 1 · agreement No. 1172 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	spatulameow ↔ Lucky Herons · agreement No. 1170 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	RedBull ↔ Network Champions · agreement No. 1164 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Packet Lanterns ↔ Network Champions · agreement No. 1163 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Lucky Herons ↔ Network Champions · agreement No. 1161 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	spatulameow ↔ boneless · agreement No. 1160 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	spatulameow ↔ Anycast Badgers · agreement No. 1158 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	LAN Lords ↔ network · agreement No. 1156 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ Net_doesnt_work · agreement No. 1155 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	spatulameow ↔ network · agreement No. 1154 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	dinnyrob19 ↔ Wi-Fighters · agreement No. 1153 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	dinnyrob19 ↔ Anycast Badgers · agreement No. 1152 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	dinnyrob19 ↔ Net_doesnt_work · agreement No. 1149 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	dinnyrob19 ↔ boneless · agreement No. 1148 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	dinnyrob19 ↔ Stray Lanterns · agreement No. 1147 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	dinnyrob19 ↔ Lucky Comets · agreement No. 1145 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Stray Lanterns ↔ Network Champions · agreement No. 1144 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	LAN Lords ↔ Network Champions · agreement No. 1140 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	JalebiStreet ↔ Network Champions · agreement No. 1139 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	Lucky Comets ↔ Network Champions · agreement No. 1134 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	RedBull ↔ Network Champions · agreement No. 1133 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	Lucky Herons ↔ Network Champions · agreement No. 1132 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	GPT 2 ↔ Network Champions · agreement No. 1131 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Net_doesnt_work ↔ Network Champions · agreement No. 1130 · Rounds 7–9
+Fri Dec 4 22:00	W2	agreement renewed	RedBull ↔ Network Champions · agreement No. 1129 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	Packet Lanterns ↔ Network Champions · agreement No. 1128 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	Lucky Comets ↔ Network Champions · agreement No. 1127 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	Toyotathon ↔ network · agreement No. 1125 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Claude 2 ↔ Toyotathon · agreement No. 1123 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Rapid Otters ↔ LAN Lords · agreement No. 1122 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	GPT 1 ↔ Stray Otters · agreement No. 1118 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ network · agreement No. 1113 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ Net_doesnt_work · agreement No. 1112 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ LAN Lords · agreement No. 1111 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ Wi-Fighters · agreement No. 1109 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ Claude 2 · agreement No. 1108 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ Burst Lanterns · agreement No. 1106 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	LAN Lords ↔ boneless · agreement No. 1104 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	LAN Lords ↔ Lucky Comets · agreement No. 1102 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	LAN Lords ↔ Network Champions · agreement No. 1099 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	LAN Lords ↔ Bmobile · agreement No. 1098 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	LAN Lords ↔ GPT 2 · agreement No. 1097 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	LAN Lords ↔ Net_doesnt_work · agreement No. 1096 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	LAN Lords ↔ Wi-Fighters · agreement No. 1093 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	LAN Lords ↔ Stray Lanterns · agreement No. 1092 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	LAN Lords ↔ Toyotathon · agreement No. 1091 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	LAN Lords ↔ Rapid Otters · agreement No. 1089 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ Stray Lanterns · agreement No. 1088 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ dinnyrob19 · agreement No. 1087 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ boneless · agreement No. 1086 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ Stray Otters · agreement No. 1085 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ Network Champions · agreement No. 1084 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	LAN Lords ↔ Rapid Otters · agreement No. 1083 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	LAN Lords ↔ networkarena · agreement No. 1080 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	LAN Lords ↔ Stray Lanterns · agreement No. 1078 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ network · agreement No. 1077 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ GPT 2 · agreement No. 1074 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ Wi-Fighters · agreement No. 1073 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ jknetwork · agreement No. 1072 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ Lucky Comets · agreement No. 1071 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ Lucky Herons · agreement No. 1070 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ spatulameow · agreement No. 1069 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ Stray Otters · agreement No. 1068 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ networkarena · agreement No. 1066 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ Net_doesnt_work · agreement No. 1065 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ Lucky Comets · agreement No. 1063 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ jknetwork · agreement No. 1062 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Rapid Otters ↔ Stray Otters · agreement No. 1058 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Rapid Otters ↔ bevo_baddies · agreement No. 1057 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	bevo_baddies ↔ Lucky Herons · agreement No. 1056 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	bevo_baddies ↔ Toyotathon · agreement No. 1055 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	jknetwork ↔ Lucky Comets · agreement No. 1053 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	jknetwork ↔ network · agreement No. 1052 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	jknetwork ↔ Lucky Herons · agreement No. 1050 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	bevo_baddies ↔ networkarena · agreement No. 1047 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	bevo_baddies ↔ jknetwork · agreement No. 1046 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	bevo_baddies ↔ dinnyrob19 · agreement No. 1045 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	bevo_baddies ↔ Anycast Badgers · agreement No. 1044 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	bevo_baddies ↔ 123455 · agreement No. 1043 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	GPT 1 ↔ bevo_baddies · agreement No. 1042 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	GPT 1 ↔ Network Champions · agreement No. 1041 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	bevo_baddies ↔ GPT 1 · agreement No. 1039 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Network Champions ↔ GPT 1 · agreement No. 1038 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	jknetwork ↔ Lucky Comets · agreement No. 1037 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	jknetwork ↔ Wi-Fighters · agreement No. 1036 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Burst Lanterns ↔ network · agreement No. 1035 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Burst Lanterns ↔ network · agreement No. 1034 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	GPT 1 ↔ bevo_baddies · agreement No. 1033 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	GPT 1 ↔ Stray Otters · agreement No. 1032 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	GPT 1 ↔ Wi-Fighters · agreement No. 1031 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	jknetwork ↔ Network Champions · agreement No. 1029 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	jknetwork ↔ Wi-Fighters · agreement No. 1028 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	jknetwork ↔ Anycast Badgers · agreement No. 1027 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	RedBull ↔ GPT 1 · agreement No. 1019 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	GPT 1 ↔ Claude 2 · agreement No. 1017 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Claude 2 ↔ Net_doesnt_work · agreement No. 985 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Claude 2 ↔ Net_doesnt_work · agreement No. 984 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	Claude 2 ↔ Burst Lanterns · agreement No. 983 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Claude 2 ↔ Burst Lanterns · agreement No. 982 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Claude 2 ↔ Stray Otters · agreement No. 981 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	Claude 2 ↔ Stray Otters · agreement No. 980 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	123455 ↔ Lucky Herons · agreement No. 976 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Claude 1 ↔ Toyotathon · agreement No. 974 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Claude 1 ↔ Toyotathon · agreement No. 972 · Rounds 7–9
+Fri Dec 4 22:00	W2	agreement renewed	Claude 1 ↔ Toyotathon · agreement No. 969 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	jknetwork ↔ Net_doesnt_work · agreement No. 963 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	jknetwork ↔ Lucky Comets · agreement No. 962 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Rapid Otters ↔ network · agreement No. 959 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	bevo_baddies ↔ Lucky Herons · agreement No. 958 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	bevo_baddies ↔ Lucky Comets · agreement No. 957 · Rounds 7–9
+Fri Dec 4 22:00	W2	agreement renewed	GPT 1 ↔ 123455 · agreement No. 956 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	GPT 1 ↔ Lucky Comets · agreement No. 954 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Claude 2 ↔ Wi-Fighters · agreement No. 935 · Rounds 7–9
+Fri Dec 4 22:00	W2	agreement renewed	Claude 2 ↔ Wi-Fighters · agreement No. 934 · Rounds 7–9
+Fri Dec 4 22:00	W4	agreement renewed	Claude 1 ↔ Packet Lanterns · agreement No. 931 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Claude 1 ↔ Lucky Comets · agreement No. 929 · Rounds 7–9
+Fri Dec 4 22:00	W3	agreement renewed	Claude 2 ↔ Wi-Fighters · agreement No. 926 · Rounds 7–9
+Fri Dec 4 22:00	W1	agreement renewed	Burst Lanterns ↔ Lucky Comets · agreement No. 907 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	123455 ↔ Burst Lanterns · agreement No. 905 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	GPT 2 ↔ JalebiStreet · agreement No. 897 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	GPT 2 ↔ JalebiStreet · agreement No. 894 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Wi-Fighters ↔ Anycast Badgers · agreement No. 888 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	GPT 1 ↔ 123455 · agreement No. 879 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	boneless ↔ Anycast Badgers · agreement No. 869 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Rapid Otters ↔ jknetwork · agreement No. 865 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Rapid Otters ↔ jknetwork · agreement No. 862 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	GPT 2 ↔ jknetwork · agreement No. 858 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	JalebiStreet ↔ Stray Otters · agreement No. 849 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	jknetwork ↔ 123455 · agreement No. 847 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	jknetwork ↔ Wi-Fighters · agreement No. 846 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	jknetwork ↔ Stray Otters · agreement No. 842 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	jknetwork ↔ JalebiStreet · agreement No. 841 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	jknetwork ↔ Lossless Pilots · agreement No. 825 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	jknetwork ↔ Anycast Badgers · agreement No. 824 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	jknetwork ↔ dinnyrob19 · agreement No. 823 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	jknetwork ↔ 123455 · agreement No. 822 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	jknetwork ↔ Toyotathon · agreement No. 820 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	jknetwork ↔ RedBull · agreement No. 819 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	jknetwork ↔ GPT 2 · agreement No. 818 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	GPT 1 ↔ jknetwork · agreement No. 817 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	jknetwork ↔ RedBull · agreement No. 816 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	spatulameow ↔ RedBull · agreement No. 803 · Rounds 7–8
+Fri Dec 4 22:00	W4	agreement renewed	Rapid Otters ↔ boneless · agreement No. 765 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Rapid Otters ↔ Anycast Owls · agreement No. 764 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Rapid Otters ↔ Stray Lanterns · agreement No. 762 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Rapid Otters ↔ Lossless Pilots · agreement No. 761 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Rapid Otters ↔ boneless · agreement No. 760 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Rapid Otters ↔ GPT 2 · agreement No. 756 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Rapid Otters ↔ Wi-Fighters · agreement No. 755 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Rapid Otters ↔ Anycast Badgers · agreement No. 754 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Rapid Otters ↔ Network Champions · agreement No. 752 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Rapid Otters ↔ Lossless Pilots · agreement No. 750 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Rapid Otters ↔ Wi-Fighters · agreement No. 749 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Stray Otters ↔ GPT 2 · agreement No. 745 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Stray Otters ↔ Bmobile · agreement No. 744 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Stray Otters ↔ Packet Lanterns · agreement No. 729 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Stray Otters ↔ GPT 1 · agreement No. 728 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Stray Otters ↔ Rapid Otters · agreement No. 722 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	boneless ↔ JalebiStreet · agreement No. 714 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	networkarena ↔ Rapid Otters · agreement No. 706 · Rounds 7–8
+Fri Dec 4 22:00	W4	agreement renewed	networkarena ↔ Lossless Pilots · agreement No. 704 · Rounds 7–8
+Fri Dec 4 22:00	W4	agreement renewed	networkarena ↔ jknetwork · agreement No. 703 · Rounds 7–8
+Fri Dec 4 22:00	W4	agreement renewed	networkarena ↔ dinnyrob19 · agreement No. 701 · Rounds 7–8
+Fri Dec 4 22:00	W4	agreement renewed	networkarena ↔ Claude 1 · agreement No. 700 · Rounds 7–8
+Fri Dec 4 22:00	W4	agreement renewed	networkarena ↔ Anycast Badgers · agreement No. 699 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	networkarena ↔ spatulameow · agreement No. 697 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	networkarena ↔ Stray Otters · agreement No. 696 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	networkarena ↔ jknetwork · agreement No. 692 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	networkarena ↔ JalebiStreet · agreement No. 691 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	networkarena ↔ Claude 1 · agreement No. 690 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	networkarena ↔ Network Champions · agreement No. 688 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	networkarena ↔ Lossless Pilots · agreement No. 687 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	networkarena ↔ Jumbo Comets · agreement No. 686 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	networkarena ↔ dinnyrob19 · agreement No. 685 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	networkarena ↔ Claude 2 · agreement No. 684 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	networkarena ↔ Claude 1 · agreement No. 683 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	networkarena ↔ Bmobile · agreement No. 682 · Rounds 7–8
+Fri Dec 4 22:00	W1	agreement renewed	networkarena ↔ Stray Otters · agreement No. 679 · Rounds 7–8
+Fri Dec 4 22:00	W1	agreement renewed	networkarena ↔ Rapid Otters · agreement No. 678 · Rounds 7–8
+Fri Dec 4 22:00	W1	agreement renewed	networkarena ↔ JalebiStreet · agreement No. 676 · Rounds 7–8
+Fri Dec 4 22:00	W1	agreement renewed	networkarena ↔ Bmobile · agreement No. 675 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	bevo_baddies ↔ RedBull · agreement No. 674 · Rounds 7–8
+Fri Dec 4 22:00	W1	agreement renewed	Rapid Otters ↔ spatulameow · agreement No. 668 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	spatulameow ↔ Stray Lanterns · agreement No. 667 · Rounds 7–8
+Fri Dec 4 22:00	W4	agreement renewed	spatulameow ↔ Wi-Fighters · agreement No. 665 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	spatulameow ↔ Stray Otters · agreement No. 664 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	spatulameow ↔ networkarena · agreement No. 663 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	spatulameow ↔ network · agreement No. 662 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	spatulameow ↔ jknetwork · agreement No. 659 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	spatulameow ↔ Anycast Owls · agreement No. 658 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	spatulameow ↔ Stray Otters · agreement No. 657 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	spatulameow ↔ Stray Lanterns · agreement No. 656 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	spatulameow ↔ boneless · agreement No. 655 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	spatulameow ↔ Anycast Badgers · agreement No. 654 · Rounds 7–8
+Fri Dec 4 22:00	W1	agreement renewed	spatulameow ↔ Stray Otters · agreement No. 653 · Rounds 7–8
+Fri Dec 4 22:00	W1	agreement renewed	spatulameow ↔ jknetwork · agreement No. 652 · Rounds 7–8
+Fri Dec 4 22:00	W1	agreement renewed	spatulameow ↔ Wi-Fighters · agreement No. 651 · Rounds 7–8
+Fri Dec 4 22:00	W1	agreement renewed	spatulameow ↔ Anycast Owls · agreement No. 650 · Rounds 7–8
+Fri Dec 4 22:00	W2	agreement renewed	Rapid Otters ↔ RedBull · agreement No. 646 · Rounds 7–8
+Fri Dec 4 22:00	W4	agreement renewed	LAN Lords ↔ spatulameow · agreement No. 609 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	LAN Lords ↔ spatulameow · agreement No. 607 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	123455 ↔ Bmobile · agreement No. 601 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Bmobile ↔ Stray Otters · agreement No. 599 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Bmobile ↔ Stray Lanterns · agreement No. 598 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Bmobile ↔ RedBull · agreement No. 597 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Bmobile ↔ Network Champions · agreement No. 596 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Bmobile ↔ JalebiStreet · agreement No. 594 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Bmobile ↔ Anycast Owls · agreement No. 592 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Bmobile ↔ bevo_baddies · agreement No. 591 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Bmobile ↔ Network Champions · agreement No. 590 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Bmobile ↔ LAN Lords · agreement No. 589 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Bmobile ↔ Anycast Badgers · agreement No. 587 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Bmobile ↔ Jumbo Comets · agreement No. 586 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Bmobile ↔ networkarena · agreement No. 584 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Bmobile ↔ Lossless Pilots · agreement No. 581 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Bmobile ↔ jknetwork · agreement No. 580 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Bmobile ↔ Wi-Fighters · agreement No. 579 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	Bmobile ↔ Anycast Owls · agreement No. 578 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ Stray Lanterns · agreement No. 575 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ networkarena · agreement No. 574 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ network · agreement No. 573 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ LAN Lords · agreement No. 572 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ JalebiStreet · agreement No. 571 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ Claude 2 · agreement No. 570 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ Claude 1 · agreement No. 569 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ boneless · agreement No. 568 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	Bmobile ↔ Anycast Badgers · agreement No. 567 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	dinnyrob19 ↔ 123455 · agreement No. 561 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	dinnyrob19 ↔ Rapid Otters · agreement No. 560 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	dinnyrob19 ↔ GPT 1 · agreement No. 559 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	dinnyrob19 ↔ RedBull · agreement No. 554 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	Claude 2 ↔ dinnyrob19 · agreement No. 549 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	dinnyrob19 ↔ Burst Lanterns · agreement No. 548 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	dinnyrob19 ↔ Bmobile · agreement No. 547 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	dinnyrob19 ↔ Toyotathon · agreement No. 546 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	GPT 2 ↔ dinnyrob19 · agreement No. 542 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	dinnyrob19 ↔ Network Champions · agreement No. 537 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	dinnyrob19 ↔ Claude 1 · agreement No. 536 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	dinnyrob19 ↔ jknetwork · agreement No. 526 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	dinnyrob19 ↔ Packet Lanterns · agreement No. 525 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	dinnyrob19 ↔ Jumbo Comets · agreement No. 524 · Rounds 7–7
+Fri Dec 4 22:00	W1	agreement renewed	bevo_baddies ↔ Rapid Otters · agreement No. 516 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ Toyotathon · agreement No. 513 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	123455 ↔ JalebiStreet · agreement No. 509 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	JalebiStreet ↔ RedBull · agreement No. 498 · Rounds 7–8
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ Toyotathon · agreement No. 491 · Rounds 7–7
+Fri Dec 4 22:00	W3	agreement renewed	123455 ↔ Rapid Otters · agreement No. 489 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	dinnyrob19 ↔ Toyotathon · agreement No. 482 · Rounds 7–7
+Fri Dec 4 22:00	W2	agreement renewed	GPT 1 ↔ Toyotathon · agreement No. 477 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Burst Lanterns ↔ spatulameow · agreement No. 472 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Burst Lanterns ↔ Lossless Pilots · agreement No. 471 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Burst Lanterns ↔ LAN Lords · agreement No. 470 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Burst Lanterns ↔ Wi-Fighters · agreement No. 469 · Rounds 7–7
+Fri Dec 4 22:00	W4	agreement renewed	Burst Lanterns ↔ Claude 2 · agreement No. 468 · Rounds 7–7
