@@ -1,0 +1,90 @@
+{
+ "label": "tiered",
+ "_doc": "NCH signs the tiered file and #1139 is declined",
+ "program_us": "tools/cfsim/wasm/r7-g1848-base.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "drop_agreements": [
+  1139
+ ],
+ "add_agreements": [
+  {
+   "id": 1815,
+   "links": [
+    [
+     28,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0
+   },
+   "source": "#1815 signed (read API as_of 2026-12-05T02:37:18Z): bevo_baddies buys, $0.20/on-time Mb, cap $120"
+  },
+  {
+   "id": 1825,
+   "links": [
+    [
+     4,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "#1825 signed (read API as_of 2026-12-05T02:37:18Z): boneless buys, $0.70/on-time Mb above 80 Mb free, cap $400; peer #610 keeps label peer"
+  },
+  {
+   "id": 1826,
+   "links": [
+    [
+     1,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "#1826 signed (read API as_of 2026-12-05T02:37:18Z): Claude 1 buys, $0.70/on-time Mb above 80 Mb free, cap $400; peer #99 keeps label peer"
+  },
+  {
+   "id": 921139,
+   "links": [
+    [
+     5,
+     27,
+     "transit"
+    ]
+   ],
+   "cap": 600,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.8,
+    "base_mb": 300,
+    "above_price": 0.4,
+    "free_mb": 0
+   },
+   "source": "counteroffer file examples/agreements/nch_transit/w1_jal_buys_from_nch_tiered.wasm (sha 30e490df), replaces #1139: first 300 on-time Mb $0.80, $0.40 above"
+  }
+ ]
+}

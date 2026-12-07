@@ -60,7 +60,7 @@ Overlay keys: `program_us`, `programs` {AS: wasm}, `add_agreements` / `drop_agre
 `drop_hardware`, `others_default`, `failures` {..}. An agreement is
 `{"id", "links": [[A, B, "peer"|"transit"|"backup"]], "cap", "settle": {"model": ...}}`; for transit and backup
 the first AS buys from the second. Settle models: `none`, `transit` (`price`, `free_mb`; optional
-`min_on_time`/`refund`), `transit_on_time` (price per on-time Mb), `backup` (`price_web` … per on-time returned Mb,
+`min_on_time`/`refund`), `transit_on_time` (price per on-time Mb; either transit model takes an optional volume tier, `price` up to `base_mb` and `above_price` beyond), `backup` (`price_web` … per on-time returned Mb,
 late Mb refunded), `cache_access` (`price`, `cache_mb`, scaled by the on-time share of our Web+Video to them).
 
 ## How a world is rebuilt (the process, step by step)

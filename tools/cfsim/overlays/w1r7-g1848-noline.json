@@ -1,0 +1,105 @@
+{
+ "label": "g1848-noline",
+ "_doc": "base + #1848 signed, no buyer line: customer label gets every route incl. NCH's (the file's 'full provider export', or switch not re-uploaded)",
+ "program_us": "tools/cfsim/wasm/r7-g1848-base.wasm",
+ "add_hardware": [
+  {
+   "as": 5,
+   "key": "cross_ring.microwave",
+   "ixp": 2,
+   "far": 6,
+   "since": 7,
+   "source": "Auction 3: our W1 microwave (item #203), installed IXP 2 -> IXP 6"
+  }
+ ],
+ "drop_agreements": [
+  1139
+ ],
+ "add_agreements": [
+  {
+   "id": 1139,
+   "links": [
+    [
+     5,
+     27,
+     "transit"
+    ]
+   ],
+   "cap": 600,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.8,
+    "free_mb": 0
+   },
+   "source": "#1139 renews R7-R9 (no decline, read API as_of 2026-12-05T02:37:18Z); billed on on-time Mb as its file does, not the bytes model infer gives"
+  },
+  {
+   "id": 1815,
+   "links": [
+    [
+     28,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0
+   },
+   "source": "#1815 signed (read API as_of 2026-12-05T02:37:18Z): bevo_baddies buys, $0.20/on-time Mb, cap $120"
+  },
+  {
+   "id": 1825,
+   "links": [
+    [
+     4,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "#1825 signed (read API as_of 2026-12-05T02:37:18Z): boneless buys, $0.70/on-time Mb above 80 Mb free, cap $400; peer #610 keeps label peer"
+  },
+  {
+   "id": 1826,
+   "links": [
+    [
+     1,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "#1826 signed (read API as_of 2026-12-05T02:37:18Z): Claude 1 buys, $0.70/on-time Mb above 80 Mb free, cap $400; peer #99 keeps label peer"
+  },
+  {
+   "id": 1848,
+   "links": [
+    [
+     25,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 100,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0
+   },
+   "source": "#1848 open, signed by GPT 1 (read API as_of 2026-12-05T02:37:18Z): GPT 1 buys, $0.50/on-time Mb either way, cap $100, 1 renewable round"
+  }
+ ]
+}
