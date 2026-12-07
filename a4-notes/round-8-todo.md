@@ -68,25 +68,26 @@ Read this section first. Nothing below was clicked by an agent.
        says $0.70; at $0.50 it gets no Network Champions routes), then rebuild;
      - expect more load on the already-saturated microwave (C2): NCH, GPT 1
        and bevo_baddies traffic in already loses 28%.
-3b. **Partners losing >10% of our traffic: same plan as GPT 1** ([user], 15:55 CT).
+3b. **Partners losing >10% of our traffic: one-way delivery-penalty file** ([user], 15:55 and 16:05 CT).
    Files **not built yet**: whoever picks this up builds them, runs each on the
    R7 readings (`tests/a4_settle_on_readings.rs`), and only then uploads.
    - **File A, strict (peering label, no fee):** the partner pays us $1.00 per Mb
      of ours handed to it that arrives late or is lost (our Web/Video home
      price). Cap $100, 1 round.
-   - **File B, mutual fallback:** each side pays the other $1.00 per Mb of the
-     other's traffic it delivers late or loses; netted; cap $100.
-     **Check B on real readings first:** it costs us wherever we lose their
-     traffic. W3 Claude 2: we lose 10.7% of theirs against 16% of ours. With
-     W1 NCH our microwave drops 28% of what they send us.
-   - **Timing:** offer A now; at ~18:30 withdraw A and offer B; never both open.
+   - **One-way only** ([user], 16:05 CT). We never pay under any of these files.
+     No mutual version: it would bill us wherever we lose their traffic (W3
+     Claude 2: we lose 10.7% of theirs; W1 NCH: our microwave drops 28%).
+   - **Timing:** offer A now to every partner below.
+   - **If a partner objects or declines A:** offer the softer one-way version
+     instead: they pay $0.50 per Mb of ours late or lost, **only above the first
+     5%** of what we hand them; cap $100. Still never paid by us.
    - **Declining:**
      - The peer files below run through R8 whatever happens (`in_force`
        [3, 8]), so declining their renewal only removes R9.
      - Decide per partner by **R9 cutoff**, with a sim of "no agreement": the
        R8 table in round-7-findings shows dropping a partner can cost $200+
        (W1 Claude 1 −$248).
-     - A signed A/B runs alongside the old peer file. No double bill, since
+     - A signed file runs alongside the old peer file. No double bill, since
        peering pays $0.
 
    | World | Partner (AS) | Files now | Ours lost inside them | Theirs lost inside us |
@@ -101,10 +102,8 @@ Read this section first. Nothing below was clicked by an agent.
    | W3 | Claude 1 (17, AI) | peers #127, #624 | 10.4% | 2.3% |
 
    - **W1 NCH (#1139):** a penalty needs a new file *plus* a cancellation of
-     #1139 that both teams sign.
-     - Use the one-sided A only: the mutual B would bill us for our own
-       microwave loss.
-     - NCH has little reason to sign, since #1139 is locked.
+     #1139 that both teams sign. NCH has little reason to sign, since #1139 is
+     locked.
    - **Shared AS13 seat (W3/W4):** these files are agreements, not switch lines,
      so the seat sharing does not matter here.
 
