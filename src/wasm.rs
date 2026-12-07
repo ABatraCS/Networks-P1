@@ -324,13 +324,35 @@ pub fn load_program_observed(
     a4: Option<wire::A4InfoW>,
     limits: WasmLimits,
 ) -> Result<LoadedProgram, WasmError> {
+    let module = compile(module_bytes)?;
+    load_compiled(&module, switch_id, local_ports, port_capacity_bps, customers, observe, harness, a4, limits)
+}
+
+/// Compile a switch program. One compiled module can serve many switches.
+pub fn compile(module_bytes: &[u8]) -> Result<Module, WasmError> {
     let mut config = wasmtime::Config::new();
     config.consume_fuel(true);
     let engine = Engine::new(&config).map_err(|e| WasmError::Compile(e.to_string()))?;
-    let module = Module::new(&engine, module_bytes)
-        .map_err(|e| WasmError::Compile(e.to_string()))?;
+    Module::new(&engine, module_bytes).map_err(|e| WasmError::Compile(e.to_string()))
+}
+
+/// `load_program_observed` for an already compiled program. Each switch
+/// still gets its own store and instance, so switches share only the code.
+#[allow(clippy::too_many_arguments)]
+pub fn load_compiled(
+    module: &Module,
+    switch_id: u32,
+    local_ports: Vec<u16>,
+    port_capacity_bps: Vec<u64>,
+    customers: Vec<wire::CustomerW>,
+    observe: Option<wire::ObserveLimitsW>,
+    harness: Option<wire::HarnessInfoW>,
+    a4: Option<wire::A4InfoW>,
+    limits: WasmLimits,
+) -> Result<LoadedProgram, WasmError> {
+    let engine = module.engine();
     let mut store = Store::new(
-        &engine,
+        engine,
         HostState {
             max_memory_bytes: limits.max_memory_bytes,
             memory_denied: false,
@@ -341,9 +363,9 @@ pub fn load_program_observed(
     store
         .set_fuel(limits.fuel_per_call)
         .map_err(|e| WasmError::Compile(e.to_string()))?;
-    let linker: Linker<HostState> = Linker::new(&engine);
+    let linker: Linker<HostState> = Linker::new(engine);
     let instance = linker
-        .instantiate(&mut store, &module)
+        .instantiate(&mut store, module)
         .map_err(|e| WasmError::Instantiate(e.to_string()))?;
     let memory = instance
         .get_memory(&mut store, "memory")
@@ -1326,5 +1348,30 @@ mod tests {
         // The two failures a student is most likely to hit must not read
         // the same. This is the whole point of the split.
         assert!(!f.cause.contains("trapped"), "fuel exhaustion read as a trap");
+    }
+
+    #[test]
+    fn switches_running_the_same_program_share_one_compiled_module() {
+        let mut sim = crate::sim::Simulator::new();
+        for (id, owner) in [(0, 1), (1, 1), (2, 2), (3, 3)] {
+            sim.add_switch(
+                crate::switch::Switch::new(
+                    crate::switch::SwitchConfig::defaults(crate::types::SwitchId::new(id)),
+                    crate::tinyvm::TinyProgram { stages: vec![] },
+                    Default::default(),
+                    Box::new(crate::controller::NoopController),
+                    1,
+                    1 << 16,
+                )
+                .with_owner(crate::types::OwnerId::new(owner)),
+            );
+        }
+        let setup = postcard::to_allocvec(&sample_setup()).unwrap();
+        let shared = build_wat(&setup, &postcard::to_allocvec(&sample_punt_actions()).unwrap());
+        let other = build_wat(&setup, &[0]);
+        for (owner, wat) in [(1, &shared), (2, &shared), (3, &other)] {
+            sim.install_program(crate::types::OwnerId::new(owner), wat.as_bytes(), WasmLimits::default()).unwrap();
+        }
+        assert_eq!(sim.modules.len(), 2, "two distinct programs on four switches");
     }
 }

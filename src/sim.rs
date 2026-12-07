@@ -86,6 +86,11 @@ pub struct Simulator {
     pub a4_info: std::collections::BTreeMap<u32, switch_program_types::A4InfoW>,
     /// An A4 world's border meters; `None` in every other world.
     pub a4_meter: Option<crate::a4::meter::Meter>,
+
+    /// Compiled switch programs by their bytes, so switches running the same
+    /// program share one compiled copy.
+    #[cfg(feature = "wasm")]
+    pub(crate) modules: HashMap<Vec<u8>, wasmtime::Module>,
 }
 
 impl Simulator {
@@ -113,6 +118,8 @@ impl Simulator {
             harness: None,
             a4_info: std::collections::BTreeMap::new(),
             a4_meter: None,
+            #[cfg(feature = "wasm")]
+            modules: HashMap::new(),
         }
     }
 
@@ -396,8 +403,11 @@ impl Simulator {
                         .unwrap_or(0)
                 })
                 .collect();
-            let lp = crate::wasm::load_program_observed(
-                module_bytes,
+            if !self.modules.contains_key(module_bytes) {
+                self.modules.insert(module_bytes.to_vec(), crate::wasm::compile(module_bytes)?);
+            }
+            let lp = crate::wasm::load_compiled(
+                &self.modules[module_bytes],
                 sid.raw(),
                 local_ports,
                 port_capacity_bps,
