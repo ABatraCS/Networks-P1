@@ -1,0 +1,8 @@
+Round 7 chat drafts. A person sends each one on the website; figures carry their source.
+
+=== Network Champions === [W1, sent with the tiered file w1_jal_buys_from_nch_tiered (sha256 30e490df), Fri Dec 4 ~21:30 CT; replaces the earlier draft. Figures: W1 statements R4-R6 (paid_to AS27), #1139 terms, R6 readings bill $381.28 under the new file]
+Hi Network Champions! Thanks for carrying our W1 traffic across the ring these last three rounds. #1139 renews for Rounds 7-9 at tonight's cutoff, and before it does we'd like to move it to a volume rate. Our traffic with you jumped in Round 6: we paid $523 for 653 on-time Mb, up from $234 (292 Mb) in Round 5 and $360 (449 Mb) in Round 4. A flat $0.80 on all of that is hard for us to justify now that our own microwave (IXP 2 <-> IXP 6) lets us price routes to sectors 5-7 from teams over there.
+
+So we've uploaded #____: the first 300 on-time Mb each round at $0.80, same as now, and $0.40 for each on-time Mb above that. Same $600 cap, 3 rounds, and late or lost traffic is still free. At Round 6 volume that's about $381 a round for you, roughly $150 more than Round 5. At $0.40 for the extra volume, we'd have little reason to send that traffic anywhere else.
+
+Timing: if you sign before 10 PM CT tonight, we decline #1139's renewal right after, so only the new file bills from Round 7. If it lands after the cutoff, #1139 will have renewed. In that case please sign the new file and a cancellation of #1139 (we'll sign it too), and the new rate starts in Round 8, so only one agreement ever bills. Thanks!

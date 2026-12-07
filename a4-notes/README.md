@@ -23,6 +23,8 @@ old theories, snapshot dashboards and one-off experiments are in
 | [shared-cache-owner-strategy.md](shared-cache-owner-strategy.md) | Owner-hosted cache strategy, both-IXP bid drafts, savings math and outreach |
 | [shared-cache-traffic.md](shared-cache-traffic.md) | What traffic the shared caches send, where it enters (always west access x3), Round 4 paths per partner, and options for splitting its routes |
 | [shared-cache-outreach-log.md](shared-cache-outreach-log.md) | Human-sent cache proposals, partner replies and confirmation status |
+| [messages-r7.txt](messages-r7.txt) | Round 7 chat drafts (Network Champions volume rate) |
+| [switch-open-decisions-r7.md](switch-open-decisions-r7.md) | Switch changes the agreements call for: tonight's build and Round 8 |
 | [insight.md](insight.md) | Strategy ideas and their rule limits |
 | [dubious-practices.md](dubious-practices.md) | Hardball tactics, their rule status, and decisions per case |
 | [findings.md](findings.md) | Current mechanics and implementation status |
