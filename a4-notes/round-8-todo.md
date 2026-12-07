@@ -71,15 +71,22 @@ Read this section first. Nothing below was clicked by an agent.
 3b. **Partners losing >10% of our traffic: one-way delivery-penalty file** ([user], 15:55 and 16:05 CT).
    Files **not built yet**: whoever picks this up builds them, runs each on the
    R7 readings (`tests/a4_settle_on_readings.rs`), and only then uploads.
-   - **The file (peering label, no fee):** the partner pays us **$0.50 per Mb**
-     of ours handed to it that arrives late or is lost ([user], 16:10 CT).
-     Only they pay; we never do. Cap $100, 1 round.
-   - **One-way only** ([user], 16:05 CT). We never pay under any of these files.
-     No mutual version: it would bill us wherever we lose their traffic (W3
-     Claude 2: we lose 10.7% of theirs; W1 NCH: our microwave drops 28%).
-   - **Timing:** offer it now to every partner below.
-   - **If a partner objects or declines:** offer the same file, with the
-     penalty only above the first 5% of what we hand them. Still never paid by us.
+   - **Ladder, one file open per partner at a time** ([user], 16:05–16:15 CT).
+     Every file has the peering label, no fee, cap $100, 1 round. Move down a
+     step only if the partner objects or declines:
+
+     | Plan | Who pays | Rate |
+     |---|---|---|
+     | **A** (offer now) | partner → us only | $1.00 per Mb of ours handed to it that arrives late or is lost |
+     | **B** | partner → us only | $0.50 per Mb of ours late or lost |
+     | **C** | both ways, netted | $0.50 per Mb of the other's traffic each delivers late or loses |
+
+   - **Plan C can bill us** wherever we lose their traffic. Run it on the R7
+     readings before offering it.
+     - W3 Claude 2: we lose 10.7% of theirs, they lose 16% of ours, so about
+       even.
+     - W1 NCH: our microwave drops 28% of theirs. No plan C for NCH unless C2
+       is fixed.
    - **Declining:**
      - The peer files below run through R8 whatever happens (`in_force`
        [3, 8]), so declining their renewal only removes R9.
