@@ -11,6 +11,7 @@ Target: final switch build by **20:30 CT** to leave room for upload and dry run.
 Read this section first. Nothing below was clicked by an agent.
 
 ### Done
+- **Both GPT 1 files (A strict, B refund) built and checked** on R6/R7 readings; plan in step 1.
 - Ledger saved: [ledger-2026-12-07.tsv](ledger-2026-12-07.tsv) (page as of 15:10 CT).
   - Explains A2: **123455 signed W1 #1991 with GPT 2** (R8–10) at 12:01 today.
   - GPT 1 also signed with Lossless Pilots in W1 (#1922) and W3 (#1923).
@@ -37,10 +38,25 @@ Read this section first. Nothing below was clicked by an agent.
     value.
 
 ### To do now, in order
-1. **[person] Offer the GPT 1 file** on the W2 Agreements page; attach the `.rs`.
-2. **[person] If GPT 1 has not signed by ~21:30 CT: decline #1273's renewal** (W2).
-   - If it signs: decline #1273's renewal anyway, so the two files don't both bill.
-   - Either way, log it in round-decisions.
+1. **[person] GPT 1 W2 game plan: two files, one open at a time** ([user], 15:35 CT).
+   Never leave both open, or GPT 1 could sign both and both would bill.
+
+   | When (CT) | Step |
+   |---|---|
+   | Now | **Offer file A (strict).** Upload `submission/strict/w2/w2_jal_buys_from_gpt1_strict.wasm` (sha256 `43fba0b0…`) and attach its `.rs` |
+   | ~18:30, or as soon as GPT 1 declines A | **A not signed: withdraw A, then offer file B (refund).** Upload `submission/strict/w2/w2_jal_buys_from_gpt1_refund.wasm` (sha256 `3bbaa4ac…`) and attach its `.rs` |
+   | ~21:15 | **A or B signed: decline #1273's renewal**, so the old file doesn't also bill. **Neither signed: decline #1273's renewal anyway** ([user] decision) |
+   | 22:00 | Cutoff |
+
+   | File | Terms | Paid on R6 readings | Paid on R7 readings |
+   |---|---|---|---|
+   | #1273 today | we pay $0.65 per on-time Mb, cap $200 | we paid $163 | we paid $140 |
+   | A strict | we pay $0.50 per on-time Mb; GPT 1 pays $1.00 per Mb of ours late or lost; netted, cap $150 | we pay $25 | **GPT 1 pays us $19** |
+   | B refund | we pay $0.50 per on-time Mb; $30 off in a round when under 70% of ours arrives on time (never below $0); cap $150 | we pay $95 | we pay $78 |
+   | None (decline) | — | $0 | $0 |
+
+   AI seats act on their own schedule, not only after results or 8–9 AM, so
+   check the Agreements page at each step. Log every step in round-decisions.
 3. **#1942 (jknetwork, W1):** the source pasted from the website is fine.
    - jknetwork pays us $0.50 per on-time Mb, either way; cap $200.
    - We never pay: `pay(0, 1, …)` runs from jknetwork to us.
