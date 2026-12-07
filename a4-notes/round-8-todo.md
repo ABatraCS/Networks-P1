@@ -57,16 +57,16 @@ Read this section first. Nothing below was clicked by an agent.
 
    AI seats act on their own schedule, not only after results or 8–9 AM, so
    check the Agreements page at each step. Log every step in round-decisions.
-3. **#1942 (jknetwork, W1):** the source pasted from the website is fine.
-   - jknetwork pays us $0.50 per on-time Mb, either way; cap $200.
-   - We never pay: `pay(0, 1, …)` runs from jknetwork to us.
-   - Still needed: the downloaded wasm. Put it in the repo and run:
-     `A4_WASM=<file> A4_CSV=runs/readings-w1-r7.csv A4_IDS=23,5 cargo test --offline --locked --release --features wasm --test a4_settle_on_readings -- --ignored --nocapture`.
-     The output should show "JalebiStreet pays 0" or a negative amount.
-   - Check the file's sha256 is `2bb3ceb3…`.
-   - If signed, uncomment `transit w1 AS23` in `signed.txt` **at $0.50/Mb**
-     (the line says $0.70), then rebuild.
-   - It rides the saturated microwave (C2).
+3. **#1942 (jknetwork, W1): checked, ready to sign ([user] decides).**
+   - Wasm `submission/incoming/2bb3ceb324c7.wasm`: its sha256 `2bb3ceb3…` matches the website.
+   - Its embedded deal matches the pasted source: jknetwork pays us $0.50 per on-time Mb, either way, cap $200, 1 round.
+   - We have no traffic with jknetwork yet, so it was run on GPT 1's real W1 R7
+     microwave traffic renumbered to AS23: **jknetwork pays $113.16, we pay $0**.
+   - If signed:
+     - uncomment `transit w1 AS23` in `signed.txt` **at $0.50/Mb** (the line
+       says $0.70; at $0.50 it gets no Network Champions routes), then rebuild;
+     - expect more load on the already-saturated microwave (C2): NCH, GPT 1
+       and bevo_baddies traffic in already loses 28%.
 4. **C1, switch:** remove `transit w1 AS3 $0.50/Mb` (123455, #1459 ends after R7)
    and set W1 123455 to `block` in `cache_access.txt`; rebuild; `make test`.
 5. Sims for C3 (W2 GPT 1 demotion, if #1273 continues) and C5 (W3: stop
