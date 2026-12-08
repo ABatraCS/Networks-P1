@@ -9,7 +9,9 @@ old theories, snapshot dashboards and one-off experiments are in
 | [round-decisions.md](round-decisions.md) | Running log of each round's decisions, reasons and follow-ups |
 | [round-4-findings.md](round-4-findings.md) | Round 4 results by world, each finding labelled business or switch; scripts in [tools/replay_analysis/](../tools/replay_analysis/) |
 | [money-audit-r5.md](money-audit-r5.md) | Money still on the table after Round 5, ranked by dollars per unit of effort, with the click list |
-| [round-8-open-items.md](round-8-open-items.md) | **Start here for Round 8**: agreement state (Dec 7, 14:50 CT) and open items by severity |
+| [round-9-todo.md](round-9-todo.md) | **Start here for Round 9** (last round, cutoff Wed Dec 9, 22:00 CT): checks after the R8 results, agreements, switch, analysis |
+| [round-8-log.md](round-8-log.md) | What we clicked, built and decided for Round 8 (Mon Dec 7) |
+| [round-8-open-items.md](round-8-open-items.md) | Round 8: agreement state (Dec 7, 14:50 CT) and open items by severity |
 | [round-8-karmanyaah.md](round-8-karmanyaah.md) | Karmanyaah's steps for the Round 8 switch build (Mon Dec 7, before 22:00 CT) |
 | [round-7-findings.md](round-7-findings.md) | Round 7 results: what each agreement paid, border losses (W1 microwave inbound, W2 GPT 1, W3 Network Champions), R7 sim validation, Round 8 value of each agreement (cfsim, 6 seeds) |
 | [round-7-status.md](round-7-status.md) | Round 7 handoff: to-click list before the cutoff, offers out, sim results, agents still running and their output files |
