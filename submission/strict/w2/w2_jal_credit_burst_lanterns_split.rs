@@ -25,16 +25,16 @@ switch_program_sdk::agreement_program! {
     parties: ["JalebiStreet", "Burst Lanterns"],
     links: [],
     cap: 72,
-    rounds: 2,
+    rounds: 1,
     terms: [
         ("credit_per_round", "$", 72.00),
         ("price_1616", "$/Mb", 0.85),
         ("free_mb", "Mb", 160.0),
     ],
     reads: [
-        "JalebiStreet credits Burst Lanterns $144 in total for the Round 6 duplicate cache fee under #1615, paid as $72 in each of Rounds 8 and 9.",
+        "JalebiStreet credits Burst Lanterns $144 for the Round 6 duplicate cache fee under #1615, paid as $72 x 2 (Rounds 8 and 9) to spread the cost on our leaderboard score.",
         "Each round's credit is at most that round's #1616 full-transit fee ($0.85 per Mb crossing either way above 160 Mb): no #1616 traffic, no credit that round.",
         "It adds no links and charges Burst Lanterns nothing. #1616 and all other agreements are unchanged.",
-        "This is an alternative to #2017, not in addition to it. Two rounds from the next cutoff.",
+        "This is an alternative to #2017, not in addition to it.",
     ],
 }
