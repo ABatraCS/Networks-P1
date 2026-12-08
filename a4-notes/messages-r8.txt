@@ -1,0 +1,57 @@
+Round 8 chat drafts. A person sends each one on the website; figures carry their source.
+
+=== 123455 === [DRAFT, W1: asks why they declined peering #420 (Dec 4, 20:07 CT; ends after R8); #1459 declined Dec 7, 01:31 CT. No offer in it. Agreement state: read API as_of 2026-12-07T20:50:05Z. Figures: pair totals over both agreements, all classes, Mb = bytes x 8 / 1e6, on-time share = on_time / bytes. runs/readings-w1-r7.csv: us to them 557.92 Mb, 536.16 on time (96.1%); them to us 147.44 Mb, 139.68 on time (94.7%)]
+Hey! We saw that you declined the renewal of our free W1 peering, so it ends after Round 8. Could you tell us why? Your W1 transit from us isn't renewing either, so as it stands we'd have no W1 link in Round 9.
+
+If it was something on our side, we'd really like to know. The meter readings for Round 7 show 558 Mb from us to you (96% on time) and 147 Mb from you to us (95% on time). Was it delivery, delay, or something else?
+
+If you'd like to keep the peering for Round 9, you can still undo the decline. Thanks!
+
+=== jknetwork === [DONE, no need to send: jknetwork signed the file as #2008 on Dec 7, 16:16 CT (read API as_of 2026-12-07T22:45:37Z). W1: counter to their #1942 ($0.50 per on-time Mb, cap $200), sent with submission/transit_sell/w1_jknetwork_buys_from_jal_mw_r8 (wasm sha256 54f0a899). Fill in the # after uploading. Sources: #1942 terms and our W1 peerings (10 networks: AS1-4, 6-10, 12), read API as_of 2026-12-07T21:05:22Z; $1.50 = rules.json tier1_fee_per_mb]
+Hey! Thanks for the W1 transit offer (#1942). We'd like to do this, but $0.50 is a bit low for us: everyone we sell to at IXP 6 shares one microwave link with our own traffic.
+
+We've uploaded #____ instead: $0.70 per on-time Mb, still with your $200 cap and one round at a time. You'd only pay us for traffic that arrives on time. For comparison, the Tier-1 charges $1.50 per Mb whether or not it arrives. You'd get routes to us, our peers (ten networks across sectors 0-2 right now) and our transit customers, but not routes we buy from other networks.
+
+If that works, could you sign #____ by 9 PM CT tonight? That leaves us time to finish our switch setup before the 10 PM cutoff. We'd leave #1942 unsigned, so only one of them ever bills. Thanks!
+
+=== 123455 === [SENT by the user, Dec 7; file uploaded as #2015 at 16:47 CT. W3: on-time billing in place of #1544, sent with submission/transit_buy/w3_jal_buys_from_123455_ontime (wasm sha256 c52b6f2f). Figures: runs/readings-w3-r7.csv, pair total 231.4 Mb, 173.0 on time, 53.7 late, 4.8 lost; from them: 110.6 Mb Video, 46.0 late; 6.7 ms inside us = runs/border-w3-r7.csv. Bill on R7 readings $62.02 against the $111.72 we paid. #509 terms: read API as_of 2026-12-07T21:05:22Z]
+Hey! Could we change our W3 transit agreement so we only pay for traffic that arrives on time? In Round 7 we paid $111.72 on 231 Mb, but 58 Mb of that was late or lost. Most of it was Video coming from you to us: 46 Mb arrived late. That Video spent only about 7 ms inside our network, so the delay came before it reached us.
+
+We've uploaded a new W3 agreement with everything else the same as now: $0.85 per Mb, the first 100 Mb free, an $800 cap, and one round at a time. On Round 7's traffic it would have come to $62. It's the same idea as our W4 deal, where you get $50 back if less than 90% arrives on time.
+
+If that works, could you sign it by 9 PM CT tonight? Once it's signed, we'll decline the current agreement's renewal so only one of them bills. Thanks!
+
+=== Jumbo Comets === [DRAFT, W1. File uploaded by 17:38 CT (read API as_of 2026-12-07T23:38:20Z); not known whether the chat was sent. File: submission/transit_sell/w1_jumbo_comets_buys_from_jal_mw_r8 (wasm sha256 84a8a2d4). Terms: $0.75 per Mb crossed, cap $300, Rounds 8-9. Sources: ten networks = our W1 peers AS1-4, 6-10, 12, read API as_of 2026-12-07T23:32:56Z; 220-270 Mb = bevo_baddies 217.8 and GPT 1 268.1 Mb, runs/readings-w1-r7.csv ($163 / $201 at $0.75, $327 / $402 at $1.50); $1.50 and 12 / 22 ms = rules.json; three buyers = jknetwork, GPT 1, bevo_baddies; gain after paying us = cfsim, 6 seeds, alone to all four signed: $232 to $134, or $171 to $89 if Packet Lanterns and Lucky Comets buy from Network Champions; home price $1 for Web and Video, rules.json; 36 runs = 6 seeds x 3 signing cases x 2 worlds, after the bill: $75 to $264]
+Hey, we put up a W1 transit offer for you. We have a microwave link from IXP 6 to IXP 2, so you could use it to reach us and the ten networks we connect to: everyone else in sectors 0 and 1, and three of the four teams in sector 2.
+
+It's $0.75 per Mb in either direction, capped at $300 a round, with no fixed fee. The Tier-1 is $1.50, so anything you send that way now would cost half as much. We ran some simulations and you ended up $75 to $265 a round ahead after paying us, but we had to guess at your other agreements.
+
+If you're interested, could you sign by 9:50 PM CT tonight? We'll take it down after that. Let us know if you have any questions.
+
+=== dinnyrob19 === [DRAFT, W1. File uploaded by 17:38 CT (read API as_of 2026-12-07T23:38:20Z); not known whether the chat was sent. File: submission/transit_sell/w1_dinnyrob19_buys_from_jal_mw_r8 (wasm sha256 117ed33f). Terms: $0.75 per Mb crossed, cap $300, Rounds 8-9. Sources: ten networks = our W1 peers AS1-4, 6-10, 12, read API as_of 2026-12-07T23:32:56Z; 220-270 Mb = bevo_baddies 217.8 and GPT 1 268.1 Mb, runs/readings-w1-r7.csv ($163 / $201 at $0.75, $327 / $402 at $1.50); $1.50 and 12 / 22 ms = rules.json; three buyers = jknetwork, GPT 1, bevo_baddies; gain after paying us = cfsim, 6 seeds, alone to all four signed: $250 to $144, or $184 to $91 if Packet Lanterns and Lucky Comets buy from Network Champions; W4 peering in force, same read; home price $1 for Web and Video, rules.json; 36 runs = 6 seeds x 3 signing cases x 2 worlds, after the bill: $71 to $266]
+Hey, we peer with you in W4 and wanted to see if you'd be interested in transit from us in W1. We have a microwave link from IXP 6 to IXP 2. You'd be able to reach us and the ten networks we connect to: everyone else in sectors 0 and 1, and three of the four teams in sector 2.
+
+We're asking $0.75 per Mb in either direction, which is half the Tier-1 price. There's a $300 cap per round and no fixed fee. In our simulations you came out $70 to $265 a round ahead after paying us, though we don't know your other agreements, so that's a rough number.
+
+The offer is on your Agreements page. If it works for you, could you sign by 9:50 PM CT tonight? We're taking it down after that. Thanks!
+
+=== Packet Lanterns === [DRAFT, W1. File uploaded by 17:38 CT (read API as_of 2026-12-07T23:38:20Z); not known whether the chat was sent. File: submission/transit_sell/w1_packet_lanterns_buys_from_jal_mw_r8 (wasm sha256 73024388). Terms: $0.75 per Mb crossed, cap $300, Rounds 8-9. Sources: ten networks = our W1 peers AS1-4, 6-10, 12, read API as_of 2026-12-07T23:32:56Z; 220-270 Mb = bevo_baddies 217.8 and GPT 1 268.1 Mb, runs/readings-w1-r7.csv ($163 / $201 at $0.75, $327 / $402 at $1.50); $1.50 and 12 / 22 ms = rules.json; three buyers = jknetwork, GPT 1, bevo_baddies; W2 peering in force, same read; home price $1 for Web and Video, rules.json]
+Hey, we peer with you in W2, and we just sent you a transit offer for W1. It's over our microwave link from IXP 6 to IXP 2, which takes 12 ms (an ordinary cross-ring link is 22 ms). It gets you to us and the ten networks we connect to: everyone else in sectors 0 and 1, and three of the four teams in sector 2.
+
+The price is $0.75 per Mb in either direction, up to $300 a round, with no fixed fee or minimum. If you already have a way across the ring, you can keep it and have this as well. You'd only pay us for what crosses between us.
+
+If you want it, could you sign by 9:50 PM CT tonight? We'll take it down after that. Happy to answer questions.
+
+=== Lucky Comets === [DONE, no need to send: signed as #2047 at 17:41 CT (read API as_of 2026-12-08T00:41:42Z). W1. File: submission/transit_sell/w1_lucky_comets_buys_from_jal_mw_r8 (wasm sha256 54144bf0). Terms: $0.75 per Mb crossed, cap $300, Rounds 8-9. Sources: ten networks = our W1 peers AS1-4, 6-10, 12, read API as_of 2026-12-07T23:32:56Z; 220-270 Mb = bevo_baddies 217.8 and GPT 1 268.1 Mb, runs/readings-w1-r7.csv ($163 / $201 at $0.75, $327 / $402 at $1.50); $1.50 and 12 / 22 ms = rules.json; three buyers = jknetwork, GPT 1, bevo_baddies; W3 and W4 peerings in force, same read; home price $1 for Web and Video, rules.json]
+Hey, we already peer in W3 and W4, and we have an offer for you in W1 too. We have a microwave link from IXP 6 to IXP 2 and are selling transit over it. A few other teams at IXP 6 have signed up already. You'd reach us and the ten networks we connect to: everyone else in sectors 0 and 1, and three of the four teams in sector 2.
+
+It's $0.75 per Mb in either direction (the Tier-1 is $1.50), with a $300 cap per round and no fixed fee. It's fine to have this alongside another cross-ring deal, since you'd only pay us for what crosses between us.
+
+It's on your Agreements page if you want to take a look. We're taking it down at 9:50 PM CT tonight, so please sign before then if you're interested. Thanks!
+
+=== network === [DRAFT, W2. File uploaded as #2054 at 18:29 CT (read API as_of 2026-12-08T00:41:42Z); not known whether the chat was sent. File: submission/transit_sell/w2_network_buys_from_jal_r8_cap400 (wasm sha256 0161a712). Terms: $0.85 per Mb crossed above 80 Mb free, cap $400, Rounds 8-9, no on-time clause or refund. Sources: $1.50 = rules.json tier1_fee_per_mb, 43% = 1 - 0.85/1.50, 550 Mb = $399.50 with us and $825 at $1.50; [user] no mention of W1; 29 of 30 = our W2 Round 7 diary routes at t=0 (missing AS10), and needs GPT 1's routes passed on (tools/cfsim/variants/w2r8-net28-gets-gpt1.patch). It makes no claim about delivery: GPT 1 lost 45% of what we handed it in R7]
+Hey! Want to cut your Tier-1 bill in W2? We just put up a transit offer for you at $0.85 per Mb, 43% less than the Tier-1's $1.50, and your first 80 Mb every round are free.
+
+It's capped at $400 a round, so everything past about 550 Mb is free too. That much traffic would cost $825 on the Tier-1. There's no fixed fee or minimum, and one agreement gets you to 29 of the 30 other networks in W2, going by our Round 7 routes.
+
+This locks in the price for Rounds 8 and 9. It's on your Agreements page, and if you sign by 8:30 PM CT tonight, we can have your routes set up in time for Round 8. Thanks!
