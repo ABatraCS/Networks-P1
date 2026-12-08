@@ -6,6 +6,22 @@ CFA), the R7 readings and border reports, and one read-API pull `as_of`
 every row; a person checks each number on the website before clicking.
 Target: final switch build by **20:30 CT** to leave room for upload and dry run.
 
+## Tonight's checklist (Karmanyaah, kept by Claude, Mon Dec 7)
+
+- [ ] **Upload `submission/switch.wasm` `df641b92…` (A–E, built 21:38) and see the dry run pass**
+- [ ] **21:50: rebuild and upload one more switch.** Claude reads the API once and applies only what changed:
+  - Burst Lanterns declined #1616: remove `w2_burst_lanterns_full_transit`, set `w2 Burst Lanterns block`;
+  - network signed W2 #2054: `git apply tools/cfsim/variants/w2r8-net28-gets-gpt1.patch` (#2014 is in force);
+  - 123455 undid the #1459 decline: restore `transit w1 AS3 $0.50/Mb` and `w1 123455 allow`.
+  - Nothing changed: no new upload needed.
+- [ ] **21:50: withdraw W1 #2045 (dinnyrob19) and #2046 (Jumbo Comets)** if still unsigned
+- [ ] **21:55: W4 #1573.** If GPT 1 hasn't signed our $0.50 / cap $150 file (or sent a counter we sign), **undo the #1573 decline.** #1573 then runs R8 as before; try again for R9
+- [ ] 22:00: cutoff
+- [x] W2: #2014 signed, #1273 declined, #2020 withdrawn
+- [x] W3: #2021 signed, #1544 declined
+- [x] W2: #2017 declined; split discount offered to Burst Lanterns
+- [x] W1, W2: Silent Falcons peering offered
+
 ## Status and handoff (updated Mon Dec 7, 15:20 CT)
 
 Read this section first. Nothing below was clicked by an agent.
