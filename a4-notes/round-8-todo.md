@@ -165,6 +165,7 @@ The question for each file is (our gain − GPT 1's gain), not our gain alone.
 | C3 | W2: demote GPT 1 (below 123455 / RedBull) | 45% loss, 67 ms. Sim prices the detour only |
 | C4 | W3: route Video around Network Champions peer #629 | 35% of ours lost inside them (R6: 43%) |
 | C5 | W3: stop announcing our routes to 123455 (#1544, every Mb at $0.85 both ways) | Inbound via 123455 jumped 31 → 174 Mb, 29% of it late; that is what pushed #1544 over its 100 Mb free and cost $112. Sim first (AS3 is not a W4 neighbour, so safe in both worlds) |
+| C5′ (R9) | W3 123455: their link is a microwave "primarily for Jane Street or call packets"; they prioritise Trading and Calls over other traffic (their chat, Dec 7 16:56–17:06 CT) | Explains R7: 29% of the Web/Video they hand us late, 56 ms inside them, yet #2021 still bills that direction per Mb crossed. Likely part of W3 Jane Street q 0.45 → 0.57. For R9: send only Trading/Calls via 123455 (exit is per packet, so outbound can split by class); inbound is per destination, so check what announcing less costs in Trading/Calls before cutting it. Sim first |
 | C6 | W1 #1139 (NCH, locked to R9): rank NCH last / announce less | Sim gave −$221, +$114, +$162 on three bases: uncertain sign |
 
 ## D. Refund clauses: which files (from the R7 border reports)
