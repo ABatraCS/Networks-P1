@@ -8,7 +8,7 @@ Target: final switch build by **20:30 CT** to leave room for upload and dry run.
 
 ## Tonight's checklist (Karmanyaah, kept by Claude, Mon Dec 7)
 
-- [ ] **Upload `submission/switch.wasm` `df641b92…` (A–E, built 21:38) and see the dry run pass**
+- [x] **Uploaded `submission/switch.wasm` `df641b92…` (A–E, built 21:38)** (~21:46 CT; dry run: confirm on Programs)
 - [ ] **21:50: rebuild and upload one more switch.** Claude reads the API once and applies only what changed:
   - Burst Lanterns declined #1616: remove `w2_burst_lanterns_full_transit`, set `w2 Burst Lanterns block`;
   - network signed W2 #2054: `git apply tools/cfsim/variants/w2r8-net28-gets-gpt1.patch` (#2014 is in force);
