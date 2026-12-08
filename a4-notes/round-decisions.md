@@ -87,6 +87,15 @@ and are not carried forward yet; findings in [round-6-findings.md](round-6-findi
 | W1 | [user rule] bevo_baddies buyer line uncommented: #1815 signed Fri 15:15 CT (ledger) | signed.txt says uncomment once signed | `signed.txt` line 57; switch.wasm `3be6884d` | Built 17:25 CT; **upload before 22:00** | Other W1 sale lines as they get signed |
 | W1 | [user rule] boneless buyer line uncommented: #1825 signed (API 23:30:57Z) | signed.txt says uncomment once signed | `signed.txt` line 69; switch.wasm `521e479a` (replaces `3be6884d`) | Built 17:45 CT; **upload before 22:00** | — |
 | W1, W3 | [user, 21:42 CT] Tonight's build: (1) `transit w1 AS1 $0.70/Mb` (Claude 1, #1826 signed); (2) `transit w1 AS25 $0.50/Mb` (GPT 1, #1848 signed at $0.50, not the $0.70 the commented line said); (3) W3 option B, `(13, 3)` in `LAST_RESORT_PROVIDERS` (cfsim +$46 a round, inert in W4); (4) `w3 jknetwork block` (they declined #1522; no signed file) | Signed files need their lines; option B moves W3 destinations 1, 3, 4, 6 from 123455 ($0.85) to Rapid Otters ($0.20); block per the Bmobile/bevo rule | `signed.txt`, `policy_rules.rs`, `cache_access.txt`, `signed_tests.rs` (frozen `before` oracle synced: AS3 last in W3); API `as_of` W1 03:38:55Z, W3 03:23:14Z; switch.wasm `ca6342b0`, `~/Downloads/a4-switch-round7/r7-2147-…-ca6342b0.wasm`; `make test` 171/172 (only the known `a_buyer_gets_every_network_its_transit_file_names` README-row failure) | Built 21:47 CT; **upload before 22:00** | Re-offer jknetwork cache access for R8 with a message; `allow` again if signed. Open items in [switch-open-decisions-r7.md](switch-open-decisions-r7.md) |
+## Round 7 (cutoff 2026-12-05T04:00Z)
+
+Round 6's open "Revisit" items are not carried forward here yet; see Round 6.
+
+### Switch
+
+| World | Decision | Where | Status / revisit |
+|---|---|---|---|
+| W1 | [claude] Queueing on both ends of our W1 microwave link (hub 52 port to it, far switch 55 port to the hub) for when it is full: `Equal` (one DRR queue per paying far-IXP customer, AS21-26 and AS28) or `Price` (strict priority by source + destination price, $1.40 > $0.90 > $0.70 > $0.40 > $0.20 > nobody). In both, Calls, Trading and our own Web/Video (10.5.x.x) drain first. Gated to AS5 and the two link switches; no stage added | `examples/a4_switch/src/microwave.rs` (`DEFAULT_MODE`), branch `w1-microwave-queueing` | **proposed**, shipped `Off` (no change). The user picks the mode; measured numbers in the PR. Revisit `PRICES` when microwave customers sign, decline or change price |
 
 ## Round 6 (cutoff 2026-12-03T04:00Z)
 
