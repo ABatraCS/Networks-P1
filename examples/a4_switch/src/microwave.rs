@@ -4,7 +4,7 @@
 //! **Pick the mode here** (one line), then `make test && make program`:
 //!
 //! ```text
-//! pub const DEFAULT_MODE: Mode = Mode::Off;    // Off | Equal | Price
+//! pub const DEFAULT_MODE: Mode = Mode::Price;    // Off | Equal | Price
 //! ```
 //!
 //! `A4_MW_QUEUEING=off|equal|price make program` overrides it for one build
@@ -16,8 +16,8 @@
 //!   switch), so a full link is split equally between them.
 //! - `Price`: strict priority by what the packet earns us: the per-Mb price
 //!   of its source AS plus that of its destination AS (`PRICES`), highest
-//!   first ($1.40 near buyer <-> far buyer, $0.90 near buyer <-> bevo_baddies,
-//!   $0.70 one $0.70 buyer, $0.20 bevo_baddies alone), then everything else.
+//!   first ($1.40 a $0.70 near buyer <-> jknetwork, down to $0.20 for
+//!   bevo_baddies alone), then everything else.
 //!
 //! In every mode Control, Trading and Calls keep their own drain-first queues
 //! (0, 1, 2 as on every other port), and our own homes' and companies'
@@ -59,7 +59,7 @@ pub enum Mode {
 }
 
 /// THE SWITCH: `Mode::Off`, `Mode::Equal` or `Mode::Price`.
-pub const DEFAULT_MODE: Mode = Mode::Off;
+pub const DEFAULT_MODE: Mode = Mode::Price;
 
 /// `DEFAULT_MODE`, unless `A4_MW_QUEUEING` was set at build time.
 pub const MODE: Mode = match option_env!("A4_MW_QUEUEING") {
@@ -72,26 +72,20 @@ pub const W1_AS: u32 = 5;
 
 /// What each W1 customer pays us per on-time Mb, in millionths of a dollar.
 /// Near neighbours pay only above a free allowance; counted at full price.
+/// Signed files, plus the Round 8 far-side offers. network (AS8) is left
+/// out: #1614 is at its $400 cap, so one more Mb earns nothing.
 pub const PRICES: &[(u32, u64)] = &[
-    // bevo_baddies
-    (28, 200_000),
-    // at IXP 6: Jumbo Comets, Packet Lanterns, jknetwork, dinnyrob19, GPT 1, Lucky Comets
-    (21, 700_000),
-    (22, 700_000),
-    (23, 700_000),
-    (24, 700_000),
-    (25, 700_000),
-    (26, 700_000),
-    // near neighbours: Claude 1, Anycast Badgers, boneless, Stray Lanterns,
-    // Claude 2, LAN Lords, Silent Falcons, networkarena
-    (1, 700_000),
-    (2, 700_000),
-    (4, 700_000),
-    (7, 700_000),
-    (9, 700_000),
-    (10, 700_000),
-    (11, 700_000),
-    (12, 700_000),
+    (23, 700_000), // #2008 jknetwork
+    // Round 8 offers at $0.75 for every Mb; ranked level with jknetwork, as simulated.
+    (21, 700_000), // #2046 Jumbo Comets
+    (22, 700_000), // #2048 Packet Lanterns
+    (24, 700_000), // #2045 dinnyrob19
+    (26, 700_000), // #2047 Lucky Comets
+    (25, 500_000), // #1848 GPT 1
+    (28, 200_000), // #1815 bevo_baddies
+    (1, 700_000),  // #1826 Claude 1
+    (4, 700_000),  // #1825 boneless
+    (6, 500_000),  // #1531 Bmobile
 ];
 
 /// Bit of a route entry id set when that route leaves on the microwave port

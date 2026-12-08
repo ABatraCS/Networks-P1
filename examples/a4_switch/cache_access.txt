@@ -27,7 +27,7 @@
 # Anything after # is a comment: put the agreement number and when you read
 # it there.
 
-w1 123455          allow   # their own transit file #1459 (incl. cache IXP 1) renews into Round 6 (read 2026-12-03T03:52:37Z)
+w1 123455          block   # their own transit file #1459 (incl. cache IXP 1) renews into Round 6 (read 2026-12-03T03:52:37Z)
 w1 Bmobile         allow
 
 w2 Rapid Otters    allow   # their own transit file #1542 (incl. cache IXP 7) renews into Round 6 (read 2026-12-03T03:52:37Z)

@@ -90,10 +90,10 @@ fn setup_at(info: &A4InfoW, me: u32, plan: Option<&Plan>) -> ProgramSetup {
 // ---------------------------------------------------------------- gating
 
 #[test]
-fn the_shipped_default_is_off() {
-    assert_eq!(microwave::DEFAULT_MODE, Mode::Off);
+fn the_shipped_default_is_price() {
+    assert_eq!(microwave::DEFAULT_MODE, Mode::Price);
     if option_env!("A4_MW_QUEUEING").is_none() {
-        assert_eq!(microwave::MODE, Mode::Off);
+        assert_eq!(microwave::MODE, Mode::Price);
     }
 }
 
@@ -187,27 +187,33 @@ fn equal_gives_each_far_customer_its_own_queue() {
     }
     assert_eq!(p.queue(1, 27), 11, "not a customer: other");
     assert_eq!(p.queue(1, 30), 11, "a customer's customer: other");
-    assert_eq!(p.queue(5, 21), microwave::Q_OWN, "our own traffic");
+    assert_eq!(p.queue(5, 23), microwave::Q_OWN, "our own traffic");
     assert_eq!(p.queue(5, 27), microwave::Q_OWN);
 }
 
 #[test]
 fn price_puts_the_best_paying_pairs_first() {
     let p = microwave::plan(Mode::Price, &world(5), 52).unwrap();
-    assert_eq!(p.slots, vec![1_400_000, 900_000, 700_000, 400_000, 200_000]);
-    assert_eq!(p.q_other(), 9);
+    assert_eq!(p.slots, vec![1_400_000, 1_200_000, 1_000_000, 900_000, 700_000, 500_000, 400_000, 200_000]);
+    assert_eq!(p.q_other(), 12);
     assert_eq!(p.queue(5, 28), 3, "our own traffic above every customer");
-    assert_eq!(p.queue(1, 21), 4, "$0.70 near buyer to $0.70 far buyer");
-    assert_eq!(p.queue(9, 28), 5, "$0.70 near buyer to bevo_baddies");
-    assert_eq!(p.queue(13, 24), 6, "a $0.70 far buyer alone");
-    assert_eq!(p.queue(13, 28), 8, "bevo_baddies alone");
-    assert_eq!(p.queue(13, 27), 9, "nobody pays: last");
+    assert_eq!(p.queue(1, 23), 4, "$0.70 near buyer to jknetwork");
+    assert_eq!(p.queue(1, 25), 5, "$0.70 near buyer to GPT 1");
+    assert_eq!(p.queue(6, 25), 6, "Bmobile to GPT 1");
+    assert_eq!(p.queue(4, 28), 7, "$0.70 near buyer to bevo_baddies");
+    assert_eq!(p.queue(13, 23), 8, "jknetwork alone");
+    assert_eq!(p.queue(13, 25), 9, "GPT 1 alone");
+    assert_eq!(p.queue(13, 28), 11, "bevo_baddies alone");
+    assert_eq!(p.queue(8, 27), 12, "network is at its cap, so it adds nothing: last");
+    for far in [21, 22, 24, 26] {
+        assert_eq!(p.queue(13, far), 8, "Round 8 buyer AS{far}: level with jknetwork");
+    }
     assert_eq!(p.discipline(), Discipline::StrictPriority);
 }
 
 #[test]
 fn queue_layouts_keep_control_trading_and_calls_first() {
-    for (mode, n, discipline) in [(Mode::Equal, 12, Discipline::Drr), (Mode::Price, 10, Discipline::StrictPriority)] {
+    for (mode, n, discipline) in [(Mode::Equal, 12, Discipline::Drr), (Mode::Price, 13, Discipline::StrictPriority)] {
         let p = microwave::plan(mode, &world(5), 55).unwrap();
         assert_eq!(p.discipline(), discipline);
         for bytes in [12_500, 25_000] {
@@ -260,15 +266,15 @@ fn entries_match_the_far_customer_on_the_right_header_field() {
     let far = microwave::plan(Mode::Equal, &w1, 55).unwrap();
     let (he, fe) = (hub.entries(), far.entries());
     assert_eq!(he.len(), 33 * 33 * 2);
-    // Leaving the hub, AS1 -> AS22: the far AS is the destination.
-    assert_eq!(queue_of(&he, Plan::key(ip(1), ip(22), A4_WEB)), Some(5));
-    assert_eq!(queue_of(&he, Plan::key(ip(22), ip(1), A4_WEB)), Some(11), "AS1 is not a far customer");
-    // Leaving the far switch, AS22 -> AS1: the far AS is the source.
-    assert_eq!(queue_of(&fe, Plan::key(ip(22), ip(1), A4_VIDEO)), Some(5));
-    assert_eq!(queue_of(&fe, Plan::key(ip(22), ip(5), A4_VIDEO)), Some(microwave::Q_OWN));
+    // Leaving the hub, AS1 -> AS25: the far AS is the destination.
+    assert_eq!(queue_of(&he, Plan::key(ip(1), ip(25), A4_WEB)), Some(8));
+    assert_eq!(queue_of(&he, Plan::key(ip(25), ip(1), A4_WEB)), Some(11), "AS1 is not a far customer");
+    // Leaving the far switch, AS25 -> AS1: the far AS is the source.
+    assert_eq!(queue_of(&fe, Plan::key(ip(25), ip(1), A4_VIDEO)), Some(8));
+    assert_eq!(queue_of(&fe, Plan::key(ip(25), ip(5), A4_VIDEO)), Some(microwave::Q_OWN));
     // Calls and Trading miss and keep queues 2 and 1.
     for dscp in [A4_CALLS, A4_TRADING, 0, 5, 63] {
-        assert_eq!(queue_of(&he, Plan::key(ip(1), ip(22), dscp)), None);
+        assert_eq!(queue_of(&he, Plan::key(ip(1), ip(25), dscp)), None);
     }
     // Keys stay apart from the DSCP entries (0-63) already in the class table.
     assert!(he.iter().chain(&fe).all(|e| e.key & microwave::KEY != 0 && e.key > 63));

@@ -18,7 +18,7 @@
 //! the Tier-1 are never passed on. Every call runs on a fresh copy of your
 //! program: the policy keeps nothing between calls and shares nothing with
 //! your running switches.
-use crate::policy_rules::{Buyer, PaidProvider, PeerSwapExport};
+use crate::policy_rules::{Buyer, PaidProvider, PeerSwapExport, HIDE_BUYERS_FROM};
 use switch_program_sdk::wire::{self, AnnounceInputW, RankInputW};
 
 /// Every table the policy reads. `LIVE` is what ships; tests pass others.
@@ -146,7 +146,7 @@ fn buyer_announce(input: &AnnounceInputW, t: &Tables) -> Option<bool> {
     }
     let b = from_buyer.unwrap();
     Some(match to_provider {
-        Some(p) => profitable(b, p),
+        Some(p) => profitable(b, p) && !HIDE_BUYERS_FROM.contains(&(me, p.neighbour)),
         None => matches!(input.to_rel, wire::A4_CUSTOMER | wire::A4_PEER),
     })
 }

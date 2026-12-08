@@ -53,6 +53,14 @@ pub const PAID_PROVIDERS: &[PaidProvider] = &[
     PaidProvider { our_as: 13, neighbour: 30, cost_micros: 800_000, local_only: false, never_resold: false },
 ];
 
+/// (our AS, provider): never tell this provider about a signed buyer's
+/// routes, whatever the buyer pays. The buyer still gets the provider's.
+pub const HIDE_BUYERS_FROM: &[(u32, u32)] = &[
+    // W1 Network Champions (#1139, $0.80): network (#1614) is at its $400
+    // cap, so traffic coming in for it costs us and earns nothing more.
+    (5, 27),
+];
+
 /// Providers ranked after every other provider, still before the Tier-1:
 /// their routes are used only when no other provider offers one.
 /// Pairs of (our seat, neighbour).

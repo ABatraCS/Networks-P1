@@ -505,7 +505,8 @@ fn w1_network_champions_routes_go_to_buyers_paying_at_least_its_cost() {
     for label in [A4_PEER, A4_CUSTOMER] {
         assert!(policy::announce_with(&ann(5, 27, 27, A4_PROVIDER, &[27], 11, label), &tables(AT_85)));
         assert!(policy::announce_with(&ann(5, 25, 27, A4_PROVIDER, &[27, 25], 11, label), &tables(AT_85)));
-        assert!(policy::announce_with(&ann(5, 11, 11, label, &[11], 27, A4_PROVIDER), &tables(AT_85)));
+        // W1 Round 8: NC is told about no buyer (HIDE_BUYERS_FROM).
+        assert!(!policy::announce_with(&ann(5, 11, 11, label, &[11], 27, A4_PROVIDER), &tables(AT_85)));
         assert!(!policy::announce_with(&ann(5, 25, 27, A4_PROVIDER, &[27, 25], 11, label), &tables(AT_79)));
         assert!(!policy::announce_with(&ann(5, 11, 11, label, &[11], 27, A4_PROVIDER), &tables(AT_79)));
     }

@@ -29,7 +29,7 @@
 # that it would get our routes without paying). For an explicit line the
 # name is world:AS, e.g. `shared-seat-ok w4:AS18`.
 
-transit w1 AS3 $0.50/Mb     # 123455, #1459 (their file: $0.50/Mb above 80 Mb free, cap $100, incl. cache IXP 1), signed by them 16:23 CT 2026-11-30
+# transit w1 AS3 $0.50/Mb     # 123455, #1459 (their file: $0.50/Mb above 80 Mb free, cap $100, incl. cache IXP 1), signed by them 16:23 CT 2026-11-30
 transit w2 AS26 $0.50/Mb    # Rapid Otters, #1542 (their own file: $0.50 on-time Mb above 100 Mb free, cap $250, incl. cache IXP 7), 21:33 CT 2026-11-30
 transit w2 AS25 $0.50/Mb    # GPT 2, #894 (renews into R4; peer #617 beside it), read 21:12 CT 2026-11-19
 
@@ -55,12 +55,12 @@ shared-seat-ok w4:AS19
 # website shows that file signed by both sides. The line keeps Network Champions'
 # routes ($0.80, #1139) from them; without it the customer label gets everything.
 transit w1 AS28 $0.20/Mb                    # #1815 signed Fri 15:15 CT (ledger); bevo_baddies, w1_bevo_baddies_buys_from_jal_mw ($0.20 on-time Mb, cap $120)
-# transit w1 AS21 $0.70/Mb                  # Jumbo Comets, w1_jumbo_comets_buys_from_jal_mw
-# transit w1 AS22 $0.70/Mb                  # Packet Lanterns, w1_packet_lanterns_buys_from_jal_mw
-# transit w1 AS23 $0.70/Mb                  # jknetwork, w1_jknetwork_buys_from_jal_mw
-# transit w1 AS24 $0.70/Mb                  # dinnyrob19, w1_dinnyrob19_buys_from_jal_mw
+transit w1 AS21 $0.75/Mb                  # #2046 Jumbo Comets, w1_jumbo_comets_buys_from_jal_mw_r8, $0.75 for every Mb, cap $300, R8-R9; offered 2026-12-07, added before it was signed
+transit w1 AS22 $0.75/Mb                  # #2048 Packet Lanterns, w1_packet_lanterns_buys_from_jal_mw_r8, $0.75 for every Mb, cap $300, R8-R9; offered 2026-12-07, added before it was signed
+transit w1 AS23 $0.70/Mb                  # jknetwork, w1_jknetwork_buys_from_jal_mw
+transit w1 AS24 $0.75/Mb                  # #2045 dinnyrob19, w1_dinnyrob19_buys_from_jal_mw_r8, $0.75 for every Mb, cap $300, R8-R9; offered 2026-12-07, added before it was signed
 transit w1 AS25 $0.50/Mb                    # #1848 signed by both (API as_of 2026-12-05T03:38:55Z); GPT 1's counter to #1823: $0.50 on-time Mb, cap $100
-# transit w1 AS26 $0.70/Mb                  # Lucky Comets, w1_lucky_comets_buys_from_jal_mw
+transit w1 AS26 $0.75/Mb                  # #2047 Lucky Comets, w1_lucky_comets_buys_from_jal_mw_r8, $0.75 for every Mb, cap $300, R8-R9; signed 17:41 CT 2026-12-07
 
 # [user, 2026-12-04] W1 neighbours: our own cross-ring reach at $0.70 (undercuts Network Champions' $0.80;
 # the $0.70 line keeps NCH's routes from them). Uncomment once signed by both sides.
