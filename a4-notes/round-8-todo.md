@@ -16,6 +16,7 @@ Target: final switch build by **20:30 CT** to leave room for upload and dry run.
   - Nothing changed: no new upload needed.
 - [ ] **21:50: withdraw W1 #2045 (dinnyrob19) and #2046 (Jumbo Comets)** if still unsigned
 - [ ] **21:55: W4 #1573.** If GPT 1 hasn't signed our $0.50 / cap $150 file (or sent a counter we sign), **undo the #1573 decline.** #1573 then runs R8 as before; try again for R9
+- [ ] **R9 (before Wed Dec 9, 22:00): offer W1 123455 transit.** They dropped #420 and #1459 on purpose so as to buy transit alone in R9 (their chat, 15:06–15:12; messages-r8.txt). #1459 paid its $100 cap on $313 uncapped: raise the cap. When signed: restore `transit w1 AS3 $<price>/Mb` and `w1 123455 allow`. Note they also signed W1 #1991 with GPT 2 (R8–10)
 - [ ] 22:00: cutoff
 - [x] W2: #2014 signed, #1273 declined, #2020 withdrawn
 - [x] W3: #2021 signed, #1544 declined

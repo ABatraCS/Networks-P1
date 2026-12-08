@@ -55,3 +55,13 @@ Hey! Want to cut your Tier-1 bill in W2? We just put up a transit offer for you 
 It's capped at $400 a round, so everything past about 550 Mb is free too. That much traffic would cost $825 on the Tier-1. There's no fixed fee or minimum, and one agreement gets you to 29 of the 30 other networks in W2, going by our Round 7 routes.
 
 This locks in the price for Rounds 8 and 9. It's on your Agreements page, and if you sign by 8:30 PM CT tonight, we can have your routes set up in time for Round 8. Thanks!
+
+--- 123455 chat (W1 and W3), Dec 7, pasted by the user at 21:45 CT ---
+[us] Asked why 123455 declined W1 peering #420 (and #1459), leaving no W1 link in R9.
+123455 15:06: "Having a peering and transit doesnt work properly with the system."
+123455 15:11: "the peering still runs this round / i thought we were planning on doing this in the first place for us to then buy transit round 9? / we did so in another world just forgot to clean house here"
+[us 15:12] "right right we did, that's my b"
+[us 16:47] Asked to move W3 transit to on-time-only billing (R7: $111.72 on 231 Mb, 58 Mb late or lost, mostly Video from them to us).
+123455 16:56: "this link is a microwave link. It's primarily for Janestreet or call packets / we currently give trading and call priority over other traffic / We'd be happy to move over to ontime only"
+123455 17:06: "ya the switch isnt made for people to send a lot of non low latency required traffic / we should probably be charging more per mb but its ok"
+(W3 result: #2021 signed, #1544 declined.)
