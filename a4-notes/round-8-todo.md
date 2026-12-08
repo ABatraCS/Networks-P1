@@ -9,14 +9,14 @@ Target: final switch build by **20:30 CT** to leave room for upload and dry run.
 ## Tonight's checklist (Karmanyaah, kept by Claude, Mon Dec 7)
 
 - [x] **Uploaded `submission/switch.wasm` `df641b92…` (A–E, built 21:38)** (~21:46 CT; **dry run passed**)
-- [ ] **21:50: rebuild and upload one more switch.** Claude reads the API once and applies only what changed:
+- [x] **21:50 rebuild check (API `as_of` 03:48:25Z): nothing changed, no new upload.** #1616 not declined; #2054, #2067, #2068, #2069, #2070 unsigned; 123455 still declined. Was: rebuild and upload one more switch. Claude reads the API once and applies only what changed:
   - Burst Lanterns declined #1616: remove `w2_burst_lanterns_full_transit`, set `w2 Burst Lanterns block`;
   - network signed W2 #2054: `git apply tools/cfsim/variants/w2r8-net28-gets-gpt1.patch` (#2014 is in force);
   - 123455 undid the #1459 decline: restore `transit w1 AS3 $0.50/Mb` and `w1 123455 allow`.
   - bevo_baddies (W2) or jknetwork (W3) signed a cache-access file before 22:00: set them to `allow` in `cache_access.txt` (signed after 22:00: R9 build);
   - Nothing changed: no new upload needed.
 - [ ] **21:50: withdraw W1 #2045 (dinnyrob19) and #2046 (Jumbo Comets)** if still unsigned
-- [ ] **21:55: W4 #1573.** If GPT 1 hasn't signed our $0.50 / cap $150 file (or sent a counter we sign), **undo the #1573 decline.** #1573 then runs R8 as before; try again for R9
+- [ ] **21:55: W4 #1573** (#2067 still unsigned at 21:48; leave it open: if signed after 22:00 it starts R9, then decline #1573 before the R9 cutoff). If GPT 1 hasn't signed our $0.50 / cap $150 file (or sent a counter we sign), **undo the #1573 decline.** #1573 then runs R8 as before; try again for R9
 - [ ] **R9 (before Wed Dec 9, 22:00): offer W1 123455 transit.** They dropped #420 and #1459 on purpose so as to buy transit alone in R9 (their chat, 15:06–15:12; messages-r8.txt). #1459 paid its $100 cap on $313 uncapped: raise the cap. When signed: restore `transit w1 AS3 $<price>/Mb` and `w1 123455 allow`. Note they also signed W1 #1991 with GPT 2 (R8–10)
 - [ ] 22:00: cutoff
 - [x] W2: #2014 signed, #1273 declined, #2020 withdrawn
