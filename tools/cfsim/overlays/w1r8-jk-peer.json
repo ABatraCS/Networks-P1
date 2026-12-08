@@ -1,0 +1,25 @@
+{
+ "label": "jk-peer",
+ "_doc": "W1 R8: plain settlement-free peering with jknetwork",
+ "program_us": "tools/cfsim/wasm/r8-jk-base.wasm",
+ "drop_agreements": [
+  1459
+ ],
+ "add_agreements": [
+  {
+   "id": 920023,
+   "links": [
+    [
+     23,
+     5,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "hypothetical"
+  }
+ ]
+}

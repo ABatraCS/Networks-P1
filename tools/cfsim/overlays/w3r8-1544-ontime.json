@@ -1,0 +1,26 @@
+{
+ "label": "1544-ontime",
+ "_doc": "W3 R8: #1544 replaced by the same terms on on-time Mb only: $0.85 above 100 on-time Mb free, cap $800",
+ "drop_agreements": [
+  1544
+ ],
+ "add_agreements": [
+  {
+   "id": 910003,
+   "links": [
+    [
+     13,
+     3,
+     "transit"
+    ]
+   ],
+   "cap": 800,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.85,
+    "free_mb": 100
+   },
+   "source": "submission/transit_buy/w3_jal_buys_from_123455_ontime"
+  }
+ ]
+}

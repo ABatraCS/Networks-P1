@@ -462,3 +462,64 @@ real R7 readings (246 Mb out, 119 on time; 98 Mb in, 97 on time) the strict file
 where #1273 paid GPT 1 $140; (b)'s −$267 assumes GPT 1 delivers like a starter and is an upper bound on what
 dropping it costs. Other teams' unknown deals and programs, and our buyers' routing, are not modelled; absolute
 dollars are 5–10% off.
+
+## W2 GPT 1 counter #2014 (R8)
+
+Run 2026-12-07 ~17:05 CT [claude]. GPT 1's #2014: we buy at $0.50 per on-time Mb either way, cap $150, no refund or
+penalty, in place of #1273 ($0.65, cap $200). `assumptions/w2-r8.json` without peering #454 (Burst Lanterns declined
+it), `storm`, seeds 1-6, switch `ca6342b0`. Overlays `overlays/w2r8-g2014-*.json`; output
+`target/cfsim-runs/w2r8-g2014-{clean,lossy}.{txt,json}`. Control: HEAD's switch build equals `ca6342b0` on every seed.
+
+Two GPT 1s bracket the real one, which delivered 59% / 58% / 48% of ours on time in R5 / R6 / R7:
+**starter** (87% on time) and **lossy** (`variants/w2r8-gpt1-drops-half.patch`, the `L*` overlays; 32%). The patch was
+meant to drop half, but its mark stays on the packet, so GPT 1's second switch halves the traffic again.
+
+| Paired vs signing #2014, mean (sd) | Starter GPT 1 | Lossy GPT 1 |
+|---|---|---|
+| #1273 renews instead | -50 (0) | -46 (6) |
+| #2014 and #1273 both run | -200 (0) | -188 (17) |
+| No file with GPT 1 | **-319 (83)** | **-203 (52)** |
+| Plain peering | -255 (79) | -139 (49) |
+| #2014, our switch ranks GPT 1 below 123455 and RedBull (`variants/w2r8-gpt1-last.patch`) | -100 (50) | -2 (30) |
+
+"No file" is overstated: most of its cost (about $320-350 before GPT 1's bill) is traffic **coming in** through GPT 1
+moving to 123455, RedBull and the Tier-1, and the sim brings in 239 Mb that way against a real 82-112 Mb. Scaling that
+part by hand to R7's 98 Mb and using #2014's real R7 bill ($108), no file costs about **$50-150** [estimate, not a sim
+run]. GPT 1's own utility before settlements moves by $15 at most, so without a file it loses about what we would have
+paid it. Not modelled: GPT 1's real program and deals, and loss inside GPT 1 of traffic on its way to us.
+
+## W1 far side, IXP 6 (R8)
+
+Run 2026-12-07 ~17:25 CT [claude]. `storm`, seeds 1-6. Base: tonight's planned switch (buyers hidden from Network
+Champions, 123455 out, jknetwork in, PR #55 `Price` with signed prices), #1459 ended, #2008 signed; it matches the
+earlier `w1-r8-mw55-abc-signedprice` run on every seed. Overlays `overlays/w1r8-far-*.json`; output
+`target/cfsim-runs/w1-r8{,-ledger}-far.{txt,json}`. Two worlds: `assumptions/w1-r8.json`, and `w1-r8-ledger.json`, where
+Packet Lanterns, Lucky Comets, Stray Lanterns and LAN Lords buy from Network Champions (ledger #1128, #1127, #1144,
+#1140: same term and number run as our own purchase #1139; label inferred).
+
+| Paired vs base, mean (sd) | Default world | Ledger world |
+|---|---|---|
+| Jumbo Comets buys | +229 (40) | +208 (37) |
+| Packet Lanterns buys | +240 (15) | +217 (17) |
+| dinnyrob19 buys | +250 (9) | +226 (6) |
+| Lucky Comets buys | +189 (12) | +196 (11) |
+| Jumbo Comets and dinnyrob19 buy | +459 (38) | +411 (40) |
+| All four buy | +796 (56) | +747 (46) |
+| All four peer free instead | +148 (9) | +143 (12) |
+| bevo_baddies at $0.70 on time, cap $250, instead of $0.20 | +80 (8) | +78 (7) |
+| GPT 1 #1848 not renewed | -117 (19) | -121 (19) |
+| Without Network Champions #1139 | +47 (12) | +48 (12) |
+
+New buyers pay $0.75 for every Mb crossed, cap $300, re-billed from runs at $0.70 on time: routes do not depend on
+price, and the new buyers queue level with jknetwork. At $0.70 on time, all four would bring +247 (28) / +292 (25).
+Without #1848, GPT 1's value less Tier-1 fee falls $449 / $404 and it stops paying $91, so it ends about $358 / $313
+worse off. Not modelled: these teams' real deals and programs.
+
+Switch follow-up, same base and seeds, default world (overlays `w1r8-far-pre*.json`, `w1r8-far-miss26.json`):
+
+- **Listing all four buyers before they sign changes nothing.** With none signed, every seed equals the build without
+  them. With Jumbo Comets, or Jumbo Comets and dinnyrob19, signed, it equals the build listing only the signers.
+- **Lucky Comets (#2047) signed:** +189 with the final build (`488edb5c`), +180 if the switch leaves them out. Left out,
+  they get Network Champions' routes: the #1139 bill is $32 above the base instead of $25 below it.
+- **The microwave fills up.** Paid to us with no far-side buyer / Lucky Comets / all four: jknetwork $188 / $148 / $70,
+  GPT 1 $91 / $67 / $37, bevo_baddies $28 / $19 / $11. The #1139 bill: $337 / $312 / $242. The totals above include this.

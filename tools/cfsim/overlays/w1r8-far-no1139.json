@@ -1,0 +1,28 @@
+{
+ "label": "far-no1139",
+ "_doc": "W1 R8 far side (IXP 6). Base: tonight's planned switch (hide buyers from NCH, 123455 out, jknetwork in, PR #55 Price with signed prices), #1459 ended, #2008 signed. Without Network Champions #1139 (needs both signatures).",
+ "program_us": "tools/cfsim/wasm/r8-far-base.wasm",
+ "drop_agreements": [
+  1459,
+  1139
+ ],
+ "add_agreements": [
+  {
+   "id": 2008,
+   "links": [
+    [
+     23,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 200,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "#2008 signed by both (read API as_of 2026-12-07T23:11:17Z)"
+  }
+ ]
+}

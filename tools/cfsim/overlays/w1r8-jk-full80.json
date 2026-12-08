@@ -1,0 +1,27 @@
+{
+ "label": "jk-full80",
+ "_doc": "W1 R8: counter: $0.80 per on-time Mb, cap $400, including NCH routes",
+ "program_us": "tools/cfsim/wasm/r8-jk-full.wasm",
+ "drop_agreements": [
+  1459
+ ],
+ "add_agreements": [
+  {
+   "id": 910023,
+   "links": [
+    [
+     23,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.8,
+    "free_mb": 0
+   },
+   "source": "proposed counter, full tier"
+  }
+ ]
+}

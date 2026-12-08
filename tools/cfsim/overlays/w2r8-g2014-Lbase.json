@@ -1,0 +1,10 @@
+{
+ "label": "g2014Lbase",
+ "drop_agreements": [
+  454
+ ],
+ "_doc": "W2 R8 #2014 check: #1273 renews ($0.65, cap $200); Burst Lanterns' declined peering #454 dropped; pessimistic GPT 1: halves the Web/Video we hand it for third ASes at each of its switches, 32% of ours on time (real R5-R7: 48-59%) (variants/w2r8-gpt1-drops-half.patch)",
+ "programs": {
+  "1": "tools/cfsim/wasm/gpt1-drops-half-of-jal.wasm"
+ }
+}

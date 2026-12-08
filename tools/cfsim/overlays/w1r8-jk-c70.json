@@ -1,0 +1,27 @@
+{
+ "label": "jk-c70",
+ "_doc": "W1 R8: our counter as built: $0.70 per on-time Mb, cap $200; same routes as the offer",
+ "program_us": "tools/cfsim/wasm/r8-jk-near.wasm",
+ "drop_agreements": [
+  1459
+ ],
+ "add_agreements": [
+  {
+   "id": 910023,
+   "links": [
+    [
+     23,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 200,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "submission/transit_sell/w1_jknetwork_buys_from_jal_mw_r8"
+  }
+ ]
+}

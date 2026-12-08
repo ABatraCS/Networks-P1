@@ -1,0 +1,30 @@
+{
+ "label": "g2014Loffer",
+ "drop_agreements": [
+  454,
+  1273
+ ],
+ "add_agreements": [
+  {
+   "id": 2014,
+   "links": [
+    [
+     29,
+     1,
+     "transit"
+    ]
+   ],
+   "cap": 150,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0.0
+   },
+   "source": "GPT 1's #2014 (sha256 5043ebed\u2026, read API as_of 2026-12-07T22:30:48Z): we buy, $0.50 per on-time Mb either way, cap $150, no penalty or refund"
+  }
+ ],
+ "_doc": "W2 R8 #2014 check: #2014 replaces #1273; Burst Lanterns' declined peering #454 dropped; pessimistic GPT 1: halves the Web/Video we hand it for third ASes at each of its switches, 32% of ours on time (real R5-R7: 48-59%) (variants/w2r8-gpt1-drops-half.patch)",
+ "programs": {
+  "1": "tools/cfsim/wasm/gpt1-drops-half-of-jal.wasm"
+ }
+}

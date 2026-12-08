@@ -1,0 +1,27 @@
+{
+ "label": "jk-offer",
+ "_doc": "W1 R8: jknetwork #1942 as offered: $0.50 per on-time Mb either way, cap $200; buyer line withholds NCH routes",
+ "program_us": "tools/cfsim/wasm/r8-jk-near.wasm",
+ "drop_agreements": [
+  1459
+ ],
+ "add_agreements": [
+  {
+   "id": 1942,
+   "links": [
+    [
+     23,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 200,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0
+   },
+   "source": "#1942 open, read API as_of 2026-12-07T21:05:22Z"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "label": "gpt1ctl",
+ "_doc": "W2 R8 network (AS28): control: never_resold lifted for GPT 1, no network sale",
+ "program_us": "tools/cfsim/wasm/r8-net28-gpt1ctl.wasm",
+ "add_agreements": [],
+ "drop_agreements": []
+}

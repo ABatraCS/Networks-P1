@@ -1,0 +1,9 @@
+{
+ "label": "none",
+ "_doc": "W2 R8 network (AS28): no agreement with network: #1604 dropped",
+ "program_us": "tools/cfsim/wasm/r8-net28-base.wasm",
+ "add_agreements": [],
+ "drop_agreements": [
+  1604
+ ]
+}

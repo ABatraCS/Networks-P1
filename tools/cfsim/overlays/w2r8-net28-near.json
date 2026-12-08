@@ -1,0 +1,25 @@
+{
+ "label": "near",
+ "_doc": "W2 R8 network (AS28): near transit $0.70 per on-time Mb above 80 free, cap $250; no 123455/GPT 1/RedBull routes",
+ "program_us": "tools/cfsim/wasm/r8-net28-near.wasm",
+ "add_agreements": [
+  {
+   "id": 920028,
+   "links": [
+    [
+     28,
+     29,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 80
+   },
+   "source": "net28 study: proposed sale to network"
+  }
+ ],
+ "drop_agreements": []
+}

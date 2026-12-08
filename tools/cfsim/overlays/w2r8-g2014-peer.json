@@ -1,0 +1,25 @@
+{
+ "label": "g2014peer",
+ "drop_agreements": [
+  454,
+  1273
+ ],
+ "add_agreements": [
+  {
+   "id": 2014,
+   "links": [
+    [
+     29,
+     1,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "hypothetical settlement-free peering with GPT 1"
+  }
+ ],
+ "_doc": "W2 R8 #2014 check: plain peering; Burst Lanterns' declined peering #454 dropped"
+}

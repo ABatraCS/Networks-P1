@@ -1,0 +1,28 @@
+{
+ "label": "1544-refund434",
+ "_doc": "W3 R8: #1544 plus a #434-style refund: $10 back when under 70% of the pair arrives on time",
+ "drop_agreements": [
+  1544
+ ],
+ "add_agreements": [
+  {
+   "id": 910003,
+   "links": [
+    [
+     13,
+     3,
+     "transit"
+    ]
+   ],
+   "cap": 800,
+   "settle": {
+    "model": "transit",
+    "price": 0.85,
+    "free_mb": 100,
+    "min_on_time": 0.7,
+    "refund": 10
+   },
+   "source": "hypothetical, refund terms of W2 #434"
+  }
+ ]
+}

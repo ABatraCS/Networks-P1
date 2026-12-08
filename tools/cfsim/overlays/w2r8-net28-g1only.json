@@ -1,0 +1,24 @@
+{
+ "label": "g1only",
+ "_doc": "W2 R8 network (AS28): $0.80 per on-time Mb above 80 free, cap $400; network alone gets GPT 1 routes (never_resold kept for other buyers), not 123455",
+ "program_us": "tools/cfsim/wasm/r8-net28-g1only.wasm",
+ "add_agreements": [
+  {
+   "id": 920028,
+   "links": [
+    [
+     28,
+     29,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.8,
+    "free_mb": 80
+   },
+   "source": "net28 study: proposed sale to network"
+  }
+ ]
+}

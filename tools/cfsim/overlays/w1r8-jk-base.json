@@ -1,0 +1,8 @@
+{
+ "label": "jk-base",
+ "_doc": "W1 R8: no W1 file with jknetwork; #1459 (123455) ended, its buyer line and cache access removed",
+ "program_us": "tools/cfsim/wasm/r8-jk-base.wasm",
+ "drop_agreements": [
+  1459
+ ]
+}

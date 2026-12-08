@@ -1,0 +1,44 @@
+{
+ "label": "far-pre21",
+ "_doc": "W1 R8 far side (IXP 6). Base: tonight's planned switch (hide buyers from NCH, 123455 out, jknetwork in, PR #55 Price with signed prices), #1459 ended, #2008 signed. All four pre-added to the switch, only Jumbo Comets signed.",
+ "program_us": "tools/cfsim/wasm/r8-far-all4.wasm",
+ "drop_agreements": [
+  1459
+ ],
+ "add_agreements": [
+  {
+   "id": 2008,
+   "links": [
+    [
+     23,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 200,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "#2008 signed by both (read API as_of 2026-12-07T23:11:17Z)"
+  },
+  {
+   "id": 920021,
+   "links": [
+    [
+     21,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 250,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.7,
+    "free_mb": 0
+   },
+   "source": "hypothetical: Jumbo Comets buys at $0.70 per on-time Mb, cap $250 (our lapsed Round 7 terms)"
+  }
+ ]
+}

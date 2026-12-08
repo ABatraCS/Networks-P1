@@ -1,0 +1,25 @@
+{
+ "label": "full",
+ "_doc": "W2 R8 network (AS28): existing full file: $0.85/Mb above 80 free, cap $400; resells 123455",
+ "program_us": "tools/cfsim/wasm/r8-net28-full.wasm",
+ "add_agreements": [
+  {
+   "id": 920028,
+   "links": [
+    [
+     28,
+     29,
+     "transit"
+    ]
+   ],
+   "cap": 400,
+   "settle": {
+    "model": "transit",
+    "price": 0.85,
+    "free_mb": 80
+   },
+   "source": "net28 study: proposed sale to network"
+  }
+ ],
+ "drop_agreements": []
+}

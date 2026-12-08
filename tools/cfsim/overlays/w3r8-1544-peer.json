@@ -1,0 +1,24 @@
+{
+ "label": "1544-peer",
+ "_doc": "W3 R8: plain settlement-free peering with 123455 instead of #1544",
+ "drop_agreements": [
+  1544
+ ],
+ "add_agreements": [
+  {
+   "id": 920003,
+   "links": [
+    [
+     13,
+     3,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "hypothetical"
+  }
+ ]
+}
