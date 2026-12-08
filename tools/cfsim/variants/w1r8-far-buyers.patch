@@ -1,0 +1,104 @@
+--- a/examples/a4_switch/signed.txt
++++ b/examples/a4_switch/signed.txt
+@@ -55,12 +55,12 @@
+ # website shows that file signed by both sides. The line keeps Network Champions'
+ # routes ($0.80, #1139) from them; without it the customer label gets everything.
+ transit w1 AS28 $0.20/Mb                    # #1815 signed Fri 15:15 CT (ledger); bevo_baddies, w1_bevo_baddies_buys_from_jal_mw ($0.20 on-time Mb, cap $120)
+-# transit w1 AS21 $0.70/Mb                  # Jumbo Comets, w1_jumbo_comets_buys_from_jal_mw
+-# transit w1 AS22 $0.70/Mb                  # Packet Lanterns, w1_packet_lanterns_buys_from_jal_mw
++transit w1 AS21 $0.75/Mb                  # #2046 Jumbo Comets, w1_jumbo_comets_buys_from_jal_mw_r8, $0.75 for every Mb, cap $300, R8-R9; offered 2026-12-07, added before it was signed
++transit w1 AS22 $0.75/Mb                  # #2048 Packet Lanterns, w1_packet_lanterns_buys_from_jal_mw_r8, $0.75 for every Mb, cap $300, R8-R9; offered 2026-12-07, added before it was signed
+ transit w1 AS23 $0.70/Mb                  # jknetwork, w1_jknetwork_buys_from_jal_mw
+-# transit w1 AS24 $0.70/Mb                  # dinnyrob19, w1_dinnyrob19_buys_from_jal_mw
++transit w1 AS24 $0.75/Mb                  # #2045 dinnyrob19, w1_dinnyrob19_buys_from_jal_mw_r8, $0.75 for every Mb, cap $300, R8-R9; offered 2026-12-07, added before it was signed
+ transit w1 AS25 $0.50/Mb                    # #1848 signed by both (API as_of 2026-12-05T03:38:55Z); GPT 1's counter to #1823: $0.50 on-time Mb, cap $100
+-# transit w1 AS26 $0.70/Mb                  # Lucky Comets, w1_lucky_comets_buys_from_jal_mw
++transit w1 AS26 $0.75/Mb                  # #2047 Lucky Comets, w1_lucky_comets_buys_from_jal_mw_r8, $0.75 for every Mb, cap $300, R8-R9; signed 17:41 CT 2026-12-07
+ 
+ # [user, 2026-12-04] W1 neighbours: our own cross-ring reach at $0.70 (undercuts Network Champions' $0.80;
+ # the $0.70 line keeps NCH's routes from them). Uncomment once signed by both sides.
+--- a/examples/a4_switch/src/microwave.rs
++++ b/examples/a4_switch/src/microwave.rs
+@@ -72,10 +72,15 @@
+ 
+ /// What each W1 customer pays us per on-time Mb, in millionths of a dollar.
+ /// Near neighbours pay only above a free allowance; counted at full price.
+-/// Signed files only (read API 2026-12-07T22:46:51Z). network (AS8) is left
++/// Signed files, plus the Round 8 far-side offers. network (AS8) is left
+ /// out: #1614 is at its $400 cap, so one more Mb earns nothing.
+ pub const PRICES: &[(u32, u64)] = &[
+     (23, 700_000), // #2008 jknetwork
++    // Round 8 offers at $0.75 for every Mb; ranked level with jknetwork, as simulated.
++    (21, 700_000), // #2046 Jumbo Comets
++    (22, 700_000), // #2048 Packet Lanterns
++    (24, 700_000), // #2045 dinnyrob19
++    (26, 700_000), // #2047 Lucky Comets
+     (25, 500_000), // #1848 GPT 1
+     (28, 200_000), // #1815 bevo_baddies
+     (1, 700_000),  // #1826 Claude 1
+--- a/examples/a4_switch/src/microwave_tests.rs
++++ b/examples/a4_switch/src/microwave_tests.rs
+@@ -177,17 +177,16 @@
+ fn equal_gives_each_far_customer_its_own_queue() {
+     let p = microwave::plan(Mode::Equal, &world(5), 52).unwrap();
+     // The far IXP's paying customers, in AS order; AS27 pays nothing.
+-    assert_eq!(p.slots, vec![23, 25, 28]);
+-    assert_eq!(p.q_other(), 7);
+-    for (i, far) in [23, 25, 28].into_iter().enumerate() {
++    assert_eq!(p.slots, vec![21, 22, 23, 24, 25, 26, 28]);
++    assert_eq!(p.q_other(), 11);
++    for (i, far) in [21, 22, 23, 24, 25, 26, 28].into_iter().enumerate() {
+         // Whoever is on our side, the far customer decides the queue.
+         for near in [1, 9, 13, 250] {
+             assert_eq!(p.queue(near, far), 4 + i as u16, "{near} <-> {far}");
+         }
+     }
+-    assert_eq!(p.queue(1, 27), 7, "not a customer: other");
+-    assert_eq!(p.queue(1, 30), 7, "a customer's customer: other");
+-    assert_eq!(p.queue(1, 21), 7, "never signed: other");
++    assert_eq!(p.queue(1, 27), 11, "not a customer: other");
++    assert_eq!(p.queue(1, 30), 11, "a customer's customer: other");
+     assert_eq!(p.queue(5, 23), microwave::Q_OWN, "our own traffic");
+     assert_eq!(p.queue(5, 27), microwave::Q_OWN);
+ }
+@@ -206,13 +205,15 @@
+     assert_eq!(p.queue(13, 25), 9, "GPT 1 alone");
+     assert_eq!(p.queue(13, 28), 11, "bevo_baddies alone");
+     assert_eq!(p.queue(8, 27), 12, "network is at its cap, so it adds nothing: last");
+-    assert_eq!(p.queue(9, 21), 12, "nobody signed: last");
++    for far in [21, 22, 24, 26] {
++        assert_eq!(p.queue(13, far), 8, "Round 8 buyer AS{far}: level with jknetwork");
++    }
+     assert_eq!(p.discipline(), Discipline::StrictPriority);
+ }
+ 
+ #[test]
+ fn queue_layouts_keep_control_trading_and_calls_first() {
+-    for (mode, n, discipline) in [(Mode::Equal, 8, Discipline::Drr), (Mode::Price, 13, Discipline::StrictPriority)] {
++    for (mode, n, discipline) in [(Mode::Equal, 12, Discipline::Drr), (Mode::Price, 13, Discipline::StrictPriority)] {
+         let p = microwave::plan(mode, &world(5), 55).unwrap();
+         assert_eq!(p.discipline(), discipline);
+         for bytes in [12_500, 25_000] {
+@@ -239,7 +240,7 @@
+     for far in 33..45 {
+         w1.borders.push(border(55, far as u16, far, A4_CUSTOMER));
+     }
+-    // Unknown ASes pay nothing, so only listed customers get slots: still 3.
++    // Unknown ASes pay nothing, so only listed customers get slots: still 7.
+     let p = microwave::plan(Mode::Equal, &w1, 52).unwrap();
+     assert!(p.specs(12_500).len() <= 16);
+     let fake = Plan { slots: (100..120).collect(), ..p };
+@@ -266,10 +267,10 @@
+     let (he, fe) = (hub.entries(), far.entries());
+     assert_eq!(he.len(), 33 * 33 * 2);
+     // Leaving the hub, AS1 -> AS25: the far AS is the destination.
+-    assert_eq!(queue_of(&he, Plan::key(ip(1), ip(25), A4_WEB)), Some(5));
+-    assert_eq!(queue_of(&he, Plan::key(ip(25), ip(1), A4_WEB)), Some(7), "AS1 is not a far customer");
++    assert_eq!(queue_of(&he, Plan::key(ip(1), ip(25), A4_WEB)), Some(8));
++    assert_eq!(queue_of(&he, Plan::key(ip(25), ip(1), A4_WEB)), Some(11), "AS1 is not a far customer");
+     // Leaving the far switch, AS25 -> AS1: the far AS is the source.
+-    assert_eq!(queue_of(&fe, Plan::key(ip(25), ip(1), A4_VIDEO)), Some(5));
++    assert_eq!(queue_of(&fe, Plan::key(ip(25), ip(1), A4_VIDEO)), Some(8));
+     assert_eq!(queue_of(&fe, Plan::key(ip(25), ip(5), A4_VIDEO)), Some(microwave::Q_OWN));
+     // Calls and Trading miss and keep queues 2 and 1.
+     for dscp in [A4_CALLS, A4_TRADING, 0, 5, 63] {

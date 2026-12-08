@@ -1,0 +1,49 @@
+--- a/examples/a4_switch/src/policy.rs
++++ b/examples/a4_switch/src/policy.rs
+@@ -18,7 +18,7 @@
+ //! the Tier-1 are never passed on. Every call runs on a fresh copy of your
+ //! program: the policy keeps nothing between calls and shares nothing with
+ //! your running switches.
+-use crate::policy_rules::{Buyer, PaidProvider, PeerSwapExport};
++use crate::policy_rules::{Buyer, PaidProvider, PeerSwapExport, HIDE_BUYERS_FROM};
+ use switch_program_sdk::wire::{self, AnnounceInputW, RankInputW};
+ 
+ /// Every table the policy reads. `LIVE` is what ships; tests pass others.
+@@ -146,7 +146,7 @@
+     }
+     let b = from_buyer.unwrap();
+     Some(match to_provider {
+-        Some(p) => profitable(b, p),
++        Some(p) => profitable(b, p) && !HIDE_BUYERS_FROM.contains(&(me, p.neighbour)),
+         None => matches!(input.to_rel, wire::A4_CUSTOMER | wire::A4_PEER),
+     })
+ }
+--- a/examples/a4_switch/src/policy_rules.rs
++++ b/examples/a4_switch/src/policy_rules.rs
+@@ -53,6 +53,14 @@
+     PaidProvider { our_as: 13, neighbour: 30, cost_micros: 800_000, local_only: false, never_resold: false },
+ ];
+ 
++/// (our AS, provider): never tell this provider about a signed buyer's
++/// routes, whatever the buyer pays. The buyer still gets the provider's.
++pub const HIDE_BUYERS_FROM: &[(u32, u32)] = &[
++    // W1 Network Champions (#1139, $0.80): network (#1614) is at its $400
++    // cap, so traffic coming in for it costs us and earns nothing more.
++    (5, 27),
++];
++
+ /// Providers ranked after every other provider, still before the Tier-1:
+ /// their routes are used only when no other provider offers one.
+ /// Pairs of (our seat, neighbour).
+--- a/examples/a4_switch/src/signed_tests.rs
++++ b/examples/a4_switch/src/signed_tests.rs
+@@ -505,7 +505,8 @@
+     for label in [A4_PEER, A4_CUSTOMER] {
+         assert!(policy::announce_with(&ann(5, 27, 27, A4_PROVIDER, &[27], 11, label), &tables(AT_85)));
+         assert!(policy::announce_with(&ann(5, 25, 27, A4_PROVIDER, &[27, 25], 11, label), &tables(AT_85)));
+-        assert!(policy::announce_with(&ann(5, 11, 11, label, &[11], 27, A4_PROVIDER), &tables(AT_85)));
++        // W1 Round 8: NC is told about no buyer (HIDE_BUYERS_FROM).
++        assert!(!policy::announce_with(&ann(5, 11, 11, label, &[11], 27, A4_PROVIDER), &tables(AT_85)));
+         assert!(!policy::announce_with(&ann(5, 25, 27, A4_PROVIDER, &[27, 25], 11, label), &tables(AT_79)));
+         assert!(!policy::announce_with(&ann(5, 11, 11, label, &[11], 27, A4_PROVIDER), &tables(AT_79)));
+     }

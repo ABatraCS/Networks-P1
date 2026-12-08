@@ -1,0 +1,49 @@
+--- a/examples/a4_switch/src/policy.rs
++++ b/examples/a4_switch/src/policy.rs
+@@ -54,7 +54,9 @@
+ /// May a buyer paying `buyer` per Mb get traffic to or from provider `p`?
+ /// Equal price and cost is allowed (the Mb breaks even).
+ fn profitable(buyer: &Buyer, p: &PaidProvider) -> bool {
+-    !p.never_resold && buyer.price_micros >= p.cost_micros
++    // W2: network (AS28) alone also gets GPT 1's (AS1) routes, [user, 2026-12-07].
++    let network_gets_gpt_1 = (p.our_as, p.neighbour, buyer.their_as) == (29, 1, 28);
++    (!p.never_resold || network_gets_gpt_1) && buyer.price_micros >= p.cost_micros
+ }
+ 
+ pub fn rank(input: &RankInputW) -> usize {
+--- a/examples/a4_switch/src/signed_tests.rs
++++ b/examples/a4_switch/src/signed_tests.rs
+@@ -531,19 +531,19 @@
+ }
+ 
+ #[test]
+-fn w2_gpt_1_is_never_resold_whatever_the_buyer_pays() {
+-    // TODO.md: GPT 1's transit (#1273) goes to no transit customer, and no
+-    // buyer's routes go to GPT 1.
++fn w2_gpt_1_is_resold_to_network_alone() {
++    // TODO.md: GPT 1's transit goes to no transit customer, and no buyer's
++    // routes go to GPT 1. Exception [user, 2026-12-07]: network (AS28).
+     const BUYERS: &[Buyer] = &[
+         Buyer { our_as: 29, their_as: 28, price_micros: 850_000 },
+         Buyer { our_as: 29, their_as: 25, price_micros: 500_000 },
+-        Buyer { our_as: 30, their_as: 31, price_micros: 5_000_000 },
++        Buyer { our_as: 29, their_as: 31, price_micros: 850_000 },
+     ];
+     let t = tables(BUYERS);
+-    for (buyer, rel) in [(28, A4_PEER), (25, A4_PEER), (25, A4_CUSTOMER)] {
+-        assert!(!policy::announce_with(&ann(29, 1, 1, A4_PROVIDER, &[1], buyer, rel), &t), "to AS{buyer}");
+-        assert!(!policy::announce_with(&ann(29, 7, 1, A4_PROVIDER, &[1, 7], buyer, rel), &t), "to AS{buyer}");
+-        assert!(!policy::announce_with(&ann(29, buyer, buyer, rel, &[buyer], 1, A4_PROVIDER), &t), "from AS{buyer}");
++    for (buyer, rel, gets) in [(28, A4_PEER, true), (25, A4_PEER, false), (25, A4_CUSTOMER, false), (31, A4_CUSTOMER, false)] {
++        assert_eq!(policy::announce_with(&ann(29, 1, 1, A4_PROVIDER, &[1], buyer, rel), &t), gets, "to AS{buyer}");
++        assert_eq!(policy::announce_with(&ann(29, 7, 1, A4_PROVIDER, &[1, 7], buyer, rel), &t), gets, "to AS{buyer}");
++        assert_eq!(policy::announce_with(&ann(29, buyer, buyer, rel, &[buyer], 1, A4_PROVIDER), &t), gets, "from AS{buyer}");
+     }
+ }
+ 
+--- a/examples/a4_switch/signed.txt
++++ b/examples/a4_switch/signed.txt
+@@ -33,2 +33,3 @@
+ transit w2 AS26 $0.50/Mb    # Rapid Otters, #1542 (their own file: $0.50 on-time Mb above 100 Mb free, cap $250, incl. cache IXP 7), 21:33 CT 2026-11-30
++transit w2 AS28 $0.85/Mb    # network, w2_network_buys_from_jal_r8_cap400 ($0.85/Mb above 80 Mb free, cap $400, Rounds 8-9); only once signed by both
+ transit w2 AS25 $0.50/Mb    # GPT 2, #894 (renews into R4; peer #617 beside it), read 21:12 CT 2026-11-19
