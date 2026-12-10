@@ -31,9 +31,9 @@
 
 # transit w1 AS3 $0.50/Mb     # 123455, #1459 (their file: $0.50/Mb above 80 Mb free, cap $100, incl. cache IXP 1), signed by them 16:23 CT 2026-11-30
 transit w2 AS26 $0.50/Mb    # Rapid Otters, #1542 (their own file: $0.50 on-time Mb above 100 Mb free, cap $250, incl. cache IXP 7), 21:33 CT 2026-11-30
-transit w2 AS25 $0.50/Mb    # GPT 2, #894 (renews into R4; peer #617 beside it), read 21:12 CT 2026-11-19
+transit w2 AS25 $0.75/Mb    # GPT 2, #2179 replaces #894 for R9; API as_of 2026-12-10T03:51:22Z
 
-# BEGIN sync_sales: written by tools/sync_sales.py from state as_of 2026-12-03T03:52:37Z, round 6.
+# BEGIN sync_sales: written by tools/sync_sales.py from state as_of 2026-12-10T03:58:29Z, round 9.
 # Do not edit inside this block: rerun the script. Hand-written lines go above or below it.
 w1_bmobile_near_transit                     # #1531 Bmobile AS6, $0.50/Mb
 w1_network_full_transit                     # #1614 network AS8, $0.80/Mb
@@ -46,10 +46,12 @@ w2_burst_lanterns_full_transit              # #1616 Burst Lanterns AS31, $0.85/M
 # [user, 2026-11-30 21:45 CT] List the W4 transit buyers even though the shared
 # AS13 seat gives the same-numbered W3 team our routes free (Anycast Badgers AS10,
 # Claude 2 AS9, spatulameow AS19). State as_of 2026-12-01T03:39:36Z.
-transit w4 AS9 $0.50/Mb                     # #897 GPT 2
+transit w4 AS9 $0.75/Mb                     # GPT 2, #2180 replaces #897 for R9; API as_of 2026-12-10T03:51:22Z
 shared-seat-ok w4:AS9
 transit w4 AS19 $0.50/Mb                    # #509 123455
 shared-seat-ok w4:AS19
+transit w4 AS18 $0.60/Mb                    # #2212 Rapid Otters; API as_of 2026-12-10T03:58:29Z
+shared-seat-ok w4:AS18                      # policy checks customer label; W3 Lucky Comets remains a peer
 
 # [user, 2026-12-04] W1 microwave customers at IXP 6. Uncomment each line once the
 # website shows that file signed by both sides. The line keeps Network Champions'

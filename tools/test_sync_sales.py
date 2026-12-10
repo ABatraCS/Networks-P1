@@ -7,6 +7,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tools import sync_sales
 
@@ -170,6 +171,19 @@ class SyncSales(unittest.TestCase):
         code, out = self.run_sync(st)
         self.assertEqual(code, 2, out)
         self.assertEqual(self.cache(), CACHE)
+
+    def test_verified_cache_rider_survives_end_of_separate_cache_file(self):
+        buy = f(30, 4, 'Bmobile', 'w4_jal_buys_from_bmobile', by_sha=False,
+                links=[['JalebiStreet', 'Bmobile', 'transit']])
+        with patch.object(sync_sales, 'verified_terms', return_value={'cache_price': 750000, 'cache_mb': 120000000}):
+            code, out = self.run_sync(state([buy]))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.word(4, 'Bmobile'), 'allow')
+            self.assertIn('#30 cache access in transit buy', out)
+            buy['parties'][0]['signed'] = False
+            code, out = self.run_sync(state([buy]))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.word(4, 'Bmobile'), 'block')
 
     def test_signed_block_and_hand_line(self):
         self.run_sync()

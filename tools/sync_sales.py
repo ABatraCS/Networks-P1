@@ -8,12 +8,15 @@ and never polls: one read per run. Then it rewrites, in this checkout:
 
 - examples/a4_switch/cache_access.txt: each partner line's last word becomes
   `allow` if that team holds a signed cache-access file or a signed transit
-  sell file (near, full or plain) with us in that world, `block` otherwise.
+  sell file (near, full or plain) with us in that world, or buys cache
+  access through a verified rider on a transit buy, `block` otherwise.
   Nothing else in the file changes; no line is added or removed.
 - examples/a4_switch/signed.txt: the block between `# BEGIN sync_sales` and
   `# END sync_sales` (appended if missing) gets one line per signed transit
   sell file, plus `shared-seat-ok` lines for World 3/4 seats that are safe.
   Hand-written lines outside the block are never touched.
+- examples/a4_switch/src/refund_buys.generated.rs: the runtime policy's
+  refund-buy table for the same round and snapshot.
 
     python3 tools/sync_sales.py                    # one read through na4.py
     python3 tools/sync_sales.py --state FILE.json  # a saved `na4.py state`
@@ -38,6 +41,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+if __package__:
+    from .refund_buys import render as render_refund_buys, verified_terms
+else:
+    from refund_buys import render as render_refund_buys, verified_terms
 
 ROOT = Path(__file__).resolve().parents[1]
 US = 'JalebiStreet'
@@ -272,7 +280,10 @@ def sync(root, state, out):
             row = None
         if not row:
             stem = re.sub(r'\.wasm$', '', Path(f.get('file') or '').name, flags=re.I)
-            if we_sell_transit(f):
+            buy_terms = verified_terms(f, root)
+            if buy_terms and buy_terms.get('cache_price', 0) > 0 and buy_terms.get('cache_mb', 0) > 0:
+                paying.setdefault((f['world'], team), []).append(f'#{f["id"]} cache access in transit buy')
+            elif we_sell_transit(f):
                 paying.setdefault((f.get('world'), team), []).append(f'#{f["id"]} transit (not a sell file)')
                 as_id = next((a for a, t in maps.get(f.get('world'), {}).items() if t == team), None)
                 p = term_price(f)
@@ -414,7 +425,7 @@ def sync(root, state, out):
     block += [v[2] for _, v in sorted(chosen.items())] + ok_lines + [END]
     while before and not before[-1].strip():
         before = before[:-1]
-    new_stext = '\n'.join(before + [''] + block + ([''] + after if any(l.strip() for l in after) else [])) + '\n'
+    new_stext = '\n'.join(before + [''] + block + after) + '\n'
     out.append(f'signed.txt block ({len(chosen)} buyer line(s), {len(ok_lines)} shared-seat-ok):')
     for line in [v[2] for _, v in sorted(chosen.items())] + ok_lines:
         out.append('  ' + line)
@@ -426,7 +437,15 @@ def sync(root, state, out):
         out.extend('  ! ' + w for w in warn)
     else:
         out.append('No warnings.')
-    return {cpath: new_ctext, spath: new_stext}
+    writes = {cpath: new_ctext, spath: new_stext}
+    manifest = root / 'submission/buy-r9/SHA256SUMS'
+    table = spath.parent / 'src/refund_buys.generated.rs'
+    if manifest.is_file():
+        writes[table] = render_refund_buys(state, root)
+        out.append(f'Refund-buy routes from the same agreement snapshot:\n{writes[table].strip()}')
+    elif table.exists():
+        raise Abort(f'missing {manifest}: cannot refresh the refund-buy table')
+    return writes
 
 
 def main(argv=None, out=None):
@@ -440,10 +459,10 @@ def main(argv=None, out=None):
     try:
         state = read_state(root, a.state)
         writes = sync(root, state, lines)
-    except Abort as e:
+    except (Abort, ValueError, OSError) as e:
         print('\n'.join(lines + [f'sync_sales: ABORTED, nothing written: {e}']), file=out or sys.stdout)
         return 2
-    changed = [p for p, text in writes.items() if p.read_text() != text]
+    changed = [p for p, text in writes.items() if not p.exists() or p.read_text() != text]
     if not a.dry_run:
         for p in changed:
             p.write_text(writes[p])

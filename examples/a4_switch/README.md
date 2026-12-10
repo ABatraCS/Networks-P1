@@ -118,6 +118,22 @@ behavior and keeps the proposed return direction distinct from confirmed terms.
 
 ## Signed transit buyers (`signed.txt`)
 
+For refund-bearing transit purchases, run `python3 tools/sync_sales.py` before
+the final build (or pass `--state FILE` for a saved course API snapshot).
+The same read refreshes the sales list, the cache gate including bundled cache
+access, and the table included by the WASM routing policy. Run `make test`
+and `make program` after refreshing. A later agreement change needs another
+refresh and build.
+
+For each destination, `rank` checks the paths the platform actually offers.
+When one is an identifiable signed refund buy, it keeps customers and free
+peers ahead of paid transit and compares reviewed provider rates assuming
+successful delivery above the allowance. World 3 and World 4 share our AS
+number, so a refund buy also has to match a distinguishable relationship.
+The policy cannot read round-to-date charges, packet class or delivery
+traces during route selection. Packet samples collected later can diagnose
+loss, but cannot change which transit provider announced the selected route.
+
 A person lists the transit agreements the website shows signed by both sides
 in [`signed.txt`](signed.txt): a sell-file name (`w2_network_transit`, at its
 README price) or `transit w2 AS25 $0.50/Mb` for any other one. `build.rs`

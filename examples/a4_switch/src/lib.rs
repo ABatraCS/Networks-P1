@@ -111,9 +111,9 @@ impl A4Switch {
     fn reconcile(&mut self) -> Vec<Action> {
         let mut down = self.control.down(&self.info, self.me);
         down.extend(self.border.down(self.me));
-        let routes = router::table(&self.info, self.me, &down, exit_rank);
+        let (routes, paid) = router::table_with_paid_routes(&self.info, self.me, &down, exit_rank);
         let mw = self.microwave.as_ref().map(|p| p.port);
-        let mut out = router::reinstall_with(&mut self.installed, &routes, &mut self.next_id, &self.tier1, mw);
+        let mut out = router::reinstall_costed(&mut self.installed, &routes, &mut self.next_id, &self.tier1, &paid, mw);
         out.extend(self.log_routes(&out));
         #[cfg(feature = "source-fairness")]
         let out = {
@@ -188,7 +188,7 @@ impl SwitchProgram for A4Switch {
 
     fn init_with(input: InitInput) -> (Self, ProgramSetup) {
         let info = input.a4.expect("a4_switch requires an A4 world");
-        let routes = router::table(&info, input.switch_id, &BTreeSet::new(), exit_rank);
+        let (routes, paid) = router::table_with_paid_routes(&info, input.switch_id, &BTreeSet::new(), exit_rank);
         let tier1 = tier1::prefixes(&info);
         let gate = cache_gate::entries(cache_gate::BLOCKED, info.as_id);
         // The fairness build keeps its own seven-queue layout everywhere.
@@ -198,7 +198,8 @@ impl SwitchProgram for A4Switch {
             microwave::plan(microwave::MODE, &info, input.switch_id)
         };
         let mw = microwave.as_ref().map(|p| p.port);
-        let mut setup = router::setup_with(&routes, &tier1, gate, microwave.as_ref());
+        let buyer_drops = router::buyer_drop_entries(&info, input.switch_id);
+        let mut setup = router::setup_costed(&routes, &tier1, &paid, gate, buyer_drops, microwave.as_ref());
         border::configure(&mut setup, &info, input.switch_id, &input.local_ports);
         let sampler = sampler::Sampler::new(&info, input.switch_id);
         if !cfg!(feature = "source-fairness") {
@@ -209,7 +210,7 @@ impl SwitchProgram for A4Switch {
         let installed: Vec<_> = routes
             .iter()
             .enumerate()
-            .map(|(i, &(a, l, p))| (router::route_id(1000 + i as u64, &tier1, a, l, p, mw), a, l, p))
+            .map(|(i, &(a, l, p))| (router::costed_route_id(1000 + i as u64, &tier1, &paid, a, l, p, mw), a, l, p))
             .collect();
         let next_id = 1000 + routes.len() as u64;
         #[cfg(not(feature = "source-fairness"))]

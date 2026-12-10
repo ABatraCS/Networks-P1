@@ -12,6 +12,35 @@ pub const T_PROTO: u32 = 3;
 pub const PROTO_HELLO: u8 = 89;
 pub const CTRL_IP: u32 = 0xe000_0005;
 
+const PAID_EXIT: u64 = 1 << 37;
+const BUYER_PORT: u64 = 1 << 38;
+
+// Round 9 per-crossing sales without an on-time clause. Match the actual
+// ingress attachment and its platform relation, which distinguish W3/W4.
+const VOLUME_BUYERS: &[(u32, u32, u8)] = &[
+    (5, 6, wire::A4_PEER),       // #1531
+    (5, 8, wire::A4_PEER),       // #1614
+    (5, 22, wire::A4_CUSTOMER),  // #2048
+    (5, 26, wire::A4_CUSTOMER),  // #2047
+    (29, 25, wire::A4_CUSTOMER), // #2179
+    (29, 31, wire::A4_CUSTOMER), // #1616
+    (13, 9, wire::A4_CUSTOMER),  // #2180; W3 AS9 is a peer
+    (13, 18, wire::A4_CUSTOMER), // #2212; W3 AS18 is a peer
+];
+
+pub fn buyer_drop_entries(info: &A4InfoW, me: u32) -> Vec<TableEntry> {
+    if cfg!(feature = "source-fairness") {
+        return vec![];
+    }
+    info.borders.iter()
+        .filter(|b| b.switch == me && VOLUME_BUYERS.contains(&(info.as_id, b.peer_as, b.rel)))
+        .map(|b| {
+            let key = BUYER_PORT | u64::from(b.port);
+            TableEntry { id: wire::EntryIdW(key), key, prefix_len: 64, priority: 0, action: TableAction::Drop }
+        })
+        .collect()
+}
+
 /// Control packets are punted by protocol, then a route by destination, a
 /// queue by class, and at last a sample entry is looked up (a hit marks the
 /// packet for a trace) or a probe is sent. Sampling shares the fourth stage
@@ -197,7 +226,17 @@ pub fn table(
     down: &BTreeSet<(u32, u16)>,
     rank: impl Fn(&A4RouteW, u32) -> Option<u64>,
 ) -> Vec<(u32, u8, u16)> {
+    table_with_paid_routes(info, me, down, rank).0
+}
+
+pub fn table_with_paid_routes(
+    info: &A4InfoW,
+    me: u32,
+    down: &BTreeSet<(u32, u16)>,
+    rank: impl Fn(&A4RouteW, u32) -> Option<u64>,
+) -> (Vec<(u32, u8, u16)>, BTreeSet<(u32, u8)>) {
     let mut out = Vec::new();
+    let mut paid = BTreeSet::new();
     for p in &info.own {
         if p.switch == me {
             out.push((p.addr, p.len, p.port));
@@ -224,16 +263,21 @@ pub fn table(
             })
             .collect();
         ranked.sort_by_key(|(k, s, p, _)| (*k, *s, *p));
-        if let Some(&(_, s, p, _)) = ranked.first() {
+        if let Some(&(_, s, p, route)) = ranked.first() {
             let port = if s == me {
                 p
             } else {
                 next_hop(info, me, s, down).unwrap()
             };
             out.push((addr, len, port));
+            if route.rel == wire::A4_PROVIDER
+                || (route.rel == wire::A4_BACKUP && route.as_path.last() == Some(&info.as_id))
+            {
+                paid.insert((addr, len));
+            }
         }
     }
-    out
+    (out, paid)
 }
 
 /// The usual pipeline: control packets punted by protocol, then a route by
@@ -289,6 +333,17 @@ pub fn setup_with(
     gate: Vec<TableEntry>,
     microwave: Option<&crate::microwave::Plan>,
 ) -> ProgramSetup {
+    setup_costed(routes, tier1, &BTreeSet::new(), gate, vec![], microwave)
+}
+
+pub fn setup_costed(
+    routes: &[(u32, u8, u16)],
+    tier1: &BTreeSet<(u32, u8)>,
+    paid: &BTreeSet<(u32, u8)>,
+    gate: Vec<TableEntry>,
+    buyer_drops: Vec<TableEntry>,
+    microwave: Option<&crate::microwave::Plan>,
+) -> ProgramSetup {
     let mw_entries = microwave.map(|p| p.entries()).unwrap_or_default();
     let mw_port = microwave.map(|p| p.port);
     let mut setup = ProgramSetup::new();
@@ -296,9 +351,28 @@ pub fn setup_with(
     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
     setup.declare_table(T_CLASS, MatchKind::Exact, 64 + mw_entries.len() as u32);
     setup.declare_table(crate::border::T_PROBE, MatchKind::Exact, 4096);
-    setup.set_program(text::parse_tiny_program(&pipeline(microwave.is_some())).unwrap());
+    let mut program = pipeline(microwave.is_some());
+    if !buyer_drops.is_empty() {
+        // The nine inserted instructions begin at 31. Move the control
+        // branch and both targets beyond the insertion by nine instructions.
+        program = program.replace("stage alu=22 mem=4", "stage alu=27 mem=5")
+            .replace("bif     r0 -> 33", "bif     r0 -> 42")
+            .replace("bif     r4 -> 46", "bif     r4 -> 55")
+            .replace("bif     r6 -> 42", "bif     r6 -> 51")
+            .replace("table   t4, r6 -> m15\n", &format!("table   t4, r6 -> m15\n\
+                loadm   r5, m1\n\
+                const   r4, {}\n\
+                and     r5, r5, r4\n\
+                eq      r5, r5, r10\n\
+                bif     r5 -> 40\n\
+                load    r1, ingress_port\n\
+                const   r4, {BUYER_PORT}\n\
+                or      r1, r1, r4\n\
+                table   t4, r1 -> m17\n", PAID_EXIT | crate::tier1::FLAG));
+    }
+    setup.set_program(text::parse_tiny_program(&program).unwrap());
     for (i, &(addr, len, port)) in routes.iter().enumerate() {
-        let id = route_id(1000 + i as u64, tier1, addr, len, port, mw_port);
+        let id = costed_route_id(1000 + i as u64, tier1, paid, addr, len, port, mw_port);
         setup.add_entry(T_ROUTE, route_entry(id, addr, len, port));
     }
     for entry in mw_entries {
@@ -307,7 +381,7 @@ pub fn setup_with(
     for entry in crate::tier1::entries(crate::tier1::DROP) {
         setup.add_entry(crate::border::T_PROBE, entry);
     }
-    for entry in gate {
+    for entry in gate.into_iter().chain(buyer_drops) {
         setup.add_entry(crate::border::T_PROBE, entry);
     }
     // Always set the queue: packet metadata can survive another switch.
@@ -354,7 +428,12 @@ pub fn reinstall(
 
 /// A route entry's id: Tier-1 flag by prefix, microwave flag by port.
 pub fn route_id(n: u64, tier1: &BTreeSet<(u32, u8)>, addr: u32, len: u8, port: u16, mw: Option<u16>) -> u64 {
-    crate::microwave::flag(crate::tier1::route_id(n, tier1, addr, len), port, mw)
+    costed_route_id(n, tier1, &BTreeSet::new(), addr, len, port, mw)
+}
+
+pub fn costed_route_id(n: u64, tier1: &BTreeSet<(u32, u8)>, paid: &BTreeSet<(u32, u8)>, addr: u32, len: u8, port: u16, mw: Option<u16>) -> u64 {
+    let id = crate::microwave::flag(crate::tier1::route_id(n, tier1, addr, len), port, mw);
+    if paid.contains(&(addr, len)) { id | PAID_EXIT } else { id }
 }
 
 /// `reinstall`, flagging routes that leave on the microwave port `mw`.
@@ -365,11 +444,22 @@ pub fn reinstall_with(
     tier1: &BTreeSet<(u32, u8)>,
     mw: Option<u16>,
 ) -> Vec<Action> {
+    reinstall_costed(old, new, next_id, tier1, &BTreeSet::new(), mw)
+}
+
+pub fn reinstall_costed(
+    old: &mut Vec<(u64, u32, u8, u16)>,
+    new: &[(u32, u8, u16)],
+    next_id: &mut u64,
+    tier1: &BTreeSet<(u32, u8)>,
+    paid: &BTreeSet<(u32, u8)>,
+    mw: Option<u16>,
+) -> Vec<Action> {
     let mut out = Vec::new();
     let want: BTreeMap<(u32, u8), u16> = new.iter().map(|&(a, l, p)| ((a, l), p)).collect();
     let mut keep = Vec::new();
     for &(id, a, l, p) in old.iter() {
-        if want.get(&(a, l)) == Some(&p) {
+        if want.get(&(a, l)) == Some(&p) && (id & PAID_EXIT != 0) == paid.contains(&(a, l)) {
             keep.push((id, a, l, p));
         } else {
             out.push(actions::delete_entry(T_ROUTE, id));
@@ -378,7 +468,7 @@ pub fn reinstall_with(
     for (&(a, l), &p) in &want {
         if !keep.iter().any(|&(_, ka, kl, _)| ka == a && kl == l) {
             *next_id += 1;
-            let id = route_id(*next_id, tier1, a, l, p, mw);
+            let id = costed_route_id(*next_id, tier1, paid, a, l, p, mw);
             out.push(actions::install_entry(T_ROUTE, route_entry(id, a, l, p)));
             keep.push((id, a, l, p));
         }

@@ -64,6 +64,12 @@ pub const HIDE_BUYERS_FROM: &[(u32, u32)] = &[
 /// Providers ranked after every other provider, still before the Tier-1:
 /// their routes are used only when no other provider offers one.
 /// Pairs of (our seat, neighbour).
+/// (our AS, destination AS): use our direct peer link to that AS when one is offered, ahead of
+/// a customer's longer route. [user, 2026-12-09 R9] W4 Bmobile (AS10): its cache traffic went
+/// 13 -> 19 (123455) -> 23 (jknetwork) -> 10 in R8; Bmobile asked for direct delivery over #594.
+/// Same seat in W3, where AS10 is Anycast Badgers, also a direct peer: harmless there.
+pub const PREFER_DIRECT_PEER: &[(u32, u32)] = &[(13, 10)];
+
 pub const LAST_RESORT_PROVIDERS: &[(u32, u32)] = &[
     // W2 RedBull (AS14, #498). [user, TODO.md] prefer GPT 1's transit over
     // RedBull's; 123455's routes also win over it.

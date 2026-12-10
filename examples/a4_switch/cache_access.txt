@@ -27,15 +27,16 @@
 # Anything after # is a comment: put the agreement number and when you read
 # it there.
 
-w1 123455          block   # their own transit file #1459 (incl. cache IXP 1) renews into Round 6 (read 2026-12-03T03:52:37Z)
-w1 Bmobile         allow
+# R9 agreement check, read API as_of 2026-12-10T03:40:19Z.
+w1 123455          block   # #1459 ended; replacement #2165 awaits their signature
+w1 Bmobile         allow   # #1531 transit includes cache
 
-w2 Rapid Otters    allow   # their own transit file #1542 (incl. cache IXP 7) renews into Round 6 (read 2026-12-03T03:52:37Z)
-w2 spatulameow     allow
-w2 Burst Lanterns  allow   # #1615 cache access + #1616 full transit, Round 6
+w2 Rapid Otters    allow   # #1542 transit includes cache, billed on time
+w2 spatulameow     allow   # #1529 cache access
+w2 Burst Lanterns  allow   # #1616 full transit includes both caches
 w2 bevo_baddies    block
 
-w3 jknetwork       block   # [user, 2026-12-04 21:42 CT] jknetwork declined #1522's renewal; no signed file (API as_of 2026-12-05T03:23:14Z)
-w3 spatulameow     allow
+w3 jknetwork       block   # #1522 ended
+w3 spatulameow     allow   # #2193 includes cache access; #1480 did not renew
 
-w4 Bmobile         allow   # #1653 cache access signed by both for Round 6 (read 2026-12-03T03:52:37Z); near transit #1651 unsigned
+w4 Bmobile         block   # #1653 cache access
