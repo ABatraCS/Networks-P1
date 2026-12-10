@@ -7,7 +7,8 @@ Graph (the same one the site's Route map uses, tools/site/reach.py):
   - optional guess tier (--guess): every two other ASes sharing an IXP peer (cfsim's others_default).
 Routes follow the usual rule (R22, valley-free): a provider offers us its whole table; a peer or a customer
 offers only itself and its customer cone. A destination counts as reached when one of these routes has at
-most --hops ASes (1 = the neighbour itself only).
+most --hops links from us, i.e. --hops ASes after us
+(1 = us -> X, the neighbour itself; 2 = us -> X -> D).
 
 Which of our agreements count (--require-on-time): a buy (we pay) counts only if it bills on-time Mb. Free
 peering and sales (they pay us) always count. A file's on-time level comes from its terms and its text
@@ -208,7 +209,7 @@ def analyse(state, world, found, hops=1, require="full", guess=False, top=5, ign
 def render(res):
     t = res["total"]
     lines = [f"## W{res['world']} (AS {res['us']}): routes as logged R{res['logged_round']}, agreements for R{res['next_round']}, "
-             f"≤{res['hops']} AS hop(s), buys need on-time ≥ {res['require_on_time']}{', guess edges on' if res['guess'] else ''}",
+             f"≤{res['hops']} link(s) from us (paths of ≤{res['hops'] + 1} ASes incl. us), buys need on-time ≥ {res['require_on_time']}{', guess edges on' if res['guess'] else ''}",
              f"Reached now: {len(res['base'])}/{t}.  After the picks: {res['after_picks']}/{t}.  "
              f"Graph: {res['edges']['known']} known/inferred edges ({res['assumptions']})."]
     if res["not_counted"]:
@@ -236,7 +237,7 @@ def render(res):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--hops", type=int, default=1, help="max ASes on a counted path (1 = the neighbour only)")
+    ap.add_argument("--hops", type=int, default=1, help="max links from us on a counted path: 1 = us->X (2 ASes incl. us), 2 = us->X->D (3 ASes)")
     ap.add_argument("--require-on-time", choices=("none", "partial", "full"), default="full",
                     help="a buy counts only with at least this on-time level (default full)")
     ap.add_argument("--guess", action="store_true", help="add cfsim's guess that ASes sharing an IXP peer")
