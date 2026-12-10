@@ -1,0 +1,137 @@
+//! Our Round 9 on-time transit buys (submission/buy-r9/, 11 sellers), checked as the built wasm
+//! the website gets: the embedded deal, the bill ($0.50 per on-time Mb either way), the $50
+//! refund below 90% on time in our direction (seller pays us if it exceeds the bill), the $300
+//! cap both ways, and the bill each would have made on the real Round 8 readings.
+//!
+//!     cargo test --offline --locked --release --features wasm --test a4_buy_r9_files -- --ignored --nocapture
+#![cfg(feature = "wasm")]
+
+use competitive_net_sim::a4::{deal::Deal, settle::{self, SettleLimits}};
+use switch_program_types::{OutageW, ReadingW, A4_OUT_BORDER};
+
+const MB: u64 = 125_000; // bytes in one Mb
+const ROOT: &str = env!("CARGO_MANIFEST_DIR");
+
+/// (world, our AS, seller AS, seller team, file stem)
+const FILES: [(u32, u32, u32, &str, &str); 11] = [
+    (1, 5, 21, "Jumbo Comets", "w1_jal_buys_from_jumbo_comets"),
+    (1, 5, 9, "Claude 2", "w1_jal_buys_from_claude_2"),
+    (1, 5, 10, "LAN Lords", "w1_jal_buys_from_lan_lords"),
+    (2, 29, 19, "123455", "w2_jal_buys_from_123455"),
+    (2, 29, 14, "RedBull", "w2_jal_buys_from_redbull"),
+    (3, 13, 9, "Claude 2", "w3_jal_buys_from_claude_2"),
+    (3, 13, 10, "Anycast Badgers", "w3_jal_buys_from_anycast_badgers"),
+    (3, 13, 12, "Wi-Fighters", "w3_jal_buys_from_wi_fighters"),
+    (3, 13, 11, "Network Champions", "w3_jal_buys_from_network_champions"),
+    (3, 13, 19, "spatulameow", "w3_jal_buys_from_spatulameow"),
+    (4, 13, 10, "Bmobile", "w4_jal_buys_from_bmobile"),
+];
+
+fn file(name: &str) -> (Vec<u8>, Deal) {
+    let path = format!("{ROOT}/submission/buy-r9/{name}.wasm");
+    let wasm = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let deal = Deal::read(&wasm).unwrap_or_else(|e| panic!("{path}: {e}"));
+    (wasm, deal)
+}
+
+/// [we pay, they pay] in dollars after the cap.
+fn pay_with(name: &str, us: u32, them: u32, rows: Vec<ReadingW>, outages: Vec<OutageW>) -> [f64; 2] {
+    let (wasm, deal) = file(name);
+    let input = deal.agreement(&[us, them]).input(5000, 10000, rows, outages);
+    let (paid, _) = settle::settle(&wasm, &input, &[deal.cap as f64; 2], &SettleLimits::default())
+        .unwrap_or_else(|e| panic!("{name}: settle failed: {e}"));
+    [(paid[0] * 1e4).round() / 1e4, (paid[1] * 1e4).round() / 1e4]
+}
+
+fn row(from: u32, to: u32, class: u8, on_time: u64, late: u64, lost: u64) -> ReadingW {
+    ReadingW { from, to, class, bytes: (on_time + late + lost) * MB, on_time: on_time * MB, late: late * MB,
+        lost: lost * MB, ..Default::default() }
+}
+
+fn real(world: u32, round: u32, us: u32, them: u32) -> Vec<ReadingW> {
+    let path = format!("{ROOT}/runs/readings-w{world}-r{round}.csv");
+    let csv = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    csv.lines().skip(1).filter_map(|line| {
+        let f: Vec<&str> = line.split(',').collect();
+        let (from, to): (u32, u32) = (f[0].parse().ok()?, f[2].parse().ok()?);
+        if !((from, to) == (us, them) || (from, to) == (them, us)) { return None; }
+        let n = |i: usize| f[i].parse::<u64>().unwrap();
+        Some(ReadingW { from, to, epoch: n(4) as u32, class: n(7) as u8, bytes: n(9), on_time: n(10),
+            late: n(11), lost: n(12), returned: n(13), returned_on_time: n(14) })
+    }).collect()
+}
+
+fn mb(rows: &[ReadingW], f: impl Fn(&ReadingW) -> u64) -> f64 {
+    rows.iter().map(f).sum::<u64>() as f64 / MB as f64
+}
+
+#[test]
+#[ignore = "needs the built wasm"]
+fn deals_are_as_agreed() {
+    for (world, _, _, them, name) in FILES {
+        let (wasm, deal) = file(name);
+        assert_eq!(deal.world, world, "{name}");
+        assert_eq!(deal.parties, ["JalebiStreet", them], "{name}");
+        assert_eq!(deal.links, [("JalebiStreet".to_string(), them.to_string(), "transit".to_string())], "{name}: we buy");
+        assert_eq!((deal.cap, deal.rounds), (300, 1), "{name}");
+        let terms: Vec<(&str, i64)> = deal.terms.iter().map(|t| (t.0.as_str(), t.3)).collect();
+        assert_eq!(terms, [("price", 500_000), ("min_on_time", 900_000), ("refund", 50_000_000)], "{name}");
+        assert_eq!(wasmtime::Module::new(&wasmtime::Engine::default(), &wasm).unwrap().imports().count(), 0, "imports");
+    }
+}
+
+#[test]
+#[ignore = "needs the built wasm"]
+fn bills_refund_and_cap() {
+    for (_, us, them, _, name) in FILES {
+        let pay = |rows: Vec<ReadingW>| pay_with(name, us, them, rows, vec![]);
+        assert_eq!(pay(vec![]), [0.0, 0.0], "{name}: no readings");
+        assert_eq!(pay(vec![row(us, them, 1, 0, 0, 0)]), [0.0, 0.0], "{name}: zero readings");
+        // Bill: on-time Mb both ways x $0.50; late and lost free. Ours 95% on time: no refund.
+        for class in 1..=4 {
+            assert_eq!(pay(vec![row(us, them, class, 95, 3, 2), row(them, us, class, 60, 50, 5)]),
+                [77.5, -77.5], "{name}: class {class}");
+        }
+        // Exactly 90% on time ours: no refund. 89%: $50 back.
+        assert_eq!(pay(vec![row(us, them, 1, 90, 10, 0), row(them, us, 1, 100, 0, 0)]), [95.0, -95.0], "{name}: 90%");
+        assert_eq!(pay(vec![row(us, them, 1, 89, 6, 5), row(them, us, 1, 101, 0, 0)]), [45.0, -45.0], "{name}: 89%");
+        // Their direction late does not trigger the refund (only ours counts).
+        assert_eq!(pay(vec![row(us, them, 1, 100, 0, 0), row(them, us, 1, 0, 100, 0)]), [50.0, -50.0], "{name}: theirs late");
+        // Refund larger than the bill: the seller pays us the difference.
+        assert_eq!(pay(vec![row(us, them, 1, 20, 80, 0)]), [-40.0, 40.0], "{name}: seller pays");
+        assert_eq!(pay(vec![row(us, them, 1, 0, 0, 100)]), [-50.0, 50.0], "{name}: all lost");
+        // The only way we receive money is the refund: with ours >= 90% on time we never receive.
+        assert_eq!(pay(vec![row(them, us, 2, 0, 1000, 1000)]), [0.0, 0.0], "{name}: only their late traffic");
+        // Cap $300 both ways (bill 20000 Mb x $0.50 = $10000; with refund still capped).
+        assert_eq!(pay(vec![row(them, us, 2, 20_000, 0, 0)]), [300.0, -300.0], "{name}: cap");
+        assert_eq!(pay(vec![row(us, them, 2, 1_000, 9_000, 0)]), [300.0, -300.0], "{name}: cap with refund");
+        // Outage alone changes nothing.
+        let outage = OutageW { as_id: them, what: A4_OUT_BORDER, start_ms: 0, end_ms: 10000 };
+        assert_eq!(pay_with(name, us, them, vec![row(us, them, 1, 100, 0, 0)], vec![outage]), [50.0, -50.0], "{name}: outage");
+        // A full round's worth of rows runs within fuel.
+        let many: Vec<ReadingW> = (0..2000).map(|i| ReadingW { epoch: i / 8, ..row(if i % 2 == 0 { us } else { them },
+            if i % 2 == 0 { them } else { us }, (i % 4 + 1) as u8, 1, 0, 0) }).collect();
+        assert_eq!(pay(many), [1000.0 * 0.5, -500.0].map(|x: f64| x.clamp(-300.0, 300.0)), "{name}: 2000 rows");
+    }
+}
+
+#[test]
+#[ignore = "needs the real readings"]
+fn round_8_would_have_billed() {
+    for (world, us, them, team, name) in FILES {
+        let rows = real(world, 8, us, them);
+        let ours: Vec<ReadingW> = rows.iter().copied().filter(|r| r.from == us).collect();
+        let (all, on) = (mb(&rows, |r| r.bytes), mb(&rows, |r| r.on_time));
+        let (o_all, o_on) = (mb(&ours, |r| r.bytes), mb(&ours, |r| r.on_time));
+        let [we, they] = pay_with(name, us, them, rows, vec![]);
+        println!("R8W{world} {team} (AS{them}): {all:.1} Mb crossed, {on:.1} on time; ours {o_all:.1} Mb, {:.1}% on time; we pay ${we:.2}",
+            100.0 * o_on / o_all.max(1e-9));
+        assert_eq!(they, -we);
+        let expect = {
+            let mut b = 0.5 * on;
+            if o_all > 0.0 && o_on / o_all < 0.90 { b -= 50.0; }
+            b.clamp(-300.0, 300.0)
+        };
+        assert!((we - expect).abs() < 0.01, "{name}: {we} vs {expect}");
+    }
+}
