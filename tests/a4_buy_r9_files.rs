@@ -11,6 +11,11 @@ use switch_program_types::{OutageW, ReadingW, A4_OUT_BORDER};
 
 const MB: u64 = 125_000; // bytes in one Mb
 
+/// [user] free on-time Mb per round by sector distance: adjacent 140, non-adjacent 30.
+fn free(name: &str) -> u64 {
+    if ["w1_jal_buys_from_jumbo_comets", "w2_jal_buys_from_123455", "w2_jal_buys_from_redbull"].contains(&name) { 30 } else { 140 }
+}
+
 /// [user] smaller sellers get a $150 cap, the rest $300.
 fn cap(name: &str) -> f64 {
     if ["w1_jal_buys_from_jumbo_comets", "w2_jal_buys_from_redbull", "w4_jal_buys_from_bmobile"].contains(&name) { 150.0 } else { 300.0 }
@@ -76,7 +81,7 @@ fn deals_are_as_agreed() {
         assert_eq!(deal.links, [("JalebiStreet".to_string(), them.to_string(), "transit".to_string())], "{name}: we buy");
         assert_eq!((deal.cap as f64, deal.rounds), (cap(name), 1), "{name}");
         let terms: Vec<(&str, i64)> = deal.terms.iter().map(|t| (t.0.as_str(), t.3)).collect();
-        assert_eq!(terms, [("price", 500_000), ("refund", 500_000)], "{name}");
+        assert_eq!(terms, [("price", 500_000), ("free", free(name) as i64 * 1_000_000), ("refund", 500_000)], "{name}");
         assert_eq!(wasmtime::Module::new(&wasmtime::Engine::default(), &wasm).unwrap().imports().count(), 0, "imports");
     }
 }
@@ -85,9 +90,16 @@ fn deals_are_as_agreed() {
 #[ignore = "needs the built wasm"]
 fn bills_refund_and_cap() {
     for (_, us, them, _, name) in FILES {
-        let pay = |rows: Vec<ReadingW>| pay_with(name, us, them, rows, vec![]);
-        assert_eq!(pay(vec![]), [0.0, 0.0], "{name}: no readings");
-        assert_eq!(pay(vec![row(us, them, 1, 0, 0, 0)]), [0.0, 0.0], "{name}: zero readings");
+        let pay0 = |rows: Vec<ReadingW>| pay_with(name, us, them, rows, vec![]);
+        // The free allowance: exactly `free` on-time Mb costs nothing; 10 more cost $5.
+        assert_eq!(pay0(vec![row(them, us, 3, free(name), 0, 0)]), [0.0, 0.0], "{name}: free allowance");
+        assert_eq!(pay0(vec![row(them, us, 3, free(name) + 10, 0, 0)]), [5.0, -5.0], "{name}: past the allowance");
+        // [user] the late/lost refund still applies inside the free allowance.
+        assert_eq!(pay0(vec![row(us, them, 1, 20, 0, 10)]), [-5.0, 5.0], "{name}: refund inside allowance");
+        // Below, a filler row uses up the allowance so the rest bills as without it.
+        let pay = |mut rows: Vec<ReadingW>| { if !rows.is_empty() { rows.push(ReadingW { epoch: 1, ..row(them, us, 3, free(name), 0, 0) }); } pay_with(name, us, them, rows, vec![]) };
+        assert_eq!(pay0(vec![]), [0.0, 0.0], "{name}: no readings");
+        assert_eq!(pay0(vec![row(us, them, 1, 0, 0, 0)]), [0.0, 0.0], "{name}: zero readings");
         // Bill: on-time Mb both ways x $0.50; late and lost free. Ours 5 Mb late/lost: $2.50 back.
         for class in 1..=4 {
             assert_eq!(pay(vec![row(us, them, class, 95, 3, 2), row(them, us, class, 60, 50, 5)]),
@@ -108,7 +120,7 @@ fn bills_refund_and_cap() {
         assert_eq!(pay(vec![row(us, them, 2, 1_000, 9_000, 0)]), [-cap(name), cap(name)], "{name}: cap with refund");
         // Outage alone changes nothing.
         let outage = OutageW { as_id: them, what: A4_OUT_BORDER, start_ms: 0, end_ms: 10000 };
-        assert_eq!(pay_with(name, us, them, vec![row(us, them, 1, 100, 0, 0)], vec![outage]), [50.0, -50.0], "{name}: outage");
+        assert_eq!(pay_with(name, us, them, vec![row(us, them, 1, 100, 0, 0), ReadingW { epoch: 1, ..row(them, us, 3, free(name), 0, 0) }], vec![outage]), [50.0, -50.0], "{name}: outage");
         // A full round's worth of rows runs within fuel.
         let many: Vec<ReadingW> = (0..2000).map(|i| ReadingW { epoch: i / 8, ..row(if i % 2 == 0 { us } else { them },
             if i % 2 == 0 { them } else { us }, (i % 4 + 1) as u8, 1, 0, 0) }).collect();
@@ -129,7 +141,7 @@ fn round_8_would_have_billed() {
             100.0 * o_on / o_all.max(1e-9));
         assert_eq!(they, -we);
         let expect = {
-            let mut b = 0.5 * on;
+            let mut b = 0.5 * (on - free(name) as f64).max(0.0);
             b -= 0.5 * mb(&ours, |r| r.late + r.lost);
             b.clamp(-cap(name), cap(name))
         };
