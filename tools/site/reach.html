@@ -9,13 +9,13 @@
     color-scheme: light dark;
     --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df; --node: #d9d8d3; --other: #8a8983;
     --controls-bg: #eef4fc; --controls-border: #c9daf2; --ok: #2a78d6; --good: #1e7d32; --good-bg: #e6f4e7; --warn: #b26a00; --warn-bg: #fff4e0; --bad: #b3261e; --bad-bg: #fbe9e7;
-    --hue-1: #257de0; --hue-2: #f47230; --hue-3: #00b894;
+    --hue-1: #257de0; --hue-2: #f47230; --hue-3: #00b894; --ledger: #9b2fae;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #34332f; --node: #4a4944; --other: #8f8e86;
       --controls-bg: #1d2633; --controls-border: #34455e; --ok: #3987e5; --good: #7fd48a; --good-bg: #1c3320; --warn: #f0b056; --warn-bg: #3a2c14; --bad: #ff8a80; --bad-bg: #3b1f1c;
-      --hue-1: #338ced; --hue-2: #e76624; --hue-3: #00a888;
+      --hue-1: #338ced; --hue-2: #e76624; --hue-3: #00a888; --ledger: #d68be6;
     }
   }
   body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
@@ -70,6 +70,13 @@
   svg .chord.on { opacity: 1; stroke-width: 2.4; }
   svg .chord-label { font-size: 9px; fill: var(--ink-2); }
   svg .halo { pointer-events: none; }
+  svg .ledger { stroke: var(--ledger); stroke-width: 1.2; stroke-linecap: round; fill: none; pointer-events: none; }
+  svg .ledger.off { stroke-dasharray: 1 3; opacity: .8; }
+  svg .ledger-end { fill: var(--ledger); pointer-events: none; }
+  svg .ledger-label { font-size: 9px; fill: var(--ledger); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; pointer-events: none; }
+  .ledger-box { border-left: 3px solid var(--ledger); padding: 2px 0 4px 8px; margin: 0 0 8px; }
+  .ledger-box table td, .ledger-box table th { font-size: 12px; padding: 2px 4px; }
+  .ledger-box a { color: var(--ok); cursor: pointer; text-decoration: underline; }
   .info { cursor: help; color: var(--ok); font-weight: 700; }
   .tier { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -2px; margin-right: 4px; box-sizing: border-box; }
   .tier.seen { border: 2px solid var(--ink); }
@@ -90,12 +97,15 @@
   <span class="sep"></span>
   <span class="controls-label" title="What lights up when you hover or click a first hop (legend entry or table row). Hovering an AS on the ring always shows its own route.">Highlight <span class="info">ⓘ</span></span>
   <div class="seg" id="hlmode"></div>
+  <span class="sep"></span>
+  <label id="ledger-label"><input type="checkbox" id="ledger"> Ledger agreements <span class="info" id="ledger-info">ⓘ</span></label>
   <label id="guess-label" title="Adds cfsim's blanket assumption that every two other ASes sharing an IXP peer (others_default = peer_shared_ixp). Not evidence: a guess, drawn dotted."><input type="checkbox" id="guess"> + guess (assumed IXP peering)</label>
 </div>
 <p class="muted" style="margin:4px 0 10px">Shape = how the route to that AS is labelled (● customer, ■ peer, ◆ provider, dashed ○ Tier-1 default).
 Fill = the first hop that carries it: a hue for the three busiest carriers per world, dark grey for other carriers (labelled "via N"), light grey for a direct neighbour reached only on its own link.
 Hover or click an AS, a legend entry or a table row. Buys/sells use the route label and who pays on the first hop's peer/transit files for the logged round.
 Dashed chords are cross-ring links (dotted orange = microwave); a drawn path takes the chord when two hops share no IXP, red dotted when no known link explains it.
+Ledger agreements (when ticked): thin purple lines from the highlighted AS to each counterparty in the saved ledger pages, labelled with the agreement No. (dotted = not running in the logged round).
 "Everything it can reach": <span class="tier seen"></span>seen on a path in our logs (any round) · <span class="tier inferred"></span>inferred from agreements and logged paths (usual rule) · <span class="tier guess"></span>guess (assumed IXP peering, off unless ticked).</p>
 <div class="grid" id="worlds"></div>
 
@@ -132,6 +142,7 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
   const stored = (k, d) => { try { return localStorage.getItem("reach." + k) ?? d; } catch (e) { return d; } };
   let data = null, filter = "all", t1buy = true, hide = false;
   let hlMode = stored("highlight", "used") === "reach" ? "reach" : "used", showGuess = stored("guess", "0") === "1";
+  let showLedger = stored("ledger", "0") === "1";
   const views = [];  // one per world: { w, hops, sel, hover, ... }
 
   const hueVar = hue => hue === 1 || hue === 2 || hue === 3 ? `var(--hue-${hue})` : hue === "other" ? "var(--other)" : "var(--node)";
@@ -244,7 +255,8 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
       v.nodes.set(d.as_id, { g, hops: d.routes.map(r => r.first_hop), x, y });
     }
     v.marks = sv("g");
-    v.svg.append(v.marks);
+    v.ledgerG = sv("g");
+    v.svg.append(v.marks, v.ledgerG);
   }
 
   const ixpPoint = s => at(((s * 45) - 90) * Math.PI / 180, R);
@@ -338,6 +350,11 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
   function active(v) { return v.hover || v.sel; }
 
   function highlight(v) {
+    highlightRoutes(v);
+    drawLedger(v, active(v));
+  }
+
+  function highlightRoutes(v) {
     const t = active(v);
     v.paths.replaceChildren();
     for (const [h, item] of v.legendEls) item.classList.toggle("sel", !!t && t.type === "hop" && t.id === h.as_id);
@@ -501,6 +518,12 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
   }
 
   function showDetail(v) {
+    showRouteDetail(v);
+    const t = active(v), as = ledgerAs(v, t);
+    if (showLedger && as !== null) v.side.prepend(...ledgerDetail(v, as));
+  }
+
+  function showRouteDetail(v) {
     const t = active(v), w = v.w;
     if (!t) {
       v.side.replaceChildren(el("div", { class: "muted" }, "Hover or click an AS, legend entry or table row."),
@@ -537,6 +560,90 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
       items.push(...hopDetail(v, v.hops.get(r.first_hop), false));
     }
     v.side.replaceChildren(...items);
+  }
+
+  // ---- ledger agreements (saved ledger pages: pair, No., rounds; no kind, direction or terms) ----
+  const ledgerTime = s => s ? new Date(s + ":00").toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) + " CT" : null;
+  function ledgerAs(v, t) {
+    if (!t) return null;
+    if (t.type === "us") return v.w.our_as;
+    if ((t.type === "hop" || t.type === "dest") && t.id !== TIER1) return t.id;
+    return null;
+  }
+  function ledgerRows(w, as) {
+    // This AS's ledger agreements, each with the counterparty `cp` (null = team not on this world's map).
+    return ((w.ledger || {}).agreements || []).filter(a => a.a_as === as || a.b_as === as)
+      .map(a => ({ ...a, cp: a.a_as === as ? a.b_as : a.a_as, cpTeam: a.a_as === as ? a.b : a.a }));
+  }
+  function drawLedger(v, t) {
+    v.ledgerG.replaceChildren();
+    const as = ledgerAs(v, t);
+    if (!showLedger || as === null) return;
+    const from = point(v, as);
+    if (!from) return;
+    const byCp = new Map();
+    for (const a of ledgerRows(v.w, as)) if (a.cp !== null && a.cp !== undefined) byCp.set(a.cp, [...(byCp.get(a.cp) || []), a]);
+    for (const [cp, list] of byCp) {
+      const to = point(v, cp);
+      if (!to) continue;
+      const on = list.some(a => a.active_logged);
+      v.ledgerG.append(sv("line", { x1: from[0], y1: from[1], x2: to[0], y2: to[1], class: "ledger" + (on ? "" : " off") }),
+        sv("circle", { cx: to[0], cy: to[1], r: 2.5, class: "ledger-end" }));
+      // Label near the counterparty's end, so labels fanning out of one AS do not pile up.
+      const lx = to[0] + (from[0] - to[0]) * .14, ly = to[1] + (from[1] - to[1]) * .14;
+      v.ledgerG.append(sv("text", { x: lx, y: ly, "text-anchor": "middle", class: "ledger-label" }, "No. " + list.map(a => a.no).join(", ")));
+      const n = v.nodes.get(cp);
+      if (n && n.g.style.opacity !== "1") { n.g.style.opacity = "1"; n.g.style.display = "inline"; }
+    }
+  }
+  function ledgerDetail(v, as) {
+    const w = v.w, L = w.ledger, meta = data.ledger, n = w.next_round, r = w.round;
+    const team = w.destinations.find(d => d.as_id === as)?.team || "";
+    if (!L) return [el("div", { class: "ledger-box muted" }, "No saved ledger pages (a4-notes/ledger-*.tsv).")];
+    const rows = ledgerRows(w, as).sort((a, b) => (a.cp ?? 999) - (b.cp ?? 999) || a.no - b.no);
+    const box = el("div", { class: "ledger-box" },
+      el("h4", { style: "margin-top:0" }, `Ledger agreements of AS ${as} ${team}${as === w.our_as ? " (us)" : ""} · ${rows.length}`),
+      el("div", { class: "muted" }, `From the saved ledger pages: entries ${ledgerTime(meta.oldest)} to ${ledgerTime(meta.newest)}. ` +
+        "Older agreements not signed or renewed since are missing (multi-round terms signed before then, too). No kind, direction or terms."));
+    const flag = a => {
+      if (a.active_next) return pill("ok", "yes");
+      if (a.renews_next === "yes") return pill("ok", "renews");
+      if (a.renews_next === "no") return pill("bad", "declined");
+      if (a.renews_next === "unknown") return el("span", { title: `Term ends after Round ${n - 1}: renews at the cutoff unless either side declined; the ledger does not show declines.` }, pill("warn", "renews?"));
+      return pill("", "no");
+    };
+    const cpCell = a => {
+      const label = a.cp === null || a.cp === undefined ? `${a.cpTeam} (not on this map)` : `AS ${a.cp} ${a.cpTeam}`;
+      if (as === w.our_as && v.hops.has(a.cp)) {
+        const link = el("a", { title: "Show this first hop's agreements from state.json" }, label);
+        link.onclick = e => { e.stopPropagation(); v.sel = { type: "hop", id: a.cp }; v.hover = null; highlight(v); showDetail(v); };
+        return link;
+      }
+      return label;
+    };
+    if (rows.length) box.append(el("table", {},
+      el("tr", {}, ...["Counterparty", "No.", "Rounds", `R${r}`, `R${n}`].map(h => el("th", {}, h))),
+      ...rows.map(a => el("tr", {},
+        el("td", {}, cpCell(a),
+          el("div", { class: "muted" }, [a.signed ? "signed " + ledgerTime(a.signed) : "signed before the pages", a.renewed ? "renewed " + ledgerTime(a.renewed) : null].filter(Boolean).join("; ")),
+          a.state ? el("div", {}, pill("good", `ours: state.json #${a.state.id}`), el("span", { class: "muted" },
+          `${a.state.status}${a.state.kinds.length ? " · " + a.state.kinds.join("+") : ""}${a.state.in_force ? ` · Rounds ${a.state.in_force[0]}–${a.state.in_force[1]}` : ""}${a.state.declined_by ? ` · renewal declined by ${a.state.declined_by}` : ""}`)) : null),
+        el("td", { class: "num" }, String(a.no)),
+        el("td", {}, `${a.rounds[0]}–${a.rounds[1]}`),
+        el("td", {}, a.active_logged ? pill("ok", "yes") : pill("", "no")),
+        el("td", {}, flag(a))))));
+    else box.append(el("div", { class: "muted" }, "No ledger agreement in the saved pages."));
+    const pays = (L.payments || []).filter(p => p.from_as === as || p.to_as === as);
+    if (pays.length) box.append(el("h4", {}, `Payments (ledger; our pairs only) · ${pays.length}`),
+      ...pays.map(p => el("div", {}, `R${p.round} · ${p.from} (AS ${p.from_as ?? "?"}) → ${p.to} (AS ${p.to_as ?? "?"}) · ${money(p.amount)}`, el("span", { class: "muted" }, ` · ${ledgerTime(p.when)}`))));
+    else if (as !== w.our_as) box.append(el("div", { class: "muted" }, "Payments: the ledger shows them only for our own pairs."));
+    if (as === w.our_as && L.missing_ours.length) box.append(el("h4", {}, "Signed in state.json, not in the ledger pages"),
+      ...L.missing_ours.map(m => el("div", { class: "muted" }, `#${m.id} with ${m.teams.map((t, i) => `${t} (AS ${m.as_ids[i] ?? "?"})`).join(", ")}${m.in_force ? ` · Rounds ${m.in_force[0]}–${m.in_force[1]}` : ""}`)));
+    const gaps = (L.gaps || []).filter(g => g.a === as || g.b === as);
+    if (gaps.length) box.append(el("h4", {}, "Ledger vs inferred relationships"),
+      ...gaps.map(g => el("div", {}, pill("warn", "ledger"), g.note, el("div", { class: "muted" }, "Inferred: " + g.why))));
+    if (L.unknown_teams.length) box.append(el("div", { class: "muted" }, `Teams in this world's ledger rows not on the map: ${L.unknown_teams.join(", ")}`));
+    return [box];
   }
 
   function refresh() { for (const v of views) { highlight(v); showDetail(v); } }
@@ -585,6 +692,16 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
     const g = document.getElementById("guess");
     g.checked = showGuess;
     g.onchange = e => { showGuess = e.target.checked; store("guess", showGuess ? "1" : "0"); refresh(); };
+    const lg = document.getElementById("ledger");
+    const lm = data.ledger;
+    const ltip = lm ? "Draws the highlighted AS's agreements from the saved ledger pages (a4-notes/ledger-*.tsv) as purple lines, and lists them in the side panel. " +
+      `Pages: ${lm.files.map(f => `${f.file} (${f.saved || "saved time unknown"})`).join("; ")}. ` +
+      `Entries ${ledgerTime(lm.oldest)} to ${ledgerTime(lm.newest)}; ${lm.unparsed} unparsed line(s). ${lm.note}`
+      : "No saved ledger pages (a4-notes/ledger-*.tsv).";
+    document.getElementById("ledger-label").title = ltip;
+    document.getElementById("ledger-info").title = ltip;
+    lg.checked = showLedger;
+    lg.onchange = e => { showLedger = e.target.checked; store("ledger", showLedger ? "1" : "0"); refresh(); };
     document.getElementById("t1buy").onchange = e => { t1buy = e.target.checked; applyFilter(); };
     document.getElementById("hide").onchange = e => { hide = e.target.checked; applyFilter(); };
     render();

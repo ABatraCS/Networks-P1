@@ -1,6 +1,6 @@
 """Route map: which AS we reach through which first hop, joined to that first hop's agreements.
 
-Reads only saved files (state.json, statements, switch logs); never the website.
+Reads only saved files (state.json, statements, switch logs, saved ledger pages); never the website.
 Routes are the ones our switch logged at t_ms=0 of the latest round with a log in each
 world (post-rank selections, collapsed to one route per destination). Terms are known
 for the first hop only: what a first hop pays onward is its own business.
@@ -504,11 +504,205 @@ def segment_via(a, b, links):
     return {"a": a, "b": b, "unknown": True}
 
 
+# ---- ledger: every team's signed/renewed agreements, from saved ledger pages ----------------
+#
+# The ledger page (saved by a person as a4-notes/ledger-YYYY-MM-DD.tsv) lists, for every world,
+# "A ↔ B · agreement No. N · Rounds a–b" when an agreement is signed or renewed, and payments for
+# our own pairs only. It has no kind (peer/transit), no direction and no terms: we show it, never
+# turn it into relationships.
+
+LEDGER_AGREEMENT = re.compile(r"^(?P<a>.+?)\s+↔\s+(?P<b>.+?)\s+·\s+agreement No\.\s*(?P<no>\d+)\s+·\s+"
+                              r"Rounds?\s+(?P<r1>\d+)(?:\s*[–—-]\s*(?P<r2>\d+))?$")
+LEDGER_PAYMENT = re.compile(r"^(?P<a>.+?)\s+→\s+(?P<b>.+?)\s+·\s+\$(?P<amount>[\d,]+(?:\.\d+)?)\s+·\s+Round\s+(?P<round>\d+)$")
+LEDGER_CUTOFF = re.compile(r"^Round\s+(?P<round>\d+)\s+snapshot\b")
+MONTHS = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}
+
+
+def ledger_time(text, year):
+    """'Mon Dec 7 22:07' (CT, no year on the page) -> '2026-12-07T22:07', or None."""
+    m = re.fullmatch(r"\s*(?:\w{3}\s+)?(\w{3})\s+(\d{1,2})\s+(\d{1,2}):(\d{2})\s*", text)
+    if not m or m[1] not in MONTHS:
+        return None
+    return f"{year:04d}-{MONTHS[m[1]]:02d}-{int(m[2]):02d}T{int(m[3]):02d}:{m[4]}"
+
+
+def parse_ledger_line(line, year):
+    """One TSV row -> {'kind': 'agreement'|'payment'|'cutoff', ...}, 'header'/'comment'/'blank', or None (unparsed)."""
+    raw = line.rstrip("\r\n")
+    if not raw.strip():
+        return "blank"
+    if raw.startswith("#"):
+        return "comment"
+    cols = raw.split("\t")
+    if cols[:4] == ["When", "World", "Kind", "What"]:
+        return "header"
+    if len(cols) != 4:
+        return None
+    when_txt, world_txt, kind, what = (c.strip() for c in cols)
+    when = ledger_time(when_txt, year)
+    if when is None:
+        return None
+    if kind == "cutoff":
+        m = LEDGER_CUTOFF.match(what)
+        return {"kind": "cutoff", "when": when, "when_text": when_txt, "round": int(m["round"])} if m else None
+    wm = re.fullmatch(r"W(\d+)", world_txt)
+    if not wm:
+        return None
+    world = int(wm[1])
+    if kind in ("agreement signed", "agreement renewed"):
+        m = LEDGER_AGREEMENT.match(what)
+        if not m:
+            return None
+        r1 = int(m["r1"])
+        return {"kind": "agreement", "event": kind.split()[1], "when": when, "when_text": when_txt, "world": world,
+                "a": m["a"], "b": m["b"], "no": int(m["no"]), "rounds": [r1, int(m["r2"] or r1)]}
+    if kind == "payment":
+        m = LEDGER_PAYMENT.match(what)
+        if not m:
+            return None
+        return {"kind": "payment", "when": when, "when_text": when_txt, "world": world, "from": m["a"], "to": m["b"],
+                "amount": float(m["amount"].replace(",", "")), "round": int(m["round"])}
+    return None
+
+
+def load_ledger(paths):
+    """Saved ledger pages -> agreements deduped by (world, No.), payments, cutoffs, file notes, unparsed count.
+
+    Files are read oldest name first, so the newest file wins on duplicates. An agreement keeps the rounds
+    range of its latest entry, its first 'signed' time and its last 'renewed' time."""
+    files, agreements, payments, cutoffs, unparsed = [], {}, {}, {}, []
+    for path in sorted(Path(p) for p in paths):
+        m = re.search(r"(\d{4})-(\d{2})-(\d{2})", path.name)
+        year = int(m[1]) if m else 2026
+        comments, entries = [], 0
+        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            got = parse_ledger_line(line, year)
+            if got == "comment":
+                comments.append(line.lstrip("# ").strip())
+                continue
+            if got in ("blank", "header"):
+                continue
+            if got is None:
+                unparsed.append({"file": path.name, "line": i, "text": line[:200]})
+                continue
+            entries += 1
+            if got["kind"] == "cutoff":
+                cutoffs[got["round"]] = got
+            elif got["kind"] == "payment":
+                payments[(got["world"], got["from"], got["to"], got["round"], got["amount"])] = got
+            else:
+                key = (got["world"], got["no"])
+                old = agreements.get(key)
+                a = old or {"world": got["world"], "no": got["no"], "signed": None, "renewed": None,
+                            "latest": None, "entries": 0}
+                a["entries"] += 1
+                if a["latest"] is None or got["when"] >= a["latest"]:
+                    a.update(latest=got["when"], a=got["a"], b=got["b"], rounds=got["rounds"])
+                if got["event"] == "signed" and (a["signed"] is None or got["when"] < a["signed"]):
+                    a["signed"] = got["when"]
+                if got["event"] == "renewed" and (a["renewed"] is None or got["when"] > a["renewed"]):
+                    a["renewed"] = got["when"]
+                agreements[key] = a
+        files.append({"file": path.name, "saved": comments[0] if comments else None, "notes": comments, "entries": entries})
+    times = [a["signed"] or a["renewed"] for a in agreements.values()]
+    return {"files": files, "agreements": sorted(agreements.values(), key=lambda a: (a["world"], a["no"])),
+            "payments": sorted(payments.values(), key=lambda p: (p["world"], p["round"], p["when"])),
+            "cutoffs": [cutoffs[r] for r in sorted(cutoffs)], "unparsed": unparsed,
+            "oldest": min(times) if times else None, "newest": max(times) if times else None}
+
+
+def ledger_world(ledger, world, map_rows, our_as, logged_round, n, state=None, known=(), hop_ids=()):
+    """The ledger's agreements and payments for one world, mapped team -> AS id, with round flags,
+    our state.json files joined by No., and contradictions with inferred relationships."""
+    if not ledger:
+        return None
+    by_team = {m.get("team"): m["as_id"] for m in map_rows if m.get("team")}
+    teams = {m["as_id"]: m.get("team") for m in map_rows}
+    state = state or {}
+    ours = {f["id"]: f for f in state.get("agreement_files", []) if str(f.get("world")) == str(world)}
+    rows, unknown = [], set()
+    for a in ledger["agreements"]:
+        if a["world"] != int(world):
+            continue
+        a_as, b_as = by_team.get(a["a"]), by_team.get(a["b"])
+        for t, x in ((a["a"], a_as), (a["b"], b_as)):
+            if x is None:
+                unknown.add(t)
+        r1, r2 = a["rounds"]
+        row = dict(a, a_as=a_as, b_as=b_as, active_logged=r1 <= logged_round <= r2, active_next=r1 <= n <= r2,
+                   renews_next=None)
+        if not row["active_next"] and r2 == n - 1:
+            row["renews_next"] = "unknown"  # renews at the cutoff unless declined; the ledger shows no declines
+        f = ours.get(a["no"]) if our_as in (a_as, b_as) else None
+        if f is not None:
+            row["state"] = {"id": f["id"], "status": f.get("status"), "in_force": f.get("in_force"),
+                            "kinds": sorted({link[2] for link in f.get("links") or []}),
+                            "declined_by": f.get("renewal_declined_by")}
+            if row["renews_next"] == "unknown":
+                row["renews_next"] = "yes" if renews(f, n) else "no"
+        rows.append(row)
+    pair = {}
+    for r in rows:
+        if r["a_as"] is not None and r["b_as"] is not None:
+            pair.setdefault(frozenset((r["a_as"], r["b_as"])), []).append(r)
+    pays = []
+    for p in ledger["payments"]:
+        if p["world"] == int(world):
+            pays.append(dict(p, from_as=by_team.get(p["from"]), to_as=by_team.get(p["to"])))
+    # Contradictions: an inferred relationship (or a first hop of ours) with no ledger entry for the pair,
+    # or with ledger entries none of which covers the logged round.
+    gaps, done = [], set()
+    checks = [(e["buyer"], e["seller"], e["why"]) for e in known]
+    us_team = state.get("team")
+    for h in hop_ids:
+        if h == TIER1 or not teams.get(h):
+            continue
+        # Our own pairs: state.json is the record; a signed file covering the logged round settles it.
+        if any(f.get("status") == "signed" and covers(f.get("in_force"), logged_round)
+               and {us_team, teams[h]} <= {p["team"] for p in f.get("parties") or []} for f in ours.values()):
+            continue
+        checks.append((our_as, h, f"our switch routes via AS {h} in R{logged_round}; no signed state.json file covers it"))
+    for x, y, why in checks:
+        key = frozenset((x, y))
+        if key in done or x == y or TIER1 in (x, y):
+            continue
+        done.add(key)
+        found = pair.get(key, [])
+        if not found:
+            gaps.append({"a": x, "b": y, "why": why, "issue": "none",
+                         "note": f"no ledger entry for {x}–{y} since the saved pages begin (may predate them)"})
+        elif not any(r["active_logged"] for r in found):
+            gaps.append({"a": x, "b": y, "why": why, "issue": "not_logged_round",
+                         "note": f"ledger entries for {x}–{y} ({', '.join('No. ' + str(r['no']) + ' R' + str(r['rounds'][0]) + '–' + str(r['rounds'][1]) for r in found)}) "
+                                 f"do not cover Round {logged_round}"})
+    missing_ours = []
+    for f in ours.values():
+        if f.get("status") == "signed" and (covers(f.get("in_force"), logged_round) or covers(f.get("in_force"), n)) \
+                and f["id"] not in {r["no"] for r in rows}:
+            others = [p["team"] for p in f.get("parties") or [] if p["team"] != state.get("team")]
+            missing_ours.append({"id": f["id"], "in_force": f.get("in_force"), "teams": others,
+                                 "as_ids": [by_team.get(t) for t in others]})
+    return {"agreements": rows, "payments": pays, "unknown_teams": sorted(unknown), "gaps": gaps,
+            "missing_ours": missing_ours, "counts": {"agreements": len(rows), "payments": len(pays)}}
+
+
+def ledger_meta(ledger):
+    if not ledger:
+        return None
+    return {"files": ledger["files"], "unparsed": len(ledger["unparsed"]), "unparsed_examples": ledger["unparsed"][:5],
+            "oldest": ledger["oldest"], "newest": ledger["newest"], "cutoffs": ledger["cutoffs"],
+            "note": "Only agreements signed or renewed in the window the saved pages cover appear: the pages go back "
+                    "to the Round 7 cutoff renewals, so an older agreement not renewed since is missing. The ledger "
+                    "gives no kind (peer/transit), direction or terms for other teams' deals, and payments only for our own pairs."}
+
+
 # ---- world --------------------------------------------------------------------------------
 
-def world_report(state, world, logged_round, rows, statement, rules, history=None, assumptions=None, assumptions_name=None):
+def world_report(state, world, logged_round, rows, statement, rules, history=None, assumptions=None, assumptions_name=None,
+                 ledger=None):
     """history: {round: routes_offered rows} of every logged round (default: only the logged one);
-    assumptions: cfsim's assumptions dict for this world (other ASes' links, hardware)."""
+    assumptions: cfsim's assumptions dict for this world (other ASes' links, hardware);
+    ledger: load_ledger()'s result (saved ledger pages), shown as is."""
     w = state["worlds"][str(world)]
     our_as = w["seat"]["as_id"]
     n = state["next_round"]["n"]
@@ -581,6 +775,8 @@ def world_report(state, world, logged_round, rows, statement, rules, history=Non
             "destinations": destinations, "first_hops": first_hops, "backup_self": backup_self,
             "neighbours": sorted(neighbours), "tier1_default": default, "cross_ring": cross,
             "ixps": {str(m["as_id"]): sorted(ixps_of(m["as_id"])) for m in map_rows},
+            "ledger": ledger_world(ledger, world, map_rows, our_as, logged_round, n, state, known,
+                                   [h["as_id"] for h in first_hops]),
             "reach_sources": {"logged_rounds": sorted(history), "assumptions": assumptions_name,
                               "known_edges": len(known), "guess_edges": len(guesses)},
             "notes": ["Terms are known for the first hop only; what it pays onward is its own business.",
@@ -620,6 +816,7 @@ def build(roots, log_roots=(), replay_roots=()):
     rules = json.loads(rules_path.read_text()) if rules_path.is_file() else {}
     found = inputs.find_rounds(roots, [Path(r) for r in log_roots])
     latest = latest_logged(found)
+    ledger = load_ledger(sorted((ROOT / "a4-notes").glob("ledger-*.tsv")))
     worlds = []
     for w in sorted(state.get("worlds", {}), key=int):
         files = latest.get(int(w))
@@ -639,10 +836,10 @@ def build(roots, log_roots=(), replay_roots=()):
             apath = assumptions_path(int(w), files.round)
             assumptions = json.loads(apath.read_text()) if apath else None
             report = world_report(state, w, files.round, rows, statement, rules, history, assumptions,
-                                  str(apath.relative_to(ROOT)) if apath else None)
+                                  str(apath.relative_to(ROOT)) if apath else None, ledger)
             report["log"] = str(files.log)
             worlds.append(report)
         except (OSError, ValueError, KeyError) as error:
             worlds.append({"world": int(w), "round": files.round, "error": str(error)})
     return {"as_of": state.get("as_of"), "team": state.get("team"), "next_round": state.get("next_round"),
-            "tier1_fee_per_mb": rules.get("tier1_fee_per_mb"), "worlds": worlds}
+            "tier1_fee_per_mb": rules.get("tier1_fee_per_mb"), "ledger": ledger_meta(ledger), "worlds": worlds}

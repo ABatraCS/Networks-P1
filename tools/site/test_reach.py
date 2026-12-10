@@ -1,8 +1,16 @@
-"""Route map: route collapse, backup-to-self, Tier-1 default, alias join, next-round coverage, buy/sell."""
+"""Route map: route collapse, backup-to-self, Tier-1 default, alias join, next-round coverage, buy/sell, ledger."""
+import re
+import shutil
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 from tools.site.reach import (assign_hues, classify, collapse, cross_ring_links, edge, fmt_term, graph, guess_edges,
-                              hop_reach, offered, path_edges, segment_via, world_report)
+                              hop_reach, ledger_world, load_ledger, offered, parse_ledger_line, path_edges, segment_via,
+                              world_report)
+
+PAGE = Path(__file__).with_name("reach.html")
 
 US = "Us"
 
@@ -257,6 +265,125 @@ class CrossRingTest(unittest.TestCase):
                               {"id": 9, "key": "cross_ring.ordinary", "state": "in inventory, not installed"}]}
         links = cross_ring_links(assumptions, world, 5)
         self.assertEqual(sorted((l["as"], l["ixp"], l["far"]) for l in links), [(5, 2, 6), (19, 4, 0)])
+
+
+OLD_PAGE = """# Ledger page, saved 2026-12-07 ~15:10 CT.
+# Older entries were not saved.
+When\tWorld\tKind\tWhat
+Mon Dec 7 12:01\tW1\tagreement signed\tFar ↔ Carrier · agreement No. 30 · Rounds 8–10
+Fri Dec 4 22:07\tW1\tpayment\tCustomer → Us · $1,212.60 · Round 7
+Fri Dec 4 22:00\tW1\tagreement renewed\tUs ↔ Carrier · agreement No. 10 · Rounds 7–7
+Fri Dec 4 22:00\tW1\tagreement renewed\tCarrier ↔ Net_doesn't work · agreement No. 31 · Rounds 7–7
+Fri Dec 4 22:00\t—\tcutoff\tRound 7 snapshot · sha256 9fa2
+Fri Dec 4 21:00\tW1\tagreement signed\tsomething we do not know
+"""
+NEW_PAGE = """# Ledger page, saved 2026-12-09.
+When\tWorld\tKind\tWhat
+Wed Dec 9 12:01\tW2\tagreement signed\tFar ↔ Carrier · agreement No. 30 · Rounds 9–9
+Mon Dec 7 22:07\tW1\tpayment\tUs → Carrier · $186.44 · Round 8
+Mon Dec 7 22:00\tW1\tagreement renewed\tUs ↔ Carrier · agreement No. 10 · Rounds 8–8
+Mon Dec 7 22:00\tW1\tagreement renewed\tFar ↔ Carrier · agreement No. 30 · Rounds 8–10
+"""
+
+
+class LedgerTest(unittest.TestCase):
+    def ledger(self):
+        d = Path(tempfile.mkdtemp())
+        (d / "ledger-2026-12-07.tsv").write_text(OLD_PAGE, encoding="utf-8")
+        (d / "ledger-2026-12-09.tsv").write_text(NEW_PAGE, encoding="utf-8")
+        return load_ledger(sorted(d.glob("ledger-*.tsv")))
+
+    def test_line_formats(self):
+        a = parse_ledger_line("Wed Dec 9 12:01\tW4\tagreement signed\tLucky Comets ↔ GPT 2 · agreement No. 2151 · Rounds 9–9", 2026)
+        self.assertEqual((a["kind"], a["event"], a["world"], a["a"], a["b"], a["no"], a["rounds"], a["when"]),
+                         ("agreement", "signed", 4, "Lucky Comets", "GPT 2", 2151, [9, 9], "2026-12-09T12:01"))
+        r = parse_ledger_line("Fri Dec 4 22:00\tW1\tagreement renewed\tRapid Otters ↔ 123455 · agreement No. 1650 · Rounds 7–7", 2026)
+        self.assertEqual((r["event"], r["b"], r["rounds"]), ("renewed", "123455", [7, 7]))
+        p = parse_ledger_line("Mon Dec 7 22:07\tW4\tpayment\tJalebiStreet → GPT 1 · $186.44 · Round 8", 2026)
+        self.assertEqual((p["from"], p["to"], p["amount"], p["round"]), ("JalebiStreet", "GPT 1", 186.44, 8))
+        self.assertEqual(parse_ledger_line("# saved", 2026), "comment")
+        self.assertEqual(parse_ledger_line("When\tWorld\tKind\tWhat", 2026), "header")
+        self.assertIsNone(parse_ledger_line("Mon Dec 7 22:07\tW4\tpayment\tnonsense", 2026))
+
+    def test_dedupe_across_files(self):
+        L = self.ledger()
+        self.assertEqual(len(L["unparsed"]), 1)
+        self.assertEqual([f["saved"] for f in L["files"]], ["Ledger page, saved 2026-12-07 ~15:10 CT.", "Ledger page, saved 2026-12-09."])
+        by = {(a["world"], a["no"]): a for a in L["agreements"]}
+        self.assertEqual(sorted(by), [(1, 10), (1, 30), (1, 31), (2, 30)])  # same No. in another world is another agreement
+        self.assertEqual(by[(1, 10)]["rounds"], [8, 8])  # latest entry's range
+        self.assertEqual((by[(1, 10)]["signed"], by[(1, 10)]["renewed"]), (None, "2026-12-07T22:00"))
+        self.assertEqual((by[(1, 30)]["signed"], by[(1, 30)]["renewed"], by[(1, 30)]["rounds"]),
+                         ("2026-12-07T12:01", "2026-12-07T22:00", [8, 10]))
+        self.assertEqual(by[(1, 31)]["b"], "Net_doesn't work")
+        self.assertEqual([(p["from"], p["amount"]) for p in L["payments"]], [("Customer", 1212.6), ("Us", 186.44)])
+        self.assertEqual([c["round"] for c in L["cutoffs"]], [7])
+
+    def test_world_mapping_flags_and_gaps(self):
+        st = state([signed(10, [("Us", "Carrier", "transit")], [6, 8], [PRICE])])
+        known = [edge(3, 2, "transit", "3 buys transit from 2", "t"), edge(4, 5, "peer", "4–5 peer", "t")]
+        L = ledger_world(self.ledger(), "1", st["worlds"]["1"]["map"], 1, 8, 9, st, known, [2, 4, 100])
+        rows = {a["no"]: a for a in L["agreements"]}
+        self.assertEqual((rows[10]["a_as"], rows[10]["b_as"]), (1, 2))
+        self.assertTrue(rows[10]["active_logged"])
+        self.assertFalse(rows[10]["active_next"])
+        self.assertEqual(rows[10]["renews_next"], "yes")  # ours: state.json says nobody declined
+        self.assertEqual(rows[10]["state"]["id"], 10)
+        self.assertTrue(rows[30]["active_logged"] and rows[30]["active_next"])
+        self.assertIsNone(rows[31]["b_as"])
+        self.assertEqual(L["unknown_teams"], ["Net_doesn't work"])
+        self.assertEqual([(p["from_as"], p["to_as"]) for p in L["payments"]], [(4, 1), (1, 2)])
+        gaps = {(g["a"], g["b"]): g for g in L["gaps"]}
+        self.assertNotIn((3, 2), gaps)  # Far ↔ Carrier is on the ledger
+        self.assertEqual(gaps[(4, 5)]["issue"], "none")
+        self.assertIn((1, 4), gaps)  # we route via 4 with no signed file and no ledger entry
+        self.assertNotIn((1, 2), gaps)  # our file #10 covers Round 8
+
+    def test_renewal_unknown_for_other_teams(self):
+        L = self.ledger()
+        L["agreements"].append({"world": 1, "no": 40, "a": "Far", "b": "Customer", "rounds": [8, 8],
+                                "signed": None, "renewed": "x", "latest": "x", "entries": 1})
+        st = state([])
+        rows = {a["no"]: a for a in ledger_world(L, "1", st["worlds"]["1"]["map"], 1, 8, 9, st)["agreements"]}
+        self.assertEqual(rows[40]["renews_next"], "unknown")
+        self.assertIsNone(rows[30]["renews_next"])
+
+    def test_report_carries_ledger(self):
+        rep = world_report(state([]), "1", 8, ROWS, {}, {}, ledger=self.ledger())
+        self.assertEqual(rep["ledger"]["counts"], {"agreements": 3, "payments": 2})
+        self.assertIsNone(world_report(state([]), "1", 8, ROWS, {}, {})["ledger"])
+
+    @unittest.skipUnless(shutil.which("node"), "Node needed for page tests")
+    def test_page_draws_ledger_lines_only_when_ticked(self):
+        script = re.search(r"<script>(.*)</script>", PAGE.read_text(), re.S)[1].rsplit("load();", 1)[0]
+        checks = r"""
+const assert = require('node:assert/strict');
+class Node { constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.style = {}; this.classList = { toggle() {}, add() {}, remove() {} }; }
+  append(...c) { this.children.push(...c); } prepend(...c) { this.children.unshift(...c); } replaceChildren(...c) { this.children = c; }
+  setAttribute(k, v) { this.attrs[k] = v; } addEventListener() {} }
+global.document = { createElement: t => new Node(t), createElementNS: (ns, t) => new Node(t), querySelectorAll: () => [] };
+const ag = (no, a_as, b_as, a, b, on) => ({ no, a_as, b_as, a, b, rounds: [8, 8], active_logged: on, active_next: false, renews_next: 'unknown', signed: null, renewed: '2026-12-07T22:00' });
+const w = { our_as: 13, round: 8, next_round: 9, destinations: [{ as_id: 13, sector: 3, slot: 1, team: 'Us' }, { as_id: 19, sector: 4, slot: 3, team: 'X' }, { as_id: 17, sector: 4, slot: 1, team: 'G' }],
+  ledger: { agreements: [ag(509, 19, 13, 'X', 'Us', true), ag(879, 19, 17, 'X', 'G', false), ag(5, 2, 3, 'A', 'B', true)], payments: [], gaps: [], missing_ours: [], unknown_teams: [] } };
+data = { ledger: { oldest: '2026-12-04T22:00', newest: '2026-12-09T12:01', files: [], unparsed: 0, note: '' } };
+const v = { w, hops: new Map(), nodes: new Map(), ledgerG: new Node('g'), side: new Node('div') };
+showLedger = false;
+drawLedger(v, { type: 'dest', id: 19 });
+assert.equal(v.ledgerG.children.length, 0);
+showLedger = true;
+drawLedger(v, { type: 'dest', id: 19 });
+const lines = v.ledgerG.children.filter(c => c.tag === 'line');
+assert.equal(lines.length, 2);
+assert.ok(lines.some(l => l.attrs.class === 'ledger off'));
+const labels = v.ledgerG.children.filter(c => c.tag === 'text').map(c => c.children.join(''));
+assert.deepEqual(labels.sort(), ['No. 509', 'No. 879']);
+drawLedger(v, { type: 'hop', id: 100 });
+assert.equal(v.ledgerG.children.length, 0);
+const text = n => typeof n === 'string' ? n : [n.textContent || '', ...(n.children || []).map(text)].join(' ');
+const panel = text({ children: ledgerDetail(v, 19) });
+for (const s of ['Ledger agreements of AS 19 X · 2', 'AS 13 Us', 'AS 17 G', '509', '879', 'only for our own pairs']) assert.ok(panel.includes(s), s);
+"""
+        subprocess.run(["node", "-e", script + "\n" + checks], check=True, capture_output=True, text=True)
 
 
 if __name__ == "__main__":
