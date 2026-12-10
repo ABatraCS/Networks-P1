@@ -111,6 +111,26 @@ class AgreementsPageTest(unittest.TestCase):
         self.assertIn("block", row)
         self.assertIn("labelled peer and is not in signed.txt", row)
 
+    def test_refund_column_tiers_sells_and_buys(self):
+        def priced(file_id, other, buyer, reads, terms):
+            f = signed(file_id, other, "transit", [5, 5], 1, buyer=buyer)
+            return {**f, "reads": reads, "terms": terms}
+        price = ["price", "$/Mb", "0.80", 800000]
+        files = [
+            priced(1, "A", "A", ["A pays $0.80 for every Mb. No refund; link outages do not change the bill."], [price]),
+            priced(2, "B", "B", ["B pays $0.50 per Mb that arrives on time. Late or lost traffic is free. No retainer, refund or minimum."],
+                   [["price", "$/Mb on time", "0.50", 500000]]),
+            priced(3, "C", "C", ["C pays $0.50 per Mb."], [price, ["min_on_time", "fraction", "0.90", 900000], ["refund", "$", "50.00", 50000000]]),
+            priced(4, "D", ME, ["For every such Mb that arrived late or was lost, D pays the same price back (not Trading)."], [price]),
+            priced(5, "E", ME, ["We pay $0.85 for every Mb that crosses. No fixed fee, no refund."], [price]),
+        ]
+        out = self.render(files, ["A", "B", "C", "D", "E"])
+        self.assertIn("sell every Mb billed", self.row(out["world"], "1 signed A"))
+        self.assertIn("sell late/lost free", self.row(out["world"], "2 signed B"))
+        self.assertIn("sell refund $50.00 absolute per round if under 90% on time", self.row(out["world"], "3 signed C"))
+        self.assertIn("buy refund per Mb", self.row(out["world"], "4 signed D"))
+        self.assertIn("buy every Mb billed", self.row(out["world"], "5 signed E"))
+
     def test_page_still_renders_without_partner_exposure(self):
         out = self.render([signed(82, "GPT 1", "peer", [3, 4], 1)], ["GPT 1"])
         self.assertIn("covered", self.row(out["world"], "GPT 1", "1/0"))

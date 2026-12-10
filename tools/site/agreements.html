@@ -8,12 +8,12 @@
   :root {
     color-scheme: light dark;
     --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
-    --ok: #2a78d6; --warn: #b26a00; --warn-bg: #fff4e0; --bad: #b3261e; --bad-bg: #fbe9e7;
+    --ok: #2a78d6; --good: #1e7d32; --good-bg: #e6f4e7; --warn: #b26a00; --warn-bg: #fff4e0; --bad: #b3261e; --bad-bg: #fbe9e7;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #34332f;
-      --ok: #3987e5; --warn: #f0b056; --warn-bg: #3a2c14; --bad: #ff8a80; --bad-bg: #3b1f1c;
+      --ok: #3987e5; --good: #7fd48a; --good-bg: #1c3320; --warn: #f0b056; --warn-bg: #3a2c14; --bad: #ff8a80; --bad-bg: #3b1f1c;
     }
   }
   body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
@@ -28,6 +28,7 @@
   .alert { color: var(--bad); }
   .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: 600; }
   .pill.ok { color: var(--ok); border: 1px solid var(--ok); }
+  .pill.good { color: var(--good); background: var(--good-bg); }
   .pill.warn { color: var(--warn); background: var(--warn-bg); }
   .pill.bad { color: var(--bad); background: var(--bad-bg); }
   .reads { max-width: 520px; color: var(--ink-2); }
@@ -121,6 +122,51 @@
     return state.agreements.filter(a => String(a.world) === w && (a.a === state.team || a.b === state.team))
       .map(a => ({ ...a, partner: a.a === state.team ? a.b : a.a }));
   }
+  // Refund clause, read from the terms and the file's plain-English lines (files carry no refund flag).
+  // Three tiers: every Mb billed / late-or-lost free / refund paid back. Sells want the first, buys the last.
+  const NEGATION = /\b(no|nothing|not|never|without)\b/i;
+  const REFUND_WORD = /\brefund\w*|\bpaid back\b|\bpays?\b[^.;]*?\bback\b/i;
+  function refundClause(f) {
+    const terms = Object.fromEntries((f.terms || []).map(t => [t[0], t]));
+    if (terms.refund) {
+      const cond = terms.min_on_time ? ` if under ${Math.round(Number(terms.min_on_time[2]) * 100)}% on time` : "";
+      return { tier: "refund", text: `refund $${Number(terms.refund[2]).toFixed(2)} absolute per round${cond}` };
+    }
+    const text = (f.reads || []).join(" ");
+    for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+      const m = sentence.match(REFUND_WORD);
+      if (!m || NEGATION.test(sentence.slice(0, m.index))) continue;
+      const perMb = /same price back|for every such Mb|per Mb|\/Mb/i.test(sentence);
+      const dollars = sentence.match(/\$\s?([\d.]+)/);
+      return { tier: "refund", text: perMb ? "refund per Mb (late/lost Mb paid back at the price)"
+        : `refund ${dollars ? "$" + Number(dollars[1]).toFixed(2) + " " : ""}absolute` };
+    }
+    const onTimeUnit = (f.terms || []).some(t => /on time/i.test(t[1] || ""));
+    const lateFree = /\b(late|lost)\b[^.]*\b(free|costs? nothing|never billed|not billed|not paid|not charged|no payment|nothing)\b/i.test(text)
+      || /\b(arriv\w*|delivered) on time\b/i.test(text);
+    if (onTimeUnit || lateFree) return { tier: "ontime", text: "late/lost free, no refund" };
+    return { tier: "allmb", text: "every Mb billed, no refund" };
+  }
+  // Our side of the money: "sell" if the other party pays us, "buy" if we pay. Empty for files with no price.
+  function ourRoles(f) {
+    const written = f.parties_as_written || [];
+    const alias = written[(f.parties || []).findIndex(p => p.team === state.team)] ?? state.team;
+    const priced = (f.terms || []).some(t => /^(price|refund|discount)/.test(t[0]));
+    if (!priced) return [];
+    const roles = new Set();
+    for (const [payer, payee] of f.links || []) {
+      if (payer === alias || payer === state.team) roles.add("buy");
+      else if (payee === alias || payee === state.team) roles.add("sell");
+    }
+    return [...roles];
+  }
+  const TIER = { sell: { allmb: "good", ontime: "warn", refund: "bad" }, buy: { allmb: "bad", ontime: "warn", refund: "good" } };
+  function refundCell(f) {
+    const roles = ourRoles(f);
+    if (!roles.length) return el("span", { class: "muted" }, "n/a");
+    const c = refundClause(f);
+    return el("div", {}, ...roles.map(r => el("div", {}, pill(TIER[r][c.tier], r), " ", c.text)));
+  }
   const covers = (range, n) => Array.isArray(range) && range[0] <= n && n <= range[1];
   // R19: a signed file whose term ends the round before n renews into n unless either side declined.
   const renews = (f, n) => f.status === "signed" && Array.isArray(f.in_force) && f.in_force[1] === n - 1 && !f.renewal_declined_by;
@@ -139,19 +185,19 @@
     for (const w of Object.keys(state.worlds).sort()) {
       for (const f of ourFiles(w).filter(f => f.status === "open")) {
         if (!f.signedByUs) items.push([`W${w}`, pill("bad", "waiting on us"),
-          el("div", { class: "reads" }, el("b", {}, `file ${f.id} (${f.kind}) from ${f.proposer}, cap ${money(f.cap || 0)}: `), (f.reads || []).join(" ")), f.file]);
-        else items.push([`W${w}`, pill("warn", "waiting on them"), `file ${f.id} (${f.kind}) waiting on ${f.waitingOn.join(", ")}`, f.file]);
+          el("div", { class: "reads" }, el("b", {}, `file ${f.id} (${f.kind}) from ${f.proposer}, cap ${money(f.cap || 0)}: `), (f.reads || []).join(" ")), refundCell(f), f.file]);
+        else items.push([`W${w}`, pill("warn", "waiting on them"), `file ${f.id} (${f.kind}) waiting on ${f.waitingOn.join(", ")}`, refundCell(f), f.file]);
       }
       for (const nb of state.worlds[w].neighbours) {
         if (!nb.team) continue;
         const c = coverage(w, nb.team, n);
         if (!c.signed.length && !c.old.length && !c.open.length)
-          items.push([`W${w}`, pill("warn", "no agreement"), `AS ${nb.as_id} ${nb.team}: nothing signed or open for Round ${n}`, ""]);
+          items.push([`W${w}`, pill("warn", "no agreement"), `AS ${nb.as_id} ${nb.team}: nothing signed or open for Round ${n}`, "", ""]);
       }
     }
     const body = document.querySelector("#todo .body");
     body.replaceChildren(items.length
-      ? table(["World", "", "What", "File"], items)
+      ? table(["World", "", "What", "Refund", "File"], items)
       : el("p", { class: "muted" }, "Nothing is waiting."));
     body.append(el("p", { class: "muted" }, "Facts from the API, not advice: whether to sign, offer or decline is the team's call, made by a person on the website."));
   }
@@ -176,7 +222,7 @@
     const files = ourFiles(w).sort((a, b) => (a.status > b.status) - (a.status < b.status) || a.id - b.id);
     const fileRows = files.map(f => {
       const paid = (f.would_have_paid || []).map(r => r.error ? `R${r.round}: error` : `R${r.round}: ${r.pay.map(money).join(" / ")}`).join(", ");
-      return [f.id, f.status, f.others.join(", "), f.kind,
+      return [f.id, f.status, f.others.join(", "), f.kind, refundCell(f),
         f.in_force ? term(f, n) : (f.rounds ? `${f.rounds} rounds` : ""),
         f.cap ? money(f.cap) : "0", el("div", { class: "reads" }, (f.reads || []).join(" ")), paid];
     });
@@ -190,7 +236,8 @@
       el("h3", {}, "Neighbours"), table(["AS", "Team", "Sector/slot", `Round ${n}`, "Agreements"], neighbourRows),
       ...exposureSection(w),
       el("h3", {}, "Agreement files"),
-      fileRows.length ? table(["Id", "Status", "With", "Kind", "Rounds", "Cap", "Reads", "Would have paid (us / them)"], fileRows) : el("p", { class: "muted" }, "None."),
+      el("p", { class: "muted" }, "Refund: green is good for us. Selling: green = every Mb billed, yellow = late/lost free, red = we pay a refund. Buying: the reverse. Read from the file's terms and text; check the source before relying on it."),
+      fileRows.length ? table(["Id", "Status", "With", "Kind", "Refund", "Rounds", "Cap", "Reads", "Would have paid (us / them)"], fileRows) : el("p", { class: "muted" }, "None."),
       el("h3", {}, "Old-form agreements"),
       oldRows.length ? table(["Id", "With", "Kind", "Rounds", `Round ${n}`, "Terms", "Max"], oldRows) : el("p", { class: "muted" }, "None."),
     );
