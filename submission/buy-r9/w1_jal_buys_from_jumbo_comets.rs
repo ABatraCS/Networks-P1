@@ -37,7 +37,7 @@ switch_program_sdk::agreement_program! {
     reads: [
         "JalebiStreet buys transit from Jumbo Comets.",
         "JalebiStreet pays Jumbo Comets $0.50 for every Mb that crosses between them, either way, and arrives on time. Late or lost Mb are free.",
-        "The first 30 on-time Mb each round are free.",
+        "The first 30 on-time Mb each round are free: about what free peering between us would carry anyway.",
         "Jumbo Comets pays back $0.50 for every Mb from JalebiStreet that is late or lost.",
         "At most $150 in a round. No fixed fee.",
         "Runs 1 round.",
