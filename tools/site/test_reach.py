@@ -1,7 +1,8 @@
 """Route map: route collapse, backup-to-self, Tier-1 default, alias join, next-round coverage, buy/sell."""
 import unittest
 
-from tools.site.reach import assign_hues, classify, collapse, fmt_term, world_report
+from tools.site.reach import (assign_hues, classify, collapse, cross_ring_links, edge, fmt_term, graph, guess_edges,
+                              hop_reach, offered, path_edges, segment_via, world_report)
 
 US = "Us"
 
@@ -149,6 +150,108 @@ class FormatTest(unittest.TestCase):
         self.assertEqual(fmt_term("price_web", "$/Mb", "0.80"), "web $0.80/Mb")
         self.assertEqual(fmt_term("min_on_time", "fraction", "0.90"), "min on time 90%")
         self.assertEqual(fmt_term("refund", "$", "50.00"), "refund $50.00")
+
+
+class ReachTest(unittest.TestCase):
+    """Small world: us = 1. 2 is our provider; 2 peers 7, 7 sells transit to 8; 2 buys transit from 9.
+    3 is our peer with customer 4 (and 4 has customer 5); 3 also buys transit from 6 (a provider of 3)."""
+    EDGES = [edge(7, 2, "peer", "", "t"), edge(8, 7, "transit", "", "t"), edge(2, 9, "transit", "", "t"),
+             edge(4, 3, "transit", "", "t"), edge(5, 4, "transit", "", "t"), edge(3, 6, "transit", "", "t"),
+             edge(10, 1, "transit", "", "t")]  # 10 is our customer: we are removed, so nobody reaches 10 through us
+
+    def g(self):
+        return graph(self.EDGES, exclude={1})
+
+    def test_provider_offers_its_whole_table(self):
+        self.assertEqual(sorted(offered(self.g(), 2, {"provider"})), [2, 7, 8, 9])
+        self.assertEqual(offered(self.g(), 2, {"provider"})[8], [2, 7, 8])
+
+    def test_peer_or_customer_offers_only_its_cone(self):
+        self.assertEqual(sorted(offered(self.g(), 3, {"peer"})), [3, 4, 5])  # not its provider 6
+        self.assertEqual(sorted(offered(self.g(), 3, {"customer"})), [3, 4, 5])
+        self.assertEqual(offered(self.g(), 3, set()), {})
+
+    def test_no_valley_through_a_peer_of_a_peer(self):
+        # 7 is 2's peer; 7's own provider (none) and 2's provider 9 do not leak back down through 7.
+        g = graph(self.EDGES + [edge(7, 11, "transit", "", "t")], exclude={1})
+        self.assertNotIn(11, offered(g, 2, {"provider"}))  # 11 is 7's provider: peer routes go only to customers
+
+    def test_we_and_tier1_are_never_reached(self):
+        g = graph(self.EDGES + [edge(2, 100, "transit", "", "t"), edge(1, 2, "transit", "", "t")], exclude={1})
+        reach = offered(g, 2, {"provider"})
+        self.assertNotIn(100, reach)
+        self.assertNotIn(1, reach)
+        self.assertNotIn(10, reach)
+
+    def test_seen_inferred_and_earlier_rounds(self):
+        history = {6: [row("2 12", "provider")], 8: [row("2 7", "provider"), row("3 4", "peer"), row("100", "tier1", "0.0.0.0/0")]}
+        selected = {7: [{"first_hop": 2, "rel": "provider"}], 4: [{"first_hop": 3, "rel": "peer"}],
+                    8: [{"first_hop": 13, "rel": "peer"}]}
+        r = hop_reach(2, {"provider"}, {"provider"}, history, 1, self.g(), self.g(), selected)
+        self.assertEqual(sorted(r["seen"]), ["12", "2", "7"])
+        self.assertEqual(r["seen"]["12"]["round"], 6)  # only seen in an earlier round, labelled so
+        self.assertEqual(sorted(r["inferred"]), ["8", "9"])  # not double-counted with seen
+        self.assertNotIn("100", r["seen"])
+        alts = {a["dest"]: a for a in r["alternatives"]}
+        self.assertEqual(alts[8]["now"], [{"first_hop": 13, "rel": "peer"}])
+        self.assertEqual(alts[9]["now"], [{"first_hop": 100, "rel": "tier1"}])
+        self.assertNotIn(7, alts)  # we already use 2 for 7
+
+    def test_segment_after_a_downstream_hop_is_seen(self):
+        r = hop_reach(13, {"peer"}, {"peer"}, {8: [row("3 13 11", "peer")]}, 1, self.g(), self.g(), {})
+        self.assertEqual(sorted(r["seen"]), ["11"])
+        self.assertFalse(r["seen"]["11"]["first_hop"])
+
+    def test_next_round_relationship_change(self):
+        r = hop_reach(3, {"peer"}, set(), {}, 1, self.g(), self.g(), {})
+        self.assertEqual(r["next"]["removed"], [3, 4, 5])
+        self.assertIn("offers us nothing", r["next"]["basis"])
+
+    def test_guess_tier_is_separate_and_off_unless_asked(self):
+        known = [edge(4, 3, "transit", "", "t")]
+        guesses = guess_edges([1, 2, 3, 4, 5], 1, [], known)
+        self.assertTrue(all(e["tier"] == "guess" and e["kind"] == "peer" for e in guesses))
+        self.assertFalse(any(1 in (e["buyer"], e["seller"]) for e in guesses))
+        r = hop_reach(3, {"provider"}, {"provider"}, {}, 1, graph(known, {1}), graph(known + guesses, {1}), {})
+        self.assertEqual(sorted(r["inferred"]), ["3", "4"])
+        self.assertIn("2", r["guess"])  # 2 and 3 share IXP 0: only in the guess tier
+        self.assertNotIn("2", r["inferred"])
+
+    def test_path_edges_follow_cfsims_rule(self):
+        es = path_edges([row("17 6 5", "provider"), row("19 3", "customer")], 13, "R8")
+        kinds = {(e["buyer"], e["seller"], e["kind"]) for e in es}
+        self.assertEqual(kinds, {(17, 6, "peer"), (5, 6, "transit"), (3, 19, "transit")})
+        self.assertIn("3 buys transit from 19", next(e["why"] for e in es if e["buyer"] == 3))
+
+    def test_report_attaches_reach_only_to_real_hops(self):
+        rep = report([])
+        self.assertIn("reach", hop(rep, 2))
+        self.assertNotIn("reach", hop(rep, 100))
+        self.assertEqual(sorted(hop(rep, 2)["reach"]["seen"]), ["2", "3"])
+
+
+class CrossRingTest(unittest.TestCase):
+    LINKS = [{"as": 19, "key": "cross_ring.ordinary", "ixp": 4, "far": 0}]
+
+    def test_shared_ixp_needs_no_chord(self):
+        self.assertEqual(segment_via(13, 19, self.LINKS)["shared_ixps"], [4])  # 13 at IXPs 3,4; 19 at 4,5
+
+    def test_cross_ring_segment_uses_the_owners_link(self):
+        s = segment_via(19, 3, self.LINKS)  # 3 sits at IXPs 0,1: only AS19's chord 4->0 joins them
+        self.assertEqual(s["via"]["as"], 19)
+        self.assertEqual(segment_via(3, 19, self.LINKS)["via"]["as"], 19)  # either direction
+
+    def test_unexplained_segment_is_unknown(self):
+        self.assertTrue(segment_via(19, 11, self.LINKS)["unknown"])  # 11 at IXPs 2,3
+        self.assertTrue(segment_via(13, 100, self.LINKS)["tier1"])
+
+    def test_links_from_assumptions_and_our_state(self):
+        assumptions = {"hardware": [{"as": 19, "key": "cross_ring.ordinary", "ixp": 4, "far": 0, "source": "x"},
+                                    {"as": 2, "key": "repair_crew", "source": "x"}]}
+        world = {"hardware": [{"id": 203, "key": "cross_ring.microwave", "state": "installed: Hub 52 · IXP 2 · across to IXP 6 · 7 teams"},
+                              {"id": 9, "key": "cross_ring.ordinary", "state": "in inventory, not installed"}]}
+        links = cross_ring_links(assumptions, world, 5)
+        self.assertEqual(sorted((l["as"], l["ixp"], l["far"]) for l in links), [(5, 2, 6), (19, 4, 0)])
 
 
 if __name__ == "__main__":

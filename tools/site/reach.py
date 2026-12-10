@@ -6,8 +6,11 @@ world (post-rank selections, collapsed to one route per destination). Terms are 
 for the first hop only: what a first hop pays onward is its own business.
 """
 import json
+import re
+from collections import deque
 from pathlib import Path
 
+from tools.cfsim.cfsim import adjacent, ixps_of
 from tools.money import inputs
 from tools.traffic import routes as routes_mod
 
@@ -260,9 +263,251 @@ def first_hop_entry(state, world, hop, team, rels, logged_round, n, statement):
     return entry
 
 
+
+# ---- reach: what a first hop can reach ------------------------------------------------------
+#
+# Three tiers, each honest about how we know it:
+#   seen     - the AS is on a path our switch logged (any round) after the first hop X;
+#   inferred - valley-free (R22 usual rule) propagation over relationships we know or infer:
+#              our own signed files, cfsim's assumptions (tools/cfsim/assumptions/wW-rR.json), and the
+#              relationships implied by every logged path (cfsim infer's rule);
+#   guess    - as inferred, plus cfsim's blanket "every two ASes at a shared IXP peer" (off by default).
+# What X offers us: our provider -> its whole table; our peer or customer -> itself + its customer cone.
+# We are taken out of the graph (AS-path loop prevention); the Tier-1 is never part of it.
+
+def edge(buyer, seller, kind, why, source, tier="inferred"):
+    return {"buyer": buyer, "seller": seller, "kind": kind, "why": why, "source": source, "tier": tier}
+
+
+def path_edges(rows, our_as, label):
+    """Relationships implied by logged paths, by cfsim infer's rule (tools/cfsim/cfsim.py, infer): in a path
+    learned from a peer or customer each next AS buys transit from the one before it (the usual rule passes
+    only customer routes to peers); a provider's first link only shows a link exists (peer assumed)."""
+    out = []
+    for row in rows:
+        path = [int(n) for n in str(row["as_path"]).split()]
+        rel = row["rel"]
+        if rel not in ROUTE_RELS or len(path) < 2:
+            continue
+        for i in range(len(path) - 1):
+            x, y = path[i], path[i + 1]
+            if our_as in (x, y) or TIER1 in (x, y):
+                continue
+            src = f"{label} logged path {' '.join(map(str, path))}"
+            if i == 0 and rel == "provider":
+                out.append(edge(x, y, "peer", f"{x}–{y} link exists; label unknown (learned via our provider), peer assumed", src))
+            else:
+                out.append(edge(y, x, "transit", f"{y} buys transit from {x} (inferred: a {rel} announced it to us; usual rule)", src))
+    return out
+
+
+def assumption_edges(assumptions, our_as, name):
+    """Other ASes' links from cfsim's assumptions file (agreements + inferred_agreements); ours come from state."""
+    out = []
+    for group in ("agreements", "inferred_agreements"):
+        for g in (assumptions or {}).get(group, []):
+            for link in g.get("links", []):
+                a, b, kind = link[0], link[1], link[2]
+                if kind not in ("transit", "peer") or our_as in (a, b) or TIER1 in (a, b) or a == b:
+                    continue
+                why = g.get("confidence") or "from cfsim assumptions"
+                if kind == "transit" and not why.startswith(f"{a} buys"):
+                    why = f"{a} buys transit from {b} ({why})"
+                out.append(edge(a, b, kind, why, f"{name} {group}: {g.get('source', '')}"))
+    return out
+
+
+def guess_edges(ases, our_as, hardware, known):
+    """cfsim's others_default peer_shared_ixp: every two other ASes that can meet at an IXP peer."""
+    have = {tuple(sorted((e["buyer"], e["seller"]))) for e in known}
+    out = []
+    for i in ases:
+        for j in ases:
+            if i < j and our_as not in (i, j) and (i, j) not in have and adjacent(i, j, hardware):
+                out.append(edge(i, j, "peer", f"{i} and {j} share an IXP: peering assumed (guess)",
+                                "cfsim others_default peer_shared_ixp", tier="guess"))
+    return out
+
+
+def dedupe(edges):
+    seen, out = set(), []
+    for e in edges:
+        key = (e["kind"], e["buyer"], e["seller"]) if e["kind"] == "transit" else ("peer",) + tuple(sorted((e["buyer"], e["seller"])))
+        if key not in seen:
+            seen.add(key)
+            out.append(e)
+    return out
+
+
+def graph(edges, exclude=()):
+    g = {"providers": {}, "customers": {}, "peers": {}}
+    for e in edges:
+        a, b = e["buyer"], e["seller"]
+        if a == b or a in exclude or b in exclude or TIER1 in (a, b):
+            continue
+        if e["kind"] == "transit":
+            g["providers"].setdefault(a, set()).add(b)
+            g["customers"].setdefault(b, set()).add(a)
+        elif e["kind"] == "peer":
+            g["peers"].setdefault(a, set()).add(b)
+            g["peers"].setdefault(b, set()).add(a)
+    return g
+
+
+def valley_free(g, src, full):
+    """{dest: path from src} for every AS src has a valley-free route to (up* peer? down*).
+    full=False: src's own customer cone only (down*)."""
+    start = (src, "up" if full else "down")
+    parent, queue, best = {start: None}, deque([start]), {}
+    while queue:
+        node, phase = queue.popleft()
+        if node not in best:
+            state, path = (node, phase), []
+            while state:
+                path.append(state[0])
+                state = parent[state]
+            best[node] = path[::-1]
+        steps = [(c, "down") for c in sorted(g["customers"].get(node, ()))]
+        if phase == "up":
+            steps += [(p, "up") for p in sorted(g["providers"].get(node, ()))]
+            steps += [(p, "down") for p in sorted(g["peers"].get(node, ()))]
+        for nxt in steps:
+            if nxt not in parent:
+                parent[nxt] = (node, phase)
+                queue.append(nxt)
+    return best
+
+
+def offered(g, hop, rels):
+    """What `hop` announces to us under the usual rule, given our relationship(s) to it."""
+    if not rels:
+        return {}
+    return valley_free(g, hop, "provider" in rels)
+
+
+def seen_through(history, hop, our_as):
+    """{dest: evidence} for every AS after `hop` on a path logged in any round (latest round, first-hop first)."""
+    out = {}
+    for rnd in sorted(history):
+        for row in history[rnd]:
+            if row["rel"] not in ROUTE_RELS:
+                continue
+            path = [int(n) for n in str(row["as_path"]).split()]
+            if hop not in path or TIER1 in path:
+                continue
+            i = path.index(hop)
+            for d in path[i + (0 if i == 0 else 1):]:
+                if d in (our_as, TIER1):
+                    continue
+                ev = {"round": rnd, "path": path, "rel": row["rel"], "first_hop": i == 0}
+                old = out.get(d)
+                if old is None or (ev["round"], ev["first_hop"]) > (old["round"], old["first_hop"]):
+                    out[d] = ev
+    return out
+
+
+def rels_from_agreements(agreements, us):
+    rels = set()
+    for a in agreements:
+        for leg in a["legs"]:
+            if leg["kind"] == "peer":
+                rels.add("peer")
+            elif leg["kind"] == "transit":
+                rels.add("provider" if leg["buyer"] == us else "customer" if leg["seller"] == us else "other")
+    return rels - {"other"}
+
+
+def basis(rels):
+    if not rels:
+        return "no peer/transit relationship: offers us nothing"
+    if "provider" in rels:
+        return "our provider: announces its whole table (own, customers', peers', providers' routes)"
+    return f"our {'/'.join(sorted(rels))}: announces only itself and its customer cone"
+
+
+def hop_reach(hop, rels_logged, rels_next, history, our_as, g_known, g_guess, selected):
+    """Seen / inferred / guess tiers for one first hop, plus alternatives we route elsewhere."""
+    seen = seen_through(history, hop, our_as)
+    inf = {d: p for d, p in offered(g_known, hop, rels_logged).items() if d not in seen and d != our_as}
+    gue = {d: p for d, p in offered(g_guess, hop, rels_logged).items() if d not in seen and d not in inf and d != our_as}
+    nxt_known = set(offered(g_known, hop, rels_next)) | ({hop} if rels_next else set())
+    now_known = set(offered(g_known, hop, rels_logged)) | ({hop} if rels_logged else set())
+    alternatives = []
+    for tier, dests in (("seen", seen), ("inferred", inf), ("guess", gue)):
+        for d in sorted(dests):
+            if d == hop:
+                continue
+            now = selected.get(d, [])
+            if hop in [r["first_hop"] for r in now]:
+                continue
+            alternatives.append({"dest": d, "tier": tier,
+                                 "now": [{"first_hop": r["first_hop"], "rel": r["rel"]} for r in now] or
+                                        [{"first_hop": TIER1, "rel": "tier1"}]})
+    return {"rels_logged": sorted(rels_logged), "basis": basis(rels_logged),
+            "seen": {str(d): ev for d, ev in sorted(seen.items())},
+            "inferred": {str(d): p for d, p in sorted(inf.items())},
+            "guess": {str(d): p for d, p in sorted(gue.items())},
+            "alternatives": alternatives,
+            "next": {"rels": sorted(rels_next), "basis": basis(rels_next),
+                     "added": sorted(nxt_known - now_known), "removed": sorted(now_known - nxt_known)}}
+
+
+def relationship_lines(path, edges):
+    """For each consecutive pair on a path, what we know or infer about their relationship."""
+    out = []
+    for x, y in zip(path, path[1:]):
+        found = [e for e in edges if {e["buyer"], e["seller"]} == {x, y}]
+        out.append({"a": x, "b": y, "known": [{"why": e["why"], "source": e["source"]} for e in found]}
+                   if found else {"a": x, "b": y, "known": [], "note": f"{x}–{y}: relationship unknown"})
+    return out
+
+
+# ---- cross-ring links ---------------------------------------------------------------------
+
+CROSS_KEYS = ("cross_ring", "consortium")
+
+
+def cross_ring_links(assumptions, state_world, our_as):
+    """Cross-ring links (owner, ixp -> far) from cfsim's assumptions hardware plus our own installed ones."""
+    out = []
+    for h in (assumptions or {}).get("hardware", []):
+        if h.get("key", "").startswith(CROSS_KEYS) and h.get("far") is not None and h.get("ixp") is not None:
+            src = h.get("source", "")
+            m = re.search(r"map (.+?\.html)", src)
+            saved = None
+            if m and (ROOT / "runs" / m[1]).is_file():
+                from datetime import datetime, timezone
+                saved = datetime.fromtimestamp((ROOT / "runs" / m[1]).stat().st_mtime, timezone.utc).isoformat()
+            out.append({"as": h["as"], "key": h["key"], "ixp": h["ixp"], "far": h["far"], "source": src, "saved": saved})
+    for h in (state_world or {}).get("hardware", []):
+        m = re.search(r"IXP (\d+) · across to IXP (\d+)", h.get("state", ""))
+        if h.get("key", "").startswith(CROSS_KEYS) and h.get("state", "").startswith("installed") and m:
+            out.append({"as": our_as, "key": h["key"], "ixp": int(m[1]), "far": int(m[2]),
+                        "source": f"state.json hardware #{h.get('id')}: {h['state']}", "saved": None})
+    uniq = {}
+    for link in out:
+        uniq.setdefault((link["as"], link["ixp"], link["far"]), link)
+    return list(uniq.values())
+
+
+def segment_via(a, b, links):
+    """How hop a -> b is physically joined: a shared IXP, a cross-ring link one of them owns, or unknown."""
+    if TIER1 in (a, b):
+        return {"a": a, "b": b, "tier1": True}
+    shared = sorted(ixps_of(a) & ixps_of(b))
+    if shared:
+        return {"a": a, "b": b, "shared_ixps": shared}
+    for link in links:
+        if link["as"] == a and link["far"] in ixps_of(b) or link["as"] == b and link["far"] in ixps_of(a):
+            return {"a": a, "b": b, "via": link}
+    return {"a": a, "b": b, "unknown": True}
+
+
 # ---- world --------------------------------------------------------------------------------
 
-def world_report(state, world, logged_round, rows, statement, rules):
+def world_report(state, world, logged_round, rows, statement, rules, history=None, assumptions=None, assumptions_name=None):
+    """history: {round: routes_offered rows} of every logged round (default: only the logged one);
+    assumptions: cfsim's assumptions dict for this world (other ASes' links, hardware)."""
     w = state["worlds"][str(world)]
     our_as = w["seat"]["as_id"]
     n = state["next_round"]["n"]
@@ -294,6 +539,31 @@ def world_report(state, world, logged_round, rows, statement, rules):
     })
     assign_hues(first_hops)
 
+    # Reach tiers. Known/inferred edges: the latest logged paths + cfsim's assumptions; we are excluded.
+    history = dict(history or {})
+    history[logged_round] = rows
+    name = assumptions_name or "cfsim assumptions"
+    known = dedupe(path_edges(rows, our_as, f"R{logged_round}") + assumption_edges(assumptions, our_as, name))
+    ases = sorted(m["as_id"] for m in map_rows)
+    hardware = [h for h in (assumptions or {}).get("hardware", []) if "as" in h]
+    guesses = guess_edges(ases, our_as, hardware, known)
+    g_known, g_guess = graph(known, exclude={our_as}), graph(known + guesses, exclude={our_as})
+    selected = {}
+    for r in routes:
+        selected.setdefault(r["dest"], []).append(r)
+    us = state["team"]
+    for h in first_hops:
+        if h["as_id"] == TIER1:
+            continue
+        rels_logged = (set(h["rels"]) | rels_from_agreements(h["agreements_logged"], us)) & set(ROUTE_RELS)
+        rels_next = rels_from_agreements(h["agreements_next"], us) & set(ROUTE_RELS)
+        h["reach"] = hop_reach(h["as_id"], rels_logged, rels_next, history, our_as, g_known, g_guess, selected)
+    cross = cross_ring_links(assumptions, w, our_as)
+    for r in routes:
+        full = [our_as] + r["as_path"]
+        r["segments"] = [segment_via(a, b, cross) for a, b in zip(full, full[1:])]
+        r["relationships"] = relationship_lines(r["as_path"], known)
+
     destinations = []
     for m in map_rows:
         d = m["as_id"]
@@ -308,8 +578,14 @@ def world_report(state, world, logged_round, rows, statement, rules):
     return {"world": int(world), "round": logged_round, "next_round": n, "our_as": our_as, "seat": w["seat"],
             "label": f"routes our switch selected at the start of Round {logged_round}",
             "destinations": destinations, "first_hops": first_hops, "backup_self": backup_self,
-            "neighbours": sorted(neighbours), "tier1_default": default,
+            "neighbours": sorted(neighbours), "tier1_default": default, "cross_ring": cross,
+            "ixps": {str(m["as_id"]): sorted(ixps_of(m["as_id"])) for m in map_rows},
+            "reach_sources": {"logged_rounds": sorted(history), "assumptions": assumptions_name,
+                              "known_edges": len(known), "guess_edges": len(guesses)},
             "notes": ["Terms are known for the first hop only; what it pays onward is its own business.",
+                      "Reach: seen = on a path our switch logged (any round); inferred = usual-rule propagation over our "
+                      f"files, {name} and relationships implied by the R{logged_round} logged paths. Only selected routes "
+                      "are logged, so absence proves nothing; other teams' policies may differ from the usual rule.",
                       f"R{logged_round} bill is the statement's total with that AS, across all its agreements."]}
 
 
@@ -322,6 +598,17 @@ def latest_logged(rounds):
     return best
 
 
+def assumptions_path(world, rnd):
+    """cfsim's assumptions for the logged round, else the latest plain wW-rR.json there is."""
+    folder = ROOT / "tools/cfsim/assumptions"
+    exact = folder / f"w{world}-r{rnd}.json"
+    if exact.is_file():
+        return exact
+    plain = sorted((p for p in folder.glob(f"w{world}-r*.json") if re.fullmatch(rf"w{world}-r\d+\.json", p.name)),
+                   key=lambda p: int(p.stem.split("-r")[1]))
+    return plain[-1] if plain else None
+
+
 def build(roots, log_roots=(), replay_roots=()):
     roots = [Path(r) for r in roots]
     state_path = next((r / "state.json" for r in roots if (r / "state.json").is_file()), None)
@@ -330,7 +617,8 @@ def build(roots, log_roots=(), replay_roots=()):
     state = json.loads(state_path.read_text())
     rules_path = ROOT / "rules.json"
     rules = json.loads(rules_path.read_text()) if rules_path.is_file() else {}
-    latest = latest_logged(inputs.find_rounds(roots, [Path(r) for r in log_roots]))
+    found = inputs.find_rounds(roots, [Path(r) for r in log_roots])
+    latest = latest_logged(found)
     worlds = []
     for w in sorted(state.get("worlds", {}), key=int):
         files = latest.get(int(w))
@@ -340,10 +628,20 @@ def build(roots, log_roots=(), replay_roots=()):
         try:
             statement = inputs.load_statement(files.statement)
             rows = routes_mod.read_csv(routes_mod.decode(files.log) / "routes_offered.csv")
-            report = world_report(state, w, files.round, rows, statement, rules)
+            history = {}
+            for f in found:
+                if f.world == int(w) and f.log is not None and f.round != files.round:
+                    try:
+                        history[f.round] = routes_mod.read_csv(routes_mod.decode(f.log) / "routes_offered.csv")
+                    except (OSError, ValueError):
+                        pass  # an undecodable older log only loses that round's evidence
+            apath = assumptions_path(int(w), files.round)
+            assumptions = json.loads(apath.read_text()) if apath else None
+            report = world_report(state, w, files.round, rows, statement, rules, history, assumptions,
+                                  str(apath.relative_to(ROOT)) if apath else None)
             report["log"] = str(files.log)
             worlds.append(report)
         except (OSError, ValueError, KeyError) as error:
             worlds.append({"world": int(w), "round": files.round, "error": str(error)})
     return {"as_of": state.get("as_of"), "team": state.get("team"), "next_round": state.get("next_round"),
-            "worlds": worlds}
+            "tier1_fee_per_mb": rules.get("tier1_fee_per_mb"), "worlds": worlds}

@@ -64,6 +64,18 @@
   svg .node { cursor: pointer; }
   svg .node.dim { opacity: .18; } svg .node.hidden { display: none; }
   svg .path { fill: none; stroke: var(--ink); stroke-width: 2; }
+  svg .path.unknown { stroke: var(--bad); stroke-dasharray: 2 3; }
+  svg .chord { fill: none; stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 6 4; opacity: .55; }
+  svg .chord.microwave { stroke: var(--warn); stroke-dasharray: 1.5 3; stroke-width: 1.6; }
+  svg .chord.on { opacity: 1; stroke-width: 2.4; }
+  svg .chord-label { font-size: 9px; fill: var(--ink-2); }
+  svg .halo { pointer-events: none; }
+  .info { cursor: help; color: var(--ok); font-weight: 700; }
+  .tier { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -2px; margin-right: 4px; box-sizing: border-box; }
+  .tier.seen { border: 2px solid var(--ink); }
+  .tier.inferred { border: 2px dashed var(--ok); background: repeating-linear-gradient(45deg, var(--ok) 0 1.5px, transparent 1.5px 4px); }
+  .tier.guess { border: 2px dotted var(--warn); }
+  ul.alts { margin: 2px 0; padding-left: 16px; }
 </style>
 </head>
 <body>
@@ -73,12 +85,18 @@
   <span class="controls-label">Show</span>
   <div class="seg" id="filter"></div>
   <span class="sep"></span>
-  <label><input type="checkbox" id="t1buy" checked> Tier-1 default counts as a buy</label>
+  <label id="t1buy-label"><input type="checkbox" id="t1buy" checked> Tier-1 default counts as a buy <span class="info" id="t1buy-info">ⓘ</span></label>
   <label><input type="checkbox" id="hide"> Hide (instead of dim) the rest</label>
+  <span class="sep"></span>
+  <span class="controls-label" title="What lights up when you hover or click a first hop (legend entry or table row). Hovering an AS on the ring always shows its own route.">Highlight <span class="info">ⓘ</span></span>
+  <div class="seg" id="hlmode"></div>
+  <label id="guess-label" title="Adds cfsim's blanket assumption that every two other ASes sharing an IXP peer (others_default = peer_shared_ixp). Not evidence: a guess, drawn dotted."><input type="checkbox" id="guess"> + guess (assumed IXP peering)</label>
 </div>
 <p class="muted" style="margin:4px 0 10px">Shape = how the route to that AS is labelled (● customer, ■ peer, ◆ provider, dashed ○ Tier-1 default).
 Fill = the first hop that carries it: a hue for the three busiest carriers per world, dark grey for other carriers (labelled "via N"), light grey for a direct neighbour reached only on its own link.
-Hover or click an AS, a legend entry or a table row. Buys/sells use the route label and who pays on the first hop's peer/transit files for the logged round.</p>
+Hover or click an AS, a legend entry or a table row. Buys/sells use the route label and who pays on the first hop's peer/transit files for the logged round.
+Dashed chords are cross-ring links (dotted orange = microwave); a drawn path takes the chord when two hops share no IXP, red dotted when no known link explains it.
+"Everything it can reach": <span class="tier seen"></span>seen on a path in our logs (any round) · <span class="tier inferred"></span>inferred from agreements and logged paths (usual rule) · <span class="tier guess"></span>guess (assumed IXP peering, off unless ticked).</p>
 <div class="grid" id="worlds"></div>
 
 <script>
@@ -102,7 +120,18 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
   const central = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " CT";
   const TIER1 = 100;
   const FILTERS = [["all", "All"], ["buy", "Only buys"], ["sell", "Only sells"], ["peer", "Peers"]];
+  const FILTER_TIPS = {
+    all: "Every destination.",
+    buy: "First hop is a provider we pay (route labelled provider, or a file where we pay them).",
+    sell: "First hop is a customer, or a partner that pays us on a peer/transit file for the logged round.",
+    peer: "First hop is a peer: free peering, no payment either way.",
+  };
+  const HL_MODES = [["used", "Routes we use", "Light only the destinations whose selected route (our switch log) goes through this first hop."],
+    ["reach", "Everything it can reach", "Light everything this first hop can reach: seen on any logged path, plus inferred from agreements and paths under the usual rule (a provider offers its whole table; a peer or customer only itself and its customer cone). Lists what we route elsewhere."]];
+  const store = (k, v) => { try { localStorage.setItem("reach." + k, v); } catch (e) {} };
+  const stored = (k, d) => { try { return localStorage.getItem("reach." + k) ?? d; } catch (e) { return d; } };
   let data = null, filter = "all", t1buy = true, hide = false;
+  let hlMode = stored("highlight", "used") === "reach" ? "reach" : "used", showGuess = stored("guess", "0") === "1";
   const views = [];  // one per world: { w, hops, sel, hover, ... }
 
   const hueVar = hue => hue === 1 || hue === 2 || hue === 3 ? `var(--hue-${hue})` : hue === "other" ? "var(--other)" : "var(--node)";
@@ -165,6 +194,12 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
         sv("text", { x: sx, y: sy + 3, "text-anchor": "middle", class: "sector-label" }, `S${s}`));
     }
     // Tier-1 in the middle.
+    // Hatch for the "inferred" tier.
+    const hatch = `hatch-${w.world}`;
+    svg.append(sv("defs", {}, sv("pattern", { id: hatch, width: 4, height: 4, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
+      sv("rect", { width: 1.5, height: 4, fill: "var(--ok)" }))));
+    v.hatch = hatch;
+    drawChords(v);
     const t1 = v.hops.get(TIER1);
     const tg = sv("g", { class: "node" });
     tg.append(sv("circle", { cx: C, cy: C, r: 13, fill: "var(--surface)", stroke: "var(--ink-2)", "stroke-width": 1.5, "stroke-dasharray": "3 2" }),
@@ -206,7 +241,34 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
         d.routes.map(r => r.first_hop === TIER1 ? "Tier-1 default (no specific route logged)" : `${relName(r.rel)}: ${[w.our_as, ...r.as_path].join(" → ")}`).join("\n")));
       bindHover(v, g, { type: "dest", id: d.as_id });
       v.svg.append(g);
-      v.nodes.set(d.as_id, { g, hops: d.routes.map(r => r.first_hop) });
+      v.nodes.set(d.as_id, { g, hops: d.routes.map(r => r.first_hop), x, y });
+    }
+    v.marks = sv("g");
+    v.svg.append(v.marks);
+  }
+
+  const ixpPoint = s => at(((s * 45) - 90) * Math.PI / 180, R);
+  const crossName = l => `AS${l.as} cross-ring${l.key.includes("microwave") ? " (microwave)" : ""}`;
+  function chordGeom(l, i) {
+    // Parallel chords between the same IXPs are offset sideways so each stays visible.
+    const [x1, y1] = ixpPoint(l.ixp), [x2, y2] = ixpPoint(l.far);
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1, off = i * 7, nx = -(y2 - y1) / len * off, ny = (x2 - x1) / len * off;
+    return [[x1 + nx, y1 + ny], [x2 + nx, y2 + ny]];
+  }
+  function drawChords(v) {
+    v.chords = new Map();
+    const seenPairs = new Map();
+    for (const l of v.w.cross_ring || []) {
+      const pair = [Math.min(l.ixp, l.far), Math.max(l.ixp, l.far)].join("-");
+      const i = seenPairs.get(pair) || 0; seenPairs.set(pair, i + 1);
+      const [[x1, y1], [x2, y2]] = chordGeom(l, i);
+      const line = sv("line", { x1, y1, x2, y2, class: "chord" + (l.key.includes("microwave") ? " microwave" : "") });
+      // Label a quarter of the way from the owner's end, clear of the Tier-1 in the middle.
+      const lx = x1 + (x2 - x1) * .24, ly = y1 + (y2 - y1) * .24 + (i ? 10 : -3);
+      const g = sv("g", {}, line, sv("text", { x: lx, y: ly, "text-anchor": "middle", class: "chord-label" }, `AS${l.as} ${l.ixp}→${l.far}`),
+        sv("title", {}, `${crossName(l)}: IXP ${l.ixp} → IXP ${l.far} (${l.key})\nSource: ${l.source}${l.saved ? `\nSaved map file: ${central(l.saved)}` : ""}`));
+      v.svg.append(g);
+      v.chords.set(`${l.as}:${l.ixp}:${l.far}`, { line, geom: [[x1, y1], [x2, y2]], l });
     }
   }
 
@@ -280,6 +342,8 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
     v.paths.replaceChildren();
     for (const [h, item] of v.legendEls) item.classList.toggle("sel", !!t && t.type === "hop" && t.id === h.as_id);
     for (const [h, tr] of v.rows) tr.classList.toggle("sel", !!t && t.type === "hop" && t.id === h.as_id);
+    v.marks.replaceChildren();
+    for (const c of v.chords.values()) c.line.classList.remove("on");
     for (const n of v.nodes.values()) { n.g.style.opacity = ""; n.g.style.display = ""; }
     if (!t) { applyFilter(); return; }
     let lit = null;
@@ -287,6 +351,7 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
       const hop = v.hops.get(t.id);
       lit = new Set([...(hop?.dests || []), t.id, v.w.our_as]);
       for (const d of hop?.dests || []) drawPath(v, d, t.id);
+      if (hlMode === "reach" && hop?.reach) { reachHighlight(v, hop); return; }
     } else if (t.type === "dest") {
       drawPath(v, t.id, null);
       const d = v.w.destinations.find(x => x.as_id === t.id);
@@ -297,6 +362,30 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
     }
     // The highlight wins over the filter: lit nodes show even if the filter dims or hides them.
     for (const [id, n] of v.nodes) { const on = lit && lit.has(id); n.g.style.opacity = on ? "1" : ".15"; n.g.style.display = on ? "inline" : ""; }
+  }
+
+  function reachTiers(hop) {
+    // dest -> "used" | "seen" | "inferred" | "guess"
+    const tiers = new Map();
+    for (const d of Object.keys(hop.reach.seen)) tiers.set(+d, "seen");
+    for (const d of Object.keys(hop.reach.inferred)) if (!tiers.has(+d)) tiers.set(+d, "inferred");
+    if (showGuess) for (const d of Object.keys(hop.reach.guess)) if (!tiers.has(+d)) tiers.set(+d, "guess");
+    for (const d of hop.dests) tiers.set(d, "used");
+    return tiers;
+  }
+  function reachHighlight(v, hop) {
+    const tiers = reachTiers(hop);
+    for (const [id, n] of v.nodes) {
+      const tier = id === v.w.our_as || id === hop.as_id ? "used" : tiers.get(id);
+      n.g.style.opacity = !tier ? ".12" : tier === "used" || tier === "seen" ? "1" : tier === "inferred" ? ".75" : ".55";
+      n.g.style.display = tier ? "inline" : "";
+      if (!tier || id === v.w.our_as || n.x === undefined) continue;
+      const attrs = { cx: n.x, cy: n.y, r: 12.5, class: "halo", "stroke-width": 2 };
+      if (tier === "used" || tier === "seen") Object.assign(attrs, { fill: "none", stroke: "var(--ink)" });
+      if (tier === "inferred") Object.assign(attrs, { fill: `url(#${v.hatch})`, "fill-opacity": .45, stroke: "var(--ok)", "stroke-dasharray": "4 2" });
+      if (tier === "guess") Object.assign(attrs, { fill: "none", stroke: "var(--warn)", "stroke-dasharray": "1.5 2.5" });
+      v.marks.append(sv("circle", attrs));
+    }
   }
 
   function point(v, as) {
@@ -312,13 +401,38 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
       v.paths.append(sv("path", { class: "path", d: `M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`, ...(dashed ? { "stroke-dasharray": "4 3" } : {}) }));
     }
   }
+  function curve(v, [x1, y1], [x2, y2], cls) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, cx = mx + (C - mx) * 0.45, cy = my + (C - my) * 0.45;
+    v.paths.append(sv("path", { class: cls, d: `M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}` }));
+  }
+  function drawSegment(v, s) {
+    const a = point(v, s.a), b = point(v, s.b);
+    if (!a || !b) return;
+    if (s.via) {
+      // Hop -> owner's IXP -> across the chord -> far IXP -> next hop.
+      const c = v.chords.get(`${s.via.as}:${s.via.ixp}:${s.via.far}`);
+      let [p, q] = c ? c.geom : [ixpPoint(s.via.ixp), ixpPoint(s.via.far)];
+      if (s.via.as === s.b) [p, q] = [q, p];
+      if (c) c.line.classList.add("on");
+      const ln = (u, w) => v.paths.append(sv("line", { x1: u[0], y1: u[1], x2: w[0], y2: w[1], class: "path" }));
+      ln(a, p); ln(p, q); ln(q, b);
+      return;
+    }
+    curve(v, a, b, "path" + (s.unknown ? " unknown" : ""));
+  }
   function drawPath(v, dest, onlyHop) {
     const d = v.w.destinations.find(x => x.as_id === dest);
     if (!d) return;
     for (const r of d.routes) {
       if (onlyHop !== null && r.first_hop !== onlyHop) continue;
-      drawPolyline(v, r.first_hop === TIER1 ? [v.w.our_as, TIER1, dest] : [v.w.our_as, ...r.as_path], r.first_hop === TIER1);
+      if (r.first_hop === TIER1 || !r.segments) { drawPolyline(v, r.first_hop === TIER1 ? [v.w.our_as, TIER1, dest] : [v.w.our_as, ...r.as_path], r.first_hop === TIER1); continue; }
+      for (const s of r.segments) drawSegment(v, s);
     }
+  }
+  function segmentText(s) {
+    if (s.via) return `${s.a} → ${s.b}: via AS${s.via.as}'s cross-ring link IXP ${s.via.ixp}→${s.via.far}${s.via.key.includes("microwave") ? " (microwave)" : ""}`;
+    if (s.unknown) return `${s.a} → ${s.b}: share no IXP and no known cross-ring link joins them: link unknown`;
+    return null;
   }
 
   function agreementBlock(a, round, rels) {
@@ -345,6 +459,7 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
     }
     out.push(el("h4", {}, `First hop AS ${hop.as_id} ${hop.team || ""} · ${hop.rels.map(relName).join("/")}`),
       el("div", {}, `Reaches ${hop.dests.length}: AS ${hop.dests.join(", ")}`),
+      ...(hlMode === "reach" && hop.reach ? reachDetail(v, hop) : []),
       ...hop.tags.map(t => el("div", {}, pill("warn", "note"), t)),
       ...hop.flags.map(f => el("div", {}, pill(f.startsWith("changes") ? "warn" : "bad", "flag"), f)),
       el("div", { class: "muted" }, `Round ${w.round} statement, total with AS ${hop.as_id} across all files: they paid us ${money(hop.bill.they_paid_us)}, we paid them ${money(hop.bill.we_paid_them)}.`),
@@ -357,6 +472,30 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
     for (const a of ends) out.push(el("div", {}, pill("warn", "ends"), `#${a.id} does not run in Round ${n} (${a.term}).`));
     for (const a of nextOnly) out.push(agreementBlock(a, n, hop.rels));
     for (const a of hop.open_next) out.push(agreementBlock(a, n, hop.rels));
+    return out;
+  }
+
+  function reachDetail(v, hop) {
+    const r = hop.reach, w = v.w, n = w.next_round;
+    const seen = Object.keys(r.seen).length, inf = Object.keys(r.inferred).length, gu = Object.keys(r.guess).length;
+    const out = [el("h4", {}, "Everything it can reach"),
+      el("div", {}, el("span", { class: "tier seen" }), `${seen} seen in our logs, `, el("span", { class: "tier inferred" }), `${inf} inferred from agreements/paths` +
+        (showGuess ? "" : gu ? ` (+${gu} guessed, hidden)` : "") + ".", showGuess ? el("span", {}, " ", el("span", { class: "tier guess" }), `${gu} guessed (assumed IXP peering).`) : null),
+      el("div", { class: "muted" }, `Basis: ${r.basis}.`)];
+    const earlier = Object.entries(r.seen).filter(([, e]) => e.round !== w.round);
+    if (earlier.length) out.push(el("div", { class: "muted" }, "Seen only in earlier rounds: " +
+      earlier.map(([d, e]) => `AS ${d} (R${e.round}, ${relName(e.rel)} path ${e.path.join(" ")})`).join("; ")));
+    if (inf) out.push(el("div", { class: "muted" }, "Inferred: " + Object.entries(r.inferred).map(([d, p]) => `AS ${d} via ${p.join(" → ")}`).join("; ")));
+    if (showGuess && gu) out.push(el("div", { class: "muted" }, "Guess: " + Object.entries(r.guess).map(([d, p]) => `AS ${d} via ${p.join(" → ")}`).join("; ")));
+    const alts = r.alternatives.filter(a => a.tier !== "guess" || showGuess);
+    const shown = alts.filter(a => a.now.some(x => hopMatches(v.hops.get(x.first_hop) || { categories: [], as_id: x.first_hop })));
+    out.push(el("h4", {}, `Could reach, but we route elsewhere (${shown.length}${shown.length !== alts.length ? ` of ${alts.length}, filter: ${filter}` : ""})`));
+    out.push(shown.length ? el("ul", { class: "alts" }, ...shown.map(a => el("li", {}, el("span", { class: "tier " + a.tier }),
+      `AS ${a.dest}: now ${a.now.map(x => x.first_hop === TIER1 ? "Tier-1 default" : `via AS ${x.first_hop} (${relName(x.rel)})`).join(", ")}`)))
+      : el("div", { class: "muted" }, "None."));
+    if (r.next.removed.length || r.next.added.length || r.next.rels.join() !== r.rels_logged.join())
+      out.push(el("div", {}, pill("warn", `Round ${n}`), `${r.next.basis}` +
+        (r.next.removed.length ? `; loses AS ${r.next.removed.join(", ")}` : "") + (r.next.added.length ? `; adds AS ${r.next.added.join(", ")}` : "")));
     return out;
   }
 
@@ -388,11 +527,18 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
     for (const r of d.routes) {
       if (r.first_hop === TIER1) { items.push(el("div", {}, "Tier-1 default (no specific route logged), via 0.0.0.0/0")); items.push(...hopDetail(v, v.hops.get(TIER1))); continue; }
       items.push(el("div", {}, `${relName(r.rel)}: ${[w.our_as, ...r.as_path].join(" → ")}`));
-      if (r.as_path.length > 1) items.push(el("div", { class: "muted" }, `We only know AS ${r.first_hop}'s terms with us; AS ${r.as_path.slice(1).join(" → ")} is carried under its own deals.`));
+      for (const s of r.segments || []) { const txt = segmentText(s); if (txt) items.push(el("div", {}, s.unknown ? pill("bad", "link") : pill("ok", "cross-ring"), txt)); }
+      if (r.as_path.length > 1) {
+        items.push(el("div", { class: "muted" }, `We only know AS ${r.first_hop}'s terms with us; AS ${r.as_path.slice(1).join(" → ")} is carried under its own deals.`));
+        for (const rel of r.relationships || [])
+          items.push(el("div", { class: "muted" }, ...(rel.known.length ? rel.known.map(k => el("div", { title: k.source }, k.why)) : [rel.note])));
+      }
       items.push(...hopDetail(v, v.hops.get(r.first_hop)));
     }
     v.side.replaceChildren(...items);
   }
+
+  function refresh() { for (const v of views) { highlight(v); showDetail(v); } }
 
   function applyFilter() {
     document.querySelectorAll("#filter button").forEach(b => b.classList.toggle("active", b.dataset.f === filter));
@@ -419,10 +565,25 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
       `${data.team} · agreements read from the API ${central(data.as_of)} · routes: our switch's selections at the start of Round ${rounds.join("/")} (from saved logs) · next round ${data.next_round.n}. Check on the website before clicking.`;
     const seg = document.getElementById("filter");
     for (const [f, label] of FILTERS) {
-      const b = el("button", { "data-f": f }, label);
-      b.onclick = () => { filter = f; applyFilter(); };
+      const b = el("button", { "data-f": f, title: FILTER_TIPS[f] }, label);
+      b.onclick = () => { filter = f; applyFilter(); refresh(); };
       seg.append(b);
     }
+    const fee = data.tier1_fee_per_mb != null ? `$${Number(data.tier1_fee_per_mb).toFixed(2)}` : "tier1_fee_per_mb";
+    const t1tip = `Destinations with no specific route in our switch log go to the Tier-1 over the default route (0.0.0.0/0); we pay the Tier-1 fee (${fee} per Mb, each direction) on that traffic. Checked: Only buys includes them. Unchecked: Only buys shows only destinations reached through providers we have agreements with.`;
+    document.getElementById("t1buy-label").title = t1tip;
+    document.getElementById("t1buy-info").title = t1tip;
+    const hl = document.getElementById("hlmode");
+    const paintHl = () => hl.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.m === hlMode));
+    for (const [m, label, tip] of HL_MODES) {
+      const b = el("button", { "data-m": m, title: tip }, label);
+      b.onclick = () => { hlMode = m; store("highlight", m); paintHl(); refresh(); };
+      hl.append(b);
+    }
+    paintHl();
+    const g = document.getElementById("guess");
+    g.checked = showGuess;
+    g.onchange = e => { showGuess = e.target.checked; store("guess", showGuess ? "1" : "0"); refresh(); };
     document.getElementById("t1buy").onchange = e => { t1buy = e.target.checked; applyFilter(); };
     document.getElementById("hide").onchange = e => { hide = e.target.checked; applyFilter(); };
     render();
