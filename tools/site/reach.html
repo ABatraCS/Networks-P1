@@ -353,7 +353,7 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
       return [h, tr];
     });
     v.rows = rows;
-    return el("table", {}, el("tr", {}, ...["First hop", "Route label", "# ASes", `Agreements in Round ${w.round}`, `R${w.round} bill (all files)`, `Round ${n}`].map(t => el("th", {}, t))), ...rows.map(r => r[1]));
+    return el("div", { class: "buy-scroll" }, el("table", {}, el("tr", {}, ...["First hop", "Route label", "# ASes", `Agreements in Round ${w.round}`, `R${w.round} bill (all files)`, `Round ${n}`].map(t => el("th", {}, t))), ...rows.map(r => r[1])));
   }
 
   function bindHover(v, node, target) {
