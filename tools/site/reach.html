@@ -170,7 +170,9 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
   let showLedger = stored("ledger", "0") === "1";
   let buyLimit = stored("buy.limit", "2"), buyLedger = stored("buy.ledger", "1") === "1", buyGuess = stored("buy.guess", "0") === "1";
   let buyPaying = stored("buy.paying", "dim");  // sellers that already pay us: show | dim | hide
-  const paysUs = c => c.now.includes("customer") || (c.files || []).some(f => (f.flows || []).includes("they pay"));
+  const isCacheAccess = f => (f.terms || []).some(t => /^cache mb/.test(t));
+  // Cache-access files don't count: those partners buy our cache, not transit.
+  const paysUs = c => c.now.includes("customer") || (c.files || []).some(f => !isCacheAccess(f) && (f.flows || []).includes("they pay"));
   const views = [];  // one per world: { w, hops, sel, hover, ... }
 
   const hueVar = hue => hue === 1 || hue === 2 || hue === 3 ? `var(--hue-${hue})` : hue === "other" ? "var(--other)" : "var(--node)";
@@ -740,7 +742,7 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
       el("span", { class: "controls-label", title: BUY_TIPS.limit }, "Links from us ", el("span", { class: "info" }, "ⓘ")), seg,
       box("l", buyLedger, " + ledger partners (upper bound)", BUY_TIPS.ledger, x => { buyLedger = x; store("buy.ledger", x ? "1" : "0"); redrawBuy(); }),
       box("g", buyGuess, " + guess", BUY_TIPS.guess, x => { buyGuess = x; store("buy.guess", x ? "1" : "0"); redrawBuy(); }),
-      el("span", { class: "controls-label", title: "Neighbours that already pay us (they buy transit, backup or cache access from us). Buying from them as well may upset a paying customer, and a peer or sale file keeps the pair's label anyway." }, "Already pay us ", el("span", { class: "info" }, "ⓘ")),
+      el("span", { class: "controls-label", title: "Neighbours that already pay us (they buy transit or backup from us; cache access alone does not count). Buying from them as well may upset a paying customer, and a peer or sale file keeps the pair's label anyway." }, "Already pay us ", el("span", { class: "info" }, "ⓘ")),
       (() => { const g = el("div", { class: "seg" });
         for (const [k, t] of [["show", "Show"], ["dim", "Dim"], ["hide", "Hide"]]) {
           const b = el("button", { class: k === buyPaying ? "active" : "" }, t);
