@@ -2179,6 +2179,28 @@
    ],
    "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
    "source": "ledger W2 #4 GPT 1 - Packet Lanterns rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     27,
+     25,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W2 #2095 Silent Falcons - GPT 2 rounds 9-10 (agreement signed Wed Dec 9, a4-notes/ledger-2026-12-09-2005.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     20,
+     14,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W2 #2132 Lossless Pilots - RedBull rounds 9-9 (agreement signed Wed Dec 9, a4-notes/ledger-2026-12-09-2005.tsv); covers this round"
   }
  ],
  "failures": {
@@ -2192,7 +2214,9 @@
  "notes": [
   "hardware carried from committed w2-r8.json (Worlds pages on disk are from 2026-12-02, before Auction 3; no newer map saved) + 0 rows not in it: []; rows in w2-r8 not re-derived: []",
   "98 ledger pairs added as peer (kind unknown), 14 inferred/known pairs confirmed by the ledger (rounds covering R9)",
-  "program: tools/cfsim/wasm/r8-switch-df641b92.wasm = submission/switch.wasm built 2026-12-07 21:38 CT (commit 4aa45b3, Round 8 build A-E); no switch change since"
+  "program: tools/cfsim/wasm/r8-switch-df641b92.wasm = submission/switch.wasm built 2026-12-07 21:38 CT (commit 4aa45b3, Round 8 build A-E); no switch change since",
+  "+ ledger #2095 Silent Falcons(27)-GPT 2(25) from ledger-2026-12-09-2005.tsv",
+  "+ ledger #2132 Lossless Pilots(20)-RedBull(14) from ledger-2026-12-09-2005.tsv"
  ],
  "hardware_since_filter": "items with since <= round are used",
  "score_ref": {

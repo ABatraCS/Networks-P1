@@ -575,3 +575,8 @@ Known gaps (unchanged): other teams run the starter (no failover, no backup use:
 their deal kinds are guesses, failures outside our borders are sampled, hardware after Auction 3 beyond
 `known/extra.json` is unknown. `tools/site/reach.py` `assumptions_path` now prefers `wW-r{logged+1}.json` (what infer
 writes from the logged round), so `buy_reach.py` reads `w*-r9.json`.
+
+Added after the 20:05 CT ledger paste (`a4-notes/ledger-2026-12-09-2005.tsv`, R9 files only): W2 Silent Falcons–GPT 2
+#2095, Lossless Pilots–RedBull #2132; W4 Rapid Otters–RedBull #2122 (all adjacent, so already default peers: no
+change in the sim); W4 Bmobile–Silent Falcons #2169: not adjacent in the modelled hardware (AS10 sector 2, AS27
+sector 6; must run over hardware we do not know about, e.g. a post-Auction 3 link), so the build skips it.
