@@ -635,3 +635,48 @@ Read with care:
 - Not modelled: other teams' unknown deals and programs, whether the partner signs, our buyers' real routing,
   Silent Falcons' new W2 deal with GPT 2 (#2095, modelled as peering). Absolute dollars are 5-10% off (R8 validation
   above: W1 −1.5%, W2 +13%, W3 +4%); use the paired differences.
+
+## Round 9 $0.50 buys — W4
+
+Run 2026-12-09 ~21:00 CT [claude]. Buy: JalebiStreet (AS13) buys transit from Bmobile (AS10), $0.50 per on-time Mb both
+directions, cap $300, 1 round; for the label to become provider, peering #594 and cache access #1653 end. World
+`assumptions/w4-r9.json` (copied as `w4r9-b50.json`), R8 switch `df641b92`, `storm`, seeds 1-3, paired against
+today's R9 (#594 + #1653 continue). Overlays `overlays/w4r9-b50-bmobile-*.json`; outputs
+`target/cfsim-runs/w4r9-b50*.{txt,json}`. New file id 910010 (after every real file). **Refund:** the runs used
+the first version ($50 under 90% on time, cfsim floors at $0); the final file refunds $0.50 per late or lost Mb of
+ours to Bmobile (net may go negative). The table recomputes our bill under the final refund from each seed's
+readings (bill = 0.5 × on-time Mb both ways − 0.5 × our late/lost Mb to AS10, clamped to ±$300); routes do not
+depend on it. GPT 1 / Bmobile Δ are their sim utility before settlements.
+
+| Variant (vs today) | dU mean (sd) | Per seed | Bmobile bill (+ = we pay) | #1653 | Other settlements Δ | Tier-1 Δ | Value Δ (JS Δ) | GPT 1 Δ |
+|---|---|---|---|---|---|---|---|---|
+| (a) as built | −150.7 (7.1) | −159, −147, −146 | 140.3 | −84.5 | #509 (123455) −53.9, #2105 (GPT 1) +53.5 | −0.1 | +75.3 (+75.1, q +0.14) | +13 |
+| (c) as built, #1653 kept (label stays peer) | −134.0 (18.0) | −155, −122, −125 | 134.0 | 0 | 0 | 0 | 0 | 0 |
+| (d) as built, Bmobile drops all our traffic | −81.5 (4.5) | −86, −82, −77 | −62.8 (Bmobile pays us) | −84.5 | #509 −53.9, #2105 +53.5 | −0.1 | −58.7 (+30.2) | +13 |
+| no Bmobile file at all | −291.1 (10.3) | −303, −283, −287 | 0 | −84.5 | #509 −54.0, #1438 (LAN Lords) −153.1 | −0.1 | +0.5 | +6 |
+| plain peering #594 only (#1653 ends) | −84.5 (0.8) | | 0 | −84.5 | 0 | 0 | 0 | 0 |
+
+Routes (seed 1): as built moves 5, 6, 7, 8 from GPT 1 (17>6>…, 17>8) to Bmobile (10>…), and 10 from peer to
+provider; nothing else changes, nothing via 123455 (#509) changes route (3, 14, 18, 19, 23 stay customer:19).
+(c) changes no route: #1653 (peer, lower id) sets the label, so the file only bills the traffic peering already
+carries. "No file" reaches 10 via LAN Lords (30>10).
+
+Blackhole world (coordinator request): starter in a placeholder set of ASes drops everything entering from us
+(`wasm/starter-drops-all-of-jal-as13.wasm`, `variants/w4r9-starter-drops-all-of-jal-as13.patch`, assigned per AS
+through the overlay's `programs`, so the set is the list of ids in `overlays/w4r9-b50-bmobile-bh-*.json`).
+Placeholder = every human-team neighbour of ours: 10, 11, 12, 14, 15, 16, 18, 19, 20, 30 (to be replaced by the
+season top-14 list). Paired against the blackhole world with today's files (itself −1,129 vs the normal world, and
+#1653 pays $0 there because Bmobile drops our cache traffic):
+
+| Blackhole world, vs today's files | dU mean (sd) | Per seed | Bmobile bill | Other settlements Δ | Value Δ (JS Δ) | GPT 1 Δ |
+|---|---|---|---|---|---|---|
+| as built | +63.2 (5.4) | 63, 58, 69 | −62.9 (Bmobile pays us) | #509 −54.0, #2105 +53.3 | +0.8 (+54.1) | +6 |
+| no Bmobile file | −205.2 (9.0) | −216, −200, −201 | 0 | #509 −54.1, #1438 −153.3 | +2.0 | −1 |
+| plain peering #594 only | 0.0 | | 0 | 0 | 0 | 0 |
+
+Read with care: in the sim the buy loses ~$150 against today and ~$66 against "plain peering" (the case where
+Bmobile ends #1653 anyway): Jane Street (+$75) and the GPT 1 bill (+$54) do not cover the Bmobile bill ($140),
+the cache income ($85) and 123455's smaller bill (−$54). Its only gain comes when Bmobile drops our traffic, and
+that is the per-Mb refund paying us. Keeping #1653 with the buy is the worst trap: $134 for nothing. Not modelled:
+other teams' unknown deals and programs (all run the starter), our buyers' real routing, whether 123455's real
+traffic shifts as here. Absolute dollars are 5-10% off (R8 W4 validation −1.2%); use the paired differences.

@@ -1,0 +1,20 @@
+{
+ "label": "bh-none",
+ "programs": {
+  "10": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "11": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "12": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "14": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "15": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "16": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "18": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "19": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "20": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "30": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm"
+ },
+ "drop_agreements": [
+  594,
+  1653
+ ],
+ "_doc": "blackhole world: starter in AS [10, 11, 12, 14, 15, 16, 18, 19, 20, 30] (placeholder = every human-team neighbour of ours; replace with the top-14 list) drops all traffic entering from us (AS13); no file with Bmobile at all"
+}

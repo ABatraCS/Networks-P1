@@ -1,0 +1,41 @@
+{
+ "label": "bh-asbuilt",
+ "programs": {
+  "10": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "11": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "12": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "14": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "15": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "16": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "18": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "19": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "20": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm",
+  "30": "tools/cfsim/wasm/starter-drops-all-of-jal-as13.wasm"
+ },
+ "drop_agreements": [
+  594,
+  1653
+ ],
+ "add_agreements": [
+  {
+   "id": 910010,
+   "links": [
+    [
+     13,
+     10,
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0.0,
+    "min_on_time": 0.9,
+    "refund": 50.0
+   },
+   "source": "cfsim overlay (R9 $0.50 buy sim): JalebiStreet buys from Bmobile, $0.50/on-time Mb both ways, refund $50 under 90% on time, cap $300, 1 round"
+  }
+ ],
+ "_doc": "blackhole world: starter in AS [10, 11, 12, 14, 15, 16, 18, 19, 20, 30] (placeholder = every human-team neighbour of ours; replace with the top-14 list) drops all traffic entering from us (AS13); Bmobile buy as built, #594/#1653 ended"
+}
