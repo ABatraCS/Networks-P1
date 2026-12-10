@@ -16,8 +16,8 @@ fn free(name: &str) -> u64 {
     if ["w1_jal_buys_from_jumbo_comets", "w2_jal_buys_from_123455", "w2_jal_buys_from_redbull"].contains(&name) { 30 } else { 140 }
 }
 
-/// [user] W2 123455 keeps #434's $0.85; the rest $0.50.
-fn price(name: &str) -> f64 { if name == "w2_jal_buys_from_123455" { 0.85 } else { 0.50 } }
+/// [user] W2 123455 and RedBull keep their old $0.85; the rest $0.50.
+fn price(name: &str) -> f64 { if ["w2_jal_buys_from_123455", "w2_jal_buys_from_redbull"].contains(&name) { 0.85 } else { 0.50 } }
 
 /// [user] smaller sellers get a $150 cap, the rest $300.
 fn cap(name: &str) -> f64 {

@@ -26,7 +26,7 @@ Why the old files must end: the lowest-numbered file sets the pair's single labe
 | W1 | Claude 2 (AS9) | `w1_jal_buys_from_claude_2.{rs,wasm}` | `f48770b8efb72088aa5e1a6f1319d1c0fd4bda49feb3e79e9c98f088ba48a46a` | $85.64 (247.4 Mb, ours 99.1% on time) | Decline renewal of peering **#5**. |
 | W1 | LAN Lords (AS10) | `w1_jal_buys_from_lan_lords.{rs,wasm}` | `0c319813969bee591a7d552ed3b719ed8ec3c57264e93ebb92798d0e9df37e12` | $134.28 (351.3 Mb, ours 100% on time) | Decline peering **#1428**. |
 | W2 | 123455 (AS19) | `w2_jal_buys_from_123455.{rs,wasm}` | `dfce3d9ba040b9286e0bdfabc6b1531823974c3ccc94b8d0b2b062c2e53e2462` | $121.56 (258.3 Mb, ours 92.8% on time) | Decline renewal of **#434** ($0.85). |
-| W2 | RedBull (AS14) | `w2_jal_buys_from_redbull.{rs,wasm}` | `1aee63384a3d13e807765355b25bc1bafb8d28f27ab8db66a7b2077de149b39d` | $23.24 (47.4 Mb, all theirs; ours 0 Mb) | Decline renewal of **#498** ($0.85). |
+| W2 | RedBull (AS14) | `w2_jal_buys_from_redbull.{rs,wasm}` | `3b836ae3ecc14ecfb17d26a18332e8b17e33f25c8e41e26a6b3e42955da3b7cd` | $23.24 (47.4 Mb, all theirs; ours 0 Mb) | Decline renewal of **#498** ($0.85). |
 | W3 | spatulameow (AS19) | `w3_jal_buys_from_spatulameow.{rs,wasm}` | `b20aabd2d883f62629c2a208c9ecb40badb78a64f2c52893efef6640a11274cc` | $136.60 (294.1 Mb, ours 99.8% on time) | Decline peering **#632** AND cache-access **#1480** (labelled peer; ending it loses up to ~$90 cache income; joint cache bid #991 runs through R9 regardless). |
 | W4 | Bmobile (AS10) | `w4_jal_buys_from_bmobile.{rs,wasm}` | `5528d90dfa2d42024cf838244ce84393d4746d8113e66b22f29defe2f42e9134` | $30.88 (69.6 Mb, all theirs; ours 0 Mb) | Decline peering **#594** AND cache-access **#1653** (same caveat; joint bid #996 runs through R9 regardless). |
 

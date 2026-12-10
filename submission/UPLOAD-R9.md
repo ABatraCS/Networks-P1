@@ -20,7 +20,7 @@ RedBull and 123455 already sell us transit at $0.85 under #498 and #434. Each ro
 
 | World | Seller | A: new buy, $0.50 plus a per-Mb refund (`buy-r9/`) | B: $0.85 per on-time Mb only (`ontime/`) | Only after it is signed by both sides, end |
 |---|---|---|---|---|
-| W2 | RedBull (active 18:25) | `w2_jal_buys_from_redbull`, `1aee6338` | `w2_jal_buys_from_redbull_ontime`, `3fb1b13e` | the renewal of #498 |
+| W2 | RedBull (active 18:25) | `w2_jal_buys_from_redbull` ($0.85 kept from #498), `3b836ae3` | `w2_jal_buys_from_redbull_ontime`, `3fb1b13e` | the renewal of #498 |
 | W2 | 123455 (not seen today) | `w2_jal_buys_from_123455` ($0.85 kept from #434), `dfce3d9b` | `w2_jal_buys_from_123455_ontime`, `f3f74d04` | the renewal of #434 |
 
 - **Option A is better for us:** it is cheaper and adds the refund.

@@ -1,5 +1,5 @@
 //! World 2: JalebiStreet (party 0) buys full transit from RedBull (party 1) for Round 9.
-//! [user, 2026-12-09] $0.50 per Mb crossing between us, either direction, that arrives on time
+//! [user, 2026-12-09] $0.85 per Mb (kept from #498) crossing between us, either direction, that arrives on time
 //! end to end (late and lost free). Refund: [user] $0.50 back for every Mb JalebiStreet hands to
 //! RedBull that arrives late or is lost; below $0 the seller pays JalebiStreet the difference.
 //! Cap $150 either way. No fixed fee. 1 round. [claude] built.
@@ -30,13 +30,13 @@ switch_program_sdk::agreement_program! {
     cap: 150,
     rounds: 1,
     terms: [
-        ("price", "$/Mb on time", 0.50),
+        ("price", "$/Mb on time", 0.85),
         ("free", "Mb", 30.0),
         ("refund", "$/Mb late or lost", 0.50),
     ],
     reads: [
         "JalebiStreet buys transit from RedBull.",
-        "JalebiStreet pays RedBull $0.50 for every Mb that crosses between them, either way, and arrives on time. Late or lost Mb are free.",
+        "JalebiStreet pays RedBull $0.85 for every Mb that crosses between them, either way, and arrives on time. Late or lost Mb are free.",
         "The first 30 on-time Mb each round are free: about what free peering between us would carry anyway.",
         "RedBull pays back $0.50 for every Mb from JalebiStreet that is late or lost.",
         "At most $150 in a round. No fixed fee.",
