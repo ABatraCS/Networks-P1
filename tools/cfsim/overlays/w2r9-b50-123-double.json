@@ -1,0 +1,25 @@
+{
+ "label": "b50123double",
+ "add_agreements": [
+  {
+   "id": 910019,
+   "links": [
+    [
+     29,
+     19,
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0.0,
+    "allow_negative": true,
+    "refund_per_bad_mb": 0.5
+   },
+   "source": "cfsim overlay (R9 $0.50 buy, submission/buy-r9/w2_jal_buys_from_123455.rs)"
+  }
+ ],
+ "_doc": "123455 AS19: $0.50 file signed AND #434 renews (not declined): both bill"
+}

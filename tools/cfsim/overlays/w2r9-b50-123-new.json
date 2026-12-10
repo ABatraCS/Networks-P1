@@ -1,0 +1,28 @@
+{
+ "label": "b50123",
+ "drop_agreements": [
+  434
+ ],
+ "add_agreements": [
+  {
+   "id": 434,
+   "links": [
+    [
+     29,
+     19,
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0.0,
+    "allow_negative": true,
+    "refund_per_bad_mb": 0.5
+   },
+   "source": "cfsim overlay (R9 $0.50 buy, submission/buy-r9/w2_jal_buys_from_123455.rs)"
+  }
+ ],
+ "_doc": "123455 AS19: $0.50 per on-time Mb both ways, $0.50 back per late or lost Mb of JAL->seller (net may go negative), cap $300 either way; replaces #434 (renewal declined)"
+}

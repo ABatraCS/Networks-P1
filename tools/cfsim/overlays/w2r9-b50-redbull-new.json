@@ -1,0 +1,28 @@
+{
+ "label": "b50redbull",
+ "drop_agreements": [
+  498
+ ],
+ "add_agreements": [
+  {
+   "id": 498,
+   "links": [
+    [
+     29,
+     14,
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0.0,
+    "allow_negative": true,
+    "refund_per_bad_mb": 0.5
+   },
+   "source": "cfsim overlay (R9 $0.50 buy, submission/buy-r9/w2_jal_buys_from_redbull.rs)"
+  }
+ ],
+ "_doc": "RedBull AS14: $0.50 per on-time Mb both ways, $0.50 back per late or lost Mb of JAL->seller (net may go negative), cap $300 either way; replaces #498 (renewal declined)"
+}

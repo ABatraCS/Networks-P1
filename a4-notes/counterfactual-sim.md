@@ -680,3 +680,66 @@ the cache income ($85) and 123455's smaller bill (−$54). Its only gain comes w
 that is the per-Mb refund paying us. Keeping #1653 with the buy is the worst trap: $134 for nothing. Not modelled:
 other teams' unknown deals and programs (all run the starter), our buyers' real routing, whether 123455's real
 traffic shifts as here. Absolute dollars are 5-10% off (R8 W4 validation −1.2%); use the paired differences.
+
+## Round 9 $0.50 buys — W2
+
+Run 2026-12-09 ~21:00 CT [claude]. Files `submission/buy-r9/w2_jal_buys_from_{123455,redbull}.rs` (user terms): $0.50 per
+on-time Mb both directions, **$0.50 back per Mb of ours to the seller that is late or lost** (net may go negative = the
+seller pays us), cap $300 either way, 1 round, replacing #434 / #498 (renewal declined). An earlier draft had a flat $50
+refund below 90% on time; it was superseded and its partial runs are not reported. cfsim gained two settle options for
+this: `refund_per_bad_mb` (buyer-to-seller late+lost Mb) and `allow_negative` (clamp to ±cap instead of floor at 0);
+the older `refund_buyer_dir_only` (threshold on the buyer's direction only) was added at the same time.
+Overlays `overlays/w2r9-b50-{123,redbull}-{new,double}.json` ("double" = new file signed and the old one renews too).
+
+**Seller-behaviour scenarios.** The new file only changes the bill (same routes), so it is evaluated exactly on the
+6-seed baseline readings of the 14b5c09 runs (`target/cfsim-runs/w2-r9*`, `storm`, seeds 1-6) with cfsim's `settle()`;
+a 3-seed full diff (`target/cfsim-runs/w2r9-b50-normal.txt`, earlier refund draft) confirmed the route-identical,
+bill-only change. dU = new file − old file renewing; GPT 1 Δ = 0 in every row (same routes).
+
+| Seller / scenario | dU new vs old, mean (sd), 6 seeds | old bill | new bill | double-bill dU | $0.85 on-time file dU (cited) | value lost vs normal |
+|---|---|---|---|---|---|---|
+| 123455 normal | **+128.3** (9.5) | $252 | $123 | −123 | +24.8 | — |
+| 123455 drops half | **+168.0** (13.6) | $252 | $84 | −84 | +58.4 | −$23 |
+| 123455 blackholes | **+197.4** (19.7) | $242 | $45 | −45 | +81.8 | −$45 |
+| RedBull (demoted) normal | **+60.5** (2.6) | $132 | $72 | −72 | +8.0 | — |
+| RedBull (demoted) drops half | **+84.3** (0.7) | $132 | $48 | −48 | +28.2 | −$35 |
+| RedBull (demoted) blackholes | **+107.9** (2.7) | $132 | $24 | −24 | +48.2 | −$71 |
+| RedBull un-demoted normal | **+86.2** (1.8) | $182 | $96 | −96 | +12.2 | — |
+| RedBull un-demoted drops half | **+136.8** (4.5) | $182 | $46 | −46 | +55.2 | −$79 |
+| RedBull un-demoted blackholes | **+187.8** (8.7) | $182 | −$5 (pays us) | +5 | +98.5 | −$165 |
+
+Tier-1 fee change: 0 in every row. On real readings the new file would have billed 123455 $142 / $115 / $122 (R6-R8,
+vs #434's $258 / $210 / $220) and RedBull $23 every round (vs #498's ~$40; we sent RedBull nothing in R6-R8, so its
+refund never fires). The sim's RedBull volume is ~3x real; 123455's is close to real.
+
+**Blackhole world** (coordinator, placeholder for the user's top-14 list): `assumptions/w2-r9-bh9.json` = our 9
+human-team IXP neighbours (AS 2, 3, 4, 26, 27, 28, 30, 31, 32) run `wasm/starter-drops-all-of-jal.wasm` (drop
+everything we hand them); per-AS program assignment, which is the "gated on AS ids" variant without a new build.
+`w2-r9-bh11.json` adds the two sellers (14, 19). 3 seeds, `--jobs 2`, output `target/cfsim-runs/w2r9-b50-bh{9,11}.{txt,json}`.
+
+Paired dU vs the old file renewing (3 seeds; JS = Jane Street; settlements + = we receive):
+
+| World | Variant | dU mean (sd) | Seller bill | Tier-1 fee Δ | Value Δ (JS Δ) | Burst Lanterns #1616 Δ | GPT 1 Δ |
+|---|---|---|---|---|---|---|---|
+| bh9 | 123455 $0.50 file | **+198.5** (1.2) | $257 → $59 | 0 | 0 | 0 | 0 |
+| bh9 | 123455 no file | +27.5 (24.4) | $257 → 0 | +46.4 | −13.7 (+6) | −170 | −2.3 |
+| bh9 | 123455 plain peering | +22.5 (20.1) | $257 → 0 | +46.4 | −18.7 (−2) | −170 | −1.0 |
+| bh9 | RedBull $0.50 file | **+58.6** (1.5) | $135 → $77 | 0 | 0 | 0 | 0 |
+| bh9 | RedBull no file | −89.2 (3.9) | $135 → 0 | +79.1 | −146.0 (−97) | +1 | −1.2 |
+| bh9 | RedBull plain peering | −24.3 (2.7) | $135 → 0 | +79.1 | −81.2 (−39) | +1 | +4.1 |
+| bh11 | 123455 $0.50 file | **+286.0** (12.9) | $258 → −$28 (pays us) | 0 | 0 | 0 | 0 |
+| bh11 | 123455 no file | +78.5 (18.4) | $258 → 0 | +46.4 | +36.7 (+7) | −170 | −2.3 |
+| bh11 | 123455 plain peering | +58.8 (14.0) | $258 → 0 | +46.4 | +17.0 (−3) | −170 | −1.0 |
+| bh11 | RedBull $0.50 file | **+109.9** (0.8) | $135 → $25 | 0 | 0 | 0 | 0 |
+| bh11 | RedBull no file | −8.7 (5.7) | $135 → 0 | +79.1 | −65.5 (−66) | +1 | −1.2 |
+| bh11 | RedBull plain peering | −4.4 (5.1) | $135 → 0 | +79.1 | −61.5 (−39) | +1 | +4.1 |
+
+The blackhole world itself (bh9 baseline vs the normal world, same 3 seeds): our utility about −$1,050 (value −$950),
+GPT 1 +$68. That is the threat to finishing ahead of GPT 1, not the choice of buy file.
+
+Read with care: the $0.50 file is the best row for both sellers in every scenario, because it only changes the bill.
+Whether the seller signs is the real question. 123455 "no file" looks positive only because the sim routes Burst
+Lanterns (#1616) through us to 123455; the sim pays #1616 about 2x the real R8 amount, so that gain is likely
+overstated. The sim's RedBull volume is ~3x real; 123455's is close. Not modelled: other teams' unknown deals and
+programs, our buyers' real routing, the real top-14 list (placeholder used). Absolute dollars are 5-10% off; use the
+paired differences.

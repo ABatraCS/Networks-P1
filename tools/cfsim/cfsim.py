@@ -688,9 +688,21 @@ def settle(g, readings, us):
         if 'min_on_time' in m:
             tot = rsum(readings, buyer, seller) + rsum(readings, seller, buyer)
             ot = rsum(readings, buyer, seller, field='on_time') + rsum(readings, seller, buyer, field='on_time')
+            if m.get('refund_buyer_dir_only'):  # threshold on the buyer's traffic to the seller only (R9 $0.50 files)
+                tot = rsum(readings, buyer, seller)
+                ot = rsum(readings, buyer, seller, field='on_time')
             if tot and ot / tot < m['min_on_time']:
                 pay -= m['refund']
-        pay = max(0.0, min(pay, cap)) if cap else max(0.0, pay)
+        if 'refund_late_mb' in m:  # refund per late-or-lost Mb of the buyer's traffic to the seller (R9 W3 files)
+            pay -= m['refund_late_mb'] * (rsum(readings, buyer, seller)
+                                          - rsum(readings, buyer, seller, field='on_time')) / BYTES_PER_MB
+        if 'refund_per_bad_mb' in m:  # $ back per Mb of the buyer's traffic to the seller that is late or lost
+            bad = rsum(readings, buyer, seller, field='late') + rsum(readings, buyer, seller, field='lost')
+            pay -= m['refund_per_bad_mb'] * bad / BYTES_PER_MB
+        if m.get('allow_negative'):  # net below 0 = seller pays buyer, capped either way
+            pay = max(-cap, min(pay, cap)) if cap else pay
+        else:
+            pay = max(0.0, min(pay, cap)) if cap else max(0.0, pay)
         return pay if seller == us else -pay
     if kind == 'backup':
         total = 0.0
