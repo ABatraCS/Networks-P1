@@ -1,13 +1,14 @@
-# Round 9 on-time transit buys with a $50 refund (11 sellers)
+# Round 9 on-time transit buys with a per-Mb refund (7 sellers)
 
 [user, 2026-12-09 ~20:55 CT] buy transit from these 11 at $0.50 on-time + $50 refund under 90%, cap $300, 1 round.
-[claude] built and tested (`tests/a4_buy_r9_files.rs`, 3/3 pass on the built wasm).
+[user, ~21:05 CT] refund changed: $0.50 back for every Mb of ours that is late or lost (no 90% threshold, no flat $50). [user] dropped W3 Claude 2, Anycast Badgers, Wi-Fighters, Network Champions (files moved to `dropped/`, old $50 version).
+[claude] rebuilt and tested (`tests/a4_buy_r9_files.rs`, 3/3 pass on the built wasm).
 
 ## Terms (every file)
 
 - JalebiStreet BUYS full transit from the seller; link `[JalebiStreet, <seller>, transit]`.
 - $0.50 per Mb crossing between the two ASes, **either direction**, that arrives **on time** end to end. Late and lost Mb are free. No fixed fee.
-- Refund: in a round where under 90% of the traffic **JalebiStreet hands to the seller** (our direction only, the readings separate it) arrives on time, the bill drops by $50. If that makes it negative, the seller pays JalebiStreet the difference. If we hand the seller no traffic, there is no refund.
+- Refund: the seller pays back **$0.50 for every Mb JalebiStreet hands it that arrives late or is lost** (our direction only; the readings separate it). If that exceeds the bill, the seller pays JalebiStreet the difference.
 - Cap $300 a round, whichever side pays. Term: 1 round (Round 9, the last).
 - Rebuild: `CARGO_TARGET_DIR=examples/agreements/strict_buy/target cargo build --offline --locked --release --target wasm32-unknown-unknown --manifest-path examples/agreements/buy_r9/<name>/Cargo.toml` (the crate's `src/lib.rs` is the `.rs` here). The crates are gitignored; regenerate from the `.rs`.
 
@@ -21,17 +22,15 @@ Why the old files must end: the lowest-numbered file sets the pair's single labe
 
 | World | Seller (AS) | File | wasm sha256 | R8 would-have-billed | After it is signed, end |
 |---|---|---|---|---|---|
-| W1 | Jumbo Comets (AS21) | `w1_jal_buys_from_jumbo_comets.{rs,wasm}` | `22970da5d713a29c8984fbf1b2d86eea0705e6b020eff5bc2101f651fbc65891` | $0.00 (no traffic in R8) | Withdraw our open offer **#2142** (Jumbo Comets buying from us at $0.75). |
-| W1 | Claude 2 (AS9) | `w1_jal_buys_from_claude_2.{rs,wasm}` | `9e0d5418b5e8e4aea7dcfe90766d2da5f54e46f3838437b30f4558443a077e9f` | $86.04 (247.4 Mb, ours 99.1% on time) | Decline renewal of peering **#5**. |
-| W1 | LAN Lords (AS10) | `w1_jal_buys_from_lan_lords.{rs,wasm}` | `dcb2329fb782a337226dd362cb3e037d107d792549fbf5d134dea96d7676e239` | $134.28 (351.3 Mb, ours 100% on time) | Decline peering **#1428**. |
-| W2 | 123455 (AS19) | `w2_jal_buys_from_123455.{rs,wasm}` | `d25d9a3ec4ee5b6b08983f32c6192ae4d4c769e20081b03cc311029c541c9634` | $124.20 (258.3 Mb, ours 92.8% on time) | Decline renewal of **#434** ($0.85). |
-| W2 | RedBull (AS14) | `w2_jal_buys_from_redbull.{rs,wasm}` | `484a247028ffc8e2bb3df3efa672b09fb9fdabfa4579b2f4a2c964eb78e355df` | $23.24 (47.4 Mb, all theirs; ours 0 Mb) | Decline renewal of **#498** ($0.85). |
-| W3 | ~~Claude 2 (AS9)~~ **DROPPED [user] — do not offer; keep its old file** | `w3_jal_buys_from_claude_2.{rs,wasm}` | `85f038e0e69b159316e578c09a37bdec8aaae89c586c3651af41812f377abbec` | $15.36 (145.9 Mb, ours 89.3% on time: refund applied) | Decline peering **#166** AND **#625**. |
-| W3 | ~~Anycast Badgers (AS10)~~ **DROPPED [user] — do not offer; keep its old file** | `w3_jal_buys_from_anycast_badgers.{rs,wasm}` | `069d18db33a8489c72600db3ac1fda29e31b59ca1abd6eb33c96a95d057e0001` | **−$6.08** (seller would pay us: 94.6 Mb, ours 89.0% on time) | Decline **#622**. |
-| W3 | ~~Wi-Fighters (AS12)~~ **DROPPED [user] — do not offer; keep its old file** | `w3_jal_buys_from_wi_fighters.{rs,wasm}` | `a5640e65651f69d425811155e280ab2be93c59443da2db9c2b98e38a46e6d1ed` | $45.84 (97.5 Mb, ours 92.5% on time) | Decline **#627**. |
-| W3 | ~~Network Champions (AS11)~~ **DROPPED [user] — do not offer; keep its old file** | `w3_jal_buys_from_network_champions.{rs,wasm}` | `2702b3023181d90255c9571d4c8b45126e0b68deb349c3ea616eb1bd21bd53be` | $23.88 (224.4 Mb, ours 55.1% on time: refund applied) | Decline **#629**. |
-| W3 | spatulameow (AS19) | `w3_jal_buys_from_spatulameow.{rs,wasm}` | `6e0849ee80d0bec02aedeaab87e268d1dd8aa266b3dd56a6006e1bdbbb182c91` | $136.84 (294.1 Mb, ours 99.8% on time) | Decline peering **#632** AND cache-access **#1480** (labelled peer; ending it loses up to ~$90 cache income; joint cache bid #991 runs through R9 regardless). |
-| W4 | Bmobile (AS10) | `w4_jal_buys_from_bmobile.{rs,wasm}` | `54470e2b3bbf604458d4fb62cf6bbd2e9d13070f05ea8fac04921c12f4ace5f2` | $30.88 (69.6 Mb, all theirs; ours 0 Mb) | Decline peering **#594** AND cache-access **#1653** (same caveat; joint bid #996 runs through R9 regardless). |
+| W1 | Jumbo Comets (AS21) | `w1_jal_buys_from_jumbo_comets.{rs,wasm}` | `1092ec951f86a4965470fe8dbaba20fc094f4c5c8b61705d2e4af6a39e33bcd0` | $0.00 (no traffic in R8) | Withdraw our open offer **#2142** (Jumbo Comets buying from us at $0.75). |
+| W1 | Claude 2 (AS9) | `w1_jal_buys_from_claude_2.{rs,wasm}` | `2b7be5345f255d94a3555d3ee9bd6595bd0001cbaff3cf3e007b3bc9c37812ca` | $85.64 (247.4 Mb, ours 99.1% on time) | Decline renewal of peering **#5**. |
+| W1 | LAN Lords (AS10) | `w1_jal_buys_from_lan_lords.{rs,wasm}` | `28fa259a6a29b83b527ce037dda58612be64300a9021b8832d686b37f783d4ab` | $134.28 (351.3 Mb, ours 100% on time) | Decline peering **#1428**. |
+| W2 | 123455 (AS19) | `w2_jal_buys_from_123455.{rs,wasm}` | `348cb5178962053b546801add0e387c8901aaee14b6c822796d40f8a9cc924df` | $121.56 (258.3 Mb, ours 92.8% on time) | Decline renewal of **#434** ($0.85). |
+| W2 | RedBull (AS14) | `w2_jal_buys_from_redbull.{rs,wasm}` | `96c2d714e8968d1eeb79630e0831036a424175819625b885b7ffec7756b37921` | $23.24 (47.4 Mb, all theirs; ours 0 Mb) | Decline renewal of **#498** ($0.85). |
+| W3 | spatulameow (AS19) | `w3_jal_buys_from_spatulameow.{rs,wasm}` | `5d48f9b27c04a90f77f520250665c9b18e066bd82cd503d93b494c68dcf11434` | $136.60 (294.1 Mb, ours 99.8% on time) | Decline peering **#632** AND cache-access **#1480** (labelled peer; ending it loses up to ~$90 cache income; joint cache bid #991 runs through R9 regardless). |
+| W4 | Bmobile (AS10) | `w4_jal_buys_from_bmobile.{rs,wasm}` | `17dfc2c77769f54a51233e9ce67f3fe417ebc786c765e69af036f435adc61610` | $30.88 (69.6 Mb, all theirs; ours 0 Mb) | Decline peering **#594** AND cache-access **#1653** (same caveat; joint bid #996 runs through R9 regardless). |
+
+W3 Claude 2, Anycast Badgers, Wi-Fighters, Network Champions: dropped [user] (overlap; keep their old files #166, #625, #622, #627, #629).
 
 W3 123455 (#2021) is intentionally skipped: it runs through R9.
 
