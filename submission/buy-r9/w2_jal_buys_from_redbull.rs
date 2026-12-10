@@ -31,11 +31,10 @@ switch_program_sdk::agreement_program! {
         ("refund", "$/Mb late or lost", 0.50),
     ],
     reads: [
-        "JalebiStreet buys FULL transit from RedBull in World 2: RedBull gives JalebiStreet its full table, incl. routes from its peers and providers, and carries that traffic.",
-        "JalebiStreet pays RedBull $0.50 per Mb crossing between them, either direction, that arrives ON TIME end to end. Late and lost Mb are free. No fixed fee.",
-        "Refund: RedBull pays back $0.50 for every Mb JalebiStreet hands to RedBull (that direction only) that arrives late or is lost.",
-        "The round's payment is the bill minus that refund; if negative, RedBull pays JalebiStreet the difference.",
-        "Payments are capped at $300 a round, whichever side pays.",
-        "One round from the next cutoff (Round 9, the last round).",
+        "JalebiStreet buys transit from RedBull.",
+        "JalebiStreet pays RedBull $0.50 for every Mb that crosses between them, either way, and arrives on time. Late or lost Mb are free.",
+        "RedBull pays back $0.50 for every Mb from JalebiStreet that is late or lost. If that is more than the bill, RedBull pays the difference.",
+        "At most $300 in a round. No fixed fee.",
+        "Runs 1 round.",
     ],
 }

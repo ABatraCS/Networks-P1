@@ -8,11 +8,11 @@ Terms: $0.50 per on-time Mb in either direction. The seller pays back $0.50 for 
 
 | # | World | Seller | File | sha256 starts | Only after it is signed by both sides, end |
 |---|---|---|---|---|---|
-| 1 | W3 | spatulameow (active 20:31) | `w3_jal_buys_from_spatulameow` | `5d48f9b2` | peering #632 and cache access #1480 (loses up to ~$90 of cache income) |
-| 2 | W4 | Bmobile (active 20:31) | `w4_jal_buys_from_bmobile` | `17dfc2c7` | peering #594 and cache access #1653 |
-| 3 | W1 | Claude 2 (AI) | `w1_jal_buys_from_claude_2` | `2b7be534` | the renewal of peering #5 |
-| 4 | W1 | LAN Lords | `w1_jal_buys_from_lan_lords` | `28fa259a` | peering #1428 |
-| 5 | W1 | Jumbo Comets | `w1_jal_buys_from_jumbo_comets` | `1092ec95` | our offer #2142 (withdraw it) |
+| 1 | W3 | spatulameow (active 20:31) | `w3_jal_buys_from_spatulameow` | `939bebb5` | peering #632 and cache access #1480 (loses up to ~$90 of cache income) |
+| 2 | W4 | Bmobile (active 20:31) | `w4_jal_buys_from_bmobile` | `a766baa9` | peering #594 and cache access #1653 |
+| 3 | W1 | Claude 2 (AI) | `w1_jal_buys_from_claude_2` | `4013a1da` | the renewal of peering #5 |
+| 4 | W1 | LAN Lords | `w1_jal_buys_from_lan_lords` | `9a3fbb3a` | peering #1428 |
+| 5 | W1 | Jumbo Comets | `w1_jal_buys_from_jumbo_comets` | `da37e82c` | our offer #2142 (withdraw it) |
 
 ## W2 replacements: offer only one file per seller
 
@@ -20,8 +20,8 @@ RedBull and 123455 already sell us transit at $0.85 under #498 and #434. Each ro
 
 | World | Seller | A: new buy, $0.50 plus a per-Mb refund (`buy-r9/`) | B: $0.85 per on-time Mb only (`ontime/`) | Only after it is signed by both sides, end |
 |---|---|---|---|---|
-| W2 | RedBull (active 18:25) | `w2_jal_buys_from_redbull`, `96c2d714` | `w2_jal_buys_from_redbull_ontime`, `3fb1b13e` | the renewal of #498 |
-| W2 | 123455 (not seen today) | `w2_jal_buys_from_123455`, `348cb517` | `w2_jal_buys_from_123455_ontime`, `f3f74d04` | the renewal of #434 |
+| W2 | RedBull (active 18:25) | `w2_jal_buys_from_redbull`, `e354e136` | `w2_jal_buys_from_redbull_ontime`, `3fb1b13e` | the renewal of #498 |
+| W2 | 123455 (not seen today) | `w2_jal_buys_from_123455`, `40aa58ba` | `w2_jal_buys_from_123455_ontime`, `f3f74d04` | the renewal of #434 |
 
 - **Option A is better for us:** it is cheaper and adds the refund.
 - **Option B is easier for the seller to accept.** In the sim it was worth +$8 with RedBull and +$25 with 123455, and +$58 if 123455 drops half of our traffic.
@@ -29,8 +29,8 @@ RedBull and 123455 already sell us transit at $0.85 under #498 and #434. Each ro
 
 ## Held back until the W3 sim reports
 
-- `buy-r9/dropped/w3_jal_buys_from_claude_2` (`f2a4e26f`): would replace peering #166 and #625.
-- `buy-r9/dropped/w3_jal_buys_from_anycast_badgers` (`2bbfd21b`): would replace #622.
+- `buy-r9/dropped/w3_jal_buys_from_claude_2` (`77ec3092`): would replace peering #166 and #625.
+- `buy-r9/dropped/w3_jal_buys_from_anycast_badgers` (`e5646601`): would replace #622.
 
 ## Other clicks
 
