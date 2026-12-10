@@ -1,0 +1,47 @@
+# Round 9 upload list (as of 21:01 CT, Wed Dec 9; cutoff 22:00 CT)
+
+A person does every click. For each file, upload the `.wasm` with the `.rs` of the same name attached as its source. Every file runs for 1 round. Full hashes: `submission/buy-r9/README.md`, `submission/buy-r9/SHA256SUMS`, `submission/ontime/SHA256SUMS`.
+
+## New buys
+
+Terms: $0.50 per on-time Mb in either direction. The seller pays back $0.50 for every Mb of ours that is late or lost. Cap $300. Files are in `submission/buy-r9/`.
+
+| # | World | Seller | File | sha256 starts | Only after it is signed by both sides, end |
+|---|---|---|---|---|---|
+| 1 | W3 | spatulameow (active 20:31) | `w3_jal_buys_from_spatulameow` | `5d48f9b2` | peering #632 and cache access #1480 (loses up to ~$90 of cache income) |
+| 2 | W4 | Bmobile (active 20:31) | `w4_jal_buys_from_bmobile` | `17dfc2c7` | peering #594 and cache access #1653 |
+| 3 | W1 | Claude 2 (AI) | `w1_jal_buys_from_claude_2` | `2b7be534` | the renewal of peering #5 |
+| 4 | W1 | LAN Lords | `w1_jal_buys_from_lan_lords` | `28fa259a` | peering #1428 |
+| 5 | W1 | Jumbo Comets | `w1_jal_buys_from_jumbo_comets` | `1092ec95` | our offer #2142 (withdraw it) |
+
+## W2 replacements: offer only one file per seller
+
+RedBull and 123455 already sell us transit at $0.85 under #498 and #434. Each row below offers two possible replacements; offer one of them, not both.
+
+| World | Seller | A: new buy, $0.50 plus a per-Mb refund (`buy-r9/`) | B: $0.85 per on-time Mb only (`ontime/`) | Only after it is signed by both sides, end |
+|---|---|---|---|---|
+| W2 | RedBull (active 18:25) | `w2_jal_buys_from_redbull`, `96c2d714` | `w2_jal_buys_from_redbull_ontime`, `3fb1b13e` | the renewal of #498 |
+| W2 | 123455 (not seen today) | `w2_jal_buys_from_123455`, `348cb517` | `w2_jal_buys_from_123455_ontime`, `f3f74d04` | the renewal of #434 |
+
+- **Option A is better for us:** it is cheaper and adds the refund.
+- **Option B is easier for the seller to accept.** In the sim it was worth +$8 with RedBull and +$25 with 123455, and +$58 if 123455 drops half of our traffic.
+- **Suggestion:** offer RedBull option A and 123455 option B. If neither is signed by 22:00, #498 and #434 keep running.
+
+## Held back until the W3 sim reports
+
+- `buy-r9/dropped/w3_jal_buys_from_claude_2` (`f2a4e26f`): would replace peering #166 and #625.
+- `buy-r9/dropped/w3_jal_buys_from_anycast_badgers` (`2bbfd21b`): would replace #622.
+
+## Other clicks
+
+- Decline Burst Lanterns' #2174 in W2.
+- W1 #2165 still needs 123455's signature.
+
+## Rules for every row
+
+- Never end an old file before its replacement shows as signed by both sides.
+- After 21:55, end nothing.
+
+## Switch
+
+No switch update has been built for the new prices. Until one is, the switch still ranks these sellers by the old prices: free peering, or $0.85 for the W2 sellers. It still routes, and what it resells stays profitable. If the prices are to show in routing, the switch must be rebuilt and resubmitted before 22:00, with the W3 rows limited to W3 so they don't also act in W4.
