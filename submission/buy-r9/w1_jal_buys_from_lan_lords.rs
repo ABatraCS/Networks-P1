@@ -33,7 +33,7 @@ switch_program_sdk::agreement_program! {
     reads: [
         "JalebiStreet buys transit from LAN Lords.",
         "JalebiStreet pays LAN Lords $0.50 for every Mb that crosses between them, either way, and arrives on time. Late or lost Mb are free.",
-        "LAN Lords pays back $0.50 for every Mb from JalebiStreet that is late or lost. If that is more than the bill, LAN Lords pays the difference.",
+        "LAN Lords pays back $0.50 for every Mb from JalebiStreet that is late or lost.",
         "At most $300 in a round. No fixed fee.",
         "Runs 1 round.",
     ],

@@ -33,7 +33,7 @@ switch_program_sdk::agreement_program! {
     reads: [
         "JalebiStreet buys transit from Bmobile.",
         "JalebiStreet pays Bmobile $0.50 for every Mb that crosses between them, either way, and arrives on time. Late or lost Mb are free.",
-        "Bmobile pays back $0.50 for every Mb from JalebiStreet that is late or lost. If that is more than the bill, Bmobile pays the difference.",
+        "Bmobile pays back $0.50 for every Mb from JalebiStreet that is late or lost.",
         "At most $300 in a round. No fixed fee.",
         "Runs 1 round.",
     ],

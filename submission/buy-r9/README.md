@@ -22,13 +22,13 @@ Why the old files must end: the lowest-numbered file sets the pair's single labe
 
 | World | Seller (AS) | File | wasm sha256 | R8 would-have-billed | After it is signed, end |
 |---|---|---|---|---|---|
-| W1 | Jumbo Comets (AS21) | `w1_jal_buys_from_jumbo_comets.{rs,wasm}` | `da37e82c1f005e5d4e5216a81efe6b60abad3a372e90975ab0e3d25bb92ea3dc` | $0.00 (no traffic in R8) | Withdraw our open offer **#2142** (Jumbo Comets buying from us at $0.75). |
-| W1 | Claude 2 (AS9) | `w1_jal_buys_from_claude_2.{rs,wasm}` | `4013a1dab1c791395a98fb305dec12f639d224fab3225c0e40cd7b52dff7e310` | $85.64 (247.4 Mb, ours 99.1% on time) | Decline renewal of peering **#5**. |
-| W1 | LAN Lords (AS10) | `w1_jal_buys_from_lan_lords.{rs,wasm}` | `9a3fbb3a69b0f62831108b6a5e36e84c6629681ed0c8b927ab85b95ef9a733d0` | $134.28 (351.3 Mb, ours 100% on time) | Decline peering **#1428**. |
-| W2 | 123455 (AS19) | `w2_jal_buys_from_123455.{rs,wasm}` | `40aa58ba56e9752602959000370302e18c0d2850214ea0c080b9414456d2b9a6` | $121.56 (258.3 Mb, ours 92.8% on time) | Decline renewal of **#434** ($0.85). |
-| W2 | RedBull (AS14) | `w2_jal_buys_from_redbull.{rs,wasm}` | `e354e1365e49d39a13d85536306cc686833ad50874650ae060122eace968d9cc` | $23.24 (47.4 Mb, all theirs; ours 0 Mb) | Decline renewal of **#498** ($0.85). |
-| W3 | spatulameow (AS19) | `w3_jal_buys_from_spatulameow.{rs,wasm}` | `939bebb5d6eb778e04bbf762eab6ad71b4a836276e00662c5ee63871495e6c03` | $136.60 (294.1 Mb, ours 99.8% on time) | Decline peering **#632** AND cache-access **#1480** (labelled peer; ending it loses up to ~$90 cache income; joint cache bid #991 runs through R9 regardless). |
-| W4 | Bmobile (AS10) | `w4_jal_buys_from_bmobile.{rs,wasm}` | `a766baa94a7d15034279e5a4969a40a92b17de60725aab8f1bedb4c28e817f47` | $30.88 (69.6 Mb, all theirs; ours 0 Mb) | Decline peering **#594** AND cache-access **#1653** (same caveat; joint bid #996 runs through R9 regardless). |
+| W1 | Jumbo Comets (AS21) | `w1_jal_buys_from_jumbo_comets.{rs,wasm}` | `0d2e6ba8f2f485070ec8312484f22c36459504f4db4099e928fe0402f8cd4cf2` | $0.00 (no traffic in R8) | Withdraw our open offer **#2142** (Jumbo Comets buying from us at $0.75). |
+| W1 | Claude 2 (AS9) | `w1_jal_buys_from_claude_2.{rs,wasm}` | `5b61d86485738f567ca3d9e32a1313600843dc74f15ec9a118bd0114bf1ca469` | $85.64 (247.4 Mb, ours 99.1% on time) | Decline renewal of peering **#5**. |
+| W1 | LAN Lords (AS10) | `w1_jal_buys_from_lan_lords.{rs,wasm}` | `4525d92981db5025a3651f6e77bf714a770b9519469bedd505709ac17cd97aa6` | $134.28 (351.3 Mb, ours 100% on time) | Decline peering **#1428**. |
+| W2 | 123455 (AS19) | `w2_jal_buys_from_123455.{rs,wasm}` | `dd681942f3017664d4bd3845c950c73bdf72905647f26f292f1929ab8bb4e039` | $121.56 (258.3 Mb, ours 92.8% on time) | Decline renewal of **#434** ($0.85). |
+| W2 | RedBull (AS14) | `w2_jal_buys_from_redbull.{rs,wasm}` | `c97146a1128d02a0b0eae6be518ac733fde08bf7962e3c5784ebf14ec69b1c7c` | $23.24 (47.4 Mb, all theirs; ours 0 Mb) | Decline renewal of **#498** ($0.85). |
+| W3 | spatulameow (AS19) | `w3_jal_buys_from_spatulameow.{rs,wasm}` | `7d745b26e3b31f05ae5be1ac22a0d56dbe8ac216f3a6736418df23e1cada49bf` | $136.60 (294.1 Mb, ours 99.8% on time) | Decline peering **#632** AND cache-access **#1480** (labelled peer; ending it loses up to ~$90 cache income; joint cache bid #991 runs through R9 regardless). |
+| W4 | Bmobile (AS10) | `w4_jal_buys_from_bmobile.{rs,wasm}` | `f4b56f8a9e4314e3fb9da56036664c32803685a8f7e88b47e53e41a43c56c6cc` | $30.88 (69.6 Mb, all theirs; ours 0 Mb) | Decline peering **#594** AND cache-access **#1653** (same caveat; joint bid #996 runs through R9 regardless). |
 
 W3 Claude 2, Anycast Badgers, Wi-Fighters, Network Champions: dropped [user] (overlap; keep their old files #166, #625, #622, #627, #629).
 
