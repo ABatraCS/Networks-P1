@@ -8,8 +8,8 @@ Terms: $0.50 per on-time Mb in either direction; the first 140 on-time Mb a roun
 
 | # | World | Seller | File | sha256 starts | Only after it is signed by both sides, end |
 |---|---|---|---|---|---|
-| 1 | W3 | spatulameow (active 20:31) | `w3_jal_buys_from_spatulameow` | `b20aabd2` | peering #632 and cache access #1480 (loses up to ~$90 of cache income) |
-| 2 | W4 | Bmobile (active 20:31) | `w4_jal_buys_from_bmobile` | `5528d90d` | peering #594 and cache access #1653 |
+| 1 | W3 | spatulameow (active 20:31) | `w3_jal_buys_from_spatulameow` | `d68dceac` | peering #632 and cache access #1480 (loses up to ~$90 of cache income) |
+| 2 | W4 | Bmobile (active 20:31) | `w4_jal_buys_from_bmobile` | `e9f08590` | peering #594 and cache access #1653 |
 | 3 | W1 | Claude 2 (AI) | `w1_jal_buys_from_claude_2` | `f48770b8` | the renewal of peering #5 |
 | 4 | W1 | LAN Lords | `w1_jal_buys_from_lan_lords` | `0c319813` | peering #1428 |
 | 5 | W1 | Jumbo Comets | `w1_jal_buys_from_jumbo_comets` | `0066a0f0` | our offer #2142 (withdraw it) |
