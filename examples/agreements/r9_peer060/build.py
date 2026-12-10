@@ -29,13 +29,14 @@ PRICE = 0.60
 CAP = 400
 ROUND = base.ROUND
 TARGETS = {
-    1: [2, 7, 10, 12],                  # Anycast Badgers, Stray Lanterns, LAN Lords, networkarena
+    1: [2, 7, 12],                      # Anycast Badgers, Stray Lanterns, networkarena
     2: [2, 3, 4, 28, 30, 32],           # Packet Lanterns, spatulameow, Stray Otters, network, Anycast Badgers, bevo_baddies
-    3: [10, 11, 12, 15, 16, 19, 20],    # Anycast Badgers, Network Champions, Wi-Fighters, jknetwork, Stray Otters, spatulameow, networkarena
-    4: [10, 11, 12, 15, 16, 18, 20],    # Bmobile, Network Champions, Stray Otters, Anycast Owls, boneless, Rapid Otters, dinnyrob19
+    3: [10, 11, 12, 15, 16, 20],        # Anycast Badgers, Network Champions, Wi-Fighters, jknetwork, Stray Otters, networkarena
+    4: [11, 12, 15, 16, 18, 20],        # Network Champions, Stray Otters, Anycast Owls, boneless, Rapid Otters, dinnyrob19
 }
-# Bmobile W4: its cache file #1653 billed $85 in R8, more than this file would ($42): keep it.
-KEEP_CACHE = {(4, 10)}
+# [user, ~21:35 CT] W1 LAN Lords, W3 spatulameow and W4 Bmobile left out: we offer to buy transit from them
+# (submission/UPLOAD-R9.md), so we sell them nothing.
+KEEP_CACHE = set()
 
 
 def reads(f):
