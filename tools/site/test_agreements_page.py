@@ -221,6 +221,7 @@ class AgreementsPageTest(unittest.TestCase):
         every = self.render_side("all", st)
         self.assertEqual(self.ids(every["world"], 2105, 1848, 1653, 82, 2107, 432, 202, 613, 2200), [2105, 1848, 1653, 82, 2107, 432, 202, 613, 2200])
         self.assertNotIn("hidden by", every["notes"])
+        self.assertNotIn("null", every["notes"], "notes that are off leave no 'null' text")
 
     def test_page_still_renders_without_partner_exposure(self):
         out = self.render([signed(82, "GPT 1", "peer", [3, 4], 1)], ["GPT 1"])

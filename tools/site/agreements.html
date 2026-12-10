@@ -119,7 +119,7 @@
     return [head,
       el("p", { class: "muted" }, `Our AS ${exposure.worlds[w].our_as}. Derived from ${exposure.sources}, as the build reads them now; agreements read ${central(exposure.as_of)}. The label is expected, not read from the platform (peer + transit was labelled peer in Round 3).`),
       table(["AS", "Team", "Agreements", "Label", "Routes we announce to it", "Shared cache", "Mismatches"], exposureRows(w)),
-      hiddenNote(exposure.worlds[w].partners.length - exposureRows(w).length, "partner(s)")];
+      hiddenNote(exposure.worlds[w].partners.length - exposureRows(w).length, "partner(s)")].filter(Boolean);
   }
 
   // What each agreement means for us: partner, kind, and the rounds it runs.
@@ -289,7 +289,8 @@
       covers(a.rounds, n) ? pill("ok", `runs Round ${n}`) : pill("warn", `ended before Round ${n}`),
       Object.entries(a.terms || {}).map(([k, v]) => `${k} ${v}`).join(", "), a.max ? money(a.max) : ""]);
 
-    body.replaceChildren(
+    // The DOM writes a null child as the text "null": drop the notes that are off.
+    body.replaceChildren(...[
       el("p", { class: "muted" }, `Our seat: AS ${seat.as_id}, sector ${seat.sector}, slot ${seat.slot}. Coverage is for Round ${n}.`),
       el("h3", {}, "Neighbours"),
       neighbourRows.length ? table(["AS", "Team", "Sector/slot", `Round ${n}`, "Agreements"], neighbourRows) : el("p", { class: "muted" }, "None."),
@@ -303,7 +304,7 @@
       el("h3", {}, "Old-form agreements"),
       oldRows.length ? table(["Id", "With", "Kind", "Rounds", `Round ${n}`, "Terms", "Max"], oldRows) : el("p", { class: "muted" }, "None."),
       hiddenNote(hiddenOldSide, "old-form agreement(s)"),
-    );
+    ].filter(Boolean));
   }
 
   async function load() {
