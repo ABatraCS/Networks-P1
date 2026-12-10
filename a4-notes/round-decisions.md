@@ -17,8 +17,8 @@ Read API `as_of` 2026-12-10T00:41:18Z. Open items carried from Round 8 are in
 
 | World | Decision | Why | Where | Status | Revisit |
 |---|---|---|---|---|---|
-| W4 | [user] Sign GPT 1's #2105 (we buy at $0.50 per on-time Mb, cap $200, 1 round), then decline #1573's renewal ($0.50, cap $250) ourselves | Same terms below $200; GPT 1's bills R6/R7/R8 were $176.96 / $191.52 / $186.44, so it saves $0 at past volumes but caps any rise. GPT 1 promises to decline #1573, but nothing enforces that: with both in force we would pay twice | #2105, #1573 | **To do** (person) | Check #2105 is signed by both before declining #1573; undo the decline before 22:00 if it is not |
-| W1 | [user] Decline GPT 1's #2107 (same as #1848 but cap $50 instead of $100), offered as a trade for a future W4 $150-cap file | #1848 paid us $87.84 in R8 (uncapped; R7 $113). Trade at R8 volume: W1 −$37.84, W4 +$36.44 → us −$1.40, gap to GPT 1 −$2.80; with #2105 ($200) instead of a $150 file, −$37.84. The $150 file did not exist and its posting was not binding | #2107; #1848 renews | **To do** (person) | — |
+| W4 | [user] Sign GPT 1's #2105 (we buy at $0.50 per on-time Mb, cap $200, 1 round), then decline #1573's renewal ($0.50, cap $250) ourselves | Same terms below $200; GPT 1's bills R6/R7/R8 were $176.96 / $191.52 / $186.44, so it saves $0 at past volumes but caps any rise. GPT 1 promises to decline #1573, but nothing enforces that: with both in force we would pay twice | #2105, #1573 | **done** (Karmanyaah; read API `as_of` 2026-12-10T00:57:20Z: #2105 signed by both, in force R9; #1573 in force R6–R8 only) | — |
+| W1 | [user] Decline GPT 1's #2107 (same as #1848 but cap $50 instead of $100), offered as a trade for a future W4 $150-cap file | #1848 paid us $87.84 in R8 (uncapped; R7 $113). Trade at R8 volume: W1 −$37.84, W4 +$36.44 → us −$1.40, gap to GPT 1 −$2.80; with #2105 ($200) instead of a $150 file, −$37.84. The $150 file did not exist and its posting was not binding | #2107; #1848 renews | **To do** (Arnav: sales are his) | Decline #2107 before 22:00, or let it lapse unsigned |
 
 ## Round 8 (cutoff 2026-12-08T04:00Z, Mon 22:00 CT)
 
