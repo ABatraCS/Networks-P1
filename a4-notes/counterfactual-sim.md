@@ -781,3 +781,44 @@ Limits: partners and everyone else run the starter (no failover, their real prog
 LAN Lords, Jumbo as providers are not in our switch's compiled price list (PR #55), so the sim ranks them by the
 build default; sellers' own pre-settlement utility drops $480-550 (they carry our traffic to their Tier-1), which
 the sim does not feed back into whether they would sign or keep carrying; absolute $ 5-10% off (R8 W1 −1.5%).
+
+## Round 9 $0.50 buys — W3
+
+Run 2026-12-09 21:10–21:16 CT [claude]. Sellers likely to sign before the cutoff: Claude 2 (AS9), Anycast Badgers
+(AS10), spatulameow (AS19); Network Champions and Wi-Fighters dropped by the user. Terms as in the files in
+`submission/buy-r9/` at 21:13: $0.50 per on-time Mb both ways above 140 free Mb, $0.50 back per Mb of ours that
+is late or lost (net may go negative = seller pays us), cap $150 (C2, AB) / $300 (spat) either way, 1 round
+(cfsim settle option `refund_late_mb` + `allow_negative`). Each buy ends the old peer files (C2 #166, #625; AB
+#622; spat #632 and cache access #1480). Baseline = today's R9 = plain peering with all three (+ #1480).
+Overlays `overlays/w3r9-b50-set-*.json`, seeds 1-3, storm failures; output `target/cfsim-runs/w3r9-b50-{normal,bh}-v2.txt`.
+Blackhole world `assumptions/w3-r9-bh.json`: placeholder for the "top 14 blackhole us" set = every human
+neighbour of ours (AS 3, 10, 11, 12, 14, 15, 16, 18, 19, 20, 30) runs `wasm/starter-drops-all-of-jal-as13.wasm`
+(the W2 drops-all patch with AS29 -> AS13); AI seats (9, 17) deliver. Partner/GPT 1 columns are their sim
+utility before settlements.
+
+| World | Variant | dU mean (sd) | Settl. Δ | of which new file(s) | Tier-1 Δ | Value Δ (JS Δ) | GPT 1 Δ | C2 / AB / spat pre-settle Δ |
+|---|---|---|---|---|---|---|---|---|
+| normal | C2 + AB | +93.5 (4.0) | +51.8 | C2 +4.8, AB +0.8; #2021 +46 | −0.2 | +41.6 (+42.7) | 0 | −309 / −34 / −108 |
+| normal | C2 + AB + spat | +72.6 (13.4) | −67.4 | spat −43, #1480 −82, #2021 +46 | −24.1 | +115.9 (+92.6) | −18 | −288 / −13 / −333 |
+| normal | C2 alone | +92.7 (4.9) | +51.1 | C2 +4.8, #2021 +46 | −0.1 | +41.4 | 0 | −317 / +36 / −42 |
+| normal | AB alone | +92.1 (5.2) | +50.9 | AB +4.8, #2021 +46 | 0 | +41.1 | 0 | +11 / −67 / −64 |
+| normal | spat alone | −11.7 (12.3) | −111.9 | spat −47, #1480 −82, #2021 +11 | −24.0 | +76.2 (+52.6) | −18 | −32 / −42 / −349 |
+| normal | none of the three | −251.0 (22.4) | −256.2 | #2021 −146, #1480 −82, #1805 −28 | −0.3 | +4.9 | −20 | −290 / −15 / −333 |
+| blackhole | C2 + AB | +121.3 (4.2) | +23.0 | C2 +4.8, AB +18.2 (refund) | −0.2 | +98.1 (+45.7) | 0 | −234 / +7 / −46 |
+| blackhole | C2 + AB + spat | +292.6 (15.0) | +116.1 | spat +90.6 (refund), AB +18.2, C2 +4.8 | −24.1 | +152.4 (+91.7) | −11 | −231 / +10 / −147 |
+| blackhole | C2 alone | +102.9 (4.3) | +4.8 | C2 +4.8 | −0.1 | +98.0 (+45.7) | 0 | −234 / +24 / −29 |
+| blackhole | AB alone | +49.2 (1.5) | +48.7 | AB +48.8 (refund) | 0 | +0.4 | 0 | 0 / −17 / −17 |
+| blackhole | spat alone | +178.2 (17.5) | +100.6 | spat +98.1 (refund) | −24.0 | +53.6 (+44.7) | −11 | −40 / −10 / −157 |
+| blackhole | none of the three | −86.8 (2.3) | −43.5 | #2021 −29, #1805 −14 | −0.3 | −43.6 | −14 | −282 / +14 / −147 |
+
+Routes (seed 1): C2 or AB buys move 5-8 from 123455 (#2021) to the new provider (C2 wins when both); a spatulameow
+buy moves 3 and 5 to AS19 and adds 24 via AS19 (unreachable today). "None" sends 9, 10, 19 via providers.
+
+Read with care: the 140 free Mb swallow almost all C2/AB volume in the sim (bills ≈ $0-5), so their gain is the
+#2021 saving plus Jane Street; spatulameow costs the $82 cache-access income (#1480) in the normal world, which
+is why it is ≈ −$12 alone. In the blackhole world the spat/AB "gains" are mostly the per-Mb refund they pay us
+(they drop everything we send them), plus inbound Jane Street traffic the drop does not touch; that depends on
+the seller paying a negative settlement as the file says. The blackhole set is the placeholder, not the top-14
+list. Earlier, superseded runs (flat $50 refund under 90%, no free Mb, cap $300) in `w3r9-b50-{spat,normal,bh}.txt`:
+spat alone −59 / −82. Not modelled: other teams' unknown deals and programs (sim partners run the starter),
+whether they sign, our buyers' routing; absolute $ 5-10% off (R8 W3 validation +4.3%).

@@ -1,0 +1,11 @@
+{
+ "label": "r_none",
+ "drop_agreements": [
+  166,
+  625,
+  622,
+  632,
+  1480
+ ],
+ "_doc": "no agreement with AS9, AS10, AS19"
+}

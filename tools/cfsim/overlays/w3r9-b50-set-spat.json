@@ -1,0 +1,29 @@
+{
+ "label": "r_spat",
+ "drop_agreements": [
+  632,
+  1480
+ ],
+ "add_agreements": [
+  {
+   "id": 910019,
+   "links": [
+    [
+     13,
+     19,
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 140.0,
+    "refund_late_mb": 0.5,
+    "allow_negative": true
+   },
+   "source": "cfsim overlay: R9 buy file as in submission/buy-r9 (2026-12-09 21:13): $0.50/on-time Mb both ways above 140 free, $0.50 back per late/lost Mb of ours, cap $300 either way"
+  }
+ ],
+ "_doc": "buy from [19], old peer files (and spat cache #1480) ended; refund per late Mb"
+}
