@@ -47,7 +47,7 @@ w2_burst_lanterns_full_transit              # #1616 Burst Lanterns AS31, $0.85/M
 # [user, 2026-11-30 21:45 CT] List the W4 transit buyers even though the shared
 # AS13 seat gives the same-numbered W3 team our routes free (Anycast Badgers AS10,
 # Claude 2 AS9, spatulameow AS19). State as_of 2026-12-01T03:39:36Z.
-transit w4 AS9 $0.50/Mb                     # #897 GPT 2
+transit w4 AS9 $0.75/Mb                     # #2180 GPT 2 (every Mb, R9), signed (API as_of 2026-12-10T03:56:06Z); #897 ended after R8
 shared-seat-ok w4:AS9
 transit w4 AS19 $0.50/Mb                    # #509 123455
 shared-seat-ok w4:AS19
