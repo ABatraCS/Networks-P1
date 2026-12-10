@@ -796,11 +796,13 @@ def latest_logged(rounds):
 
 
 def assumptions_path(world, rnd):
-    """cfsim's assumptions for the logged round, else the latest plain wW-rR.json there is."""
+    """cfsim's assumptions built from the logged round (wW-r{rnd+1}.json, what `infer` writes for the next
+    round), else the logged round's own, else the latest plain wW-rR.json there is."""
     folder = ROOT / "tools/cfsim/assumptions"
-    exact = folder / f"w{world}-r{rnd}.json"
-    if exact.is_file():
-        return exact
+    for r in (rnd + 1, rnd):
+        exact = folder / f"w{world}-r{r}.json"
+        if exact.is_file():
+            return exact
     plain = sorted((p for p in folder.glob(f"w{world}-r*.json") if re.fullmatch(rf"w{world}-r\d+\.json", p.name)),
                    key=lambda p: int(p.stem.split("-r")[1]))
     return plain[-1] if plain else None

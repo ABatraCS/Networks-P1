@@ -523,3 +523,55 @@ Switch follow-up, same base and seeds, default world (overlays `w1r8-far-pre*.js
   they get Network Champions' routes: the #1139 bill is $32 above the base instead of $25 below it.
 - **The microwave fills up.** Paid to us with no far-side buyer / Lucky Comets / all four: jknetwork $188 / $148 / $70,
   GPT 1 $91 / $67 / $37, bevo_baddies $28 / $19 / $11. The #1139 bill: $337 / $312 / $242. The totals above include this.
+
+## Round 9 assumptions (rebuilt from R8)
+
+Built 2026-12-09 ~20:15 CT [claude]. `assumptions/w{1..4}-r9.json` (the model for R9) and `w{1..4}-r8-post.json` (the
+same inference for round 8, used only to validate against the real R8; the committed `w*-r8.json` are untouched).
+Inputs: `runs/state.json` (as_of 2026-12-10T01:01:37Z), R8 diaries/replays/readings/statements, ledger pages
+`a4-notes/ledger-2026-12-07.tsv` and `-12-09.tsv`. Our program in both: `wasm/r8-switch-df641b92.wasm` = the R8 build
+(`submission/switch.wasm`, 4aa45b3, 2026-12-07 21:38 CT; no switch change since). Post-processing (scratch script,
+re-applied after `infer`): hardware rows copied from `w*-r8.json` (the saved Worlds pages are still from 2026-12-02,
+before Auction 3, so no newer hardware is known; infer derived nothing the old rows lack), W1 `others_isolated: [8]`
+carried, ledger pairs added.
+
+What changed vs `w*-r8.json`:
+
+| World | Our files | Inferred links (diary R8) | Ledger pairs added / confirming an inferred link |
+|---|---|---|---|
+| W1 | −#420, −#1459; +#2008, #2047, #2048 | 16 → 14: + 17 buys from 15, 3 buys from 17, 25 buys from 32; − 16 from 10, peers 27–22/23/26/32 | 94 / 9 |
+| W2 | −#454, −#1273; +#2014 | 20, unchanged | 98 / 14 |
+| W3 | −#1544; +#2021 | 18: + 25 buys from 32, − 26 from 32 | 90 / 16 |
+| W4 | −#1573; +#2105 | 21 → 23: + 23 buys from 10 and 18, 19 buys from 23; − peer 17–23 | 94 / 15 |
+
+Ledger pairs: every other-team agreement on the two saved pages whose rounds cover R8 (r8-post) or R8/R9 (r9; one
+ending at R8 is assumed renewed, as for our own files), entered as `peer` with `source: "ledger W… #No …"` because the
+page gives no kind or direction; a pair already inferred gets `ledger_confirmed`. **They change nothing in the sim**:
+`peer_shared_ixp` already peers every adjacent other pair, and non-adjacent pairs are skipped. Validation with and
+without them is identical to the cent. The ledger-only world (`--others none`: diary + ledger pairs, no default) is
+much worse (utility W1 +15%, W2 +29%, W3 +11%, W4 +7%), so the default stays. Caveat: the pages miss multi-round
+files signed before 2026-12-04 that were not renewed since.
+
+Validation vs real R8 (`validate w*-r8-post.json --seeds 1,2,3`, outputs `target/cfsim-runs/r9rebuild-validate-w*-r8post*.txt`):
+
+| World | Real utility | Sim (sd) | Gap | R7 gap | Value real/sim | Settl. real/sim | Tier-1 fee real/sim | JS q real/sim | Routes t=0 |
+|---|---|---|---|---|---|---|---|---|---|
+| W1 | 4,474 | 4,405 (75) | −69 (−1.5%) | −4% | 3,431 / 3,540 | 1,377 / 1,178 | 334 / 313 | 0.39 / 0.41 | 30/31 |
+| W2 | 2,987 | 3,372 (96) | +385 (+12.9%) | +11% | 3,270 / 3,487 | −88 / +54 | 195 / 170 | 0.47 / 0.50 | 27/33 |
+| W3 | 3,064 | 3,197 (17) | +133 (+4.3%) | +8% | 3,433 / 3,493 | −93 / −6 | 276 / 290 | 0.58 / 0.49 | 32/32 |
+| W4 | 3,767 | 3,722 (9) | −46 (−1.2%) | −4% | 3,816 / 3,882 | 222 / 105 | 270 / 265 | 0.70 / 0.66 | 30/33 |
+
+Settlements by partner, real / sim: W1 boneless 338/163, Bmobile 204/120, Lucky Comets 142/220, Network Champions
+−261/−320, GPT 1 88/54, others within $40. W2 Burst Lanterns 121/256, RedBull −40/−132, bevo_baddies backup −61/0,
+GPT 2 127/172, 123455 −220/−259. W3 jknetwork backup −47/+48 (sim pays us late refunds), the rest within $8. W4 GPT 2
+244/168, boneless backup 96/0, Bmobile cache 0/85, LAN Lords −220/−271. Route misses: W1 18 (sim via peer 123455,
+real via Network Champions); W2 13, 16 (sim GPT 1, real 123455), 21 (reverse), 27 (sim RedBull, real GPT 1), 10 (sim
+via RedBull, real none), real backup route to ourselves via bevo; W4 10 (sim direct peer, real via 123455's customer
+23), 27 and 28 (sim LAN Lords, real GPT 1). W2's gap is mostly Jane Street (+$171: q 0.50 vs 0.47 but the sim's
+rivals do worse) and Burst Lanterns/RedBull volumes. On-time Mb: Video +2–5 points high in every world, Calls 5–7
+points low in W2/W3.
+
+Known gaps (unchanged): other teams run the starter (no failover, no backup use: backups we sell earn $0 in the sim),
+their deal kinds are guesses, failures outside our borders are sampled, hardware after Auction 3 beyond
+`known/extra.json` is unknown. `tools/site/reach.py` `assumptions_path` now prefers `wW-r{logged+1}.json` (what infer
+writes from the logged round), so `buy_reach.py` reads `w*-r9.json`.

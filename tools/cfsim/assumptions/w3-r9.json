@@ -1,0 +1,2045 @@
+{
+ "world": 3,
+ "round": 9,
+ "us": 13,
+ "generated_from": {
+  "state": "runs/state.json",
+  "state_as_of": "2026-12-10T01:01:37Z"
+ },
+ "seats": {
+  "1": {
+   "team": "GPT 2",
+   "ai": true
+  },
+  "2": {
+   "team": "LAN Lords",
+   "ai": false
+  },
+  "3": {
+   "team": "123455",
+   "ai": false
+  },
+  "4": {
+   "team": "bevo_baddies",
+   "ai": false
+  },
+  "5": {
+   "team": "Toyotathon",
+   "ai": false
+  },
+  "6": {
+   "team": "Bmobile",
+   "ai": false
+  },
+  "7": {
+   "team": "Burst Lanterns",
+   "ai": false
+  },
+  "8": {
+   "team": "dinnyrob19",
+   "ai": false
+  },
+  "9": {
+   "team": "Claude 2",
+   "ai": true
+  },
+  "10": {
+   "team": "Anycast Badgers",
+   "ai": false
+  },
+  "11": {
+   "team": "Network Champions",
+   "ai": false
+  },
+  "12": {
+   "team": "Wi-Fighters",
+   "ai": false
+  },
+  "13": {
+   "team": "JalebiStreet",
+   "ai": false
+  },
+  "14": {
+   "team": "Net_doesnt_work",
+   "ai": false
+  },
+  "15": {
+   "team": "jknetwork",
+   "ai": false
+  },
+  "16": {
+   "team": "Stray Otters",
+   "ai": false
+  },
+  "17": {
+   "team": "Claude 1",
+   "ai": true
+  },
+  "18": {
+   "team": "Lucky Comets",
+   "ai": false
+  },
+  "19": {
+   "team": "spatulameow",
+   "ai": false
+  },
+  "20": {
+   "team": "networkarena",
+   "ai": false
+  },
+  "21": {
+   "team": "Lucky Herons",
+   "ai": false
+  },
+  "22": {
+   "team": "Packet Lanterns",
+   "ai": false
+  },
+  "23": {
+   "team": "Anycast Owls",
+   "ai": false
+  },
+  "24": {
+   "team": "network",
+   "ai": false
+  },
+  "25": {
+   "team": "GPT 1",
+   "ai": true
+  },
+  "26": {
+   "team": "RedBull",
+   "ai": false
+  },
+  "27": {
+   "team": "Silent Falcons",
+   "ai": false
+  },
+  "28": {
+   "team": "boneless",
+   "ai": false
+  },
+  "29": {
+   "team": "Jumbo Comets",
+   "ai": false
+  },
+  "30": {
+   "team": "Rapid Otters",
+   "ai": false
+  },
+  "31": {
+   "team": "Stray Lanterns",
+   "ai": false
+  },
+  "32": {
+   "team": "Lossless Pilots",
+   "ai": false
+  }
+ },
+ "programs": {
+  "default": "examples/a4_starter/target/wasm32-unknown-unknown/release/a4_starter.wasm",
+  "13": "tools/cfsim/wasm/r8-switch-df641b92.wasm"
+ },
+ "others_default": "peer_shared_ixp",
+ "others_default_choices": [
+  "none",
+  "peer_shared_ixp"
+ ],
+ "hardware": [
+  {
+   "as": 18,
+   "key": "cross_ring.microwave",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 4,
+   "far": 0
+  },
+  {
+   "as": 5,
+   "key": "cross_ring.ordinary",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 1,
+   "far": 5
+  },
+  {
+   "as": 3,
+   "key": "private_interconnect",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "note": "partner unknown: not modelled"
+  },
+  {
+   "as": 5,
+   "key": "upgrades.buffer",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "note": "which switch is unknown: applied to both hubs"
+  },
+  {
+   "as": 2,
+   "key": "upgrades.buffer",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "note": "which switch is unknown: applied to both hubs"
+  },
+  {
+   "as": 7,
+   "key": "upgrades.buffer",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "note": "which switch is unknown: applied to both hubs"
+  },
+  {
+   "as": 2,
+   "key": "upgrades.program_memory",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 10,
+   "key": "upgrades.program_memory",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 20,
+   "key": "upgrades.program_memory",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 8,
+   "key": "second_cable",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 2,
+   "key": "second_cable",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 31,
+   "key": "second_cable",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 13,
+   "key": "second_cable",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 30,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 6,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 4,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 20,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 13,
+   "key": "shared_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff); partners from state hardware #92",
+   "partners": [
+    15,
+    19
+   ]
+  },
+  {
+   "as": 25,
+   "key": "shared_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "partners": [],
+   "note": "partners unknown: modelled as a cache for the owner only"
+  },
+  {
+   "as": 11,
+   "key": "cross_ring.microwave",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 2,
+   "far": 6
+  },
+  {
+   "as": 3,
+   "key": "cross_ring.microwave",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 0,
+   "far": 4
+  },
+  {
+   "as": 16,
+   "key": "cross_ring.ordinary",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)",
+   "ixp": 3,
+   "far": 7
+  },
+  {
+   "as": 17,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 10,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 7,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 1,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 12,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 15,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 8,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 2,
+   "key": "cdn_cache",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 25,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 12,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 13,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 8,
+   "key": "repair_crew",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 25,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 5,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 7,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 13,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 30,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 15,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 6,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 1,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "as": 10,
+   "key": "low_latency_access",
+   "source": "map NetworkArena Grid \u00b7 Worlds3.html (saved before R6 cutoff)"
+  },
+  {
+   "key": "cross_ring.microwave",
+   "ixp": 7,
+   "far": 3,
+   "since": 7,
+   "source": "Auction 3 result (W3 joint bid #1719, we co-paid): lands at our IXP 3 (brief from the user)",
+   "as": 30
+  }
+ ],
+ "agreements": [
+  {
+   "id": 127,
+   "links": [
+    [
+     17,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3_peer_JalebiStreet.wasm",
+   "source": "state agreement_files #127: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 166,
+   "links": [
+    [
+     9,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "aw3_JalebiStreet.wasm",
+   "source": "state agreement_files #166: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 622,
+   "links": [
+    [
+     13,
+     10,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-anycast-badgers.wasm",
+   "source": "state agreement_files #622: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 624,
+   "links": [
+    [
+     13,
+     17,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-claude-1.wasm",
+   "source": "state agreement_files #624: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 625,
+   "links": [
+    [
+     13,
+     9,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-claude-2.wasm",
+   "source": "state agreement_files #625: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 627,
+   "links": [
+    [
+     13,
+     12,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-fastnetworkteam.wasm",
+   "source": "state agreement_files #627: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 629,
+   "links": [
+    [
+     13,
+     11,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-network-champions.wasm",
+   "source": "state agreement_files #629: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 631,
+   "links": [
+    [
+     13,
+     20,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-networkarena.wasm",
+   "source": "state agreement_files #631: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 632,
+   "links": [
+    [
+     13,
+     19,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-spatulameow.wasm",
+   "source": "state agreement_files #632: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 633,
+   "links": [
+    [
+     13,
+     16,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-stray-otters.wasm",
+   "source": "state agreement_files #633: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 691,
+   "links": [
+    [
+     20,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "peering-w3-JAL.wasm",
+   "source": "state agreement_files #691: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 841,
+   "links": [
+    [
+     15,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3-peer-jalebi-street.wasm",
+   "source": "state agreement_files #841: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 849,
+   "links": [
+    [
+     13,
+     16,
+     "backup"
+    ],
+    [
+     16,
+     13,
+     "backup"
+    ]
+   ],
+   "cap": 150,
+   "settle": {
+    "model": "backup",
+    "price_web": 0.6,
+    "price_video": 0.6,
+    "price_calls": 15.0,
+    "price_trading": 4.0
+   },
+   "terms_raw": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "15.00",
+     15000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "4.00",
+     4000000
+    ]
+   ],
+   "file": "w3_jal_stray_otters_mutual.wasm",
+   "source": "state agreement_files #849: assumed renewed (in_force 3-8, no decline recorded)"
+  },
+  {
+   "id": 1256,
+   "links": [
+    [
+     13,
+     14,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3_peer_net_doesnt_work.wasm",
+   "source": "state agreement_files #1256: signed for this round"
+  },
+  {
+   "id": 1257,
+   "links": [
+    [
+     13,
+     18,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "terms_raw": [],
+   "file": "w3_peer_lucky_comets.wasm",
+   "source": "state agreement_files #1257: signed for this round"
+  },
+  {
+   "id": 1272,
+   "links": [
+    [
+     13,
+     15,
+     "backup"
+    ]
+   ],
+   "cap": 200,
+   "settle": {
+    "model": "backup",
+    "price_web": 0.6,
+    "price_video": 0.6,
+    "price_calls": 15.0,
+    "price_trading": 4.0
+   },
+   "terms_raw": [
+    [
+     "price_web",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_video",
+     "$/Mb",
+     "0.60",
+     600000
+    ],
+    [
+     "price_calls",
+     "$/Mb",
+     "15.00",
+     15000000
+    ],
+    [
+     "price_trading",
+     "$/Mb",
+     "4.00",
+     4000000
+    ]
+   ],
+   "file": "w3_jal_buys_from_jknetwork.wasm",
+   "source": "state agreement_files #1272: assumed renewed (in_force 4-8, no decline recorded)"
+  },
+  {
+   "id": 1480,
+   "links": [
+    [
+     19,
+     13,
+     "peer"
+    ]
+   ],
+   "cap": 90,
+   "settle": {
+    "model": "cache_access",
+    "price": 0.75,
+    "cache_mb": 120.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb",
+     "0.75",
+     750000
+    ],
+    [
+     "cache_mb",
+     "Mb",
+     "120",
+     120000000
+    ]
+   ],
+   "file": "w3_spatulameow_cache_access.wasm",
+   "source": "state agreement_files #1480: assumed renewed (in_force 5-8, no decline recorded)"
+  },
+  {
+   "id": 1805,
+   "links": [
+    [
+     13,
+     30,
+     "transit"
+    ]
+   ],
+   "cap": 120,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.2,
+    "free_mb": 0.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb on time",
+     "0.20",
+     200000
+    ]
+   ],
+   "file": "w3-jalebistreet-buys-rapid-otters-transi",
+   "source": "state agreement_files #1805: assumed renewed (in_force 7-8, no decline recorded)"
+  },
+  {
+   "id": 2021,
+   "links": [
+    [
+     13,
+     3,
+     "transit"
+    ]
+   ],
+   "cap": 800,
+   "settle": {
+    "model": "transit",
+    "price": 0.85,
+    "free_mb": 100.0
+   },
+   "terms_raw": [
+    [
+     "price",
+     "$/Mb",
+     "0.85",
+     850000
+    ],
+    [
+     "free_mb",
+     "Mb",
+     "100.0",
+     100000000
+    ]
+   ],
+   "file": "w3_jal_transit_late_free.wasm",
+   "source": "state agreement_files #2021: signed for this round"
+  }
+ ],
+ "inferred_agreements": [
+  {
+   "links": [
+    [
+     21,
+     11,
+     "transit"
+    ]
+   ],
+   "confidence": "21 buys transit from 11 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r8 routes_offered path 11 21",
+   "ledger_confirmed": "ledger W3 #1161 rounds 7-9 (agreement renewed Fri Dec 4 22:00)"
+  },
+  {
+   "links": [
+    [
+     22,
+     11,
+     "transit"
+    ]
+   ],
+   "confidence": "22 buys transit from 11 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r8 routes_offered path 11 22",
+   "ledger_confirmed": "ledger W3 #1163 rounds 7-9 (agreement renewed Fri Dec 4 22:00)"
+  },
+  {
+   "links": [
+    [
+     25,
+     11,
+     "transit"
+    ]
+   ],
+   "confidence": "25 buys transit from 11 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r8 routes_offered path 11 25 23",
+   "ledger_confirmed": "ledger W3 #1336 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     23,
+     25,
+     "transit"
+    ]
+   ],
+   "confidence": "23 buys transit from 25 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r8 routes_offered path 11 25 23",
+   "ledger_confirmed": "ledger W3 #1369 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     26,
+     11,
+     "transit"
+    ]
+   ],
+   "confidence": "26 buys transit from 11 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r8 routes_offered path 11 26",
+   "ledger_confirmed": "ledger W3 #1164 rounds 7-9 (agreement renewed Fri Dec 4 22:00)"
+  },
+  {
+   "links": [
+    [
+     29,
+     26,
+     "transit"
+    ]
+   ],
+   "confidence": "29 buys transit from 26 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r8 routes_offered path 11 26 29",
+   "ledger_confirmed": "ledger W3 #1213 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     32,
+     25,
+     "transit"
+    ]
+   ],
+   "confidence": "32 buys transit from 25 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r8 routes_offered path 11 25 32",
+   "ledger_confirmed": "ledger W3 #1923 rounds 8-8 (agreement signed Mon Dec 7 00:34)"
+  },
+  {
+   "links": [
+    [
+     31,
+     16,
+     "transit"
+    ]
+   ],
+   "confidence": "31 buys transit from 16 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r8 routes_offered path 16 31",
+   "ledger_confirmed": "ledger W3 #1416 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     2,
+     18,
+     "transit"
+    ]
+   ],
+   "confidence": "2 buys transit from 18 (a peer announced it to us; usual rule)",
+   "source": "diary diary-w3-r8 routes_offered path 18 2",
+   "ledger_confirmed": "ledger W3 #1493 rounds 8-10 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     3,
+     5,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w3-r8 routes_offered path 3 5",
+   "ledger_confirmed": "ledger W3 #491 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     3,
+     6,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w3-r8 routes_offered path 3 6"
+  },
+  {
+   "links": [
+    [
+     3,
+     7,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w3-r8 routes_offered path 3 7"
+  },
+  {
+   "links": [
+    [
+     3,
+     8,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w3-r8 routes_offered path 3 8"
+  },
+  {
+   "links": [
+    [
+     30,
+     1,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w3-r8 routes_offered path 30 1",
+   "ledger_confirmed": "ledger W3 #2113 rounds 9-9 (agreement signed Wed Dec 9 12:01)"
+  },
+  {
+   "links": [
+    [
+     30,
+     3,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w3-r8 routes_offered path 30 3",
+   "ledger_confirmed": "ledger W3 #489 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     30,
+     4,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w3-r8 routes_offered path 30 4",
+   "ledger_confirmed": "ledger W3 #1803 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     30,
+     27,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w3-r8 routes_offered path 30 27",
+   "ledger_confirmed": "ledger W3 #1772 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     30,
+     28,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists; label unknown (learned via our provider) -> peer assumed",
+   "source": "diary diary-w3-r8 routes_offered path 30 28",
+   "ledger_confirmed": "ledger W3 #760 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     3,
+     1,
+     "peer"
+    ]
+   ],
+   "confidence": "pair and rounds from the ledger; label/terms unknown",
+   "source": "ledger W3 #1695 (pasted by the user): pair and rounds only",
+   "ledger_confirmed": "ledger W3 #1817 rounds 8-8 (agreement renewed Mon Dec 7 22:00)"
+  },
+  {
+   "links": [
+    [
+     32,
+     1,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #2135 Lossless Pilots - GPT 2 rounds 9-9 (agreement signed Wed Dec 9 12:01, a4-notes/ledger-2026-12-09.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     32,
+     16,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1977 Lossless Pilots - Stray Otters rounds 8-9 (agreement signed Mon Dec 7 20:36, a4-notes/ledger-2026-12-09.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     15,
+     9,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1946 jknetwork - Claude 2 rounds 8-9 (agreement signed Mon Dec 7 20:45, a4-notes/ledger-2026-12-09.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     15,
+     30,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1899 jknetwork - Rapid Otters rounds 8-8 (agreement signed Sun Dec 6 09:22, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     30,
+     10,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1897 Rapid Otters - Anycast Badgers rounds 8-8 (agreement signed Mon Dec 7 14:44, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     30,
+     9,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1877 Rapid Otters - Claude 2 rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     3,
+     17,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1819 123455 - Claude 1 rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     7,
+     6,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1608 Burst Lanterns - Bmobile rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     25,
+     24,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1565 GPT 1 - network rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     30,
+     18,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1526 Rapid Otters - Lucky Comets rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     8,
+     2,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1494 dinnyrob19 - LAN Lords rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     22,
+     23,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1472 Packet Lanterns - Anycast Owls rounds 8-10 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     22,
+     18,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1470 Packet Lanterns - Lucky Comets rounds 8-10 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     16,
+     14,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1404 Stray Otters - Net_doesnt_work rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     19,
+     14,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1391 spatulameow - Net_doesnt_work rounds 8-10 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     19,
+     18,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1390 spatulameow - Lucky Comets rounds 8-10 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     17,
+     15,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1388 Claude 1 - jknetwork rounds 8-10 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     21,
+     25,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1367 Lucky Herons - GPT 1 rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     18,
+     1,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1353 Lucky Comets - GPT 2 rounds 8-10 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     16,
+     29,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1241 Stray Otters - Jumbo Comets rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     26,
+     16,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1225 RedBull - Stray Otters rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     31,
+     26,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1215 Stray Lanterns - RedBull rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     25,
+     26,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1214 GPT 1 - RedBull rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     12,
+     14,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1193 Wi-Fighters - Net_doesnt_work rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     12,
+     7,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1192 Wi-Fighters - Burst Lanterns rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     12,
+     6,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1191 Wi-Fighters - Bmobile rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     8,
+     12,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1153 dinnyrob19 - Wi-Fighters rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     8,
+     10,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1152 dinnyrob19 - Anycast Badgers rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     14,
+     11,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1130 Net_doesnt_work - Network Champions rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     9,
+     5,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1123 Claude 2 - Toyotathon rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     2,
+     31,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1092 LAN Lords - Stray Lanterns rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     2,
+     5,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1091 LAN Lords - Toyotathon rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     2,
+     30,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1089 LAN Lords - Rapid Otters rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     3,
+     19,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1069 123455 - spatulameow rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     3,
+     16,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1068 123455 - Stray Otters rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     3,
+     20,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1066 123455 - networkarena rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     3,
+     14,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1065 123455 - Net_doesnt_work rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     3,
+     18,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1063 123455 - Lucky Comets rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     3,
+     15,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1062 123455 - jknetwork rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     30,
+     16,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1058 Rapid Otters - Stray Otters rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     4,
+     5,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1055 bevo_baddies - Toyotathon rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     25,
+     16,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1032 GPT 1 - Stray Otters rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     15,
+     11,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1029 jknetwork - Network Champions rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     15,
+     12,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1028 jknetwork - Wi-Fighters rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     15,
+     10,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #1027 jknetwork - Anycast Badgers rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     9,
+     14,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #984 Claude 2 - Net_doesnt_work rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     9,
+     7,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #982 Claude 2 - Burst Lanterns rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     9,
+     16,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #981 Claude 2 - Stray Otters rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     17,
+     5,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #972 Claude 1 - Toyotathon rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     15,
+     14,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #963 jknetwork - Net_doesnt_work rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     15,
+     18,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #962 jknetwork - Lucky Comets rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     17,
+     18,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #929 Claude 1 - Lucky Comets rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     9,
+     12,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #926 Claude 2 - Wi-Fighters rounds 7-9 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); covers this round"
+  },
+  {
+   "links": [
+    [
+     12,
+     10,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #888 Wi-Fighters - Anycast Badgers rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     15,
+     16,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #842 jknetwork - Stray Otters rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     30,
+     31,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #762 Rapid Otters - Stray Lanterns rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     30,
+     32,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #761 Rapid Otters - Lossless Pilots rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     20,
+     19,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #697 networkarena - spatulameow rounds 7-8 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     20,
+     16,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #696 networkarena - Stray Otters rounds 7-8 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     20,
+     15,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #692 networkarena - jknetwork rounds 7-8 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     20,
+     17,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #690 networkarena - Claude 1 rounds 7-8 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     19,
+     16,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #664 spatulameow - Stray Otters rounds 7-8 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     19,
+     24,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #662 spatulameow - network rounds 7-8 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     19,
+     15,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #659 spatulameow - jknetwork rounds 7-8 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     19,
+     23,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #658 spatulameow - Anycast Owls rounds 7-8 (agreement renewed Fri Dec 4 22:00, a4-notes/ledger-2026-12-07.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     6,
+     4,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #591 Bmobile - bevo_baddies rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     6,
+     11,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #590 Bmobile - Network Champions rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     6,
+     2,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #589 Bmobile - LAN Lords rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     6,
+     10,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #587 Bmobile - Anycast Badgers rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     9,
+     8,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #549 Claude 2 - dinnyrob19 rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     8,
+     7,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #548 dinnyrob19 - Burst Lanterns rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     8,
+     6,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #547 dinnyrob19 - Bmobile rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     8,
+     5,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #546 dinnyrob19 - Toyotathon rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     1,
+     8,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #542 GPT 2 - dinnyrob19 rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     7,
+     11,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #466 Burst Lanterns - Network Champions rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     7,
+     2,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #465 Burst Lanterns - LAN Lords rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     7,
+     1,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #464 Burst Lanterns - GPT 2 rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     7,
+     10,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #459 Burst Lanterns - Anycast Badgers rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     22,
+     5,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #372 Packet Lanterns - Toyotathon rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     29,
+     31,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #303 Jumbo Comets - Stray Lanterns rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     29,
+     30,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #302 Jumbo Comets - Rapid Otters rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     29,
+     32,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #300 Jumbo Comets - Lossless Pilots rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     29,
+     2,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #299 Jumbo Comets - LAN Lords rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     29,
+     4,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #297 Jumbo Comets - bevo_baddies rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     25,
+     28,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #120 GPT 1 - boneless rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     25,
+     31,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #80 GPT 1 - Stray Lanterns rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     25,
+     30,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #79 GPT 1 - Rapid Otters rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     25,
+     29,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #78 GPT 1 - Jumbo Comets rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  },
+  {
+   "links": [
+    [
+     25,
+     22,
+     "peer"
+    ]
+   ],
+   "confidence": "link exists (ledger); kind/direction unknown -> peer assumed",
+   "source": "ledger W3 #76 GPT 1 - Packet Lanterns rounds 8-8 (agreement renewed Mon Dec 7 22:00, a4-notes/ledger-2026-12-09.tsv); ends R8; assumed renewed for R9 (no decline visible; R9 renewals happen at the cutoff)"
+  }
+ ],
+ "failures": {
+  "mode": "storm",
+  "observed_source": "none: future round",
+  "observed": [],
+  "expand": true,
+  "storm_includes_us": true,
+  "_doc": "future round: a seeded sample in the game's failure shape (6-7 passes 2.7 s, one IXP port and one crossing 3 s), us included; each seed draws its own"
+ },
+ "notes": [
+  "hardware carried from committed w3-r8.json (Worlds pages on disk are from 2026-12-02, before Auction 3; no newer map saved) + 0 rows not in it: []; rows in w3-r8 not re-derived: []",
+  "89 ledger pairs added as peer (kind unknown), 16 inferred/known pairs confirmed by the ledger (rounds covering R9)",
+  "program: tools/cfsim/wasm/r8-switch-df641b92.wasm = submission/switch.wasm built 2026-12-07 21:38 CT (commit 4aa45b3, Round 8 build A-E); no switch change since"
+ ],
+ "hardware_since_filter": "items with since <= round are used",
+ "score_ref": {
+  "floor": -80.22539397439687,
+  "par": 2589.7894943928686,
+  "source": "runs/statement-w3-r8.json (previous round: this round has no statement yet)"
+ }
+}
