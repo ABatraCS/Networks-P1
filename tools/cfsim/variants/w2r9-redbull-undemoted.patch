@@ -1,0 +1,11 @@
+--- examples/a4_switch/src/policy_rules.rs	2026-12-07 21:39:08.248026643 -0600
++++ target/cfsim-build/a4_switch_r9_undemote/src/policy_rules.rs	2026-12-09 20:47:44.203171866 -0600
+@@ -67,7 +67,7 @@
+ pub const LAST_RESORT_PROVIDERS: &[(u32, u32)] = &[
+     // W2 RedBull (AS14, #498). [user, TODO.md] prefer GPT 1's transit over
+     // RedBull's; 123455's routes also win over it.
+-    (29, 14),
++    // cfsim variant: RedBull not demoted
+     // W3 123455 (AS3, #1544, $0.85/Mb above 100 Mb free): Rapid Otters
+     // (#1805, $0.20) wins where both offer a route. [user, 2026-12-04]
+     // option B, cfsim +$46 a round. Inert in W4 (AS3 is not a neighbour).

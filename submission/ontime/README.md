@@ -91,6 +91,74 @@ The sim cannot model:
 - other teams' programs;
 - our own buyers' routing.
 
+### Blackholing scenarios (R9 meta) [claude, 2026-12-09 ~20:52 CT]
+
+In R9, race control allows dumping, blackholing and throttling, so a seller may drop our
+traffic. Setup: `assumptions/w2-r9.json`, `storm` failures, seeds 1–6, paired, with the old
+file renewing as the baseline and the on-time file as the variant. The seller runs one of
+three programs:
+
+- (a) normal: the starter;
+- (b) half: it drops every other packet that JalebiStreet hands it, all classes
+  (`variants/w2r9-starter-drops-half-of-jal.patch`, `wasm/starter-drops-half-of-jal.wasm`);
+- (c) all: it blackholes everything we hand it (`...-drops-all-...`).
+
+The drop happens after the meter, so the old file bills those Mb and the on-time file does
+not. Assumption files: `assumptions/w2-r9-as{14,19}-drops-{half,all}.json`. Output:
+`target/cfsim-runs/w2r9-ot-*.{txt,json}`.
+
+In the tables:
+
+- **dU** is the on-time file minus the old file, our utility, mean (sd) over 6 seeds;
+- **bill** is the sim's mean settlement to the seller in R9;
+- **value lost** is our value under that seller behaviour minus the normal case, with the old
+  file. It is the same with either file, because routes do not change.
+
+123455 AS19 (#434 vs on-time file):
+
+| Seller | dU | per seed | #434 bill | new bill | value lost |
+|---|---|---|---|---|---|
+| normal | **+$24.8** (8.7) | 37, 15, 16, 31, 27, 23 | $252 | $227 | — |
+| drops half | **+$58.4** (4.9) | 67, 58, 56, 60, 53, 58 | $252 | $193 | −$23 (4) |
+| blackholes | **+$81.8** (7.2) | 85, 89, 87, 80, 69, 82 | $242 (the $10 refund fires) | $160 | −$45 (9) |
+
+RedBull AS14 (#498 vs on-time file), our R8 switch (`df641b92`, RedBull is a last-resort
+provider):
+
+| Seller | dU | per seed | #498 bill | new bill | value lost |
+|---|---|---|---|---|---|
+| normal | **+$8.0** (5.6) | 3, 6, 2, 12, 9, 16 | $132 | $124 | — |
+| drops half | **+$28.2** (3.7) | 25, 26, 24, 31, 29, 34 | $132 | $104 | −$35 (5) |
+| blackholes | **+$48.2** (1.6) | 48, 47, 47, 48, 49, 51 | $132 | $84 | −$71 (8) |
+
+RedBull AS14 with RedBull un-demoted. This is a variant of our switch with `(29, 14)` removed
+from `LAST_RESORT_PROVIDERS` (`variants/w2r9-redbull-undemoted.patch`,
+`wasm/r9-switch-redbull-undemoted.wasm`). Rebuilding the unchanged switch from HEAD gives
+sha256 `df641b92…`, the R8 upload, so the base build is the same program. With a normal
+RedBull, un-demoting changes our utility by +$4.7 (sd 9.6), which is noise.
+
+| Seller | dU | per seed | #498 bill | new bill | value lost |
+|---|---|---|---|---|---|
+| normal | **+$12.2** (5.0) | 7, 11, 7, 18, 13, 18 | $182 | $170 | — |
+| drops half | **+$55.2** (1.5) | 54, 55, 54, 58, 55, 56 | $182 | $127 | −$79 (7) |
+| blackholes | **+$98.5** (2.5) | 101, 100, 101, 96, 98, 95 | $182 | $84 | −$165 (11) |
+
+Reading the results:
+
+- In every scenario and seed, the on-time file is at least as good as the old file.
+- The gain grows with how much the seller drops: up to about +$82 with 123455 and +$48 to
+  +$98 with RedBull, depending on how much traffic our switch hands RedBull.
+- The on-time file recovers only the bill. The value lost to dropped traffic (−$23 to −$165)
+  stays lost. Only routing around the seller would recover it, and that is a switch change,
+  not part of this file.
+- The sim's RedBull volume is about 3x real (sim bill $132 against a real R6–R8 bill of about
+  $40 a round), so scale the RedBull dollars down by roughly 3x. The sim's 123455 bill ($252)
+  is close to the real one ($210–258).
+- In R8 our switch handed RedBull little of our traffic, so with RedBull our exposure is
+  mostly what RedBull sends us (billed by #498 as it crosses, by the new file only when on
+  time).
+- Not modelled: the sellers' real programs and deals, and other teams' unknown deals.
+
 ## Tests
 
 `cargo test --offline --locked --release --features wasm --test a4_ontime_replacements -- --ignored --nocapture`
