@@ -30,7 +30,6 @@ old theories, snapshot dashboards and one-off experiments are in
 | [messages-r7.txt](messages-r7.txt) | Round 7 chat drafts (Network Champions volume rate) |
 | [switch-open-decisions-r7.md](switch-open-decisions-r7.md) | Switch changes the agreements call for: tonight's build and Round 8 |
 | [insight.md](insight.md) | Strategy ideas and their rule limits |
-| [dubious-practices.md](dubious-practices.md) | Hardball tactics, their rule status, and decisions per case |
 | [findings.md](findings.md) | Current mechanics and implementation status |
 | [INSIGHTS.md](INSIGHTS.md) | Game facts worked out from docs and kit source (multi-party files, transit chains, backup value, reciprocal backup) |
 | [routing-policy.md](routing-policy.md) | Active coded export exceptions and their agreement/deployment caveats |
