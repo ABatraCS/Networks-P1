@@ -50,8 +50,10 @@ pub fn seat_key(us: u32, them: u32) -> u64 {
 pub fn entries(blocked: &[(u32, u32)], as_id: u32) -> Vec<TableEntry> {
     blocked_for(blocked, as_id)
         .into_iter()
-        .map(|them| {
-            let key = seat_key(as_id, them);
+        // Stage three puts the DSCP in the key's low bits; a cache sends Web and Video.
+        .flat_map(|them| [wire::A4_WEB, wire::A4_VIDEO].map(|d| (them, d)))
+        .map(|(them, dscp)| {
+            let key = seat_key(as_id, them) | dscp as u64;
             TableEntry { id: wire::EntryIdW(key), key, prefix_len: 64, priority: 0, action: TableAction::Drop }
         })
         .collect()

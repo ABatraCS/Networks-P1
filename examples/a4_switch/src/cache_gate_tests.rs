@@ -154,8 +154,10 @@ fn addr(asn: u32, subnet: u32, host: u32) -> u32 {
 #[test]
 fn only_our_cache_packets_to_a_blocked_partner_match() {
     let entries = cache_gate::entries(&[(29, 31)], 29);
-    assert_eq!(entries.len(), 1);
-    let hit = |src: u32, dst: u32| entries.iter().any(|e| e.key == cache_gate::key(src, dst));
+    assert_eq!(entries.len(), 2, "one entry per cache class, Web and Video");
+    let hit = |src: u32, dst: u32| {
+        [A4_WEB, A4_VIDEO].iter().all(|&d| entries.iter().any(|e| e.key == cache_gate::key(src, dst) | d as u64))
+    };
     for subnet in CACHE_SUBNETS {
         for home in [1, 2, 3, 17, 129] {
             assert!(hit(addr(29, subnet, 7), addr(31, home, 9)), "cache .{subnet} to AS31 .{home}");
@@ -174,7 +176,7 @@ fn only_our_cache_packets_to_a_blocked_partner_match() {
 fn entries_sit_only_on_the_blocking_seat_and_never_for_our_own_as() {
     let blocked = [(5, 3), (29, 31), (13, 10), (13, 13)];
     assert_eq!(cache_gate::blocked_for(&blocked, 13), vec![10]);
-    assert_eq!(cache_gate::entries(&blocked, 5).len(), 1);
+    assert_eq!(cache_gate::entries(&blocked, 5).len(), 2);
     assert!(cache_gate::entries(&blocked, 1).is_empty(), "practice seat, nothing listed");
     for e in cache_gate::entries(&blocked, 29) {
         assert!(matches!(e.action, TableAction::Drop));
@@ -215,12 +217,13 @@ fn an_all_allow_list_installs_exactly_the_tables_it_did_before() {
         let gate = cache_gate::entries(&blocked(&all_allow()), us);
         assert_eq!(tables(crate::router::setup(&routes, &tier1, gate).into_wire()), before, "AS{us}");
     }
-    // A block adds one probe-table drop entry and nothing else.
+    // A block adds a probe-table drop entry per cache class and nothing else.
     let after = tables(crate::router::setup(&routes, &tier1, cache_gate::entries(&[(29, 31)], 29)).into_wire());
     for ((id, a), (_, b)) in after.iter().zip(&before) {
         if *id == crate::border::T_PROBE {
-            assert_eq!(a.len(), b.len() + 1);
-            assert_eq!(a.last().unwrap(), &(cache_gate::seat_key(29, 31), cache_gate::seat_key(29, 31), "Drop".into()));
+            assert_eq!(a.len(), b.len() + 2);
+            let video = cache_gate::seat_key(29, 31) | A4_VIDEO as u64;
+            assert!(a.contains(&(video, video, "Drop".into())));
         } else {
             assert_eq!(a, b);
         }
@@ -258,7 +261,7 @@ fn the_pipeline_keeps_four_stages_within_their_declared_budgets() {
     let stages = &setup.program.stages;
     assert_eq!(stages.len(), 4, "the gate must not add a stage");
     let budgets: Vec<(u32, u8)> = stages.iter().map(|s| (s.max_alu_ops, s.max_memory_accesses)).collect();
-    assert_eq!(budgets, vec![(12, 1), (4, 1), (15, 1), (22, 4)]);
+    assert_eq!(budgets, vec![(12, 1), (4, 1), (16, 1), (22, 4)]);
     for (i, s) in stages.iter().enumerate() {
         let alu = s
             .instrs

@@ -152,6 +152,16 @@ pub fn link(info: &A4InfoW) -> Option<(u32, u16, u32, u16)> {
     })
 }
 
+/// Senders whose file bills every Mb as it crosses: already earned when the
+/// packet reaches the link, so delivering it adds nothing for the sender's end.
+const SUNK_SENDERS: &[u32] = &[3, 6, 21, 22, 24, 26];
+
+/// What delivering one more Mb from `src` to `dst` earns.
+fn marginal(src: u32, dst: u32) -> u64 {
+    let sender = if crate::through::on("queue") && SUNK_SENDERS.contains(&src) { 0 } else { price(src) };
+    sender + price(dst)
+}
+
 fn price(as_id: u32) -> u64 {
     PRICES.iter().find(|&&(a, _)| a == as_id).map_or(0, |&(_, p)| p)
 }
@@ -183,7 +193,7 @@ pub fn plan(mode: Mode, info: &A4InfoW, me: u32) -> Option<Plan> {
         // Every positive price a packet can carry, highest first.
         Mode::Price => {
             let mut sums: Vec<u64> = ases()
-                .flat_map(|a| ases().map(move |b| price(a) + price(b)))
+                .flat_map(|a| ases().map(move |b| marginal(a, b)))
                 .filter(|&p| p > 0)
                 .collect::<BTreeSet<_>>()
                 .into_iter()
@@ -215,7 +225,10 @@ impl Plan {
             Mode::Off => None,
             Mode::Equal => self.slots.iter().position(|&a| a == far as u64).map(|i| i % n),
             Mode::Price => {
-                let p = price(near) + price(far);
+                let p = match self.side {
+                    Side::Hub => marginal(near, far),
+                    Side::Far => marginal(far, near),
+                };
                 self.slots.iter().position(|&s| s == p).map(|i| i.min(n - 1))
             }
         };

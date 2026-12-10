@@ -199,7 +199,7 @@ fn price_puts_the_best_paying_pairs_first() {
     assert_eq!(p.queue(5, 28), 3, "our own traffic above every customer");
     assert_eq!(p.queue(1, 23), 4, "$0.70 near buyer to jknetwork");
     assert_eq!(p.queue(1, 25), 5, "$0.70 near buyer to GPT 1");
-    assert_eq!(p.queue(6, 25), 6, "Bmobile to GPT 1");
+    assert_eq!(p.queue(6, 25), 9, "Bmobile is billed every Mb already: level with GPT 1 alone");
     assert_eq!(p.queue(4, 28), 7, "$0.70 near buyer to bevo_baddies");
     assert_eq!(p.queue(13, 23), 8, "jknetwork alone");
     assert_eq!(p.queue(13, 25), 9, "GPT 1 alone");
@@ -309,9 +309,9 @@ fn the_microwave_pipeline_keeps_four_stages_and_its_budgets() {
     let setup = setup_at(&world(5), 52, microwave::plan(Mode::Price, &world(5), 52).as_ref()).into_wire();
     assert_eq!(setup.program.stages.len(), 4);
     let three = &setup.program.stages[2];
-    assert_eq!(three.instrs.len(), 35);
+    assert_eq!(three.instrs.len(), 36);
     assert!(three.instrs.len() <= 64);
-    assert_eq!((three.max_alu_ops, three.max_memory_accesses), (24, 2));
+    assert_eq!((three.max_alu_ops, three.max_memory_accesses), (25, 2));
     // Every branch in stage three lands on its final noop.
     let last = three.instrs.len() as u32 - 1;
     for i in &three.instrs {
