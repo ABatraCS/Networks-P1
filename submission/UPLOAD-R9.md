@@ -9,10 +9,10 @@ Terms: $0.50 per on-time Mb in either direction. The seller pays back $0.50 for 
 | # | World | Seller | File | sha256 starts | Only after it is signed by both sides, end |
 |---|---|---|---|---|---|
 | 1 | W3 | spatulameow (active 20:31) | `w3_jal_buys_from_spatulameow` | `7d745b26` | peering #632 and cache access #1480 (loses up to ~$90 of cache income) |
-| 2 | W4 | Bmobile (active 20:31) | `w4_jal_buys_from_bmobile` | `f4b56f8a` | peering #594 and cache access #1653 |
+| 2 | W4 | Bmobile (active 20:31) | `w4_jal_buys_from_bmobile` | `26299a2c` | peering #594 and cache access #1653 |
 | 3 | W1 | Claude 2 (AI) | `w1_jal_buys_from_claude_2` | `5b61d864` | the renewal of peering #5 |
 | 4 | W1 | LAN Lords | `w1_jal_buys_from_lan_lords` | `4525d929` | peering #1428 |
-| 5 | W1 | Jumbo Comets | `w1_jal_buys_from_jumbo_comets` | `0d2e6ba8` | our offer #2142 (withdraw it) |
+| 5 | W1 | Jumbo Comets | `w1_jal_buys_from_jumbo_comets` | `40505e92` | our offer #2142 (withdraw it) |
 
 ## W2 replacements: offer only one file per seller
 
@@ -20,7 +20,7 @@ RedBull and 123455 already sell us transit at $0.85 under #498 and #434. Each ro
 
 | World | Seller | A: new buy, $0.50 plus a per-Mb refund (`buy-r9/`) | B: $0.85 per on-time Mb only (`ontime/`) | Only after it is signed by both sides, end |
 |---|---|---|---|---|
-| W2 | RedBull (active 18:25) | `w2_jal_buys_from_redbull`, `c97146a1` | `w2_jal_buys_from_redbull_ontime`, `3fb1b13e` | the renewal of #498 |
+| W2 | RedBull (active 18:25) | `w2_jal_buys_from_redbull`, `3506347f` | `w2_jal_buys_from_redbull_ontime`, `3fb1b13e` | the renewal of #498 |
 | W2 | 123455 (not seen today) | `w2_jal_buys_from_123455`, `dd681942` | `w2_jal_buys_from_123455_ontime`, `f3f74d04` | the renewal of #434 |
 
 - **Option A is better for us:** it is cheaper and adds the refund.
@@ -29,8 +29,8 @@ RedBull and 123455 already sell us transit at $0.85 under #498 and #434. Each ro
 
 ## Held back until the W3 sim reports
 
-- `buy-r9/dropped/w3_jal_buys_from_claude_2` (`b8e69358`): would replace peering #166 and #625.
-- `buy-r9/dropped/w3_jal_buys_from_anycast_badgers` (`4285138d`): would replace #622.
+- `buy-r9/dropped/w3_jal_buys_from_claude_2` (`7cf17862`): would replace peering #166 and #625.
+- `buy-r9/dropped/w3_jal_buys_from_anycast_badgers` (`4f3187f7`): would replace #622.
 
 ## Other clicks
 

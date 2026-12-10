@@ -1,6 +1,6 @@
 //! Our Round 9 on-time transit buys (submission/buy-r9/, 7 sellers; the 4 dropped W3 files are in dropped/), checked as the built wasm
 //! the website gets: the embedded deal, the bill ($0.50 per on-time Mb either way), the refund
-//! ($0.50 per late or lost Mb in our direction; seller pays us if it exceeds the bill), the $300
+//! ($0.50 per late or lost Mb in our direction; seller pays us if it exceeds the bill), the cap ($150 small sellers, $300 others)
 //! cap both ways, and the bill each would have made on the real Round 8 readings.
 //!
 //!     cargo test --offline --locked --release --features wasm --test a4_buy_r9_files -- --ignored --nocapture
@@ -10,6 +10,11 @@ use competitive_net_sim::a4::{deal::Deal, settle::{self, SettleLimits}};
 use switch_program_types::{OutageW, ReadingW, A4_OUT_BORDER};
 
 const MB: u64 = 125_000; // bytes in one Mb
+
+/// [user] smaller sellers get a $150 cap, the rest $300.
+fn cap(name: &str) -> f64 {
+    if ["w1_jal_buys_from_jumbo_comets", "w2_jal_buys_from_redbull", "w4_jal_buys_from_bmobile"].contains(&name) { 150.0 } else { 300.0 }
+}
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
 /// (world, our AS, seller AS, seller team, file stem)
@@ -69,7 +74,7 @@ fn deals_are_as_agreed() {
         assert_eq!(deal.world, world, "{name}");
         assert_eq!(deal.parties, ["JalebiStreet", them], "{name}");
         assert_eq!(deal.links, [("JalebiStreet".to_string(), them.to_string(), "transit".to_string())], "{name}: we buy");
-        assert_eq!((deal.cap, deal.rounds), (300, 1), "{name}");
+        assert_eq!((deal.cap as f64, deal.rounds), (cap(name), 1), "{name}");
         let terms: Vec<(&str, i64)> = deal.terms.iter().map(|t| (t.0.as_str(), t.3)).collect();
         assert_eq!(terms, [("price", 500_000), ("refund", 500_000)], "{name}");
         assert_eq!(wasmtime::Module::new(&wasmtime::Engine::default(), &wasm).unwrap().imports().count(), 0, "imports");
@@ -99,15 +104,15 @@ fn bills_refund_and_cap() {
         // The only way we receive money is the refund: with none of ours late or lost we never receive.
         assert_eq!(pay(vec![row(them, us, 2, 0, 1000, 1000)]), [0.0, 0.0], "{name}: only their late traffic");
         // Cap $300 both ways (bill 20000 Mb x $0.50 = $10000; with refund still capped).
-        assert_eq!(pay(vec![row(them, us, 2, 20_000, 0, 0)]), [300.0, -300.0], "{name}: cap");
-        assert_eq!(pay(vec![row(us, them, 2, 1_000, 9_000, 0)]), [-300.0, 300.0], "{name}: cap with refund");
+        assert_eq!(pay(vec![row(them, us, 2, 20_000, 0, 0)]), [cap(name), -cap(name)], "{name}: cap");
+        assert_eq!(pay(vec![row(us, them, 2, 1_000, 9_000, 0)]), [-cap(name), cap(name)], "{name}: cap with refund");
         // Outage alone changes nothing.
         let outage = OutageW { as_id: them, what: A4_OUT_BORDER, start_ms: 0, end_ms: 10000 };
         assert_eq!(pay_with(name, us, them, vec![row(us, them, 1, 100, 0, 0)], vec![outage]), [50.0, -50.0], "{name}: outage");
         // A full round's worth of rows runs within fuel.
         let many: Vec<ReadingW> = (0..2000).map(|i| ReadingW { epoch: i / 8, ..row(if i % 2 == 0 { us } else { them },
             if i % 2 == 0 { them } else { us }, (i % 4 + 1) as u8, 1, 0, 0) }).collect();
-        assert_eq!(pay(many), [1000.0 * 0.5, -500.0].map(|x: f64| x.clamp(-300.0, 300.0)), "{name}: 2000 rows");
+        assert_eq!(pay(many), [1000.0 * 0.5, -500.0].map(|x: f64| x.clamp(-cap(name), cap(name))), "{name}: 2000 rows");
     }
 }
 
@@ -126,7 +131,7 @@ fn round_8_would_have_billed() {
         let expect = {
             let mut b = 0.5 * on;
             b -= 0.5 * mb(&ours, |r| r.late + r.lost);
-            b.clamp(-300.0, 300.0)
+            b.clamp(-cap(name), cap(name))
         };
         assert!((we - expect).abs() < 0.01, "{name}: {we} vs {expect}");
     }

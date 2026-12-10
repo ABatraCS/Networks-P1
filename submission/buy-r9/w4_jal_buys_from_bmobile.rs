@@ -2,7 +2,7 @@
 //! [user, 2026-12-09] $0.50 per Mb crossing between us, either direction, that arrives on time
 //! end to end (late and lost free). Refund: [user] $0.50 back for every Mb JalebiStreet hands to
 //! Bmobile that arrives late or is lost; below $0 the seller pays JalebiStreet the difference.
-//! Cap $300 either way. No fixed fee. 1 round. [claude] built.
+//! Cap $150 either way. No fixed fee. 1 round. [claude] built.
 use switch_program_sdk::wire::{self, SettleInput2W, SettleOutputW};
 
 fn settle(input: &SettleInput2W) -> SettleOutputW {
@@ -11,7 +11,7 @@ fn settle(input: &SettleInput2W) -> SettleOutputW {
     let mut owed = wire::per_mb(input.term("price"), ours.on_time.saturating_add(theirs.on_time));
     // Refund: $0.50 back for every Mb JalebiStreet handed the seller that was late or lost.
     owed -= wire::per_mb(input.term("refund"), ours.late.saturating_add(ours.lost));
-    let owed = owed.clamp(-300_000_000, 300_000_000); // cap $300 either way
+    let owed = owed.clamp(-150_000_000, 150_000_000); // cap $150 either way
     let mut out = input.out();
     if owed != 0 {
         out.pay(0, 1, owed); // positive: JalebiStreet pays Bmobile; negative: Bmobile pays JalebiStreet
@@ -24,7 +24,7 @@ switch_program_sdk::agreement_program! {
     world: 4,
     parties: ["JalebiStreet", "Bmobile"],
     links: [("JalebiStreet", "Bmobile", "transit")],
-    cap: 300,
+    cap: 150,
     rounds: 1,
     terms: [
         ("price", "$/Mb on time", 0.50),
@@ -34,7 +34,7 @@ switch_program_sdk::agreement_program! {
         "JalebiStreet buys transit from Bmobile.",
         "JalebiStreet pays Bmobile $0.50 for every Mb that crosses between them, either way, and arrives on time. Late or lost Mb are free.",
         "Bmobile pays back $0.50 for every Mb from JalebiStreet that is late or lost.",
-        "At most $300 in a round. No fixed fee.",
+        "At most $150 in a round. No fixed fee.",
         "Runs 1 round.",
     ],
 }
