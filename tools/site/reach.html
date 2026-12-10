@@ -430,7 +430,8 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
     }
   }
   function segmentText(s) {
-    if (s.via) return `${s.a} → ${s.b}: via AS${s.via.as}'s cross-ring link IXP ${s.via.ixp}→${s.via.far}${s.via.key.includes("microwave") ? " (microwave)" : ""}`;
+    const one = l => `AS${l.as}'s cross-ring link IXP ${l.ixp}→${l.far}${l.key.includes("microwave") ? " (microwave)" : ""}`;
+    if (s.via) return `${s.a} → ${s.b}: via ${one(s.via)}` + ((s.also || []).length ? ` or ${s.also.map(one).join(" or ")} (which one carries it is unknown; drawn on the first)` : "");
     if (s.unknown) return `${s.a} → ${s.b}: share no IXP and no known cross-ring link joins them: link unknown`;
     return null;
   }
@@ -448,7 +449,7 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
       a.reads.length ? el("details", {}, el("summary", {}, "What the file says"), el("div", { class: "reads" }, a.reads.join(" "))) : null);
   }
 
-  function hopDetail(v, hop) {
+  function hopDetail(v, hop, withReach = true) {
     const w = v.w, n = w.next_round, out = [];
     if (hop.as_id === TIER1) {
       out.push(el("h4", {}, "Tier-1 default (no specific route logged)"),
@@ -459,7 +460,7 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
     }
     out.push(el("h4", {}, `First hop AS ${hop.as_id} ${hop.team || ""} · ${hop.rels.map(relName).join("/")}`),
       el("div", {}, `Reaches ${hop.dests.length}: AS ${hop.dests.join(", ")}`),
-      ...(hlMode === "reach" && hop.reach ? reachDetail(v, hop) : []),
+      ...(withReach && hlMode === "reach" && hop.reach ? reachDetail(v, hop) : []),
       ...hop.tags.map(t => el("div", {}, pill("warn", "note"), t)),
       ...hop.flags.map(f => el("div", {}, pill(f.startsWith("changes") ? "warn" : "bad", "flag"), f)),
       el("div", { class: "muted" }, `Round ${w.round} statement, total with AS ${hop.as_id} across all files: they paid us ${money(hop.bill.they_paid_us)}, we paid them ${money(hop.bill.we_paid_them)}.`),
@@ -533,7 +534,7 @@ Dashed chords are cross-ring links (dotted orange = microwave); a drawn path tak
         for (const rel of r.relationships || [])
           items.push(el("div", { class: "muted" }, ...(rel.known.length ? rel.known.map(k => el("div", { title: k.source }, k.why)) : [rel.note])));
       }
-      items.push(...hopDetail(v, v.hops.get(r.first_hop)));
+      items.push(...hopDetail(v, v.hops.get(r.first_hop), false));
     }
     v.side.replaceChildren(...items);
   }

@@ -497,9 +497,10 @@ def segment_via(a, b, links):
     shared = sorted(ixps_of(a) & ixps_of(b))
     if shared:
         return {"a": a, "b": b, "shared_ixps": shared}
-    for link in links:
-        if link["as"] == a and link["far"] in ixps_of(b) or link["as"] == b and link["far"] in ixps_of(a):
-            return {"a": a, "b": b, "via": link}
+    fits = [link for link in links
+            if link["as"] == a and link["far"] in ixps_of(b) or link["as"] == b and link["far"] in ixps_of(a)]
+    if fits:  # more than one can explain the hop: which carries it is unknown, so all are listed
+        return {"a": a, "b": b, "via": fits[0], "also": fits[1:]}
     return {"a": a, "b": b, "unknown": True}
 
 

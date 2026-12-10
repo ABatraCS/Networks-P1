@@ -241,6 +241,11 @@ class CrossRingTest(unittest.TestCase):
         self.assertEqual(s["via"]["as"], 19)
         self.assertEqual(segment_via(3, 19, self.LINKS)["via"]["as"], 19)  # either direction
 
+    def test_every_link_that_fits_is_listed(self):
+        links = [{"as": 27, "key": "cross_ring.ordinary", "ixp": 6, "far": 2}, {"as": 5, "key": "cross_ring.microwave", "ixp": 2, "far": 6}]
+        s = segment_via(5, 27, links)  # 5 at IXPs 1,2; 27 at 6,7: either link joins them
+        self.assertEqual(sorted([s["via"]["as"]] + [l["as"] for l in s["also"]]), [5, 27])
+
     def test_unexplained_segment_is_unknown(self):
         self.assertTrue(segment_via(19, 11, self.LINKS)["unknown"])  # 11 at IXPs 2,3
         self.assertTrue(segment_via(13, 100, self.LINKS)["tier1"])
