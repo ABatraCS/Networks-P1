@@ -198,7 +198,7 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
       const direct = route.as_path.length === 1 && route.first_hop !== TIER1;
       const carrier = (hop.carries || []).length > 0 && route.first_hop !== TIER1;
       const fill = carrier ? hueVar(hop.hue) : "var(--node)";
-      g.append(shape(route.rel, x, y, fill, direct && v.hops.get(d.as_id)?.carries?.length ? "var(--ink)" : "var(--surface)", route.first_hop === TIER1));
+      g.append(shape(route.rel, x, y, fill, v.hops.get(d.as_id)?.carries?.length ? "var(--ink)" : "var(--surface)", route.first_hop === TIER1));
       if (route.first_hop === TIER1) g.lastChild.setAttribute("stroke", "var(--ink-2)");
       g.append(sv("text", { x: label[0], y: label[1], "text-anchor": anchor }, `${d.as_id}${d.routes.length > 1 ? "!" : ""}`));
       if (!direct) g.append(sv("text", { x: via[0], y: via[1], "text-anchor": anchor, class: "via" }, route.first_hop === TIER1 ? "T1" : `via ${route.first_hop}`));
@@ -280,7 +280,7 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
     v.paths.replaceChildren();
     for (const [h, item] of v.legendEls) item.classList.toggle("sel", !!t && t.type === "hop" && t.id === h.as_id);
     for (const [h, tr] of v.rows) tr.classList.toggle("sel", !!t && t.type === "hop" && t.id === h.as_id);
-    for (const n of v.nodes.values()) n.g.style.opacity = "";
+    for (const n of v.nodes.values()) { n.g.style.opacity = ""; n.g.style.display = ""; }
     if (!t) { applyFilter(); return; }
     let lit = null;
     if (t.type === "hop") {
@@ -295,7 +295,8 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
       for (const b of v.w.backup_self) drawPolyline(v, [v.w.our_as, ...b.as_path], true);
       lit = new Set([v.w.our_as, ...v.w.backup_self.flatMap(b => b.as_path)]);
     }
-    for (const [id, n] of v.nodes) if (lit && !lit.has(id)) n.g.style.opacity = ".15";
+    // The highlight wins over the filter: lit nodes show even if the filter dims or hides them.
+    for (const [id, n] of v.nodes) { const on = lit && lit.has(id); n.g.style.opacity = on ? "1" : ".15"; n.g.style.display = on ? "inline" : ""; }
   }
 
   function point(v, as) {
@@ -396,7 +397,6 @@ Hover or click an AS, a legend entry or a table row. Buys/sells use the route la
   function applyFilter() {
     document.querySelectorAll("#filter button").forEach(b => b.classList.toggle("active", b.dataset.f === filter));
     for (const v of views) {
-      if (active(v)) continue;
       for (const [id, n] of v.nodes) {
         const ok = n.hops.some(h => hopMatches(v.hops.get(h) || { categories: [], as_id: h }));
         n.g.classList.toggle("dim", !ok && !hide);
