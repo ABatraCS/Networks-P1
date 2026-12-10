@@ -797,7 +797,9 @@
    "settle": {
     "model": "transit",
     "price": 0.85,
-    "free_mb": 100.0
+    "free_mb": 100.0,
+    "buyer_on_time_only": true,
+    "_doc": "file text: JAL's traffic to 123 billed only on time; 123's traffic to JAL billed as it crosses"
    },
    "terms_raw": [
     [

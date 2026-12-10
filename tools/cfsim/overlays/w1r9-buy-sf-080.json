@@ -1,0 +1,23 @@
+{
+ "label": "sf_080",
+ "add_agreements": [
+  {
+   "id": 910011,
+   "links": [
+    [
+     5,
+     11,
+     "transit"
+    ]
+   ],
+   "cap": 200,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.8,
+    "free_mb": 0.0
+   },
+   "source": "cfsim overlay (R9 buy sim)"
+  }
+ ],
+ "_doc": "we buy from Silent Falcons, $0.80 per on-time Mb, cap $200"
+}

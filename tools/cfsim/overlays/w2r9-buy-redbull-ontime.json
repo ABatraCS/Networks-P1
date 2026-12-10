@@ -1,0 +1,26 @@
+{
+ "label": "redbull_ontime",
+ "drop_agreements": [
+  498
+ ],
+ "add_agreements": [
+  {
+   "id": 498,
+   "links": [
+    [
+     29,
+     14,
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.85,
+    "free_mb": 0.0
+   },
+   "source": "cfsim overlay (R9 buy sim)"
+  }
+ ],
+ "_doc": "#498 at $0.85 per on-time Mb (both directions), cap $300, replacing #498"
+}

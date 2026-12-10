@@ -580,3 +580,58 @@ Added after the 20:05 CT ledger paste (`a4-notes/ledger-2026-12-09-2005.tsv`, R9
 #2095, Lossless Pilots–RedBull #2132; W4 Rapid Otters–RedBull #2122 (all adjacent, so already default peers: no
 change in the sim); W4 Bmobile–Silent Falcons #2169: not adjacent in the modelled hardware (AS10 sector 2, AS27
 sector 6; must run over hardware we do not know about, e.g. a post-Auction 3 link), so the build skips it.
+
+## Round 9 buys from `buy_reach.py` (R9)
+
+Run 2026-12-09 ~20:15 CT [claude]. World `assumptions/w{1,2,3}-r9.json` (above), R8 switch `df641b92` in our seat,
+`storm` failures, seeds 1-6, paired. Overlays `overlays/w{W}r9-buy-*.json`; output `target/cfsim-runs/w{W}r9-buy.{txt,json}`.
+New files have ids 910000+AS (after every real file, so labels are as in the game); replacements keep the old id.
+cfsim gained one option for this: transit `buyer_on_time_only` (buyer's Mb billed on time only, seller's as they
+cross), now set on W3 #2021 to match its text. "Partner" is the partner's sim utility before settlements (its other
+deals are not modelled); its net change is that minus what it pays us / plus what we pay it.
+
+| Candidate (baseline) | Variant | dU mean (sd) | Per seed | Settlements Δ (us + = receive) | Tier-1 fee Δ | Value Δ (JS Δ, q Δ) | Partner pre-settle Δ | GPT 1 Δ |
+|---|---|---|---|---|---|---|---|---|
+| W2 RedBull AS14 (#498 renews) | on-time version of #498 | +8.0 (5.1) | 3, 6, 2, 12, 9, 16 | #498 +8 | 0 | 0 | 0 | 0 |
+| | no file | −83.1 (12.2) | −63 … −105 | #498 +132 | +78.7 | −136.6 (JS −92, q −0.10) | −2 | −1 |
+| | plain peering | −18.7 (8.6) | −7 … −35 | #498 +132 | +78.7 | −72.5 (JS −33) | +17 | +4 |
+| W2 123455 AS19 (#434 renews) | $0.85 per on-time Mb | +24.8 (7.9) | 37, 15, 16, 31, 27, 23 | #434 +25 | 0 | 0 | 0 | 0 |
+| | no file | +35.8 (20.8) | 77, 34, 8, 38, 33, 25 | #434 +252, Burst Lanterns #1616 −163 | +46.1 | −6.9 | +8 | −3 |
+| | plain peering | +30.4 (18.6) | 70, 25, 12, 33, 23, 20 | #434 +252, #1616 −163 | +46.1 | −12.3 | +1 | −2 |
+| W2 Silent Falcons AS27 (nothing) | buy $0.50 on time, cap $200 | +30.8 (10.7) | 55, 25, 26, 27, 26, 27 | SF −33, RedBull #498 +59 | 0 | +4 | 0 | 0 |
+| | buy $0.80 on time, cap $200 | +11.0 (9.9) | 33, 5, 3, 10, 5, 10 | SF −53, #498 +59 | 0 | +4 | 0 | 0 |
+| | plain peering | +63.7 (12.8) | 92, 57, 63, 55, 61, 55 | #498 +59 | 0 | +4 | 0 | 0 |
+| W3 123455 AS3 (#2021 renews) | fully on-time #2021 | +6.5 (4.4) | 3, 12, 4, 3, 13, 3 | #2021 +6.5 | 0 | 0 | 0 | 0 |
+| | no file | −64.2 (9.8) | −54 … −84 | #2021 +102, Rapid Otters #1805 −18 | +94.2 | −52.4 (homes −62, JS +9) | +8 | −2 |
+| | plain peering | −41.7 (7.7) | −35 … −57 | #2021 +102, #1805 −13 | +94.2 | −34.9 (homes −57, JS +22) | +60 | −1 |
+| W1 Silent Falcons AS11 (nothing) | buy $0.50 on time, cap $200 | +364.6 (34.5) | 292 … 398 | SF −140, Network Champions #1139 +189 | −175.0 | +124.9 (JS +92, q +0.11) | −61 | +6 |
+| | buy $0.80 on time, cap $200 | +312.8 (38.2) | 235 … 352 | SF −192, #1139 +189 | −175.0 | +124.9 | −61 | +6 |
+| | plain peering | +140.9 (6.5) | 128 … 148 | #1139 +86, buyers #1825/1826/2047/2048 +61 | 0 | −5.2 | +295 | +20 |
+| W1 123455 AS3 (nothing; #420 ended) | sell: #2165 signed ($0.85 every Mb, cap $650) | +610.7 (18.6) | 592 … 643 | #2165 +650 (cap every seed), #1139 −137, other buyers −40 | −126.6 | +6.7 (JS +21) | +321 (net −329 after paying us) | **+78** |
+| | buy $0.50 on time, cap $200 (cap assumed) | +375.2 (35.5) | 324 … 424 | 123455 −142, #1139 +171 | −175.0 | +145.5 (JS +88, q +0.11) | +90 (net +231) | +9 |
+| | plain peering (= the R8 #420 situation) | +422.5 (29.5) | 378 … 466 | #1139 +157, #2047/#2048 +128 | −126.9 | +26.3 | +285 | **+71** |
+
+Routes that change (seed 1): W2 RedBull none/peer lose 10 and 27 (peer: 9 and 14 direct); W2 123455 none/peer move
+19 and 21 to GPT 1 and lose 22, 23; W2 Silent Falcons variants reach 27 directly instead of via RedBull (hence the
+smaller #498 bill); W3 123455 none/peer lose 5, 6, 7, 8 (Tier-1); W1 Silent Falcons buys move 11, 13-20 from Network
+Champions/none to AS11; W1 123455 variants move 3, 11, 13-18, 29 (and 19, 20, 30, 31 when we buy) to AS3.
+
+Read with care:
+
+- Price-only variants (on-time versions) change only the bill: same routes, so their dU is exact for the sim's
+  delivery; the real gain depends on how much the partner really loses (sim partners run the starter).
+- **W1 numbers are large because the baseline reaches sectors 3-4 only through Network Champions (#1139, $0.80 every
+  Mb) or the Tier-1.** Any second route there cuts the #1139 bill by $86-189 and the Tier-1 fee by up to $175. Our
+  real switch ranks providers by its compiled price list (PR #55); a provider not in that list (Silent Falcons,
+  123455 as a provider) is ranked by the sim build's default, which may differ from a rebuilt switch.
+- W1 #2165 hits its $650 cap in every seed; its website `would_have_paid` was $488 on R8 readings, so the sim's
+  volume is high. 123455 declined #420 (peering) for R9, so "plain peering" is not on offer. #2165 and W1 peering
+  with 123455 also raise **GPT 1 by $71-78** (GPT 1 reaches 123455 through us).
+- W2 RedBull: the sim pays RedBull $132 against a real R8 $40, so "no file"/"peering" savings on #498 are
+  overstated 3x and the losses (Jane Street, Tier-1) rest on routes to 10 and 27 the real R8 did not use.
+- W2 123455 "no file" gains only because Burst Lanterns (#1616) is modelled as routing through us to 123455; the
+  sim paid #1616 $256 vs a real $121 in R8, so the −$163 is likely overstated and "no file" looks better than it is
+  in the sim only if Burst Lanterns' volume holds. Coin-flip; seed spread $8-77.
+- Not modelled: other teams' unknown deals and programs, whether the partner signs, our buyers' real routing,
+  Silent Falcons' new W2 deal with GPT 2 (#2095, modelled as peering). Absolute dollars are 5-10% off (R8 validation
+  above: W1 −1.5%, W2 +13%, W3 +4%); use the paired differences.

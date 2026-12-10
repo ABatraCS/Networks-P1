@@ -680,6 +680,8 @@ def settle(g, readings, us):
         buyer, seller = links[0][0], links[0][1]
         fld = 'on_time' if kind == 'transit_on_time' else 'bytes'
         b = rsum(readings, buyer, seller, field=fld) + rsum(readings, seller, buyer, field=fld)
+        if m.get('buyer_on_time_only'):  # buyer's traffic billed on time only, seller's as it crosses (W3 #2021)
+            b = rsum(readings, buyer, seller, field='on_time') + rsum(readings, seller, buyer)
         mb = max(0.0, b / BYTES_PER_MB - m.get('free_mb', 0))
         base = min(mb, m.get('base_mb', mb))  # optional volume tier: `above_price` beyond `base_mb`
         pay = m['price'] * base + m.get('above_price', 0.0) * (mb - base)

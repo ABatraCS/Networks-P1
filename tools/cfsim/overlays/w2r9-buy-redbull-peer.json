@@ -1,0 +1,24 @@
+{
+ "label": "redbull_peer",
+ "drop_agreements": [
+  498
+ ],
+ "add_agreements": [
+  {
+   "id": 498,
+   "links": [
+    [
+     29,
+     14,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "cfsim overlay: plain peering"
+  }
+ ],
+ "_doc": "plain peering with RedBull in place of #498"
+}

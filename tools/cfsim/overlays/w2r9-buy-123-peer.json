@@ -1,0 +1,24 @@
+{
+ "label": "123_peer",
+ "drop_agreements": [
+  434
+ ],
+ "add_agreements": [
+  {
+   "id": 434,
+   "links": [
+    [
+     29,
+     19,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "cfsim overlay: plain peering"
+  }
+ ],
+ "_doc": "plain peering with 123455 in place of #434"
+}

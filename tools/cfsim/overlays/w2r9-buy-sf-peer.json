@@ -1,0 +1,21 @@
+{
+ "label": "sf_peer",
+ "add_agreements": [
+  {
+   "id": 910027,
+   "links": [
+    [
+     29,
+     27,
+     "peer"
+    ]
+   ],
+   "cap": 0,
+   "settle": {
+    "model": "none"
+   },
+   "source": "cfsim overlay: plain peering"
+  }
+ ],
+ "_doc": "plain peering with Silent Falcons"
+}

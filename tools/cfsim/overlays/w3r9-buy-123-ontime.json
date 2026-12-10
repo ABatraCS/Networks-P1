@@ -1,0 +1,26 @@
+{
+ "label": "123_ontime",
+ "drop_agreements": [
+  2021
+ ],
+ "add_agreements": [
+  {
+   "id": 2021,
+   "links": [
+    [
+     13,
+     3,
+     "transit"
+    ]
+   ],
+   "cap": 800,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.85,
+    "free_mb": 100.0
+   },
+   "source": "cfsim overlay (R9 buy sim)"
+  }
+ ],
+ "_doc": "#2021 fully on-time: $0.85 per on-time Mb both directions above 100 free, cap $800"
+}

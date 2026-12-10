@@ -1,0 +1,23 @@
+{
+ "label": "123_sell2165",
+ "add_agreements": [
+  {
+   "id": 2165,
+   "links": [
+    [
+     3,
+     5,
+     "transit"
+    ]
+   ],
+   "cap": 650,
+   "settle": {
+    "model": "transit",
+    "price": 0.85,
+    "free_mb": 0.0
+   },
+   "source": "cfsim overlay (R9 buy sim)"
+  }
+ ],
+ "_doc": "open #2165 signed: 123455 buys from us at $0.85 every Mb, cap $650"
+}
