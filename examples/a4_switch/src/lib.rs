@@ -39,6 +39,8 @@ mod signed_tests;
 #[cfg(test)]
 mod tests;
 mod through;
+#[cfg(test)]
+mod through_tests;
 mod tier1;
 
 use std::collections::{BTreeMap, BTreeSet};
