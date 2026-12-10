@@ -16,6 +16,9 @@ fn free(name: &str) -> u64 {
     if ["w1_jal_buys_from_jumbo_comets", "w2_jal_buys_from_123455", "w2_jal_buys_from_redbull"].contains(&name) { 30 } else { 140 }
 }
 
+/// [user] W2 123455 keeps #434's $0.85; the rest $0.50.
+fn price(name: &str) -> f64 { if name == "w2_jal_buys_from_123455" { 0.85 } else { 0.50 } }
+
 /// [user] smaller sellers get a $150 cap, the rest $300.
 fn cap(name: &str) -> f64 {
     if ["w1_jal_buys_from_jumbo_comets", "w2_jal_buys_from_redbull", "w4_jal_buys_from_bmobile"].contains(&name) { 150.0 } else { 300.0 }
@@ -81,7 +84,7 @@ fn deals_are_as_agreed() {
         assert_eq!(deal.links, [("JalebiStreet".to_string(), them.to_string(), "transit".to_string())], "{name}: we buy");
         assert_eq!((deal.cap as f64, deal.rounds), (cap(name), 1), "{name}");
         let terms: Vec<(&str, i64)> = deal.terms.iter().map(|t| (t.0.as_str(), t.3)).collect();
-        assert_eq!(terms, [("price", 500_000), ("free", free(name) as i64 * 1_000_000), ("refund", 500_000)], "{name}");
+        assert_eq!(terms, [("price", (price(name) * 1e6).round() as i64), ("free", free(name) as i64 * 1_000_000), ("refund", 500_000)], "{name}");
         assert_eq!(wasmtime::Module::new(&wasmtime::Engine::default(), &wasm).unwrap().imports().count(), 0, "imports");
     }
 }
@@ -91,6 +94,14 @@ fn deals_are_as_agreed() {
 fn bills_refund_and_cap() {
     for (_, us, them, _, name) in FILES {
         let pay0 = |rows: Vec<ReadingW>| pay_with(name, us, them, rows, vec![]);
+        if price(name) != 0.50 {
+            // $0.85 file: allowance, price past it, refund at $0.50, cap.
+            assert_eq!(pay0(vec![row(them, us, 3, free(name), 0, 0)]), [0.0, 0.0], "{name}: free allowance");
+            assert_eq!(pay0(vec![row(them, us, 3, free(name) + 10, 0, 0)]), [8.5, -8.5], "{name}: past the allowance");
+            assert_eq!(pay0(vec![row(us, them, 1, 20, 0, 10)]), [-5.0, 5.0], "{name}: refund inside allowance");
+            assert_eq!(pay0(vec![row(them, us, 2, 20_000, 0, 0)]), [cap(name), -cap(name)], "{name}: cap");
+            continue;
+        }
         // The free allowance: exactly `free` on-time Mb costs nothing; 10 more cost $5.
         assert_eq!(pay0(vec![row(them, us, 3, free(name), 0, 0)]), [0.0, 0.0], "{name}: free allowance");
         assert_eq!(pay0(vec![row(them, us, 3, free(name) + 10, 0, 0)]), [5.0, -5.0], "{name}: past the allowance");
@@ -141,7 +152,7 @@ fn round_8_would_have_billed() {
             100.0 * o_on / o_all.max(1e-9));
         assert_eq!(they, -we);
         let expect = {
-            let mut b = 0.5 * (on - free(name) as f64).max(0.0);
+            let mut b = price(name) * (on - free(name) as f64).max(0.0);
             b -= 0.5 * mb(&ours, |r| r.late + r.lost);
             b.clamp(-cap(name), cap(name))
         };
