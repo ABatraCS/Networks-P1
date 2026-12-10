@@ -131,6 +131,32 @@ class AgreementsPageTest(unittest.TestCase):
         self.assertIn("buy refund per Mb", self.row(out["world"], "4 signed D"))
         self.assertIn("buy every Mb billed", self.row(out["world"], "5 signed E"))
 
+    def render_checked(self, box_id, files, teams):
+        # Tick one filter checkbox after the page loads, then read the rows.
+        runner = RUNNER.replace("const nodes = {", f"const box = new Element('input'); box.checked = true;\nconst nodes = {{ '{box_id}': box,")
+        runner = runner.replace("setImmediate(() => console.log(", "setImmediate(() => { box.onchange(); console.log(").replace(
+            "world: rows(nodes['#world .body']) })));", "world: rows(nodes['#world .body']) })); });")
+        result = subprocess.run(["node", "-e", runner, str(PAGE)], input=json.dumps({"state": state(files, teams), "exposure": None}),
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)["world"]
+
+    def test_hide_free_peerings_checkbox(self):
+        paid = {**signed(2, "B", "transit", [5, 5], 1, buyer="B"), "terms": [["price", "$/Mb", "0.80", 800000]]}
+        world = self.render_checked("hide-free", [signed(1, "A", "peer", [5, 5], 1), paid], ["A", "B"])
+        self.assertFalse([r for r in world if r.startswith("1 signed")], "the free peering is hidden")
+        self.row(world, "2 signed B")
+
+    def test_hide_lapsed_and_declined_checkbox(self):
+        files = [{**signed(1, "A", "transit", [3, 3], 1), "status": "lapsed"},
+                 {**signed(2, "A", "transit", [3, 3], 1), "status": "declined"},
+                 {**signed(3, "A", "transit", [3, 3], 1), "status": "withdrawn"},
+                 signed(4, "A", "transit", [5, 5], 1)]
+        world = self.render_checked("hide-old", files, ["A"])
+        self.assertFalse([r for r in world if re.match(r"[12] (lapsed|declined)", r)], world)
+        self.row(world, "3 withdrawn")
+        self.row(world, "4 signed")
+
     def test_page_still_renders_without_partner_exposure(self):
         out = self.render([signed(82, "GPT 1", "peer", [3, 4], 1)], ["GPT 1"])
         self.assertIn("covered", self.row(out["world"], "GPT 1", "1/0"))

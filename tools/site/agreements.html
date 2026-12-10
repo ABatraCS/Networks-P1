@@ -8,12 +8,12 @@
   :root {
     color-scheme: light dark;
     --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
-    --ok: #2a78d6; --good: #1e7d32; --good-bg: #e6f4e7; --warn: #b26a00; --warn-bg: #fff4e0; --bad: #b3261e; --bad-bg: #fbe9e7;
+    --controls-bg: #eef4fc; --controls-border: #c9daf2; --ok: #2a78d6; --good: #1e7d32; --good-bg: #e6f4e7; --warn: #b26a00; --warn-bg: #fff4e0; --bad: #b3261e; --bad-bg: #fbe9e7;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #34332f;
-      --ok: #3987e5; --good: #7fd48a; --good-bg: #1c3320; --warn: #f0b056; --warn-bg: #3a2c14; --bad: #ff8a80; --bad-bg: #3b1f1c;
+      --controls-bg: #1d2633; --controls-border: #34455e; --ok: #3987e5; --good: #7fd48a; --good-bg: #1c3320; --warn: #f0b056; --warn-bg: #3a2c14; --bad: #ff8a80; --bad-bg: #3b1f1c;
     }
   }
   body { margin: 0; padding: 16px 20px; background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; }
@@ -32,9 +32,16 @@
   .pill.warn { color: var(--warn); background: var(--warn-bg); }
   .pill.bad { color: var(--bad); background: var(--bad-bg); }
   .reads { max-width: 520px; color: var(--ink-2); }
-  .worlds { display: flex; gap: 6px; margin: 12px 0; }
-  .worlds button { font: inherit; padding: 4px 12px; border: 1px solid var(--grid); background: none; color: var(--ink); border-radius: 6px; cursor: pointer; }
-  .worlds button.active { background: var(--grid); font-weight: 600; }
+  .controls { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin: 12px 0; padding: 8px 12px; background: var(--controls-bg); border: 1px solid var(--controls-border);
+    border-left: 4px solid var(--ok); border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .controls-label { font-weight: 600; color: var(--ink-2); }
+  .controls .sep { width: 1px; align-self: stretch; background: var(--controls-border); }
+  .controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
+  .controls input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--ok); }
+  .worlds { display: flex; gap: 6px; }
+  .worlds button { font: inherit; padding: 4px 12px; border: 1px solid var(--controls-border); background: var(--surface); color: var(--ink); border-radius: 6px; cursor: pointer; }
+  .worlds button.active { background: var(--ok); color: #fff; border-color: var(--ok); font-weight: 600; }
   ul.todo { margin: 4px 0; padding-left: 20px; }
 </style>
 </head>
@@ -43,7 +50,7 @@
 <div id="asof" class="muted">Loading...</div>
 
 <section id="todo"><h2>Waiting on a person</h2><div class="body">Loading...</div></section>
-<section id="world"><h2>By world</h2><div class="worlds" id="world-picker"></div><div class="body"></div></section>
+<section id="world"><h2>By world</h2><div class="controls"><span class="controls-label">World</span><div class="worlds" id="world-picker"></div><span class="sep"></span><label><input type="checkbox" id="hide-free"> Hide free peerings</label><label><input type="checkbox" id="hide-old"> Hide lapsed and declined</label></div><div class="body"></div></section>
 
 <script>
   const el = (tag, attrs = {}, ...children) => {
@@ -61,7 +68,7 @@
   const central = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " CT";
   const money = x => "$" + Number(x).toFixed(2);
 
-  let state = null, world = "1", exposure = null, exposureError = "";
+  let state = null, world = "1", hideFree = false, hideOld = false, exposure = null, exposureError = "";
 
   // What our switch announces to each partner and whether our cache serves it (/api/partner-exposure).
   const GROUPS = [["customer", "Customer and signed-buyer routes"], ["peer", "Peer routes"], ["provider", "Provider routes"]];
@@ -219,7 +226,12 @@
       return [nb.as_id, nb.team, `${nb.sector}/${nb.slot}`, status, parts.join("; ")];
     });
 
-    const files = ourFiles(w).sort((a, b) => (a.status > b.status) - (a.status < b.status) || a.id - b.id);
+    const isFreePeer = f => f.kind === "peer" && !ourRoles(f).length;
+    const isOld = f => f.status === "lapsed" || f.status === "declined";
+    const allFiles = ourFiles(w);
+    const hiddenFree = hideFree ? allFiles.filter(isFreePeer).length : 0;
+    const hiddenOld = hideOld ? allFiles.filter(f => isOld(f) && !(hideFree && isFreePeer(f))).length : 0;
+    const files = allFiles.filter(f => !(hideFree && isFreePeer(f)) && !(hideOld && isOld(f))).sort((a, b) => (a.status > b.status) - (a.status < b.status) || a.id - b.id);
     const fileRows = files.map(f => {
       const paid = (f.would_have_paid || []).map(r => r.error ? `R${r.round}: error` : `R${r.round}: ${r.pay.map(money).join(" / ")}`).join(", ");
       return [f.id, f.status, f.others.join(", "), f.kind, refundCell(f),
@@ -227,7 +239,7 @@
         f.cap ? money(f.cap) : "0", el("div", { class: "reads" }, (f.reads || []).join(" ")), paid];
     });
 
-    const oldRows = ourOld(w).map(a => [a.id, a.partner, a.kind, `${a.rounds[0]}–${a.rounds[1]}`,
+    const oldRows = ourOld(w).filter(a => !hideFree || a.kind !== "peer" || Object.keys(a.terms || {}).length || a.max).map(a => [a.id, a.partner, a.kind, `${a.rounds[0]}–${a.rounds[1]}`,
       covers(a.rounds, n) ? pill("ok", `runs Round ${n}`) : pill("warn", `ended before Round ${n}`),
       Object.entries(a.terms || {}).map(([k, v]) => `${k} ${v}`).join(", "), a.max ? money(a.max) : ""]);
 
@@ -237,6 +249,7 @@
       ...exposureSection(w),
       el("h3", {}, "Agreement files"),
       el("p", { class: "muted" }, "Refund: green is good for us. Selling: green = every Mb billed, yellow = late/lost free, red = we pay a refund. Buying: the reverse. Read from the file's terms and text; check the source before relying on it."),
+      hiddenFree || hiddenOld ? el("p", { class: "muted" }, [hiddenFree && `${hiddenFree} free peering file(s) hidden`, hiddenOld && `${hiddenOld} lapsed/declined file(s) hidden`].filter(Boolean).join(", ") + ".") : null,
       fileRows.length ? table(["Id", "Status", "With", "Kind", "Refund", "Rounds", "Cap", "Reads", "Would have paid (us / them)"], fileRows) : el("p", { class: "muted" }, "None."),
       el("h3", {}, "Old-form agreements"),
       oldRows.length ? table(["Id", "With", "Kind", "Rounds", `Round ${n}`, "Terms", "Max"], oldRows) : el("p", { class: "muted" }, "None."),
@@ -252,6 +265,10 @@
     state = await response.json();
     document.getElementById("asof").textContent =
       `${state.team} · read from the API ${central(state.as_of)} · Round ${state.next_round.n} cutoff ${central(state.next_round.cutoff)}. Check on the website before clicking.`;
+    const box = document.getElementById("hide-free");
+    if (box) box.onchange = () => { hideFree = box.checked; renderWorld(); };
+    const oldBox = document.getElementById("hide-old");
+    if (oldBox) oldBox.onchange = () => { hideOld = oldBox.checked; renderWorld(); };
     const picker = document.getElementById("world-picker");
     for (const w of Object.keys(state.worlds).sort()) {
       const button = el("button", { "data-w": w }, `World ${w}`);
