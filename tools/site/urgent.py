@@ -49,6 +49,84 @@ def renewal(file, upcoming):
     return result
 
 
+def label(me, buyer, seller, kind):
+    """The pair label a leg implies, from our side: peers are symmetric; transit and backup have a direction."""
+    if kind == "peer":
+        return "peer"
+    return f"{kind} (we buy)" if buyer == me else f"{kind} (we sell)"
+
+
+def tier(new, upcoming):
+    """0: newly signed (starts at the next cutoff); 1: open offer; 2: both already running together."""
+    if not new["both_signed"]:
+        return 1
+    return 0 if (new["in_force"] or [0])[0] >= upcoming else 2
+
+
+def label_conflicts(state):
+    """Pairs whose newer file is trapped by an older file's label [user, 2026-12-09].
+
+    The platform labels each AS pair (per world) by its lowest-numbered file in
+    force, one label per pair, so a newer file whose leg implies a different
+    label (peer vs transit, or buying vs selling) does not get its own label.
+    Cache-access files are written as peer links and count as peer.
+    """
+    me, upcoming = state["team"], state["next_round"]["n"]
+    by_pair = {}
+    for f in state.get("agreement_files", []):
+        if f.get("status") not in ("open", "signed"):
+            continue
+        info = renewal(f, upcoming)
+        if f["status"] == "signed" and info["state"] not in ("in term", "expected", "declined"):
+            continue
+        aliases = dict(zip(f.get("parties_as_written", []), [p["team"] for p in f.get("parties", [])]))
+        for buyer, seller, kind in f.get("links") or []:
+            buyer, seller = aliases.get(buyer, buyer), aliases.get(seller, seller)
+            if me not in (buyer, seller) or buyer == seller:
+                continue
+            partner = seller if buyer == me else buyer
+            entry = dict(id=f["id"], file=f.get("file"), status=f["status"], kind=kind,
+                         label=label(me, buyer, seller, kind), proposer=f.get("proposer"),
+                         both_signed=f["status"] == "signed" and all(p.get("signed") for p in f.get("parties", [])),
+                         in_force=f.get("in_force"), rounds=f.get("rounds"), renewal=info,
+                         terms=", ".join(f"{t[0]} {t[2]}" for t in f.get("terms") or [] if len(t) > 2) or "none",
+                         read=(f.get("reads") or [""])[0])
+            by_pair.setdefault((int(f["world"]), partner), {})[f["id"], entry["label"]] = entry
+    conflicts, double_billing = [], []
+    for (world, partner), entries in by_pair.items():
+        entries = sorted(entries.values(), key=lambda e: e["id"])
+        for new in entries:
+            if new["renewal"]["state"] == "declined":
+                continue  # Its own renewal is declined: no longer a file we are adding.
+            for old in entries:
+                if old["id"] >= new["id"] or old["status"] != "signed":
+                    continue
+                state_ = old["renewal"]["state"]
+                if old["label"] == new["label"]:
+                    if old["kind"] == "transit" and state_ != "declined":
+                        double_billing.append(dict(world=world, partner=partner, new=new, old=old,
+                            action=f"Same kind, both bill: decline renewal of #{old['id']} after #{new['id']} is signed by both."
+                                   if state_ == "expected" else
+                                   f"Same kind, both bill: #{old['id']} runs mid-term; cancel it (both sign) after #{new['id']} is signed."))
+                    continue
+                if state_ == "declined":
+                    action, resolved = f"Resolved: renewal of #{old['id']} already declined by {old['renewal']['declined_by']}", True
+                elif state_ == "expected":
+                    action, resolved = f"Decline renewal of #{old['id']}", False
+                else:
+                    action, resolved = f"#{old['id']} is mid-term (R{old['in_force'][0]}–{old['in_force'][1]}): needs a cancellation both sign", False
+                if not resolved and not new["both_signed"]:
+                    action += f", but only AFTER #{new['id']} is signed by both"
+                    if new["proposer"] == state["team"]:
+                        action += f"; or withdraw your offer of new #{new['id']}"
+                conflicts.append(dict(world=world, partner=partner, new=new, old=old, action=action + ".",
+                                      resolved=resolved, backup="backup" in (old["kind"], new["kind"]),
+                                      tier=tier(new, upcoming)))
+    order = lambda c: (c.get("resolved", False), c.get("backup", False), c.get("tier", 0),
+                       c["world"], c["partner"], c["new"]["id"], c["old"]["id"])
+    return sorted(conflicts, key=order), sorted(double_billing, key=order)
+
+
 def report(state):
     me, upcoming = state["team"], state["next_round"]["n"]
     urgent, covered, extras, renewals = [], [], [], []
@@ -178,7 +256,9 @@ def report(state):
                 extras.append(dict(world=world_number, target=f"Old-form offer {offer['id']}", status="open",
                                    note="No structured signed links: not counted as coverage or a matching pending file."))
     ordering = lambda r: (r["priority"], r["world"], r.get("as_id", 0))
+    conflicts, double_billing = label_conflicts(state)
     return dict(team=me, as_of=state.get("as_of"), next_round=state["next_round"],
+                label_conflicts=conflicts, double_billing=double_billing,
                 urgent=sorted(urgent, key=ordering), covered=sorted(covered, key=ordering), extras=extras,
                 renewals=sorted(renewals, key=lambda r: (r["world"], r["id"])))
 

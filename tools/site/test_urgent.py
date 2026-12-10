@@ -24,6 +24,51 @@ def file(id, links, status="open", term=None, signed=False):
                 parties_as_written=["U","S","O","N"],parties=[dict(team=t,signed=signed) for t in ["Us","Same","Other pass","Neighbour"]])
 
 
+class LabelConflictTest(unittest.TestCase):
+    def state(self, old_links, old_declined=None):
+        state=fixture()
+        old=dict(file(594,old_links,"signed",[3,3],True),rounds=1,renewal_declined_by=old_declined,proposer="Same",
+                 parties_as_written=["BMO","Us"],parties=[dict(team="Same",signed=True),dict(team="Us",signed=True)])
+        new=dict(file(2182,[["Us","Same","transit"]]),rounds=1,renewal_declined_by=None,proposer="Us",
+                 terms=[["price","$/Mb","0.50",500000]],parties=[dict(team="Us",signed=True),dict(team="Same",signed=False)])
+        state["agreement_files"]=[old,new]
+        return state
+
+    def test_old_peer_renewing_traps_new_open_transit(self):
+        conflicts,_=urgent.label_conflicts(self.state([["BMO","Us","peer"]]))
+        self.assertEqual(len(conflicts),1)
+        c=conflicts[0]
+        self.assertEqual((c["world"],c["partner"],c["new"]["id"],c["old"]["id"]),(1,"Same",2182,594))
+        self.assertIn("Decline renewal of #594",c["action"])
+        self.assertIn("only AFTER #2182 is signed by both",c["action"])
+        self.assertIn("withdraw your offer of new #2182",c["action"])
+        self.assertIn("label_conflicts",urgent.report(self.state([["BMO","Us","peer"]])))
+
+    def test_mid_term_needs_cancellation_and_signed_new_sorts_first(self):
+        state=self.state([["BMO","Us","peer"]]);state["agreement_files"][0]["in_force"]=[3,8]
+        signed=dict(file(2190,[["Same","Us","transit"]],"signed",[4,4],True),rounds=1,renewal_declined_by=None,
+                    parties=[dict(team="Us",signed=True),dict(team="Same",signed=True)])
+        state["agreement_files"].append(signed)
+        conflicts,_=urgent.label_conflicts(state)
+        self.assertEqual([c["new"]["id"] for c in conflicts],[2190,2182])  # an older open offer holds no label yet
+        self.assertIn("cancellation both sign",conflicts[0]["action"])
+
+    def test_same_kind_is_not_a_label_conflict(self):
+        conflicts,dbl=urgent.label_conflicts(self.state([["Us","BMO","transit"]]))
+        self.assertEqual(conflicts,[])
+        self.assertEqual([(c["new"]["id"],c["old"]["id"]) for c in dbl],[(2182,594)])
+
+    def test_declined_old_renewal_is_shown_as_resolved(self):
+        conflicts,_=urgent.label_conflicts(self.state([["BMO","Us","peer"]],old_declined="Us"))
+        self.assertEqual(len(conflicts),1)
+        self.assertTrue(conflicts[0]["resolved"])
+        self.assertIn("Resolved",conflicts[0]["action"])
+
+    def test_declined_and_withdrawn_files_are_ignored(self):
+        state=self.state([["BMO","Us","peer"]]);state["agreement_files"][1]["status"]="withdrawn"
+        self.assertEqual(urgent.label_conflicts(state),([],[]))
+
+
 class PriorityTest(unittest.TestCase):
     def test_priority_order_sector_neighbours_backup(self):
         result=urgent.report(fixture())
@@ -254,7 +299,7 @@ class UrgentPageTest(unittest.TestCase):
         setup=r'''
 const assert=require('node:assert/strict');
 class Element{constructor(){this.children=[];this.value='';}setAttribute(){}append(...xs){this.children.push(...xs)}replaceChildren(...xs){this.children=xs;this.textContent=''}get text(){return (this.textContent||'')+this.children.map(x=>x instanceof Element?x.text:x).join(' ')}}
-const elements=Object.fromEntries(['refresh','world','freshness','summary','priorities','covered-title','covered','extras-title','extras','renewals-title','renewals'].map(id=>[id,new Element()]));
+const elements=Object.fromEntries(['refresh','world','freshness','summary','labels','priorities','covered-title','covered','extras-title','extras','renewals-title','renewals'].map(id=>[id,new Element()]));
 global.document={getElementById:id=>elements[id],createElement:()=>new Element()};
 let calls=0;
 global.fetch=async(url,opts)=>{assert.equal(url,'/api/urgent');assert.equal(opts.cache,'no-store');calls++;return {text:async()=>JSON.stringify(calls===1?{live:true,report:REPORT}:{live:false,error:'API offline',report:REPORT})};};

@@ -27,6 +27,7 @@ details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12
 <div class="toolbar"><button id="refresh" type="button">Refresh live</button><label>World <select id="world"><option value="all">All worlds</option></select></label></div>
 <div id="freshness" role="status">Checking the read-only API…</div>
 <p id="summary"></p>
+<section id="labels"></section>
 <div id="priorities"></div>
 <details><summary id="covered-title">Covered targets</summary><div id="covered" class="scroll"></div></details>
 <details open><summary id="renewals-title">Renewals</summary><div id="renewals" class="scroll"></div></details>
@@ -76,12 +77,34 @@ details{margin:24px 0}summary{cursor:pointer;font-weight:600}.small{font-size:12
       ...(g.other_links?.length?[el("div",{class:"muted small"},`Other agreements (${g.other_links.map(l=>l.kind).join(", ")}) do not provide ordinary neighbour connectivity.`)]:[]),
       ...(g.candidates?.length?[el("div",{class:"muted small"},`Opposite-pass partners: ${g.candidates.join(", ")}`)]:[]))
   ]);}
+
+  // Priority 0 [user, 2026-12-09]: one label per AS pair, taken from its lowest-numbered file in force.
+  function labelRows(list){return list.map(c=>{const n=c.new,o=c.old;return [
+    `W${c.world}`,el("strong",{},c.partner),
+    el("div",{},el("span",{class:"badge "+(n.both_signed?"bad":"")},n.both_signed?"signed by both":"open offer"),` #${n.id} ${n.label}`,el("div",{class:"muted small"},n.file||"")),
+    el("div",{},`#${o.id} ${o.label} · in force ${termText(o.in_force)}`,el("div",{class:"small"},renewalText(o.renewal)),
+      el("div",{class:"muted small"},`Terms: ${o.terms} · ${o.read}`)),
+    el("div",{class:c.resolved?"ok":n.both_signed?"bad":""},c.action)];});}
+  function renderLabels(data){
+    const all=(data.label_conflicts||[]).filter(includes),dbl=(data.double_billing||[]).filter(includes);
+    const main=all.filter(c=>!c.resolved&&!c.backup&&c.tier<2),running=all.filter(c=>!c.resolved&&!c.backup&&c.tier===2),
+      backup=all.filter(c=>!c.resolved&&c.backup),resolved=all.filter(c=>c.resolved);
+    const head=["World","Partner","New file","Older file holding the pair's label","Action"];
+    const sub=(title,list)=>list.length?el("details",{},el("summary",{},`${title} (${list.length})`),el("div",{class:"scroll"},table(head,labelRows(list)))):"";
+    $("labels").replaceChildren(el("h2",{},"Priority 0 · Label conflicts: a newer file trapped by an older file's label"),
+      el("p",{class:"muted small"},`The platform labels each pair by its lowest-numbered file in force, one label per pair. A newer file whose kind or direction differs gets no label of its own until the older file ends. Next round: R${data.next_round.n}. Act on the old file only after the new one is signed by both.`),
+      main.length?el("div",{class:"scroll"},table(head,labelRows(main))):el("p",{class:"ok"},"No new or offered file is trapped by an older label."),
+      dbl.length?el("div",{},el("h3",{class:"small"},"Same kind, both bill"),el("div",{class:"scroll"},table(["World","Partner","New file","Older file","Action"],dbl.map(c=>[`W${c.world}`,c.partner,`#${c.new.id} ${c.new.label} (${c.new.both_signed?"signed by both":"open offer"})`,`#${c.old.id} ${c.old.label} · ${termText(c.old.in_force)} · ${renewalText(c.old.renewal)}`,c.action])))):"",
+      sub("Already running together for rounds (both signed before this cutoff)",running),
+      sub("Involving a backup file",backup),sub("Resolved: older renewal already declined",resolved));
+  }
   function render(){
     const data=responseData?.report;
     $("freshness").replaceChildren(el("strong",{class:responseData?.live?"ok":"bad"},responseData?.live?"Live API check succeeded":"Live check failed — not current"),
       ...(responseData?.error?[el("div",{},responseData.error)]:[]),
       ...(data?[el("div",{},`${data.team} · ${responseData.live?"read":"saved snapshot"} ${central(data.as_of)} · Round ${data.next_round.n} cutoff ${central(data.next_round.cutoff)}`)]:[]));
-    if(!data){$("summary").textContent="Agreement status is unknown until a live check succeeds.";$("priorities").replaceChildren();$("covered").replaceChildren();$("extras").replaceChildren();$("renewals").replaceChildren();return;}
+    if(!data){$("summary").textContent="Agreement status is unknown until a live check succeeds.";$("priorities").replaceChildren();$("covered").replaceChildren();$("extras").replaceChildren();$("renewals").replaceChildren();$("labels").replaceChildren();return;}
+    renderLabels(data);
     const all=[...data.urgent,...data.covered];
     const worlds=[...new Set(all.map(g=>g.world))].sort((a,b)=>a-b);
     $("world").replaceChildren(el("option",{value:"all"},"All worlds"),...worlds.map(w=>el("option",{value:w},`World ${w}`)));
