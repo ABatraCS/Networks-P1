@@ -80,6 +80,12 @@ def make_handler(roots: list[Path], log_roots: list[Path] = (), replay_roots: li
             if path == "/api/route-exposure":
                 from tools.traffic import routes
                 return 200, JSON, json.dumps(routes.build(roots, log_roots)).encode()
+            if path == "/api/reach":
+                from tools.site import reach
+                try:
+                    return 200, JSON, json.dumps(reach.build(roots, log_roots, replay_roots)).encode()
+                except ValueError as error:
+                    return 404, "text/plain; charset=utf-8", str(error).encode()
             if path == "/api/network":
                 from tools.network import build as network
                 return 200, JSON, json.dumps(network.build(roots, replay_roots=list(replay_roots))).encode()
