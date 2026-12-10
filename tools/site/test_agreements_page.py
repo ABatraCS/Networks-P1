@@ -157,6 +157,71 @@ class AgreementsPageTest(unittest.TestCase):
         self.row(world, "3 withdrawn")
         self.row(world, "4 signed")
 
+    def render_side(self, side, st):
+        # Click one buys/sells button after the page loads, then read the rows of both sections.
+        runner = RUNNER.replace("const nodes = {", "const picker = new Element('div');\nconst nodes = { 'side-picker': picker,")
+        runner = runner.replace("setImmediate(() => console.log(", (
+            "setImmediate(() => { picker.children.find(b => b.attrs['data-side'] === %s).onclick(); console.log(" % json.dumps(side)))
+        runner = runner.replace("world: rows(nodes['#world .body']) })));", "world: rows(nodes['#world .body']), "
+                                "notes: [nodes['#todo .body'], nodes['#world .body']].map(n => n.text).join(' | ') })); });")
+        result = subprocess.run(["node", "-e", runner, str(PAGE)], input=json.dumps({"state": st, "exposure": None}),
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def side_state(self):
+        price = [["price", "$/Mb", "0.50", 500000]]
+        buy = {**signed(2105, "GPT 1", "transit", [5, 5], 1), "terms": price}
+        # Written with our alias, as real files are ("JAL"), and we are the seller.
+        sell = {**signed(1848, "Rapid Otters", "transit", [5, 5], 1), "parties_as_written": ["JAL", "Rapid Otters"],
+                "links": [["Rapid Otters", "JAL", "transit"]], "terms": price}
+        cache = {**signed(1653, "Bmobile", "peer", [5, 5], 1, buyer="Bmobile"), "terms": price}
+        free = signed(82, "boneless", "peer", [5, 5], 1)
+        # Lapsed and declined files come back with no links: direction unknown.
+        unknown = {**signed(2107, "GPT 1", "transit", [4, 4], 1), "status": "declined", "links": None, "parties_as_written": None}
+        waiting = {**signed(2200, "Rapid Otters", "transit", [5, 5], 1), "status": "open", "terms": price,
+                   "parties": [{"team": "Rapid Otters", "signed": True}, {"team": ME, "signed": False}],
+                   "parties_as_written": ["Rapid Otters", ME], "links": [["Rapid Otters", ME, "transit"]]}
+        st = state([buy, sell, cache, free, unknown, waiting], ["GPT 1", "Rapid Otters", "Bmobile", "boneless", "Lucky Comets"])
+        # Old form: a pays b (R2 statements: #432 a=us paid RedBull; #202 a=123455 paid us).
+        st["agreements"] = [
+            {"id": 432, "world": 1, "kind": "transit", "a": ME, "b": "Lucky Comets", "rounds": [5, 5], "declined": False, "terms": {"price": 0.8}, "max": 300},
+            {"id": 202, "world": 1, "kind": "transit", "a": "boneless", "b": ME, "rounds": [5, 5], "declined": False, "terms": {"price": 0.5}, "max": 400},
+            {"id": 613, "world": 1, "kind": "peer", "a": "Bmobile", "b": ME, "rounds": [5, 5], "declined": False, "terms": {"price": 0.25, "ratio": 1.25}, "max": 100},
+        ]
+        return st
+
+    def ids(self, rows, *ids):
+        return [i for i in ids if any(re.match(rf"{i} ", r) for r in rows)]
+
+    def test_buys_filter_shows_only_what_we_pay_for(self):
+        out = self.render_side("buy", self.side_state())
+        self.assertEqual(self.ids(out["world"], 2105, 1848, 1653, 82, 2107, 432, 202, 613), [2105, 432])
+        gpt = self.row(out["world"], "GPT 1", "1/0")
+        self.assertIn("file 2105 transit", gpt)
+        self.assertFalse([r for r in out["world"] if "boneless" in r and "1/3" in r], "a peer-only neighbour is hidden")
+        # Status stays the neighbour's whole coverage: Lucky Comets is covered by old-form #432.
+        self.assertIn("covered", self.row(out["world"], "Lucky Comets", "1/4"))
+        self.assertFalse(out["todo"], "the open sell file is not a buy")
+        self.assertIn("hidden by the buys filter", out["notes"])
+
+    def test_sells_filter_includes_alias_sells_and_paid_cache_access(self):
+        out = self.render_side("sell", self.side_state())
+        self.assertEqual(self.ids(out["world"], 2105, 1848, 1653, 82, 2107, 432, 202, 613, 2200), [1848, 1653, 202, 2200])
+        self.assertIn("waiting on us", self.row(out["todo"], "2200"))
+        rapid = self.row(out["world"], "Rapid Otters", "1/1")
+        self.assertIn("file 1848 transit", rapid)
+
+    def test_peering_and_other_filters(self):
+        st = self.side_state()
+        peer = self.render_side("peer", st)
+        self.assertEqual(self.ids(peer["world"], 2105, 1848, 1653, 82, 2107, 432, 202, 613), [82, 613])
+        other = self.render_side("other", st)
+        self.assertEqual(self.ids(other["world"], 2105, 1848, 1653, 82, 2107, 432, 202, 613), [2107])
+        every = self.render_side("all", st)
+        self.assertEqual(self.ids(every["world"], 2105, 1848, 1653, 82, 2107, 432, 202, 613, 2200), [2105, 1848, 1653, 82, 2107, 432, 202, 613, 2200])
+        self.assertNotIn("hidden by", every["notes"])
+
     def test_page_still_renders_without_partner_exposure(self):
         out = self.render([signed(82, "GPT 1", "peer", [3, 4], 1)], ["GPT 1"])
         self.assertIn("covered", self.row(out["world"], "GPT 1", "1/0"))

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Agreements tab: who covers each neighbour next round, files waiting on a signature, old-form agreements. Reads /api/game-state. -->
+<!-- Agreements tab: who covers each neighbour next round, files waiting on a signature, old-form agreements. Reads /api/game-state. The World bar filters by world, free peerings, lapsed/declined, and buys/sells. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -50,7 +50,7 @@
 <div id="asof" class="muted">Loading...</div>
 
 <section id="todo"><h2>Waiting on a person</h2><div class="body">Loading...</div></section>
-<section id="world"><h2>By world</h2><div class="controls"><span class="controls-label">World</span><div class="worlds" id="world-picker"></div><span class="sep"></span><label><input type="checkbox" id="hide-free"> Hide free peerings</label><label><input type="checkbox" id="hide-old"> Hide lapsed and declined</label></div><div class="body"></div></section>
+<section id="world"><h2>By world</h2><div class="controls"><span class="controls-label">World</span><div class="worlds" id="world-picker"></div><span class="sep"></span><label><input type="checkbox" id="hide-free"> Hide free peerings</label><label><input type="checkbox" id="hide-old"> Hide lapsed and declined</label><span class="sep"></span><span class="controls-label">Show</span><div class="worlds" id="side-picker"></div></div><div class="body"></div></section>
 
 <script>
   const el = (tag, attrs = {}, ...children) => {
@@ -68,7 +68,10 @@
   const central = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " CT";
   const money = x => "$" + Number(x).toFixed(2);
 
-  let state = null, world = "1", hideFree = false, hideOld = false, exposure = null, exposureError = "";
+  let state = null, world = "1", hideFree = false, hideOld = false, side = "all", exposure = null, exposureError = "";
+  // Buys / sells filter. "unknown": the API gives no links for lapsed, declined, withdrawn and ended files, so their direction is not known.
+  const SIDES = [["all", "All"], ["buy", "Buys"], ["sell", "Sells"], ["peer", "Peering"], ["other", "Other"]];
+  const SIDE_NAME = { buy: "buys", sell: "sells", peer: "peerings", other: "other" };
 
   // What our switch announces to each partner and whether our cache serves it (/api/partner-exposure).
   const GROUPS = [["customer", "Customer and signed-buyer routes"], ["peer", "Peer routes"], ["provider", "Provider routes"]];
@@ -92,8 +95,15 @@
     if (p.granted.length) lines.push(el("div", { class: "muted" }, "Why: " + p.granted.join("; ")));
     return el("div", { class: "reads" }, ...lines);
   }
+  // A partner row shows under a filter if one of its agreements does (by id; else by role: provider = we buy, customer = we sell).
+  function exposureOk(w, p) {
+    if (side === "all") return true;
+    const files = new Map(ourFiles(w).map(f => [f.id, f])), old = new Map(ourOld(w).map(a => [a.id, a]));
+    return p.agreements.some(a => files.has(a.id) ? fileOk(files.get(a.id)) : old.has(a.id) ? oldOk(old.get(a.id))
+      : sideOk(new Set([a.role === "provider" ? "buy" : a.role === "customer" ? "sell" : a.role === "peer" ? "peer" : "other"])));
+  }
   function exposureRows(w) {
-    return exposure.worlds[w].partners.map(p => [
+    return exposure.worlds[w].partners.filter(p => exposureOk(w, p)).map(p => [
       p.as_id ?? "?", p.team,
       el("div", {}, ...p.agreements.map(a => el("div", {}, `#${a.id} ${a.type} (${a.role}${a.price ? ", " + a.price : ""}), ${a.status}, ${a.covers}`))),
       p.label ? `${p.label}${p.buyer ? " · signed buyer" : ""}` : el("span", { class: "muted" }, "none"),
@@ -108,7 +118,8 @@
     if (!exposure.worlds[w]) return [head, el("p", { class: "muted" }, "No partners in this world.")];
     return [head,
       el("p", { class: "muted" }, `Our AS ${exposure.worlds[w].our_as}. Derived from ${exposure.sources}, as the build reads them now; agreements read ${central(exposure.as_of)}. The label is expected, not read from the platform (peer + transit was labelled peer in Round 3).`),
-      table(["AS", "Team", "Agreements", "Label", "Routes we announce to it", "Shared cache", "Mismatches"], exposureRows(w))];
+      table(["AS", "Team", "Agreements", "Label", "Routes we announce to it", "Shared cache", "Mismatches"], exposureRows(w)),
+      hiddenNote(exposure.worlds[w].partners.length - exposureRows(w).length, "partner(s)")];
   }
 
   // What each agreement means for us: partner, kind, and the rounds it runs.
@@ -167,6 +178,28 @@
     }
     return [...roles];
   }
+  // Which sides of the money a file puts us on: buy (we pay), sell (they pay us), peer (no payer), other (joint bid, no link we are on, or unknown).
+  // Transit and backup links are [buyer, seller, kind]; a priced peer link (cache access) is [payer, payee], read by ourRoles.
+  function fileSides(f) {
+    const written = f.parties_as_written || [];
+    const alias = written[(f.parties || []).findIndex(p => p.team === state.team)] ?? state.team;
+    const us = x => x === alias || x === state.team;
+    const sides = new Set();
+    for (const [buyer, seller, kind] of f.links || []) {
+      if (!us(buyer) && !us(seller)) continue;
+      if (kind !== "peer") sides.add(us(buyer) ? "buy" : "sell");
+      else if (ourRoles(f).length) ourRoles(f).forEach(r => sides.add(r));
+      else sides.add("peer");
+    }
+    if (!sides.size) sides.add(f.links && f.links.length ? "other" : f.kind === "joint bid" ? "other" : "unknown");
+    return sides;
+  }
+  // Old form: transit and backup have a pay b (R1-R2 statements: #423/#432 paid_to b, #202 paid_by a). Paid peering (#613) can bill either way: peer.
+  const oldSides = a => new Set([a.kind === "peer" ? "peer" : a.a === state.team ? "buy" : "sell"]);
+  const sideOk = sides => side === "all" || sides.has(side) || (side === "other" && sides.has("unknown"));
+  const fileOk = f => sideOk(fileSides(f));
+  const oldOk = a => sideOk(oldSides(a));
+  const hiddenNote = (n, what) => n ? el("p", { class: "muted" }, `${n} ${what} hidden by the ${SIDE_NAME[side]} filter${side === "buy" || side === "sell" ? " (incl. files whose direction the API does not give: lapsed, declined, withdrawn, ended)" : ""}.`) : null;
   const TIER = { sell: { allmb: "good", ontime: "warn", refund: "bad" }, buy: { allmb: "bad", ontime: "warn", refund: "good" } };
   function refundCell(f) {
     const roles = ourRoles(f);
@@ -189,8 +222,10 @@
 
   function renderTodo() {
     const n = state.next_round.n, items = [];
+    let hidden = 0;
     for (const w of Object.keys(state.worlds).sort()) {
       for (const f of ourFiles(w).filter(f => f.status === "open")) {
+        if (!fileOk(f)) { hidden++; continue; }
         if (!f.signedByUs) items.push([`W${w}`, pill("bad", "waiting on us"),
           el("div", { class: "reads" }, el("b", {}, `file ${f.id} (${f.kind}) from ${f.proposer}, cap ${money(f.cap || 0)}: `), (f.reads || []).join(" ")), refundCell(f), f.file]);
         else items.push([`W${w}`, pill("warn", "waiting on them"), `file ${f.id} (${f.kind}) waiting on ${f.waitingOn.join(", ")}`, refundCell(f), f.file]);
@@ -198,14 +233,16 @@
       for (const nb of state.worlds[w].neighbours) {
         if (!nb.team) continue;
         const c = coverage(w, nb.team, n);
-        if (!c.signed.length && !c.old.length && !c.open.length)
-          items.push([`W${w}`, pill("warn", "no agreement"), `AS ${nb.as_id} ${nb.team}: nothing signed or open for Round ${n}`, "", ""]);
+        if (c.signed.length || c.old.length || c.open.length) continue;
+        if (side !== "all") { hidden++; continue; }
+        items.push([`W${w}`, pill("warn", "no agreement"), `AS ${nb.as_id} ${nb.team}: nothing signed or open for Round ${n}`, "", ""]);
       }
     }
     const body = document.querySelector("#todo .body");
     body.replaceChildren(items.length
       ? table(["World", "", "What", "Refund", "File"], items)
       : el("p", { class: "muted" }, "Nothing is waiting."));
+    if (hidden) body.append(el("p", { class: "muted" }, `${hidden} item(s) hidden by the ${SIDE_NAME[side]} filter (in the World bar below).`));
     body.append(el("p", { class: "muted" }, "Facts from the API, not advice: whether to sign, offer or decline is the team's call, made by a person on the website."));
   }
 
@@ -213,25 +250,32 @@
     const n = state.next_round.n, w = world, seat = state.worlds[w].seat;
     const body = document.querySelector("#world .body");
     document.querySelectorAll("#world-picker button").forEach(b => b.classList.toggle("active", b.dataset.w === w));
+    document.querySelectorAll("#side-picker button").forEach(b => b.classList.toggle("active", b.dataset.side === side));
 
+    let hiddenNb = 0;
     const neighbourRows = state.worlds[w].neighbours.map(nb => {
+      if (!nb.team && side !== "all") { hiddenNb++; return null; }
       if (!nb.team) return [nb.as_id, el("span", { class: "muted" }, "(starter seat)"), `${nb.sector}/${nb.slot}`, pill("warn", "unclaimed"), ""];
       const c = coverage(w, nb.team, n);
+      // Status is the neighbour's whole coverage; the listed agreements follow the filter.
       const parts = [
-        ...c.signed.map(f => `file ${f.id} ${f.kind}, Rounds ${term(f, n)}`),
-        ...c.old.map(a => `old form ${a.kind}, Rounds ${a.rounds[0]}–${a.rounds[1]}`),
-        ...c.open.map(f => `open file ${f.id} ${f.kind}, ${f.signedByUs ? "waiting on them" : "waiting on us"}`),
+        ...c.signed.filter(fileOk).map(f => `file ${f.id} ${f.kind}, Rounds ${term(f, n)}`),
+        ...c.old.filter(oldOk).map(a => `old form ${a.kind}, Rounds ${a.rounds[0]}–${a.rounds[1]}`),
+        ...c.open.filter(fileOk).map(f => `open file ${f.id} ${f.kind}, ${f.signedByUs ? "waiting on them" : "waiting on us"}`),
       ];
+      if (side !== "all" && !parts.length) { hiddenNb++; return null; }
       const status = c.signed.length || c.old.length ? pill("ok", "covered") : c.open.length ? pill("warn", "pending") : pill("bad", "none");
       return [nb.as_id, nb.team, `${nb.sector}/${nb.slot}`, status, parts.join("; ")];
-    });
+    }).filter(Boolean);
 
     const isFreePeer = f => f.kind === "peer" && !ourRoles(f).length;
     const isOld = f => f.status === "lapsed" || f.status === "declined";
     const allFiles = ourFiles(w);
     const hiddenFree = hideFree ? allFiles.filter(isFreePeer).length : 0;
     const hiddenOld = hideOld ? allFiles.filter(f => isOld(f) && !(hideFree && isFreePeer(f))).length : 0;
-    const files = allFiles.filter(f => !(hideFree && isFreePeer(f)) && !(hideOld && isOld(f))).sort((a, b) => (a.status > b.status) - (a.status < b.status) || a.id - b.id);
+    const shownByBoxes = allFiles.filter(f => !(hideFree && isFreePeer(f)) && !(hideOld && isOld(f)));
+    const hiddenSide = shownByBoxes.filter(f => !fileOk(f)).length;
+    const files = shownByBoxes.filter(fileOk).sort((a, b) => (a.status > b.status) - (a.status < b.status) || a.id - b.id);
     const fileRows = files.map(f => {
       const paid = (f.would_have_paid || []).map(r => r.error ? `R${r.round}: error` : `R${r.round}: ${r.pay.map(money).join(" / ")}`).join(", ");
       return [f.id, f.status, f.others.join(", "), f.kind, refundCell(f),
@@ -239,20 +283,26 @@
         f.cap ? money(f.cap) : "0", el("div", { class: "reads" }, (f.reads || []).join(" ")), paid];
     });
 
-    const oldRows = ourOld(w).filter(a => !hideFree || a.kind !== "peer" || Object.keys(a.terms || {}).length || a.max).map(a => [a.id, a.partner, a.kind, `${a.rounds[0]}–${a.rounds[1]}`,
+    const oldShown = ourOld(w).filter(a => !hideFree || a.kind !== "peer" || Object.keys(a.terms || {}).length || a.max);
+    const hiddenOldSide = oldShown.filter(a => !oldOk(a)).length;
+    const oldRows = oldShown.filter(oldOk).map(a => [a.id, a.partner, a.kind, `${a.rounds[0]}–${a.rounds[1]}`,
       covers(a.rounds, n) ? pill("ok", `runs Round ${n}`) : pill("warn", `ended before Round ${n}`),
       Object.entries(a.terms || {}).map(([k, v]) => `${k} ${v}`).join(", "), a.max ? money(a.max) : ""]);
 
     body.replaceChildren(
       el("p", { class: "muted" }, `Our seat: AS ${seat.as_id}, sector ${seat.sector}, slot ${seat.slot}. Coverage is for Round ${n}.`),
-      el("h3", {}, "Neighbours"), table(["AS", "Team", "Sector/slot", `Round ${n}`, "Agreements"], neighbourRows),
+      el("h3", {}, "Neighbours"),
+      neighbourRows.length ? table(["AS", "Team", "Sector/slot", `Round ${n}`, "Agreements"], neighbourRows) : el("p", { class: "muted" }, "None."),
+      hiddenNote(hiddenNb, "neighbour(s)"),
       ...exposureSection(w),
       el("h3", {}, "Agreement files"),
       el("p", { class: "muted" }, "Refund: green is good for us. Selling: green = every Mb billed, yellow = late/lost free, red = we pay a refund. Buying: the reverse. Read from the file's terms and text; check the source before relying on it."),
       hiddenFree || hiddenOld ? el("p", { class: "muted" }, [hiddenFree && `${hiddenFree} free peering file(s) hidden`, hiddenOld && `${hiddenOld} lapsed/declined file(s) hidden`].filter(Boolean).join(", ") + ".") : null,
       fileRows.length ? table(["Id", "Status", "With", "Kind", "Refund", "Rounds", "Cap", "Reads", "Would have paid (us / them)"], fileRows) : el("p", { class: "muted" }, "None."),
+      hiddenNote(hiddenSide, "file(s)"),
       el("h3", {}, "Old-form agreements"),
       oldRows.length ? table(["Id", "With", "Kind", "Rounds", `Round ${n}`, "Terms", "Max"], oldRows) : el("p", { class: "muted" }, "None."),
+      hiddenNote(hiddenOldSide, "old-form agreement(s)"),
     );
   }
 
@@ -269,6 +319,12 @@
     if (box) box.onchange = () => { hideFree = box.checked; renderWorld(); };
     const oldBox = document.getElementById("hide-old");
     if (oldBox) oldBox.onchange = () => { hideOld = oldBox.checked; renderWorld(); };
+    const sidePicker = document.getElementById("side-picker");
+    if (sidePicker) for (const [key, name] of SIDES) {
+      const button = el("button", { "data-side": key }, name);
+      button.onclick = () => { side = key; renderTodo(); renderWorld(); };
+      sidePicker.append(button);
+    }
     const picker = document.getElementById("world-picker");
     for (const w of Object.keys(state.worlds).sort()) {
       const button = el("button", { "data-w": w }, `World ${w}`);
