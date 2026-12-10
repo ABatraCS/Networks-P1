@@ -22,6 +22,9 @@ fn price(name: &str) -> f64 { if ["w2_jal_buys_from_123455", "w2_jal_buys_from_r
 /// [user] cache access folded into the transit file: cap on the cache charge (0 = none).
 fn cache_cap(name: &str) -> f64 { match name { "w3_jal_buys_from_spatulameow" => 90.0, "w4_jal_buys_from_bmobile" => 85.0, _ => 0.0 } }
 
+/// [user] spatulameow refund $0.25 per late/lost Mb; the rest $0.50.
+fn refund(name: &str) -> f64 { if name == "w3_jal_buys_from_spatulameow" { 0.25 } else { 0.50 } }
+
 /// [user] smaller sellers get a $150 cap, the rest $300.
 fn cap(name: &str) -> f64 {
     if ["w1_jal_buys_from_jumbo_comets", "w2_jal_buys_from_redbull", "w4_jal_buys_from_bmobile"].contains(&name) { 150.0 } else { 300.0 }
@@ -87,7 +90,7 @@ fn deals_are_as_agreed() {
         assert_eq!(deal.links, [("JalebiStreet".to_string(), them.to_string(), "transit".to_string())], "{name}: we buy");
         assert_eq!((deal.cap as f64, deal.rounds), (cap(name), 1), "{name}");
         let terms: Vec<(&str, i64)> = deal.terms.iter().map(|t| (t.0.as_str(), t.3)).collect();
-        let mut want = vec![("price", (price(name) * 1e6).round() as i64), ("free", free(name) as i64 * 1_000_000), ("refund", 500_000)];
+        let mut want = vec![("price", (price(name) * 1e6).round() as i64), ("free", free(name) as i64 * 1_000_000), ("refund", (refund(name) * 1e6).round() as i64)];
         if cache_cap(name) > 0.0 { want.extend([("cache_price", 750_000), ("cache_mb", 120_000_000)]); }
         assert_eq!(terms, want, "{name}");
         assert_eq!(wasmtime::Module::new(&wasmtime::Engine::default(), &wasm).unwrap().imports().count(), 0, "imports");
@@ -105,7 +108,8 @@ fn bills_refund_and_cap() {
             // Our Web 100% on time: cache charge 120 x $0.75 = $90, capped; inside the allowance, so the seller pays it.
             assert_eq!(pay0(vec![row(us, them, 1, 50, 0, 0)]), [-cache_cap(name), cache_cap(name)], "{name}: cache full");
             // Our Web half on time: $45 cache charge, plus $0.50 x 50 late refund = $70 to us.
-            assert_eq!(pay0(vec![row(us, them, 1, 50, 50, 0)]), [-70.0, 70.0], "{name}: cache half");
+            let r = 45.0 + 50.0 * refund(name);
+            assert_eq!(pay0(vec![row(us, them, 1, 50, 50, 0)]), [-r, r], "{name}: cache half");
             continue;
         }
         if price(name) != 0.50 {
@@ -167,7 +171,7 @@ fn round_8_would_have_billed() {
         assert_eq!(they, -we);
         let expect = {
             let mut b = price(name) * (on - free(name) as f64).max(0.0);
-            b -= 0.5 * mb(&ours, |r| r.late + r.lost);
+            b -= refund(name) * mb(&ours, |r| r.late + r.lost);
             let web: Vec<&ReadingW> = ours.iter().filter(|r| r.class == 1 || r.class == 2).collect();
             let (sent, son) = (web.iter().map(|r| r.bytes).sum::<u64>() as f64, web.iter().map(|r| r.on_time.min(r.bytes)).sum::<u64>() as f64);
             if cache_cap(name) > 0.0 && sent > 0.0 { b -= (0.75 * 120.0 * son / sent).min(cache_cap(name)); }
