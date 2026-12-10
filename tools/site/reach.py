@@ -696,6 +696,77 @@ def ledger_meta(ledger):
                     "gives no kind (peer/transit), direction or terms for other teams' deals, and payments only for our own pairs."}
 
 
+# ---- what-if: what each on-time transit buy would add ----------------------------------------
+#
+# Per dealable neighbour X, tools/buy_reach.analyse's gain at each link limit (links from us: 1 = us->X,
+# 2 = us->X->D), split into three disjoint tiers:
+#   known  - buy_reach's own graph (our files, cfsim's assumptions, logged paths), usual rule;
+#   ledger - X's ledger partners (agreements running in the logged or next round), as us->X->partner:
+#            the ledger gives no kind, so this is an upper bound (X may not offer them to a provider);
+#   guess  - extra ASes when cfsim's "ASes sharing an IXP peer" edges are added.
+# All three are measured against the same base: what our next-round agreements reach on the known graph.
+
+BUY_LIMITS = (("1", 1), ("2", 2), ("3", 3), ("any", 99))
+
+
+def buy_options(state, world, found, ledger_w=None, top=5, require="full"):
+    from tools import buy_reach as B  # buy_reach imports this module; import late
+    G = B.world_graph(state, world, found)
+    us, teams, n = G["us"], G["teams"], state["next_round"]["n"]
+    g_guess = graph(G["known"] + G["guesses"], exclude={us})
+    partners = {}
+    for a in (ledger_w or {}).get("agreements", []):
+        if not (a.get("active_logged") or a.get("active_next")) or a.get("a_as") is None or a.get("b_as") is None:
+            continue
+        for x, p in ((a["a_as"], a["b_as"]), (a["b_as"], a["a_as"])):
+            partners.setdefault(x, {}).setdefault(p, []).append(a["no"])
+    cands, base, picks = {}, {}, {}
+    for key, hops in BUY_LIMITS:
+        res = B.analyse(state, world, found, hops=hops, require=require, guess=False, top=top)
+        base[key] = sorted(int(d) for d in res["base"])
+        picks[key] = res["picks"]
+        rank = {p["as"]: i for i, p in enumerate(res["picks"], 1)}
+        untrapped = {c["as"]: c for c in B.analyse(state, world, found, hops=hops, require=require, guess=False, top=0,
+                                                   ignore_label_trap=True)["candidates"]}
+        reached = {int(d) for d in res["base"]} | {us}
+        for c in res["candidates"]:
+            x = c["as"]
+            if x in (us, TIER1):
+                continue
+            entry = cands.setdefault(x, {
+                "as": x, "team": c["team"], "now": c["now"], "now_counted": c["now_counted"],
+                "files": [{"id": a["id"], "kind": a["kind"], "terms": a["terms"],
+                           "flows": sorted({leg["flow"] for leg in a["legs"]})}
+                          for a in agreements_with(state, world, c["team"], G["round"], n) if a["covers_next"]] if c["team"] else [],
+                "label_trap": c["label_trap"], "label_after": c["label_after"], "replaces": c["replaces"],
+                "first_hop_logged": x in G["seen_paths"], "by_limit": {}})
+            known = {int(d): {"path": p, "evidence": relationship_lines(p, G["known"])} for d, p in c["gain"].items()}
+            ledger = {}
+            if hops >= 2:
+                for p, nos in sorted(partners.get(x, {}).items()):
+                    if p not in reached and p not in known and p != TIER1:
+                        ledger[p] = {"path": [x, p], "ledger_nos": sorted(set(nos))}
+            guess = {}
+            for d, p in B.offered_within(g_guess, x, c["label_after"], hops, {}).items():
+                if d not in reached and d not in known and d not in ledger and d != TIER1:
+                    guess[d] = {"path": p, "evidence": relationship_lines(p, G["known"] + G["guesses"])}
+            entry["by_limit"][key] = {"known": {str(d): v for d, v in sorted(known.items())},
+                                      "ledger": {str(d): v for d, v in sorted(ledger.items())},
+                                      "guess": {str(d): v for d, v in sorted(guess.items())},
+                                      "rank": rank.get(x),
+                                      "if_trap_ended": sorted(int(d) for d in untrapped[x]["gain"]) if c["label_trap"] else None}
+    return {"limits": [k for k, _ in BUY_LIMITS], "default_limit": "2", "require_on_time": require,
+            "logged_round": G["round"], "next_round": n, "base": base, "picks": picks,
+            "total": len(set(teams) - {us}), "candidates": [cands[x] for x in sorted(cands)],
+            "notes": ["Hops = links from us: 1 = us→X (X itself), 2 = us→X→D.",
+                      f"Base = what our Round {n} agreements reach on the known graph; a buy counts only if it bills "
+                      f"on-time Mb ({require}), so a plain $/Mb buy we hold is listed under Replaces.",
+                      "Known: usual rule over our files, cfsim's assumptions and logged paths. Ledger: X's ledger partners "
+                      "(running in the logged or next round), kind unknown — an upper bound. Guess: adds assumed IXP peering.",
+                      "Label trap: a peer/sale file with X covers the next round, so the pair keeps that label and X "
+                      "offers only its customer cone unless that file ends."]}
+
+
 # ---- world --------------------------------------------------------------------------------
 
 def world_report(state, world, logged_round, rows, statement, rules, history=None, assumptions=None, assumptions_name=None,
@@ -840,6 +911,10 @@ def build(roots, log_roots=(), replay_roots=()):
             report = world_report(state, w, files.round, rows, statement, rules, history, assumptions,
                                   str(apath.relative_to(ROOT)) if apath else None, ledger)
             report["log"] = str(files.log)
+            try:
+                report["buy_options"] = buy_options(state, w, found, report["ledger"])
+            except (OSError, ValueError, KeyError) as error:
+                report["buy_options"] = {"error": str(error)}
             worlds.append(report)
         except (OSError, ValueError, KeyError) as error:
             worlds.append({"world": int(w), "round": files.round, "error": str(error)})

@@ -1,4 +1,5 @@
 """Route map: route collapse, backup-to-self, Tier-1 default, alias join, next-round coverage, buy/sell, ledger."""
+import json
 import re
 import shutil
 import subprocess
@@ -6,7 +7,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.site.reach import (assign_hues, classify, collapse, cross_ring_links, edge, fmt_term, graph, guess_edges,
+from unittest import mock
+
+from tools.site.reach import (assign_hues, buy_options, classify, collapse, cross_ring_links, edge, fmt_term, graph, guess_edges,
                               hop_reach, ledger_world, load_ledger, offered, parse_ledger_line, path_edges, segment_via,
                               world_report)
 
@@ -382,6 +385,88 @@ assert.equal(v.ledgerG.children.length, 0);
 const text = n => typeof n === 'string' ? n : [n.textContent || '', ...(n.children || []).map(text)].join(' ');
 const panel = text({ children: ledgerDetail(v, 19) });
 for (const s of ['Ledger agreements of AS 19 X · 2', 'AS 13 Us', 'AS 17 G', '509', '879', 'only for our own pairs']) assert.ok(panel.includes(s), s);
+"""
+        subprocess.run(["node", "-e", script + "\n" + checks], check=True, capture_output=True, text=True)
+
+
+class BuyOptionsTest(unittest.TestCase):
+    """What each on-time buy would add: buy_reach's graph patched to a small world.
+    Us=1 peers with 2 (#10, label trap), sells to 4 (#11), buys plain $/Mb from 5 (#12, not on time).
+    3 buys from 2; 6 buys from 5; 5 peers with 3; 2 peers with 6; guess: 5 peers with 8; ledger 5-7 (and 5-6, 5-8 off)."""
+
+    def setUp(self):
+        st = state([signed(10, [("Us", "Carrier", "peer")], [8, 9]),
+                    signed(11, [("Customer", "Us", "transit")], [8, 9], terms=[PRICE], parties=("Us", "Customer")),
+                    signed(12, [("Us", "Peerpay", "transit")], [8, 9], terms=[PRICE], parties=("Us", "Peerpay"))])
+        st["worlds"]["1"]["map"] += [{"as_id": a, "sector": 1, "slot": a % 4, "team": t, "ai": False} for a, t in ((7, "Seven"), (8, "Eight"))]
+        self.state = st
+        known = [edge(3, 2, "transit", "", "R8 logged path 2 3"), edge(6, 5, "transit", "", "w1-r9.json"),
+                 edge(5, 3, "peer", "", "w1-r9.json"), edge(2, 6, "peer", "", "w1-r9.json")]
+        self.G = {"us": 1, "round": 8, "known": known, "guesses": [edge(5, 8, "peer", "", "guess", tier="guess")],
+                  "seen_paths": {}, "assumptions": None, "neighbours": [2, 4, 5],
+                  "teams": {m["as_id"]: m["team"] for m in st["worlds"]["1"]["map"]}}
+        lg = lambda no, a, b, on: {"no": no, "a_as": a, "b_as": b, "active_logged": on, "active_next": False}
+        self.ledger = {"agreements": [lg(77, 5, 7, True), lg(78, 6, 5, True), lg(79, 5, 8, False)]}
+        with mock.patch("tools.buy_reach.world_graph", return_value=self.G):
+            self.bo = buy_options(st, "1", [], self.ledger)
+        self.c = {c["as"]: c for c in self.bo["candidates"]}
+
+    def gain(self, x, limit, tier):
+        return {int(d) for d in self.c[x]["by_limit"][limit][tier]}
+
+    def test_shape_and_tiers(self):
+        self.assertEqual(self.bo["limits"], ["1", "2", "3", "any"])
+        self.assertEqual(set(self.c), {2, 4, 5})
+        self.assertEqual(self.bo["base"]["2"], [2, 3, 4])
+        self.assertEqual((self.gain(5, "2", "known"), self.gain(5, "2", "ledger"), self.gain(5, "2", "guess")), ({5, 6}, {7}, {8}))
+        self.assertEqual(self.c[5]["by_limit"]["2"]["ledger"]["7"], {"path": [5, 7], "ledger_nos": [77]})
+        self.assertEqual((self.gain(5, "1", "known"), self.gain(5, "1", "ledger"), self.gain(5, "1", "guess")), ({5}, set(), set()))
+        self.assertEqual(self.c[5]["by_limit"]["2"]["known"]["6"]["evidence"][0]["a"], 5)
+
+    def test_tiers_disjoint_and_never_in_base(self):
+        for c in self.bo["candidates"]:
+            for key, L in c["by_limit"].items():
+                k, l, g = ({int(d) for d in L[t]} for t in ("known", "ledger", "guess"))
+                self.assertFalse(k & l or k & g or l & g, (c["as"], key))
+                self.assertFalse((k | l | g) & (set(self.bo["base"][key]) | {1, 100}), (c["as"], key))
+
+    def test_label_trap_and_replaces(self):
+        self.assertEqual(self.c[2]["label_trap"], [10])
+        self.assertEqual(self.gain(2, "2", "known"), set())
+        self.assertEqual(self.c[2]["by_limit"]["2"]["if_trap_ended"], [6])
+        self.assertIsNone(self.c[5]["by_limit"]["2"]["if_trap_ended"])
+        self.assertEqual([r["id"] for r in self.c[5]["replaces"]], [12])
+        self.assertEqual(self.c[5]["label_after"], "provider")
+        self.assertEqual([f["id"] for f in self.c[5]["files"]], [12])
+
+    def test_greedy_rank_skips_traps(self):
+        self.assertEqual(self.c[5]["by_limit"]["2"]["rank"], 1)
+        self.assertIsNone(self.c[2]["by_limit"]["2"]["rank"])
+        self.assertEqual([p["as"] for p in self.bo["picks"]["2"]], [5])
+
+    def test_reach_after_a_buy_grows_with_the_limit(self):
+        # Gains alone need not grow (the base grows too); base + known gain does.
+        for x in self.c:
+            prev = set()
+            for key in self.bo["limits"]:
+                now = set(self.bo["base"][key]) | self.gain(x, key, "known")
+                self.assertLessEqual(prev, now, (x, key))
+                prev = now
+
+    @unittest.skipUnless(shutil.which("node"), "Node needed for page tests")
+    def test_page_counts_tiers_by_toggles(self):
+        script = re.search(r"<script>(.*)</script>", PAGE.read_text(), re.S)[1].rsplit("load();", 1)[0]
+        c = json.dumps(self.c[5])
+        checks = f"""
+const assert = require('node:assert/strict');
+global.document = {{ addEventListener() {{}}, createElement: () => ({{}}), querySelectorAll: () => [] }};
+const c = {c};
+buyLimit = '2'; buyLedger = true; buyGuess = false;
+assert.equal(addsText(c), '2 (+1 ledger)');
+assert.deepEqual([...buyGain(c).keys()].sort(), [5, 6, 7]);
+buyGuess = true; assert.equal(addsText(c), '2 (+1 ledger, +1 guess)');
+buyLedger = false; buyGuess = false; assert.equal(addsText(c), '2'); assert.equal(buyGain(c).get(6).tier, 'known');
+buyLimit = '1'; assert.equal(addsText(c), '1');
 """
         subprocess.run(["node", "-e", script + "\n" + checks], check=True, capture_output=True, text=True)
 

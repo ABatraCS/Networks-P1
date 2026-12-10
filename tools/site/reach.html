@@ -83,6 +83,18 @@
   .tier.inferred { border: 2px dashed var(--ok); background: repeating-linear-gradient(45deg, var(--ok) 0 1.5px, transparent 1.5px 4px); }
   .tier.guess { border: 2px dotted var(--warn); }
   ul.alts { margin: 2px 0; padding-left: 16px; }
+  .buy { margin-top: 12px; }
+  .buy-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 6px; font-size: 13px; }
+  .buy-controls label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .buy-controls .seg button { padding: 2px 9px; }
+  .bt { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; box-sizing: border-box; }
+  .bt.known { border: 2.5px solid var(--good); }
+  .bt.ledger { border: 2.5px solid var(--good); opacity: .45; }
+  .bt.guess { border: 2px dotted var(--warn); }
+  .bt.seller { border: 3px double var(--ok); border-radius: 2px; }
+  svg .path.buy-known { stroke: var(--good); stroke-width: 2.2; }
+  svg .path.buy-ledger { stroke: var(--good); opacity: .5; stroke-dasharray: 5 3; }
+  svg .path.buy-guess { stroke: var(--warn); stroke-dasharray: 1.5 3; }
 </style>
 </head>
 <body>
@@ -143,6 +155,7 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
   let data = null, filter = "all", t1buy = true, hide = false;
   let hlMode = stored("highlight", "used") === "reach" ? "reach" : "used", showGuess = stored("guess", "0") === "1";
   let showLedger = stored("ledger", "0") === "1";
+  let buyLimit = stored("buy.limit", "2"), buyLedger = stored("buy.ledger", "1") === "1", buyGuess = stored("buy.guess", "0") === "1";
   const views = [];  // one per world: { w, hops, sel, hover, ... }
 
   const hueVar = hue => hue === 1 || hue === 2 || hue === 3 ? `var(--hue-${hue})` : hue === "other" ? "var(--other)" : "var(--node)";
@@ -189,6 +202,9 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
       drawLegend(v);
       v.table = drawTable(v);
       card.append(v.table);
+      v.buy = el("div", { class: "buy" });
+      card.append(v.buy);
+      drawBuy(v);
       showDetail(v);
     }
     applyFilter();
@@ -359,11 +375,13 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
     v.paths.replaceChildren();
     for (const [h, item] of v.legendEls) item.classList.toggle("sel", !!t && t.type === "hop" && t.id === h.as_id);
     for (const [h, tr] of v.rows) tr.classList.toggle("sel", !!t && t.type === "hop" && t.id === h.as_id);
+    for (const [c, tr] of v.buyRows || []) tr.classList.toggle("sel", !!t && t.type === "buy" && t.id === c.as);
     v.marks.replaceChildren();
     for (const c of v.chords.values()) c.line.classList.remove("on");
     for (const n of v.nodes.values()) { n.g.style.opacity = ""; n.g.style.display = ""; }
     if (!t) { applyFilter(); return; }
     let lit = null;
+    if (t.type === "buy") { buyHighlight(v, t.id); return; }
     if (t.type === "hop") {
       const hop = v.hops.get(t.id);
       lit = new Set([...(hop?.dests || []), t.id, v.w.our_as]);
@@ -533,6 +551,7 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
       return;
     }
     if (t.type === "hop") { v.side.replaceChildren(...hopDetail(v, v.hops.get(t.id))); return; }
+    if (t.type === "buy") { v.side.replaceChildren(...buyDetail(v, t.id)); return; }
     if (t.type === "us") {
       const items = [el("h4", {}, `AS ${w.our_as} (us)`)];
       for (const b of w.backup_self) {
@@ -646,6 +665,148 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
     return [box];
   }
 
+  // ---- what-if: what buying on-time transit from X would add (backend: reach.buy_options) ----
+  const LIMITS = [["1", "1 link"], ["2", "2 links"], ["3", "3 links"], ["any", "any"]];
+  const BUY_TIPS = {
+    limit: "Hops = links from us on the new route: 1 = us → X (X itself), 2 = us → X → D, and so on. Counts only ASes not already reached within the same limit by our next-round agreements.",
+    ledger: "Adds X's partners in the saved ledger pages (agreements running in the logged or next round) as us → X → partner. The ledger gives no kind or direction, so X may not offer them to a provider: an upper bound.",
+    guess: "Adds cfsim's blanket assumption that two ASes sharing an IXP peer (others_default = peer_shared_ixp). A guess, not evidence.",
+    now: "Our relationship with X in the next round (files covering it), and whether X is already a first hop in our logged routes.",
+    adds: "ASes we would newly reach within the link limit: known (usual rule over our files, cfsim's assumptions and logged paths), then + ledger (upper bound) and + guess when ticked. Sorted by this column.",
+    replaces: "A buy we already hold from X that does not bill only on-time Mb, so it is not counted in the base; the new on-time buy would replace it.",
+    notes: "Label trap: a peer or sale file with X covers the next round, so the pair keeps that label (one label per pair) and X keeps offering only its customer cone.",
+    rank: "Greedy order at this link limit, known tier only: each pick adds the most ASes not covered by the base and earlier picks. Label traps are left out.",
+  };
+  const buyBo = v => v.w.buy_options || null;
+  function buyGain(c) {
+    // dest -> { tier, path, ... } for the selected limit and tiers (tiers are disjoint on the backend).
+    const L = c.by_limit[buyLimit] || { known: {}, ledger: {}, guess: {} }, out = new Map();
+    for (const [d, x] of Object.entries(L.known)) out.set(+d, { tier: "known", ...x });
+    if (buyLedger) for (const [d, x] of Object.entries(L.ledger)) out.set(+d, { tier: "ledger", ...x });
+    if (buyGuess) for (const [d, x] of Object.entries(L.guess)) out.set(+d, { tier: "guess", ...x });
+    return out;
+  }
+  const tierCount = (c, tier) => Object.keys((c.by_limit[buyLimit] || {})[tier] || {}).length;
+  function addsText(c) {
+    const k = tierCount(c, "known"), l = buyLedger ? tierCount(c, "ledger") : 0, g = buyGuess ? tierCount(c, "guess") : 0;
+    const extra = [l ? `+${l} ledger` : null, g ? `+${g} guess` : null].filter(Boolean);
+    return `${k}${extra.length ? ` (${extra.join(", ")})` : ""}`;
+  }
+  function nowText(c) {
+    const rels = c.now.length ? c.now.map(relName).join("/") : "none";
+    return rels + (c.files.length ? " · " + c.files.map(f => "#" + f.id + (/peer|transit/.test(f.kind) ? "" : ` (${f.kind})`)).join(", ") : "");
+  }
+  function trapNote(c) {
+    if (!c.label_trap.length) return null;
+    const ended = (c.by_limit[buyLimit] || {}).if_trap_ended;
+    return `Label trap: needs ${c.label_trap.map(i => "#" + i).join(", ")} ended; else gives only its customer cone` +
+      (ended ? (ended.length ? ` (if ended: +${ended.length}, AS ${ended.join(", ")})` : " (if ended: adds nothing known)") : "");
+  }
+  function drawBuy(v) {
+    const bo = buyBo(v);
+    v.buy.replaceChildren(el("h4", { title: (bo && bo.notes || []).join("\n") }, `If we buy from X (on-time transit) `, el("span", { class: "info" }, "ⓘ")));
+    v.buyRows = [];
+    if (!bo) { v.buy.append(el("div", { class: "muted" }, "No buy options (no data).")); return; }
+    if (bo.error) { v.buy.append(el("div", { class: "alert" }, bo.error)); return; }
+    const seg = el("div", { class: "seg" });
+    for (const [k, label] of LIMITS) {
+      const b = el("button", { title: BUY_TIPS.limit, class: k === buyLimit ? "active" : "" }, label);
+      b.onclick = () => { buyLimit = k; store("buy.limit", k); redrawBuy(); };
+      seg.append(b);
+    }
+    const box = (id, on, label, tip, set) => {
+      const i = el("input", { type: "checkbox" }); i.checked = on; i.onchange = e => set(e.target.checked);
+      return el("label", { title: tip }, i, label);
+    };
+    const base = (bo.base[buyLimit] || []).length;
+    v.buy.append(el("div", { class: "buy-controls" },
+      el("span", { class: "controls-label", title: BUY_TIPS.limit }, "Links from us ", el("span", { class: "info" }, "ⓘ")), seg,
+      box("l", buyLedger, " + ledger partners (upper bound)", BUY_TIPS.ledger, x => { buyLedger = x; store("buy.ledger", x ? "1" : "0"); redrawBuy(); }),
+      box("g", buyGuess, " + guess", BUY_TIPS.guess, x => { buyGuess = x; store("buy.guess", x ? "1" : "0"); redrawBuy(); }),
+      el("span", { class: "muted" }, `Reached now within ${buyLimit === "any" ? "any number of" : buyLimit} link(s): ${base}/${bo.total} (Round ${bo.next_round} agreements, on-time buys only).`)));
+    const sorted = [...bo.candidates].sort((a, b) => buyGain(b).size - buyGain(a).size
+      || ((a.by_limit[buyLimit] || {}).rank ?? 99) - ((b.by_limit[buyLimit] || {}).rank ?? 99) || a.as - b.as);
+    const head = [["Seller", null], ["Now", BUY_TIPS.now], ["Adds ▾", BUY_TIPS.adds], ["Replaces", BUY_TIPS.replaces], ["Notes", BUY_TIPS.notes], ["Greedy rank", BUY_TIPS.rank]];
+    const rows = sorted.map(c => {
+      const L = c.by_limit[buyLimit] || {}, gain = buyGain(c);
+      const tr = el("tr", { class: "row" + (gain.size ? "" : " muted") },
+        el("td", {}, `AS ${c.as} `, el("span", { class: "muted" }, c.team || "(no team)")),
+        el("td", {}, nowText(c), c.first_hop_logged ? el("span", { class: "muted" }, " · first hop") : null),
+        el("td", { class: "num", title: [...gain].map(([d, x]) => `AS ${d} (${x.tier})`).join(", ") || "nothing new" }, addsText(c)),
+        el("td", {}, c.replaces.map(r => "#" + r.id).join(", ") || "—"),
+        el("td", {}, trapNote(c) ? pill("warn", "label trap") : null, trapNote(c) ? el("span", { class: "muted" }, trapNote(c).replace(/^Label trap: /, "")) : null),
+        el("td", { class: "num" }, L.rank ? String(L.rank) : "—"));
+      bindHover(v, tr, { type: "buy", id: c.as });
+      v.buyRows.push([c, tr]);
+      return tr;
+    });
+    v.buy.append(el("table", {}, el("tr", {}, ...head.map(([t, tip]) => el("th", tip ? { title: tip } : {}, t))), ...rows),
+      el("div", { class: "muted", style: "font-size:12px;margin-top:4px" },
+        el("span", { class: "bt seller" }), "seller X · ", el("span", { class: "bt known" }), "known · ", el("span", { class: "bt ledger" }), "ledger (upper bound, kind unknown) · ",
+        el("span", { class: "bt guess" }), "guess · already reached dimmed. Hover a row to preview, click to pin (click again or Esc to unpin)."));
+  }
+  function redrawBuy() { for (const v of views) { drawBuy(v); highlight(v); showDetail(v); } }
+  function buyHighlight(v, x) {
+    const bo = buyBo(v), c = bo && bo.candidates ? bo.candidates.find(c => c.as === x) : null;
+    if (!c) return;
+    const gain = buyGain(c), base = new Set(bo.base[buyLimit] || []);
+    for (const [id, n] of v.nodes) {
+      const on = id === x || id === v.w.our_as || gain.has(id);
+      n.g.style.opacity = on ? "1" : base.has(id) ? ".3" : ".12";
+      n.g.style.display = on ? "inline" : "";
+    }
+    for (const [d, g] of gain) {
+      const pts = [v.w.our_as, ...g.path].map(a => point(v, a)).filter(Boolean);
+      for (let i = 1; i < pts.length; i++) curve(v, pts[i - 1], pts[i], "path buy-" + g.tier);
+      const n = v.nodes.get(d);
+      if (!n || n.x === undefined || d === x) continue;
+      const attrs = { cx: n.x, cy: n.y, r: 12.5, class: "halo", fill: "none", "stroke-width": 2.5 };
+      if (g.tier === "known") Object.assign(attrs, { stroke: "var(--good)" });
+      if (g.tier === "ledger") Object.assign(attrs, { stroke: "var(--good)", "stroke-opacity": .45 });
+      if (g.tier === "guess") Object.assign(attrs, { stroke: "var(--warn)", "stroke-dasharray": "1.5 2.5", "stroke-width": 2 });
+      v.marks.append(sv("circle", attrs));
+    }
+    const p = point(v, x);
+    if (p) {
+      if (!gain.size) v.paths.append(sv("path", { class: "path buy-known", d: `M${point(v, v.w.our_as).join(" ")}L${p.join(" ")}`, "stroke-dasharray": "4 3" }));
+      v.marks.append(sv("rect", { x: p[0] - 13, y: p[1] - 13, width: 26, height: 26, rx: 3, class: "halo", fill: "none", stroke: "var(--ok)", "stroke-width": 3 }),
+        sv("rect", { x: p[0] - 17, y: p[1] - 17, width: 34, height: 34, rx: 4, class: "halo", fill: "none", stroke: "var(--ok)", "stroke-width": 1 }));
+    }
+  }
+  function evidenceText(g) {
+    if (g.tier === "ledger") return `ledger No. ${g.ledger_nos.join(", ")}: kind unknown — upper bound`;
+    const parts = (g.evidence || []).map(r => !r.known.length ? `${r.a}–${r.b}: unknown` :
+      `${r.a}–${r.b}: ` + (r.known.some(k => /logged path/.test(k.source)) ? "logged path" : r.known.some(k => /guess|peer_shared_ixp/.test(k.source)) ? "guess (shared IXP)" : "inferred edge"));
+    return parts.length ? parts.join("; ") : "X itself (direct link)";
+  }
+  function evidenceTitle(g) {
+    if (g.tier === "ledger") return "The ledger shows an agreement between these two but no kind, direction or terms.";
+    return (g.evidence || []).map(r => r.known.length ? r.known.map(k => `${k.why} [${k.source}]`).join("\n") : r.note).join("\n");
+  }
+  function buyDetail(v, x) {
+    const bo = buyBo(v), w = v.w, c = bo.candidates.find(c => c.as === x);
+    if (!c) return [el("div", { class: "muted" }, `AS ${x}: no buy option.`)];
+    const gain = buyGain(c), lim = buyLimit === "any" ? "any number of links" : `≤${buyLimit} link(s)`;
+    const name = a => `AS ${a} ${(w.destinations.find(d => d.as_id === a) || {}).team || ""}`.trim();
+    const out = [el("h4", {}, `Buying on-time transit from AS ${c.as} ${c.team || ""} (${lim} from us)`),
+      el("div", {}, el("b", {}, `Adds ${gain.size}`), gain.size ? ` (${tierCount(c, "known")} known` + (buyLedger ? `, ${tierCount(c, "ledger")} ledger` : "") + (buyGuess ? `, ${tierCount(c, "guess")} guess` : "") + ")" : " — nothing new at this limit.")];
+    if (gain.size) out.push(el("ul", { class: "alts" }, ...[...gain].sort((a, b) => ["known", "ledger", "guess"].indexOf(a[1].tier) - ["known", "ledger", "guess"].indexOf(b[1].tier) || a[0] - b[0])
+      .map(([d, g]) => el("li", { title: evidenceTitle(g) }, el("span", { class: "bt " + g.tier }),
+        `${name(d)}: ${[w.our_as, ...g.path].join(" → ")} `, el("span", { class: "muted" }, `(${evidenceText(g)})`)))));
+    const trap = trapNote(c);
+    if (trap) out.push(el("div", {}, pill("warn", "label trap"), trap.replace(/^Label trap: /, "")));
+    for (const r of c.replaces) out.push(el("div", {}, pill("warn", "replaces"), `#${r.id} (${r.terms.join(", ") || "no terms"}): on-time ${r.on_time} — ${r.why}`));
+    out.push(el("div", { class: "muted" }, `After the buy the pair is labelled ${relName(c.label_after)}. Now: ${nowText(c)}.`));
+    const hop = v.hops.get(x);
+    if (hop) out.push(...hopDetail(v, hop, false));
+    else {
+      out.push(el("h4", {}, `Files with AS ${x} covering Round ${w.next_round}`));
+      out.push(...(c.files.length ? c.files.map(f => el("div", { class: "agr" }, `#${f.id} ${f.kind}` + (f.terms.length ? " · " + f.terms.join(", ") : "") + ` · ${f.flows.join("/")}`))
+        : [el("div", { class: "muted" }, "None.")]));
+    }
+    return out;
+  }
+
   function refresh() { for (const v of views) { highlight(v); showDetail(v); } }
 
   function applyFilter() {
@@ -704,6 +865,10 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
     lg.onchange = e => { showLedger = e.target.checked; store("ledger", showLedger ? "1" : "0"); refresh(); };
     document.getElementById("t1buy").onchange = e => { t1buy = e.target.checked; applyFilter(); };
     document.getElementById("hide").onchange = e => { hide = e.target.checked; applyFilter(); };
+    document.addEventListener("keydown", e => {  // Esc unpins every pinned row or AS
+      if (e.key !== "Escape") return;
+      for (const v of views) if (v.sel) { v.sel = null; v.hover = null; highlight(v); showDetail(v); }
+    });
     render();
   }
   load();
