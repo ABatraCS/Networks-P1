@@ -86,6 +86,16 @@
   .buy { margin-top: 12px; }
   .buy-scroll { max-height: 240px; overflow: auto; border: 1px solid var(--grid); border-radius: 6px; }
   .buy-scroll th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+  /* Wide screens: one world per row, map (+ detail panel) left, tables right, no inner scrolling. */
+  @media (min-width: 1500px) {
+    .grid { grid-template-columns: 1fr; }
+    .body { display: grid; grid-template-columns: minmax(700px, 46%) 1fr; gap: 16px; align-items: start; }
+    .col-tables { min-width: 0; }
+    .col-map { position: sticky; top: 64px; }
+    .col-tables .buy:first-child, .col-tables > .buy-scroll + .buy { margin-top: 0; }
+    .buy-scroll { max-height: none; overflow: visible; }
+    .buy { margin-top: 12px; }
+  }
   .buy-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 6px; font-size: 13px; }
   .buy-controls label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
   .buy-controls .seg button { padding: 2px 9px; }
@@ -197,15 +207,17 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
       const svg = sv("svg", { viewBox: "0 0 480 480", role: "img", "aria-label": `World ${w.world} route map` });
       v.svg = svg; v.paths = sv("g");
       v.side = el("div", { class: "side" });
-      card.append(el("div", { class: "top" }, svg, v.side));
+      const left = el("div", { class: "col-map" }), right = el("div", { class: "col-tables" });
+      card.append(el("div", { class: "body" }, left, right));
+      left.append(el("div", { class: "top" }, svg, v.side));
       drawRing(v);
       v.legend = el("div", { class: "legend" });
-      card.append(v.legend);
+      left.append(v.legend);
       drawLegend(v);
       v.table = drawTable(v);
-      card.append(v.table);
+      right.append(v.table);
       v.buy = el("div", { class: "buy" });
-      card.append(v.buy);
+      right.append(v.buy);
       drawBuy(v);
       showDetail(v);
     }
