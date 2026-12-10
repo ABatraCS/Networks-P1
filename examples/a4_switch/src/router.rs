@@ -48,9 +48,9 @@ const PIPELINE: &str = "
                 load    r1, ip_dst
                 table   t1, r1 -> m1
                 noop
-            stage alu=15 mem=1
+            stage alu=16 mem=1
                 loadm   r0, m10
-                bif     r0 -> 22
+                bif     r0 -> 23
                 load    r2, ip_dscp
                 table   t2, r2 -> m2
                 load    r3, ip_dst
@@ -70,6 +70,7 @@ const PIPELINE: &str = "
                 or      r3, r3, r5
                 const   r6, 17179869184
                 or      r3, r3, r6
+                or      r3, r3, r2
                 storem  m14, r3
                 noop
             stage alu=22 mem=4
@@ -254,7 +255,7 @@ const MICROWAVE_TAIL: &str = "
                 and     r7, r7, r8
                 const   r9, 0
                 eq      r7, r7, r9
-                bif     r7 -> 34
+                bif     r7 -> 35
                 const   r8, 4294901760
                 and     r7, r3, r8
                 or      r7, r7, r2
@@ -270,15 +271,15 @@ pub fn pipeline(microwave: bool) -> String {
     if !microwave {
         return PIPELINE.to_string();
     }
-    let header = "stage alu=15 mem=1";
-    let branch = "bif     r0 -> 22";
+    let header = "stage alu=16 mem=1";
+    let branch = "bif     r0 -> 23";
     let tail = "storem  m14, r3\n                noop\n";
     for part in [header, branch, tail] {
         assert_eq!(PIPELINE.matches(part).count(), 1, "stage three changed: {part}");
     }
     PIPELINE
-        .replace(header, "stage alu=24 mem=2")
-        .replace(branch, "bif     r0 -> 34")
+        .replace(header, "stage alu=25 mem=2")
+        .replace(branch, "bif     r0 -> 35")
         .replace(tail, &format!("storem  m14, r3{MICROWAVE_TAIL}"))
 }
 

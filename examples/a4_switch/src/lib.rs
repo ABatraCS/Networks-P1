@@ -38,6 +38,7 @@ mod signed_list;
 mod signed_tests;
 #[cfg(test)]
 mod tests;
+mod through;
 mod tier1;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -190,7 +191,8 @@ impl SwitchProgram for A4Switch {
         let info = input.a4.expect("a4_switch requires an A4 world");
         let routes = router::table(&info, input.switch_id, &BTreeSet::new(), exit_rank);
         let tier1 = tier1::prefixes(&info);
-        let gate = cache_gate::entries(cache_gate::BLOCKED, info.as_id);
+        let mut gate = cache_gate::entries(cache_gate::BLOCKED, info.as_id);
+        gate.extend(through::entries(&info));
         // The fairness build keeps its own seven-queue layout everywhere.
         let microwave = if cfg!(feature = "source-fairness") {
             None
