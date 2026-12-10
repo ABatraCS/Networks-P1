@@ -85,6 +85,7 @@
   ul.alts { margin: 2px 0; padding-left: 16px; }
   .buy { margin-top: 12px; }
   .buy-scroll { max-height: 240px; overflow: auto; border: 1px solid var(--grid); border-radius: 6px; }
+  tr.paying { opacity: .45; }
   .buy-scroll th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
   /* Wide screens: one world per row, map (+ detail panel) left, tables right, no inner scrolling. */
   @media (min-width: 1500px) {
@@ -168,6 +169,8 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
   let hlMode = stored("highlight", "used") === "reach" ? "reach" : "used", showGuess = stored("guess", "0") === "1";
   let showLedger = stored("ledger", "0") === "1";
   let buyLimit = stored("buy.limit", "2"), buyLedger = stored("buy.ledger", "1") === "1", buyGuess = stored("buy.guess", "0") === "1";
+  let buyPaying = stored("buy.paying", "dim");  // sellers that already pay us: show | dim | hide
+  const paysUs = c => c.now.includes("customer") || (c.files || []).some(f => (f.flows || []).includes("they pay"));
   const views = [];  // one per world: { w, hops, sel, hover, ... }
 
   const hueVar = hue => hue === 1 || hue === 2 || hue === 3 ? `var(--hue-${hue})` : hue === "other" ? "var(--other)" : "var(--node)";
@@ -737,15 +740,25 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
       el("span", { class: "controls-label", title: BUY_TIPS.limit }, "Links from us ", el("span", { class: "info" }, "ⓘ")), seg,
       box("l", buyLedger, " + ledger partners (upper bound)", BUY_TIPS.ledger, x => { buyLedger = x; store("buy.ledger", x ? "1" : "0"); redrawBuy(); }),
       box("g", buyGuess, " + guess", BUY_TIPS.guess, x => { buyGuess = x; store("buy.guess", x ? "1" : "0"); redrawBuy(); }),
+      el("span", { class: "controls-label", title: "Neighbours that already pay us (they buy transit, backup or cache access from us). Buying from them as well may upset a paying customer, and a peer or sale file keeps the pair's label anyway." }, "Already pay us ", el("span", { class: "info" }, "ⓘ")),
+      (() => { const g = el("div", { class: "seg" });
+        for (const [k, t] of [["show", "Show"], ["dim", "Dim"], ["hide", "Hide"]]) {
+          const b = el("button", { class: k === buyPaying ? "active" : "" }, t);
+          b.onclick = () => { buyPaying = k; store("buy.paying", k); redrawBuy(); };
+          g.append(b);
+        }
+        return g; })(),
       el("span", { class: "muted" }, `Reached now within ${buyLimit === "any" ? "any number of" : buyLimit} link(s): ${base}/${bo.total} (Round ${bo.next_round} agreements, on-time buys only).`)));
     const sorted = [...bo.candidates].sort((a, b) => buyGain(b).size - buyGain(a).size
       || ((a.by_limit[buyLimit] || {}).rank ?? 99) - ((b.by_limit[buyLimit] || {}).rank ?? 99) || a.as - b.as);
     const head = [["Seller", null], ["Now", BUY_TIPS.now], ["Adds ▾", BUY_TIPS.adds], ["Replaces", BUY_TIPS.replaces], ["Notes", BUY_TIPS.notes], ["Greedy rank", BUY_TIPS.rank]];
-    const rows = sorted.map(c => {
+    const hidden = buyPaying === "hide" ? sorted.filter(paysUs).length : 0;
+    const rows = sorted.filter(c => !(buyPaying === "hide" && paysUs(c))).map(c => {
       const L = c.by_limit[buyLimit] || {}, gain = buyGain(c);
-      const tr = el("tr", { class: "row" + (gain.size ? "" : " muted") },
+      const dim = buyPaying === "dim" && paysUs(c);
+      const tr = el("tr", { class: "row" + (gain.size && !dim ? "" : " muted") + (dim ? " paying" : "") },
         el("td", {}, `AS ${c.as} `, el("span", { class: "muted" }, c.team || "(no team)")),
-        el("td", {}, nowText(c), c.first_hop_logged ? el("span", { class: "muted" }, " · first hop") : null),
+        el("td", {}, paysUs(c) ? pill("good", "pays us") : null, nowText(c), c.first_hop_logged ? el("span", { class: "muted" }, " · first hop") : null),
         el("td", { class: "num", title: [...gain].map(([d, x]) => `AS ${d} (${x.tier})`).join(", ") || "nothing new" }, addsText(c)),
         el("td", {}, c.replaces.map(r => "#" + r.id).join(", ") || "—"),
         el("td", {}, trapNote(c) ? pill("warn", "label trap") : null, trapNote(c) ? el("span", { class: "muted" }, trapNote(c).replace(/^Label trap: /, "")) : null),
@@ -757,7 +770,7 @@ Ledger agreements (when ticked): thin purple lines from the highlighted AS to ea
     v.buy.append(el("div", { class: "buy-scroll" }, el("table", {}, el("tr", {}, ...head.map(([t, tip]) => el("th", tip ? { title: tip } : {}, t))), ...rows)),
       el("div", { class: "muted", style: "font-size:12px;margin-top:4px" },
         el("span", { class: "bt seller" }), "seller X · ", el("span", { class: "bt known" }), "known · ", el("span", { class: "bt ledger" }), "ledger (upper bound, kind unknown) · ",
-        el("span", { class: "bt guess" }), "guess · already reached dimmed. Hover a row to preview, click to pin (click again or Esc to unpin)."));
+        el("span", { class: "bt guess" }), "guess · already reached dimmed. Hover a row to preview, click to pin (click again or Esc to unpin)." + (hidden ? ` ${hidden} seller(s) that already pay us hidden.` : "")));
   }
   function redrawBuy() { for (const v of views) { drawBuy(v); highlight(v); showDetail(v); } }
   function buyHighlight(v, x) {
