@@ -743,3 +743,41 @@ Lanterns (#1616) through us to 123455; the sim pays #1616 about 2x the real R8 a
 overstated. The sim's RedBull volume is ~3x real; 123455's is close. Not modelled: other teams' unknown deals and
 programs, our buyers' real routing, the real top-14 list (placeholder used). Absolute dollars are 5-10% off; use the
 paired differences.
+
+## Round 9 $0.50 buys — W1
+
+Run 2026-12-09 21:00-21:10 CT [claude]. `assumptions/w1-r9.json`, R8 switch `df641b92`, `storm`, paired. Terms as
+rebuilt in `submission/buy-r9/`: $0.50 per on-time Mb both directions, minus $0.50 per late-or-lost Mb of ours to the
+seller, net may go negative (seller pays us), cap $300 either way, 1 round (settle keys `refund_late_mb`,
+`allow_negative`). Overlays `overlays/w1r9-b50-{jumbo,claude2,lanlords}-{built,peer,none,drops,trap}.json`; "drops" =
+seller runs `wasm/starter-drops-all-of-as5.wasm` (`variants/w1r9-starter-drops-all-of-as5.patch`: drops everything
+AS5 hands it; checked: our on-time share 0.0 at all three). "Trap" = new file signed but the old peering not ended:
+pair stays peer-labelled, same routes, we pay the bill. Outputs `target/cfsim-runs/w1r9-b50*.txt|json`, exact bills
+per seed `w1r9-b50-exact-6seeds.txt`. dU vs today's R9 (peering #5 / #1428 renews; nothing with Jumbo).
+
+| Seller | Variant | Seeds | dU mean (sd) | Bill to seller | Tier-1 Δ | #1139 (NC) Δ | Value Δ (JS) | GPT 1 Δ |
+|---|---|---|---|---|---|---|---|---|
+| Jumbo Comets AS21 | built | 6 | +82 (6) | $57-127 | −95 | +169 | −1 (JS −2) | −20 |
+| | plain peering | 6 | +0.4 (5) | 0 | 0 | +34 | −2 | −18 |
+| | seller blackholes us | 3 | +80 (2) | $7-27 | −95 | +169 | −95 (homes −90) | −20 |
+| Claude 2 AS9 (#5 declined) | built | 6 | +211 (23) | $102-148 | −47 | +193 | +153 (JS +116, q +0.13) | −15 |
+| | seller blackholes us | 3 | +122 (16) | −$5…−21 (pays us) | −47 | +193 | −83 (homes −114, JS +31) | −17 |
+| | trap (#5 not declined) | 6 | −116 (11) | $100-126 | 0 | 0 | 0 | 0 |
+| LAN Lords AS10 (#1428 declined) | built | 6 | +210 (22) | $102-148 | −47 | +193 | +154 (JS +117) | −15 |
+| | seller blackholes us | 3 | +123 (15) | −$5…−21 | −47 | +193 | −81 | −18 |
+| | trap (#1428 not declined) | 6 | −132 (13) | $112-147 | 0 | 0 | 0 | 0 |
+
+Routes (seed 1): Jumbo moves 15, 17-21, 24 to AS21 (from NC 27 or none); Claude 2 / LAN Lords move 9 or 10 and 11,
+13-16, 18 to the seller (from NC or none). Claude 2 and LAN Lords give the same routes and gain: they substitute,
+the sum of both is not +420. Most of every gain is paying Network Champions #1139 ($0.80 every Mb) less.
+
+Blackhole world (coordinator request, placeholder set until the top-14 list arrives): `assumptions/w1-r9-bh.json`,
+all 16 human-team ASes adjacent to us (2,3,4,6,7,8,10,11,12,21,22,23,24,26,27,28) run the drop-AS5 starter; AI seats
+1, 9, 25 do not. 3 seeds, `target/cfsim-runs/w1r9-b50-bh*`. dU vs that world's baseline: Jumbo built +154 (18), peer
++13 (2); Claude 2 built +327 (25), none −188 (7); LAN Lords built +289 (22), none −120 (3). Inflated: NC (27) is in
+the set, so the baseline pays #1139 for traffic NC drops; any route off NC "gains" that bill.
+
+Limits: partners and everyone else run the starter (no failover, their real programs and deals unknown); Claude 2,
+LAN Lords, Jumbo as providers are not in our switch's compiled price list (PR #55), so the sim ranks them by the
+build default; sellers' own pre-settlement utility drops $480-550 (they carry our traffic to their Tier-1), which
+the sim does not feed back into whether they would sign or keep carrying; absolute $ 5-10% off (R8 W1 −1.5%).

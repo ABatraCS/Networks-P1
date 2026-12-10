@@ -1,0 +1,28 @@
+{
+ "label": "claude2_trap",
+ "drop_agreements": [
+  5
+ ],
+ "add_agreements": [
+  {
+   "id": 5,
+   "links": [
+    [
+     5,
+     9,
+     "peer"
+    ]
+   ],
+   "cap": 300,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0.0,
+    "refund_late_mb": 0.5,
+    "allow_negative": true
+   },
+   "source": "cfsim overlay: R9 $0.50 on-time buy (both directions), refund $0.50 per late/lost Mb of ours, cap $300 either way. refund_late_mb/allow_negative need the cfsim refund options (being added alongside)"
+  }
+ ],
+ "_doc": "new file signed but #5 not declined: pair stays peer-labelled, we pay $0.50/on-time Mb"
+}

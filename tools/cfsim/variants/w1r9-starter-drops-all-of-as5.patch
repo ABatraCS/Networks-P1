@@ -1,0 +1,50 @@
+diff -ru /media/karmanyaahm/code/code/school/networks/Networks-P1/examples/a4_starter/src/lib.rs src/lib.rs
+--- /media/karmanyaahm/code/code/school/networks/Networks-P1/examples/a4_starter/src/lib.rs	2026-11-09 21:39:31.800603748 -0600
++++ src/lib.rs	2026-12-09 20:46:33.107631834 -0600
+@@ -43,7 +43,13 @@
+         let Some(info) = input.a4.as_ref() else { return Self::init(0, vec![]) };
+         let no_failed_links = Default::default();
+         let routes = router::table(info, input.switch_id, &no_failed_links, rank);
+-        (Starter, router::setup(&routes, false))
++        let mut setup = router::setup(&routes, false);
++        // cfsim variant: drop JalebiStreet's (AS5) traffic at our border.
++        for (i, b) in info.borders.iter().filter(|b| b.switch == input.switch_id && b.peer_as == 5).enumerate() {
++            setup.add_entry(4, TableEntry { id: wire::EntryIdW(500 + i as u64), key: b.port as u64, prefix_len: 16, priority: 0,
++                action: TableAction::SetMeta { key: wire::MetaKeyW(4), value: 1 } });
++        }
++        (Starter, setup)
+     }
+ }
+ 
+diff -ru /media/karmanyaahm/code/code/school/networks/Networks-P1/examples/a4_starter/src/router.rs src/router.rs
+--- /media/karmanyaahm/code/code/school/networks/Networks-P1/examples/a4_starter/src/router.rs	2026-11-10 00:43:29.327145095 -0600
++++ src/router.rs	2026-12-09 20:46:33.107631834 -0600
+@@ -114,6 +114,8 @@
+     setup.declare_table(T_PROTO, MatchKind::Exact, 8);
+     setup.declare_table(T_ROUTE, MatchKind::Lpm, 4096);
+     setup.declare_table(T_CLASS, MatchKind::Exact, 8);
++    setup.declare_table(4, MatchKind::Exact, 8);
++    setup.declare_register_array(1, 1);
+     setup.set_program(
+         text::parse_tiny_program(
+             "
+@@ -123,6 +125,19 @@
+             stage alu=4 mem=1
+                 load    r1, ip_dst
+                 table   t1, r1 -> m1
++            stage alu=0 mem=1
++                load    r0, ingress_port
++                table   t4, r0 -> m5
++            stage alu=20 mem=3
++                loadm   r0, m4
++                const   r1, 1
++                eq      r2, r0, r1
++                xor     r2, r2, r1
++                bif     r2 -> 8
++                const   r5, 0
++                storem  m4, r5
++                drop
++                noop
+             stage alu=4 mem=1
+                 load    r2, ip_dscp
+                 table   t2, r2 -> m2

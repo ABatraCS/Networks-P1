@@ -1,0 +1,29 @@
+{
+ "label": "jumbo_drops",
+ "drop_agreements": [],
+ "add_agreements": [
+  {
+   "id": 910021,
+   "links": [
+    [
+     5,
+     21,
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0.0,
+    "refund_late_mb": 0.5,
+    "allow_negative": true
+   },
+   "source": "cfsim overlay: R9 $0.50 on-time buy (both directions), refund $0.50 per late/lost Mb of ours, cap $300 either way. refund_late_mb/allow_negative need the cfsim refund options (being added alongside)"
+  }
+ ],
+ "programs": {
+  "21": "tools/cfsim/wasm/starter-drops-all-of-as5.wasm"
+ },
+ "_doc": "as built, but AS21 blackholes everything we hand it (starter + drop at its border with AS5)"
+}

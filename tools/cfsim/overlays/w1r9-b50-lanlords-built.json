@@ -1,0 +1,28 @@
+{
+ "label": "lanlords_built",
+ "drop_agreements": [
+  1428
+ ],
+ "add_agreements": [
+  {
+   "id": 910010,
+   "links": [
+    [
+     5,
+     10,
+     "transit"
+    ]
+   ],
+   "cap": 300,
+   "settle": {
+    "model": "transit_on_time",
+    "price": 0.5,
+    "free_mb": 0.0,
+    "refund_late_mb": 0.5,
+    "allow_negative": true
+   },
+   "source": "cfsim overlay: R9 $0.50 on-time buy (both directions), refund $0.50 per late/lost Mb of ours, cap $300 either way. refund_late_mb/allow_negative need the cfsim refund options (being added alongside)"
+  }
+ ],
+ "_doc": "buy from AS10 at $0.50/on-time Mb both directions, refund $0.50/late-or-lost Mb of ours, cap $300; old file 1428 ended"
+}
