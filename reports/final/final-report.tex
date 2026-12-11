@@ -1,6 +1,5 @@
-% CS356 A4 final report (JalebiStreet). Pages 1-5 are the report; the appendices
-% after the page break are supporting material. Build: python3 build_appendix.py
-% && pdflatex final-report.tex && pdflatex final-report.tex
+% CS356 A4 final report (JalebiStreet). Hard cap: 1,750 words including the
+% appendices (Ed). Build: pdflatex final-report.tex && pdflatex final-report.tex
 \documentclass[11pt]{article}
 \usepackage[margin=0.85in]{geometry}
 \usepackage{booktabs,longtable,enumitem,array}
@@ -16,7 +15,7 @@
 
 \title{CS356 A4 Final Report: JalebiStreet}
 \author{Arnav Batra and Karmanyaah Malhotra}
-\date{December 11, 2026}
+\date{December 11, 2026 \quad \url{https://github.com/ABatraCS/Networks-P1}}
 
 \begin{document}
 \maketitle
@@ -139,133 +138,71 @@ every renewal from measured volume and add delivery clauses from the start.
 
 \clearpage
 \appendix
-\section*{Appendix A. Team chat and other work by round}
+\section*{Appendix A. Team chat by round}
 
-Summaries of our team chat (\texttt{a4-notes/chat-archive/transcript.md}), by the
-round each conversation led up to, with work recorded in \texttt{a4-notes/} and
-our commits.
+From \texttt{a4-notes/chat-archive/transcript.md}.
 
 \begin{description}[style=nextline,leftmargin=1em]
-\item[Round 1] We set goals for the first day: a base switch, a logger good
-enough to see what traffic looks like, and upper bounds for Auction 1 bids. We
-were unsure whether the website's logs and replays would be enough, so we logged
-everything ourselves. We nearly declined a partner's 90\%-on-time offer, then took
-it after telling them our switch was untested. We found queue changes alone did
-little, because the traffic has no congestion control.
-\item[Round 2] Auction 1: we planned to spend about 50\,cr in three worlds and save in
-one, matched repair-crew bids up to about 60, and lost when prices reached 98; we
-bought only small upgrades at 4--19\,cr. We shared an artifact estimating each
-hardware item's value. Our PR \#43 stopped customer traffic going out through the
-Tier-1. We then asked whether dropping company traffic would hurt our share of
-company contracts; the switch kept Calls on the Tier-1 and dropped Web, Video and
-Trading there. The switch also resized each port's queues from per-queue drops
-(about \$3 a run better over 54 practice runs). In W1 we swapped routes with LAN
-Lords: our sector-0 peer routes for theirs.
-\item[Round 3] After Round 2 (places 10, 10, 16 and 1 in the four worlds) we
-decided to lean on transit and sell spare capacity cheaply. We discussed how far
-to push within the rules (``up to the bound of not getting [our deals] flagged and
-reversed'') versus behaving like real-world providers to reach stable agreements.
-We noted that prices were now hidden on the ledger and that teams under-priced. On
-Nov 17 the AI seats withdrew their offers to buy transit. We found and fixed
-peering offers missing in three sectors, agreed bidirectional backup with Stray
-Otters (\$0.60/\$0.60/\$15/\$4), and reasoned about failover: keep Web/Video/Trading
-on a link that just died (we won't pay the Tier-1 for them), but move Calls to the
-Tier-1. RedBull's W2 routes became local-only, like 123455's. We held back a
-peer-heartbeat failover PR (\#49): it showed no measured gain, and its recovery
-could hold a working link down. We started the decision log on Nov 17.
-\item[Round 4] Auction 2: shared caches looked like the best buy. We organised
-joint bids at both IXPs in every world with any partner who said yes, removed a
-line in our files that promised ``no later payments'', and dropped one partner who
-wanted to own the cache. The haul was repair crews and five caches. We worried that
-the top W4 teams had pooled a cache together, and expected cross-ring links to
-become commodities. On Nov 19 we debated how to price the caches: a gradual rise,
-a high price from the start, or a game of chicken between paid and free offers. We
-split the work: one of us took backup buying and selling, transit sales and cache
-sales; the other took transit buying, peering and the 9:50~PM switch build. The
-switch began treating teams on a signed-buyer list as customers whatever their
-label, passing them a paid provider's routes only if their price covered that
-provider's (RedBull's never).
-\item[Round 5] We settled on cache access tied to measured value. Our messages told
-each partner their own savings; one reply added that course staff had allowed
-selling access. We chose not to tell an AI seat we had transit relationships we
-did not have. We adopted a principle: judge a deal on traffic, price and each
-side's gain, never on what our switch does today. A jknetwork switch had sent our
-backup packets straight back on the same link, so our backup files stopped paying
-for loops. A script rebuilt the buyer list and cache gate from the read API just
-before each cutoff. Because W3 and W4 share AS13, listing a W4 buyer also gave the
-W3 team with that number our routes; we accepted that cost. Between 234 and
-262\,cr sat idle in each world.
-\item[Round 6] We declined Rapid Otters' W4 renewal, because we were paying for
-traffic that peering already carried free. We moved from peer-plus-transit to
-transit-only with providers. With no auctions after Auction 3, we decided to spend
-our credits. Bmobile was held to \$85 for cache access, keeping a 50-cent floor for
-later rounds. Burst Lanterns was billed under two of our files in Round 6 (\$399.95
-together); we said we would adjust, then declined its \$144 credit files in Rounds
-8 and 9, and our \$72-a-round counter went unsigned. In W4, failover through Anycast
-Owls lost most of what we handed it (34 of 244 Mb arrived on time).
-\item[Round 7] After Round 6, W1 network had paid its \$400 cap. On Dec 3, the day
-after race control allowed blackholing, we proposed dropping about 30\% of the
-transit we forward over expensive links for buyers whose files had no on-time
-clause: ``we can blame it on upstream if they ever notice''. We also noted that
-dumping a sector-mate's traffic would raise our company share, and that ``things
-are gonna get really dirty these last three rounds''. We logged the first idea for
-Round 9 and built neither then. Auction 3: three-party bids took W2 and W4, leaving
-245\,cr (W2) and 254\,cr (W4) unspent; we got the W1 microwave (434\,cr with
-bevo\_baddies) and a share of W3's. We sent the microwave sales on judgment, then
-built the counterfactual simulator to check them. We worked async in shifts.
-\item[Round 8] Round 7 findings: we were losing traffic inside GPT 1 (W2) and NCH
-(W3). We decided to add refund clauses whenever we buy, and to harden our files in
-case other teams dropped traffic in Round 9. GPT 1 declined every delivery clause
-and countered at \$0.50 per on-time Mb, cap \$150, which we took. In W4 we declined
-GPT 1's renewal to press it, then undid the decline before the cutoff. boneless and
-Claude 1 bought our cross-ring transit. We left private interconnects uninstalled:
-no border link in our replays ran near full (busiest 82 of 200 Mb/s).
-\item[Round 9] On Dec 7 we noted that no later round could punish a Round 9 move:
-``round 9 we can do literally anything without consequence, so we should put
-ourselves in a position to rugpull''. We named three aims: hurt others, protect
-ourselves, and ``keep pretending you are making usual
-deals to increase income/appear normal''. That night we proposed dropping company
-traffic from our sector that did not end in our AS, and all transit arriving from
-customers. Dropping the traffic of anyone without a refund clause was ``such an
-obvious strat'' that we set out to put on-time billing and refunds in everything we
-bought, and on Dec 8 we expected every capable team to ``throttle and blackhole
-us''. The Dec 9 work list (6:21 PM): sell to everyone with no refund clause, keep
-cache traffic flowing to transit customers, and build a switch that drops traffic
-that makes no money, including company traffic that only crosses us. The switch
-requirements (9:27 PM) added: blackhole traffic entering on a link we sell per Mb
-crossed unless it leaves through another customer or ends in our AS. We built this
-on a branch (PR \#56: in W1, drops of sector-mates' and GPT 1's Trading, company
-traffic between sector-mates, and network's resale via NCH; in every world, the
-per-Mb buyers' blackhole), but never merged it, and the Round 9 border reports show
-it did not run. The switch that ran dropped a per-Mb buyer's traffic only when our
-chosen exit was paid, the Dec 3 idea. An end-game rule proposed that evening (count
-only what is signed, metered and capped; assume the worst from each partner; do
-nothing we could not explain to course staff) shaped the final offers: when we
-asked for sales texts that overstated our offers, the claims that were not true (a
-price comparison and a route we do not resell) were left out. Results: GPT 2 took
-\$0.75 in W2 and W4 and Rapid Otters \$0.60 in W4; Bmobile (W4) and spatulameow (W3)
-signed our refund buys; 123455 did not sign W1 transit. Losses of other W1 traffic
-inside us rose from 747 to 962 Mb; we have not traced why.
-\item[Throughout] AI coding agents wrote much of our switch code, agreement files
-and analysis, reading the game only through the read-only API; we made every
-decision and click (R34). Tools: our diary logger and replay decoders (Round 1), a
-local site with Money, agreement-traffic and route-map tabs (from Nov 17), the
-read-API scripts, a probe that ran each agreement's wasm on random rounds to show
-how it billed late and lost Mb, and the counterfactual simulator (Dec 4).
+\item[Rounds 1--2] We logged everything ourselves, unsure the website's logs would
+show drops. In Auction 1 we matched repair-crew bids to about 60\,cr and lost at
+98. We asked whether dropping company traffic at the Tier-1 would hurt our
+contract share, and kept Calls there.
+\item[Round 3] After placing 10, 10, 16 and 1, we chose to lean on transit. We
+discussed pushing ``up to the bound of not getting [our deals] flagged and
+reversed'' versus behaving like real providers to keep agreements stable. On
+Nov 17 the AI seats withdrew their offers to buy transit.
+\item[Round 4] Shared caches looked like the best Auction 2 buy. We organised joint
+bids with every partner who said yes, removed a line promising ``no later
+payments'', and debated pricing cache access by a gradual rise, a high price from
+the start, or a game of chicken.
+\item[Round 5] We priced cache access on measured value, told each partner its own
+savings, and chose not to tell an AI seat we had transit relationships we did not
+have.
+\item[Rounds 6--7] We moved to transit-only with providers and held Bmobile to \$85
+for cache access. On Dec 3, the day after blackholing became legal, we proposed
+dropping about 30\% of the transit we forward over expensive links for buyers
+without an on-time clause: ``we can blame it on upstream if they ever notice''. We
+sent the microwave offers on judgment, then built the simulator to check them.
+\item[Round 8] Partners were losing our traffic, so we decided to add refund clauses
+whenever we buy and to harden our files for Round 9.
+\item[Round 9] ``round 9 we can do literally anything without consequence, so we
+should put ourselves in a position to rugpull.'' We named three aims: hurt others,
+protect ourselves, and ``keep pretending you are making usual deals to increase
+income/appear normal''. We proposed dropping company traffic that only crosses us
+and transit arriving from customers, and expected others to ``throttle and
+blackhole us''. The switch requirement was to blackhole traffic entering on a link
+we sell per Mb crossed unless it leaves through another customer or ends in our
+AS. We built that on a branch (PR \#56) but never merged it; the switch that ran
+dropped such traffic only when our chosen exit was paid. When we asked for sales
+texts that overstated our offers, the untrue claims were left out.
 \end{description}
 
 \section*{Appendix B. Commits by round}
 
-Every non-merge commit on this report's branch (our main branch plus the report
-commits) from Nov 9 to Dec 11, grouped by the round whose cutoff it preceded (by author date, Central Time). Generated by
-\texttt{reports/final/build\_appendix.py}. Two caveats: the switch that ran in
-Round 9 was committed to the main branch after the cutoff (\texttt{2ca7b60}), and
-five Round 9 commits on the unmerged branch \texttt{abatra/r9-through-switch} are
-not listed (\texttt{b59b2ae}, \texttt{a9cdf94}, \texttt{1564765},
-\texttt{4ca3814}, \texttt{6cc1cc0}).
+Repository: \url{https://github.com/ABatraCS/Networks-P1}.\\
+Decisions: \texttt{a4-notes/round-decisions.md}. Round data: \texttt{runs/}.
+Simulator: \texttt{tools/cfsim/}. Switch: \texttt{examples/a4\_switch/}.
 
-{\footnotesize
-\input{appendix-commits.tex}
-}
+\begin{description}[style=nextline,leftmargin=1em]
+\item[Round 1 (47 commits)] Switch with class queues and failover; a diary logger
+and replay decoder to see drops.
+\item[Round 2 (16)] Tier-1 class drop, per-port queue sizer, W1 and W2 route exports.
+\item[Round 3 (76)] Money tool and local site, read-API fetch, backup and
+chain-transit files, MED tie-break, RedBull local-only, decision log.
+\item[Round 4 (33)] Auction valuations, shared-cache joint-bid files, generated
+peering, transit and backup files, signed-buyer price test.
+\item[Round 5 (34)] Round 4 replay analysis, cache gate, signed-sales sync script,
+sales-menu files, loop-free backup file.
+\item[Round 6 (8)] Round 5 money audit, reach-gap scripts.
+\item[Round 7 (25)] Round 6 findings, counterfactual simulator, Trading and hardware
+tabs, microwave queueing.
+\item[Round 8 (55)] Round 7 findings, on-time and refund files for GPT 1 and
+123455, Round 8 switch changes.
+\item[Round 9 (62)] Refund probe for settlement wasms, route-map tab and buy
+ranking, on-time buy files with per-Mb refunds, \$0.60 transit offers, a sim of
+each buy.
+\item[After the season] Round 9 data, the Round 9 switch (committed after the
+cutoff), the chat archive and this report.
+\end{description}
 
 \end{document}
