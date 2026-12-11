@@ -1,0 +1,296 @@
+% CS356 A4 final report (JalebiStreet). Pages 1-5 are the report; the appendices
+% after the page break are supporting material. Build: python3 build_appendix.py
+% && pdflatex final-report.tex && pdflatex final-report.tex
+\documentclass[11pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{booktabs,longtable,enumitem,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\newcommand{\rnd}[2]{\subsection*{#1 \hfill \normalfont\small #2}}
+\newcommand{\dec}{\textbf{Decided.}~}
+\newcommand{\lrn}{\textbf{Learnt.}~}
+\newcommand{\chg}{\textbf{Changed next.}~}
+
+\title{CS356 A4 Final Report: JalebiStreet}
+\author{Arnav Batra and Karmanyaah Malhotra}
+\date{December 11, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-2.5em}
+
+\section*{Overview}
+
+We played AS5 in World 1, AS29 in World 2 and AS13 in Worlds 3 and 4. Every
+number below comes from our statements, meter readings, border reports, replays
+and switch logs, all saved in our repository (\texttt{runs/}). We logged every
+decision with its reason in \texttt{a4-notes/round-decisions.md}. From Round 7
+we priced each agreement before signing it with a counterfactual simulator
+(\texttt{tools/cfsim}). The simulator rebuilds each world from our downloads,
+runs our real wasm files, and compares variants on the same seeds. Its absolute
+dollars are off by 5--10\% against real rounds, so we used only the paired
+difference between variants. Round 1 was declared practice (RD-11), so the
+season counts Rounds 2--9: \textbf{3,357 points} (3,591 with Round 1).
+
+\begin{center}\small
+\begin{tabular}{@{}l*{9}{r}@{}}
+\toprule
+World & R1 & R2 & R3 & R4 & R5 & R6 & R7 & R8 & R9 \\ \midrule
+W1 (AS5)  & 55.3 & 77.5 & 87.6 & 81.8 & 94.4 & 100.5 & 120.2 & \textbf{148.3} & 137.5 \\
+W2 (AS29) & 54.6 & 76.5 & 81.5 & 94.2 & 107.9 & 110.4 & 109.5 & 114.8 & \textbf{118.3} \\
+W3 (AS13) & 52.5 & 63.4 & 76.3 & 105.9 & 101.9 & 104.3 & 117.2 & \textbf{117.7} & 105.2 \\
+W4 (AS13) & 72.4 & 92.2 & 95.1 & 106.5 & 115.7 & \textbf{128.5} & 126.8 & 119.5 & 119.4 \\ \midrule
+Sum & 234.8 & 309.6 & 340.5 & 388.4 & 419.9 & 443.7 & 473.7 & \textbf{500.3} & 480.5 \\
+Tier-1 fee, avg/world & \$1,770 & \$769 & \$717 & \$415 & \$396 & \$314 & \$312 & \$269 & \$271 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The season had three phases. In Rounds 1--4 we cut the Tier-1 fee from \$1,770
+to \$415 a world: we stopped losing money at the Tier-1, signed peerings, and
+used shared caches. In Rounds 5--8 we sold what we owned (cache access, cross-ring
+routes, a microwave link) and added delivery clauses to what we bought.
+Round 9 was the end game. We guarded against partners who no longer had a reason
+to deliver, and our score fell 20 points.
+
+\section*{Round by round}
+
+\rnd{Round 1 (Nov 10, practice)}{sum 234.8}
+\dec We ran the starter's usual rule with our own diary logger. We didn't yet
+know whether the website's logs would show where traffic was dropped, so we
+logged offered routes, border probes, delivery and drop records ourselves. We
+peered with every neighbour who would sign: 6--9 of 11 per world. We declined an
+early offer that demanded 90\% on-time delivery, because our switch couldn't
+promise it yet.\\
+\lrn The Tier-1 fee (\$1,522--1,862 per world) was our largest cost. Our
+Web/Video left through the Tier-1 arrived on time only 82--92\% of the time, against
+94--98\% through peers. Home Web/Video pays \$1/Mb, but the Tier-1 charges \$1.50/Mb
+in each direction, so every such Mb we sent there lost money. W4, our best-peered
+world, had the lowest fee and the highest score (72.4). Crossing failures hit 2 of
+4 worlds but lasted only 1.3--1.6\,s. Local runs valued each missing adjacent peer
+at about \$125 a round and a missing sector-mate at about \$600.\\
+\chg Drop Web/Video at our Tier-1 exits but keep Calls (\$35/Mb). Chase every
+missing peering, the W3 sector-mate first. In Auction 1 the repair crews went to
+\$98 and we lost them; we kept our credits and bought only small upgrades (a
+private interconnect port, cable, buffer and memory) at 4--19\,cr.
+
+\rnd{Round 2 (Nov 12)}{sum 309.6}
+\dec We shipped the Tier-1 class drop and a queue sizer that resizes each port's
+queues from per-queue drops. In W1 we swapped routes with LAN Lords (AS10): our
+sector-0 peer routes for theirs. Our first backup-transit offers went unsigned: partners didn't see them
+before the cutoff.\\
+\lrn The Tier-1 fee fell from \$1,770 to \$769 a world, and every world gained \$360--970 of
+utility (W1 \$1,503 to \$2,461). Avoiding the Tier-1 was the lever. W3 (63.4) lagged
+because sector-mate 14 still had not peered. Unsolicited offers needed a chat
+message to get signed. An AI seat (GPT) offered us very cheap transit, which told
+us the going prices were below what the traffic was worth.\\
+\chg Lean on transit agreements: sell spare capacity, and buy cross-ring reach
+only where it replaces Tier-1 traffic.
+
+\rnd{Round 3 (Nov 17; heavier failures, agreements as files)}{sum 340.5}
+\dec We bought W2 cross-ring transit from 123455 and RedBull's microwave
+(\$0.85/Mb). We kept RedBull's routes local-only, so no neighbour could reach a
+link we pay for through us. We sold W4 transit to Rapid Otters (\$0.50/Mb, cap
+\$300) and 123455. We signed W1 peering with LAN Lords, and backup transit with opposite-pass sector-mates:
+W3 both ways with Stray Otters (\$0.60/\$0.60/\$15/\$4 per on-time Mb for
+Web/Video/Calls/Trading), and W4 sold to boneless. We re-sent peering to every
+neighbour still missing; a tool cross-checked them against the map. Switch: exits
+now break rank ties toward the lower MED. In kit storm runs this moved backup
+delivery from 2--51\% on time to 100\% (+\$22--241 per storm). We held back a
+heartbeat failover PR: it showed no measured gain, and a false alarm could hold a
+working link down.\\
+\lrn W1 and W4 gained most (87.6, 95.1). An unsigned W4 sector-neighbour and the
+W3 gaps still cost us. A peering beside a transit file with the same team labels
+the pair as peers, so routes go out under the wrong label. We had to watch the
+labels, not just the prices.\\
+\chg Started the decision log. For Auction 2 we priced each item in dollars per
+round. A shared cache cuts Tier-1 content by about 40\%. A cross-ring link earned
+only about \$25 per transit customer plus \$28 of our own traffic, not worth its
+price to us.
+
+\rnd{Round 4 (Nov 19; Auction 2 hardware live)}{sum 388.4}
+\dec In Auction 2 we organised joint bids for five shared caches, one or two per
+world, at 25\,cr per partner, with us as owner and installer. We also won repair
+crews in all four worlds and low-latency access in W3. We signed a 3-round W1
+transit file from Network Champions (NCH, \#1139, \$0.80 per on-time Mb, cap
+\$600) for cross-ring reach, and bought W2 transit from GPT 1 (\$0.65 per on-time Mb).\\
+\lrn The caches halved our Tier-1 Mb in W2 (389 to 171) and W3 (539 to 271);
+W3 jumped from 76.3 to 105.9. Each cache sends about 120 Mb a round per partner, always
+from west access. W1 fell from 87.6 to 81.8. NCH's bill was larger than the Tier-1 fee it
+saved, and our counter (\$0.70, cap \$300, one round) went unsigned, so a 3-round file
+locked in a loss.\\
+\chg Never sign multi-round paid files without a sim. Turn the caches, which we
+host and carry, into a product.
+
+\rnd{Round 5 (Nov 30)}{sum 419.9}
+\dec A cache gate in the switch now serves cache traffic only to partners with a
+cache-access or transit file. Cache access cost \$0.75/Mb on the expected cache Mb, scaled
+by the on-time share of our traffic to them, capped at \$90 a round (\$144 with
+two caches). A TA confirmed that selling access to jointly bought hardware is
+allowed; we told each partner in chat what they saved (\$180--288 a round in
+Tier-1 fees). We set a sales menu for every world. Near transit cost \$0.50/Mb and
+full transit with our cross-ring routes \$0.85--0.90/Mb, both billed only above the
+first 80--160 Mb a round that peering already carried. Bmobile (W1, W4), spatulameow
+(W2, W3), jknetwork (\$50 cap) and Packet Lanterns (billed on on-time Mb only, at
+their request) signed. A jknetwork switch had sent our backup packets straight
+back on the same link, so our backup files stopped paying for loops. We adopted a principle: judge a deal on traffic, price and
+each side's gain, never on what our switch does today. A needed switch change is a
+follow-up with its own deadline.\\
+\lrn Every world scored 94--116. Receipts rose to \$148--543 a world. We declined W4 Rapid Otters' transit
+renewal too late: it ran another round while we paid for traffic between our own
+towns. About 250 credits sat idle in each world.\\
+\chg End every peering that sits beside a transit file. Price caps from
+measured volume.
+
+\rnd{Round 6 (Dec 2)}{sum 443.7}
+\dec In W4 we declined LAN Lords' free peering and kept its transit (\#1438),
+and replaced GPT 1's peering with full transit (\$0.50 per on-time Mb, cap
+\$250). We sold W1 network full transit (\$0.80, cap \$400) and W2 Burst Lanterns
+cache access plus transit. When Bmobile declined its renewal we held our price
+floor and settled on \$85 for one round of cache access. Race control allowed
+dumping, blackholing and throttling from this round, and added border reports.\\
+\lrn Every world improved; W4 reached 128.5. Every payment reproduced from the
+meter readings. The caps left money on the table: network's \$400 cap bound at
+956 Mb, and NCH's bill rose \$289. Burst Lanterns was billed under both of its
+files at once (\$400), which they later raised with us. Nobody dumped on us, and
+our own unannounced traffic was 0.\\
+\chg Auction 3, the last: we co-bid a W1 microwave link from IXP 2 to IXP 6 with
+bevo\_baddies (434\,cr), and paid 262\,cr of Rapid Otters' W3 microwave. Three-party
+bids outbid us in W2 and W4.
+
+\rnd{Round 7 (Dec 4)}{sum 473.7}
+\dec We sold microwave transit to the IXP 6 teams (\$0.70 per on-time Mb, cap
+\$250; \$0.20 to our co-owner bevo\_baddies) and cross-ring transit to W1
+neighbours. Our switch reads a signed-buyer list, so only paying teams get
+customer routes. NCH's routes go only to buyers paying at least NCH's price, so we
+never resell below cost. This round we built the counterfactual simulator: we had
+sent the microwave offers on judgment, and wanted numbers for the next ones.\\
+\lrn W1 rose from 100.5 to 120.2 on the microwave sales. The replays showed where
+our traffic died. 22--35\% of the Web/Video that microwave buyers handed us was
+dropped in our inbound microwave queue. GPT 1 lost 46\% of what we handed it in W2.
+Our file paid only for on-time Mb, but our homes and companies lost that traffic. The sim put
+\#1139 at +\$162 a round if it were gone, but it was locked until Round 9.\\
+\chg Add delivery clauses to everything we buy. Queue the microwave by price.
+
+\rnd{Round 8 (Dec 7)}{sum 500.3, our best}
+\dec We tied every purchase to delivery. We declined GPT 1's W2 renewal and signed
+its counter: \$0.50 per on-time Mb, cap \$150, saving about \$32 a round. W3 123455's
+new file bills our traffic only when it arrives on time. The switch
+queued the microwave by price (sim +\$49) and stopped announcing our buyers to NCH
+(sim +\$151): about 185 Mb had come in from NCH for a buyer already at its cap. We
+sold the far side of the microwave at \$0.75 for every Mb crossed (Lucky Comets,
+Packet Lanterns) and jknetwork at \$0.70 per on-time Mb. We let our private
+interconnects sit, because the replays showed no border link near full.\\
+\lrn W1 reached 148.3 on \$1,638 of receipts. But the microwave still dropped
+556 of 1,023 Mb going out. Prices with no on-time clause pay us even when we
+drop the traffic. Prices without a refund cost us when a partner drops ours.
+123455 declined to renew W1 peering, leaving us no W1 link with them for Round 9.\\
+\chg For the last round, assume every partner does the worst its file and its
+switch allow.
+
+\rnd{Round 9 (Dec 9, last)}{sum 480.5}
+\dec Our end-game rule: count only what is signed, metered and capped; assume the
+worst from each partner; do nothing we couldn't explain line by line to course
+staff, so every chat line had to be true. We offered replacement buy files at \$0.50 per
+on-time Mb, with a free allowance sized to past peering volume and a \$0.50 refund
+per Mb of ours delivered late or lost, so a blackholing seller pays us back. We
+also offered one-round transit to the human peers we had no paid file with, at
+\$0.60--0.85/Mb, and asked GPT 2 to move from \$0.50 to \$0.75. We simulated most
+offers before sending them. The sim showed
+that listing non-signers as buyers cost W4 \$871, so we listed only signers.
+The switch dropped inbound traffic from buyers billed per Mb crossed, when its
+selected exit was a paid provider and no free route existed. That traffic was already billed, and carrying it
+would cost us money.\\
+\lrn We fell 20 points. W1 dropped from 148.3 to 137.5. Without 123455, NCH's
+inbound rose from 165 to 308 Mb (+\$94 on \#1139), as predicted. The drop rule ran and cut
+our Tier-1 fee by \$34. But buyers sent less (Bmobile and Packet Lanterns about 40\%
+less, Lucky Comets nothing), and W1 receipts fell from \$1,638 to \$1,348. Losses
+on non-buyer traffic also rose, and we haven't traced why. GPT 2 accepted \$0.75 in W2 and W4 and Rapid Otters took \$0.60 in W4,
+but few of the other offers were signed. Late in a season, the deals that
+pay are the ones already in force.
+
+\section*{What we would keep and change}
+
+\begin{itemize}
+\item \textbf{Keep:} measure before deciding. The Tier-1 class drop, the caches and the
+microwave each came from a statement line we could point to. The decision log and
+the paired simulator kept a two-person team consistent across 36 world-rounds.
+\item \textbf{Change:} put delivery clauses and short terms on every paid file from
+the start. NCH's 3-round file and GPT 1's lossy transit cost us more than any
+switch bug did. Queue the microwave from its first round: its inbound losses showed
+up in our Round 7 replay a round before we fixed them.
+\end{itemize}
+
+\clearpage
+\appendix
+\section*{Appendix A. Team chat by round}
+
+Summaries of our team chat (\texttt{a4-notes/chat-archive/transcript.md}), by the
+round each conversation led up to.
+
+\begin{description}[style=nextline,leftmargin=1em]
+\item[Round 1] We set goals for the first day: a base switch, a logger good
+enough to see what traffic looks like, and upper bounds for Auction 1 bids. We
+were unsure whether the website's logs and replays would be enough, so we logged
+everything ourselves. We nearly declined a partner's 90\%-on-time offer, then took it after
+telling them our switch was untested. We found queue changes
+alone did little, because the traffic has no congestion control.
+\item[Round 2] Auction 1: we planned to spend about 50\,cr in three worlds and save in
+one, matched repair-crew bids up to about 60, and lost when prices reached 98. We
+shared an artifact estimating each hardware item's value. Arnav's PR \#43 stopped
+customer traffic going out through the Tier-1. Karmanyaah flagged that dropping
+company traffic hurts our $q^2$ share. We then dropped only Web/Video, where we
+lose per Mb.
+\item[Round 3] After Round 2 (places 10, 10, 16 and 1 in the four worlds) we
+decided to lean on transit and sell spare capacity cheaply. We discussed how far
+to push within the rules ("up to the bound of not getting flagged and reversed")
+versus behaving like real-world providers to reach stable agreements. We noted
+that prices were now hidden on the ledger and that teams under-priced. We found
+and fixed peering offers missing in three sectors, agreed bidirectional backup
+with Stray Otters (\$0.60/\$0.60/\$15/\$4), and reasoned about failover: keep
+Web/Video/Trading on a link that just died (we won't pay the Tier-1 for them),
+but move Calls to the Tier-1.
+\item[Round 4] Auction 2: shared caches looked like the best buy. We organised
+joint bids at both IXPs in every world with any partner who said yes, removed a
+line in our files that promised "no later payments", and dropped one partner who
+wanted to own the cache. The haul was repair crews and five caches. We worried that
+the top W4 teams had pooled a cache together, and expected cross-ring links to
+become commodities.
+\item[Round 5] We split the work. Karmanyaah took backup buying and selling,
+transit sales and cache sales; Arnav took transit buying, peering and the 9:50~PM
+switch build. We debated how to price the caches. The options were a gradual
+rise, a high price from the start, or a game of chicken between paid and free offers. We settled on
+cache access tied to measured value, with a TA's confirmation that it was
+allowed, and messages telling each partner their own savings. Arnav chose not to
+tell an AI seat we had transit relationships we did not have.
+\item[Round 6] We declined Rapid Otters' W4 renewal, because we were paying for traffic
+between our own towns. We moved from peer-plus-transit to transit-only with
+providers. With no auctions after Auction 3, we decided to spend our credits.
+Bmobile was held to \$85 for cache access, keeping a 50-cent floor for later
+rounds. W1 network paid \$400.
+\item[Round 7] Auction 3: three-party bids won W2 and W4; we got the W1 microwave and a
+share of W3's. Karmanyaah built the counterfactual simulator and sent the
+microwave sales. We worked async in shifts.
+\item[Round 8] Round 7 findings: we were losing traffic inside GPT 1 (W2) and NCH (W3).
+We decided to add refund clauses whenever we buy, and to harden our files in case
+other teams dropped traffic in Round 9. 123455 declined W1 peering for Round 9.
+\item[Round 9] We expected others to throttle and blackhole us in the last round.
+Our plan was to sell to everyone, keep cache access flowing to buyers, add refund
+clauses, and drop traffic that earns us nothing. Drafts that said our price was lower than other
+customers paid were rewritten, because it was not.
+\end{description}
+
+\section*{Appendix B. Commits by round}
+
+Every non-merge commit on our main branch from Nov 9 to Dec 11 (361), grouped by
+the round whose cutoff it preceded. Dates are Central Time. Generated by
+\texttt{reports/final/build\_appendix.py}.
+
+{\footnotesize
+\input{appendix-commits.tex}
+}
+
+\end{document}
