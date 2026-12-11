@@ -7,6 +7,7 @@ old theories, snapshot dashboards and one-off experiments are in
 | File | Purpose |
 |---|---|
 | [round-decisions.md](round-decisions.md) | Running log of each round's decisions, reasons and follow-ups |
+| [chat-archive/](chat-archive/README.md) | Our Discord DMs during A4 (Nov 9 – Dec 10), filtered, with the screenshots and wasm files posted there |
 | [round-4-findings.md](round-4-findings.md) | Round 4 results by world, each finding labelled business or switch; scripts in [tools/replay_analysis/](../tools/replay_analysis/) |
 | [money-audit-r5.md](money-audit-r5.md) | Money still on the table after Round 5, ranked by dollars per unit of effort, with the click list |
 | [round-9-todo.md](round-9-todo.md) | **Start here for Round 9** (last round, cutoff Wed Dec 9, 22:00 CT): checks after the R8 results, agreements, switch, analysis |
