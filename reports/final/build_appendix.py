@@ -43,36 +43,30 @@ def escape_latex(text):
 
 def read_commits():
     git_command = ["git", "-C", str(REPORT_DIR), "log", "--no-merges", "--reverse",
-                   f"--since={SEASON_START}", "--format=%h%x1f%aI%x1f%an%x1f%s"]
+                   f"--since={SEASON_START}", "--format=%h%x1f%aI%x1f%s"]
     result = subprocess.run(git_command, capture_output=True, text=True)
     if result.returncode != 0:
         sys.exit(f"git log failed: {result.stderr.strip()}")
     rows = [line.split("\x1f") for line in result.stdout.splitlines() if line]
-    malformed = [row for row in rows if len(row) != 4]
+    malformed = [row for row in rows if len(row) != 3]
     if malformed:
         sys.exit(f"unexpected git log line: {malformed[0]}")
-    return [{"sha": sha, "at": parse_utc(date), "author": author, "subject": subject}
-            for sha, date, author, subject in rows]
+    return [{"sha": sha, "at": parse_utc(date), "subject": subject} for sha, date, subject in rows]
 
 
 def round_label_for(commit_time):
     return next(label for label, cutoff in ROUND_CUTOFFS if commit_time < parse_utc(cutoff))
 
 
-def short_author(name):
-    return "Karmanyaah" if name.startswith("Karmanyaah") else name if name == "Claude" else "Arnav"
-
-
 def commit_row(commit):
     central_date = commit["at"].astimezone(CENTRAL_TIME).strftime("%m-%d")
-    return (f"\\texttt{{{commit['sha']}}} & {central_date} & {short_author(commit['author'])} & "
-            f"{escape_latex(commit['subject'])} \\\\")
+    return f"\\texttt{{{commit['sha']}}} & {central_date} & {escape_latex(commit['subject'])} \\\\"
 
 
 def round_section(label, commits):
     header = (f"\\subsection*{{{escape_latex(label)}: {len(commits)} commits}}\n"
-              "\\begin{longtable}{@{}l l l p{0.70\\linewidth}@{}}\n"
-              "\\toprule Commit & Date & Author & Summary \\\\ \\midrule\\endhead\n")
+              "\\begin{longtable}{@{}l l p{0.80\\linewidth}@{}}\n"
+              "\\toprule Commit & Date & Summary \\\\ \\midrule\\endhead\n")
     return header + "\n".join(commit_row(commit) for commit in commits) + "\n\\bottomrule\n\\end{longtable}\n"
 
 

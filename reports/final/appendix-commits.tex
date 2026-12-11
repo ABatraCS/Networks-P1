@@ -1,421 +1,423 @@
 \subsection*{Round 1 (Tue Nov 10, 20:00 CT): 47 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{8b47c7a} & 11-09 & Arnav & Provided Arena \\
-\texttt{20e0991} & 11-09 & Karmanyaah & Add A4 handouts: main, hardware, and website guide \\
-\texttt{a889512} & 11-09 & Karmanyaah & Remove macOS metadata and ignore generated artifacts \\
-\texttt{a613ceb} & 11-09 & Karmanyaah & Add A4 submission with class queues and internal failover \\
-\texttt{603db55} & 11-09 & Karmanyaah & Add a4-notes with microwave-vs-ring interactive map, tests and notes \\
-\texttt{fd67785} & 11-09 & Karmanyaah & Microwave map: hop-reach chart, map views, traffic table, click-to-set-origin \\
-\texttt{272ef12} & 11-10 & Arnav & docs(a4-notes): Add A4 switch logging notes \\
-\texttt{4b72b7e} & 11-10 & Karmanyaah & a4-notes: findings on microwave value, transit vs peering, backup transit \\
-\texttt{636b170} & 11-10 & Karmanyaah & Consolidate A4 switch modules and record Round 1 burndown \\
-\texttt{9993773} & 11-10 & Karmanyaah & Implement A4 border failover and mixed-peer validation \\
-\texttt{fb7322c} & 11-10 & Arnav & docs(a4-notes): Add A4 log design and analysis plan \\
-\texttt{bac3069} & 11-10 & Arnav & feat(a4-replay): Add border ledger and Tier-1 cost map from replays \\
-\texttt{febcb1f} & 11-10 & Arnav & docs(a4-notes): Record replay analyzer status in log plan \\
-\texttt{3ba2c07} & 11-10 & Arnav & feat(a4-switch): Add diary log encoder with per-switch share \\
-\texttt{61fb47c} & 11-10 & Arnav & feat(a4-switch): Log link beliefs, border state and counts to diary \\
-\texttt{2074253} & 11-10 & Arnav & test(a4-diary): Measure diary volume in a practice run with failures \\
-\texttt{6c35b33} & 11-10 & Arnav & feat(a4-replay): Decode diary logs and join with true link outages \\
-\texttt{ee6cd46} & 11-10 & Arnav & docs(a4-notes): Record diary format, volume and dry-run checklist \\
-\texttt{567e1df} & 11-10 & Arnav & feat(a4-switch): Keep diary bytes 7-bit and log drops, injection, routes \\
-\texttt{0440de5} & 11-10 & Arnav & feat(a4-replay): Decode diary format 2 from the website's log text \\
-\texttt{4e98cda} & 11-10 & Arnav & docs(a4-notes): Record website log transform and diary format 2 \\
-\texttt{286c6f7} & 11-10 & Arnav & docs(a4-notes): Add diary format 3 implementation spec \\
-\texttt{fd300d4} & 11-10 & Arnav & fix(a4-switch): Double backslashes and count raw bytes in diary format 3 \\
-\texttt{012113d} & 11-10 & Arnav & feat(a4-switch): Add selfcheck and coverage diary records \\
-\texttt{df080c2} & 11-10 & Arnav & feat(a4-switch): Log offered routes and border ports in the diary \\
-\texttt{a6218a6} & 11-10 & Arnav & feat(a4-switch): Add sampled trace marking stage \\
-\texttt{301c825} & 11-10 & Arnav & feat(a4-switch): Aggregate sampled trace replies \\
-\texttt{cfe323d} & 11-10 & Arnav & feat(a4-switch): Log delivery and drop cause records \\
-\texttt{0ef7d71} & 11-10 & Arnav & feat(a4-switch): Sample busy classes less often than rare ones \\
-\texttt{9ed4098} & 11-10 & Arnav & feat(a4-replay): Decode delivery and drop cause records \\
-\texttt{72f9da0} & 11-10 & Arnav & docs(a4-notes): Document delivery records and step 4 measurements \\
-\texttt{697b88e} & 11-10 & Arnav & feat(a4-switch): Log one-way hello delay per internal port \\
-\texttt{e8dfd7a} & 11-10 & Arnav & feat(a4-switch): Log border probe counts and round-trip time \\
-\texttt{8b6bea4} & 11-10 & Arnav & feat(a4-switch): Log injection refusals per protocol only \\
-\texttt{90540b4} & 11-10 & Arnav & docs(a4-notes): Document link delay, border RTT and the inject cut \\
-\texttt{c0f1ee2} & 11-10 & Arnav & test(a4-switch): Send timestamped hellos in the border stress tests \\
-\texttt{4e382a0} & 11-10 & Arnav & feat(a4-replay): Decode the website's repr-style log escaping \\
-\texttt{cbcecb6} & 11-10 & Arnav & feat(a4-switch): Write diary format 4 without doubled backslashes \\
-\texttt{b28d760} & 11-10 & Arnav & feat(a4-switch): Write delivery and measurement snapshots on change \\
-\texttt{515e963} & 11-10 & Arnav & feat(a4-switch): Rotate sampled classes every 250 ms \\
-\texttt{16ea617} & 11-10 & Arnav & fix(a4-switch): Write snapshots every 1250 ms, not every 10 s \\
-\texttt{16d7cf0} & 11-10 & Arnav & feat(a4-switch): Probe all 256 bytes and report what survived \\
-\texttt{fdf4785} & 11-10 & Arnav & docs(a4-notes): Add format 4 decode checks and status \\
-\texttt{7297e5b} & 11-10 & Arnav & chore(a4-notes): Add the 2026-11-10 website dry-run logs \\
-\texttt{80335a6} & 11-10 & Arnav & feat(a4-switch): Diary logging and decoder for Round 1 (\#39) \\
-\texttt{0b67dfa} & 11-10 & Arnav & docs(agents): Load the A4 rule book and website ban for agents (\#40) \\
-\texttt{e69c860} & 11-10 & Arnav & test(a4-replay): Decode the V5 and Round 1 website logs as fixtures (\#41) \\
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{8b47c7a} & 11-09 & Provided Arena \\
+\texttt{20e0991} & 11-09 & Add A4 handouts: main, hardware, and website guide \\
+\texttt{a889512} & 11-09 & Remove macOS metadata and ignore generated artifacts \\
+\texttt{a613ceb} & 11-09 & Add A4 submission with class queues and internal failover \\
+\texttt{603db55} & 11-09 & Add a4-notes with microwave-vs-ring interactive map, tests and notes \\
+\texttt{fd67785} & 11-09 & Microwave map: hop-reach chart, map views, traffic table, click-to-set-origin \\
+\texttt{272ef12} & 11-10 & docs(a4-notes): Add A4 switch logging notes \\
+\texttt{4b72b7e} & 11-10 & a4-notes: findings on microwave value, transit vs peering, backup transit \\
+\texttt{636b170} & 11-10 & Consolidate A4 switch modules and record Round 1 burndown \\
+\texttt{9993773} & 11-10 & Implement A4 border failover and mixed-peer validation \\
+\texttt{fb7322c} & 11-10 & docs(a4-notes): Add A4 log design and analysis plan \\
+\texttt{bac3069} & 11-10 & feat(a4-replay): Add border ledger and Tier-1 cost map from replays \\
+\texttt{febcb1f} & 11-10 & docs(a4-notes): Record replay analyzer status in log plan \\
+\texttt{3ba2c07} & 11-10 & feat(a4-switch): Add diary log encoder with per-switch share \\
+\texttt{61fb47c} & 11-10 & feat(a4-switch): Log link beliefs, border state and counts to diary \\
+\texttt{2074253} & 11-10 & test(a4-diary): Measure diary volume in a practice run with failures \\
+\texttt{6c35b33} & 11-10 & feat(a4-replay): Decode diary logs and join with true link outages \\
+\texttt{ee6cd46} & 11-10 & docs(a4-notes): Record diary format, volume and dry-run checklist \\
+\texttt{567e1df} & 11-10 & feat(a4-switch): Keep diary bytes 7-bit and log drops, injection, routes \\
+\texttt{0440de5} & 11-10 & feat(a4-replay): Decode diary format 2 from the website's log text \\
+\texttt{4e98cda} & 11-10 & docs(a4-notes): Record website log transform and diary format 2 \\
+\texttt{286c6f7} & 11-10 & docs(a4-notes): Add diary format 3 implementation spec \\
+\texttt{fd300d4} & 11-10 & fix(a4-switch): Double backslashes and count raw bytes in diary format 3 \\
+\texttt{012113d} & 11-10 & feat(a4-switch): Add selfcheck and coverage diary records \\
+\texttt{df080c2} & 11-10 & feat(a4-switch): Log offered routes and border ports in the diary \\
+\texttt{a6218a6} & 11-10 & feat(a4-switch): Add sampled trace marking stage \\
+\texttt{301c825} & 11-10 & feat(a4-switch): Aggregate sampled trace replies \\
+\texttt{cfe323d} & 11-10 & feat(a4-switch): Log delivery and drop cause records \\
+\texttt{0ef7d71} & 11-10 & feat(a4-switch): Sample busy classes less often than rare ones \\
+\texttt{9ed4098} & 11-10 & feat(a4-replay): Decode delivery and drop cause records \\
+\texttt{72f9da0} & 11-10 & docs(a4-notes): Document delivery records and step 4 measurements \\
+\texttt{697b88e} & 11-10 & feat(a4-switch): Log one-way hello delay per internal port \\
+\texttt{e8dfd7a} & 11-10 & feat(a4-switch): Log border probe counts and round-trip time \\
+\texttt{8b6bea4} & 11-10 & feat(a4-switch): Log injection refusals per protocol only \\
+\texttt{90540b4} & 11-10 & docs(a4-notes): Document link delay, border RTT and the inject cut \\
+\texttt{c0f1ee2} & 11-10 & test(a4-switch): Send timestamped hellos in the border stress tests \\
+\texttt{4e382a0} & 11-10 & feat(a4-replay): Decode the website's repr-style log escaping \\
+\texttt{cbcecb6} & 11-10 & feat(a4-switch): Write diary format 4 without doubled backslashes \\
+\texttt{b28d760} & 11-10 & feat(a4-switch): Write delivery and measurement snapshots on change \\
+\texttt{515e963} & 11-10 & feat(a4-switch): Rotate sampled classes every 250 ms \\
+\texttt{16ea617} & 11-10 & fix(a4-switch): Write snapshots every 1250 ms, not every 10 s \\
+\texttt{16d7cf0} & 11-10 & feat(a4-switch): Probe all 256 bytes and report what survived \\
+\texttt{fdf4785} & 11-10 & docs(a4-notes): Add format 4 decode checks and status \\
+\texttt{7297e5b} & 11-10 & chore(a4-notes): Add the 2026-11-10 website dry-run logs \\
+\texttt{80335a6} & 11-10 & feat(a4-switch): Diary logging and decoder for Round 1 (\#39) \\
+\texttt{0b67dfa} & 11-10 & docs(agents): Load the A4 rule book and website ban for agents (\#40) \\
+\texttt{e69c860} & 11-10 & test(a4-replay): Decode the V5 and Round 1 website logs as fixtures (\#41) \\
 \bottomrule
 \end{longtable}
 
 \subsection*{Round 2 (Thu Nov 12, 10:00 CT): 16 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{f9e4e51} & 11-11 & Karmanyaah & Add Round 1 reconstruction, archive runs, and integrate Tier-1 filtering \\
-\texttt{53887b3} & 11-11 & Karmanyaah & docs(a4-notes): Add far-sector transit analysis TODOs \\
-\texttt{76631c5} & 11-11 & Karmanyaah & Archive timestamped A4 world maps and reconstruct agreement links \\
-\texttt{39ed45d} & 11-11 & Karmanyaah & docs(a4-notes): Add backup transit TODOs and the case against slowing rivals \\
-\texttt{95d772d} & 11-12 & Karmanyaah & Keep W2 AS19 connectivity local to our own endpoints \\
-\texttt{9cc2dc1} & 11-12 & Karmanyaah & Swap routes with AS10 in W1: sector-0 peer routes out, AS10 back \\
-\texttt{46f6799} & 11-12 & Karmanyaah & feat(a4-diary): Log program memory and route MED (format 6) \\
-\texttt{09aa5f0} & 11-12 & Karmanyaah & Sync November 12 A4 world snapshots and agreement references \\
-\texttt{fc4a1db} & 11-11 & Claude & feat(a4-switch): Size each port's queues at runtime from per-queue drops \\
-\texttt{61943fb} & 11-11 & Claude & Leave trace sampling out of the default A4 build \\
-\texttt{a1b3bfa} & 11-11 & Claude & Report the queue sizer's gain per run in the README \\
-\texttt{f439757} & 11-11 & Claude & Keep trace sampling on by marking in the fourth pipeline stage \\
-\texttt{2a258e2} & 11-12 & Karmanyaah & test(a4-home-tier1): Expect four pipeline stages \\
-\texttt{a53a8b4} & 11-11 & Arnav & feat(a4-switch): Drop money-losing classes at our Tier-1 exits \\
-\texttt{3c541cb} & 11-12 & Karmanyaah & fix(a4-switch): Keep Calls on the Tier-1 by default \\
-\texttt{085ee3a} & 11-12 & Karmanyaah & refactor(a4-switch): Replace the home Tier-1 filter with the class drop \\
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{f9e4e51} & 11-11 & Add Round 1 reconstruction, archive runs, and integrate Tier-1 filtering \\
+\texttt{53887b3} & 11-11 & docs(a4-notes): Add far-sector transit analysis TODOs \\
+\texttt{76631c5} & 11-11 & Archive timestamped A4 world maps and reconstruct agreement links \\
+\texttt{39ed45d} & 11-11 & docs(a4-notes): Add backup transit TODOs and the case against slowing rivals \\
+\texttt{95d772d} & 11-12 & Keep W2 AS19 connectivity local to our own endpoints \\
+\texttt{9cc2dc1} & 11-12 & Swap routes with AS10 in W1: sector-0 peer routes out, AS10 back \\
+\texttt{46f6799} & 11-12 & feat(a4-diary): Log program memory and route MED (format 6) \\
+\texttt{09aa5f0} & 11-12 & Sync November 12 A4 world snapshots and agreement references \\
+\texttt{fc4a1db} & 11-11 & feat(a4-switch): Size each port's queues at runtime from per-queue drops \\
+\texttt{61943fb} & 11-11 & Leave trace sampling out of the default A4 build \\
+\texttt{a1b3bfa} & 11-11 & Report the queue sizer's gain per run in the README \\
+\texttt{f439757} & 11-11 & Keep trace sampling on by marking in the fourth pipeline stage \\
+\texttt{2a258e2} & 11-12 & test(a4-home-tier1): Expect four pipeline stages \\
+\texttt{a53a8b4} & 11-11 & feat(a4-switch): Drop money-losing classes at our Tier-1 exits \\
+\texttt{3c541cb} & 11-12 & fix(a4-switch): Keep Calls on the Tier-1 by default \\
+\texttt{085ee3a} & 11-12 & refactor(a4-switch): Replace the home Tier-1 filter with the class drop \\
 \bottomrule
 \end{longtable}
 
 \subsection*{Round 3 (Tue Nov 17, 22:00 CT): 76 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{27be5ce} & 11-12 & Arnav & r2 logs from website \\
-\texttt{7d2d57c} & 11-12 & Arnav & docs(plan): Add plan for the local tools site and Money tab. \\
-\texttt{a2a0ca4} & 11-12 & Arnav & docs(plan): Keep round data on the tools/dashboard branch. \\
-\texttt{bbff2cf} & 11-13 & Arnav & feat(money): Load round statements, readings and rules \\
-\texttt{12829c9} & 11-13 & Arnav & feat(money): Break utility into statement lines and reconcile \\
-\texttt{ef0bbc3} & 11-13 & Arnav & feat(money): Rank home, company, fee and per-link losses \\
-\texttt{d23cab4} & 11-13 & Arnav & feat(money): Summarise each round and rank leaks across worlds \\
-\texttt{f6991cb} & 11-13 & Arnav & feat(site): Serve team tools as tabs on localhost \\
-\texttt{c6c3f5b} & 11-13 & Arnav & feat(site): Add Money tab ranking leaks across worlds \\
-\texttt{cb15131} & 11-13 & Arnav & docs(site): Document make site and the Money tab \\
-\texttt{f6f63d4} & 11-13 & Arnav & fix(money): Catch bad statements per round and cross-check rules \\
-\texttt{f790556} & 11-13 & Arnav & fix(site): Show server errors and frame leaks as costs \\
-\texttt{3fa33fc} & 11-16 & Arnav & chore(arena): Splice in the Round 3 update from the course kit \\
-\texttt{64bd5cf} & 11-16 & Arnav & fix(tests): Build agreements and read settlements in the new form \\
-\texttt{52c0e6c} & 11-16 & Arnav & docs(agents): Add the Round 3 briefs to the files agents must read \\
-\texttt{a99bde3} & 11-16 & Karmanyaah & feat(money): Split missed home revenue into intentional and accidental \\
-\texttt{654a8ad} & 11-16 & Karmanyaah & docs from the ta \\
-\texttt{ce4f5aa} & 11-16 & Arnav & gitignored env \\
-\texttt{c7449c2} & 11-16 & Karmanyaah & chore: import A4 harness and consolidate coaching docs \\
-\texttt{0a959d4} & 11-16 & Karmanyaah & refactor(a4): migrate settlement callers to agreement files \\
-\texttt{5d2700c} & 11-16 & Karmanyaah & chore(a4): archive obsolete examples and historical notes \\
-\texttt{b8a2718} & 11-16 & Karmanyaah & chore(a4): remove Round 1 reconstruction and consolidate plans \\
-\texttt{300763e} & 11-16 & Karmanyaah & chore: delete retired plans and root diagnostic log \\
-\texttt{afc561a} & 11-16 & Karmanyaah & chore: ignore local environment file \\
-\texttt{e82723c} & 11-16 & Arnav & docs(agents): Allow game reads through the course read API \\
-\texttt{1fa11fe} & 11-16 & Arnav & feat(money): Fetch round statements and readings from the read API \\
-\texttt{8057790} & 11-16 & Karmanyaah & chore: remove tracked submission build artifacts \\
-\texttt{e39c0ce} & 11-16 & Arnav & docs(notes): Record multi-party agreement and transit chain insights \\
-\texttt{dcbfe65} & 11-16 & Karmanyaah & Add agreement, hardware and traffic views to the team tools site \\
-\texttt{633f69f} & 11-17 & Arnav & docs(notes): Record backup transit value from kit storm runs \\
-\texttt{016ab5b} & 11-17 & Karmanyaah & refactor(runs): flatten round downloads and preserve archive provenance \\
-\texttt{8f85ed7} & 11-17 & Karmanyaah & feat(money): show settlement receipts and counterpart traffic history \\
-\texttt{41fb91f} & 11-17 & Karmanyaah & feat(traffic): compare replay observations with rule-defined demand \\
-\texttt{4891b41} & 11-17 & Karmanyaah & feat(site): add replay network usage and intentional-drop accounting \\
-\texttt{acf1df2} & 11-17 & Karmanyaah & feat(agreements): add mutual backup drafts for all four worlds \\
-\texttt{12532a8} & 11-17 & Karmanyaah & feat(agreements): add capped World 1 Badgers transit draft \\
-\texttt{4d23f36} & 11-17 & Karmanyaah & docs(notes): record backup products and pricing hypotheses \\
-\texttt{db9bb1b} & 11-17 & Karmanyaah & docs(notes): Add backup transit valuation, one-way agreement files and kit blockers \\
-\texttt{7314e97} & 11-17 & Arnav & chore(data): Move the API snapshot out of runs/ \\
-\texttt{4454511} & 11-17 & Karmanyaah & docs(notes): Drop negligible Amazon/Netflix q from backup valuation \\
-\texttt{95ae984} & 11-17 & Arnav & docs(notes): Add south-pass neighbour standings to backup transit notes \\
-\texttt{e7a7b65} & 11-17 & Arnav & docs(notes): Point backup section of INSIGHTS.md to backup-transit.md \\
-\texttt{e3e5988} & 11-17 & Karmanyaah & docs(notes): Count Calls at home pay only and simplify backup messages \\
-\texttt{9b8ebb7} & 11-17 & Karmanyaah & docs(notes): Record the confirmed Round 3 cutoff (22:00 CT) \\
-\texttt{1b53131} & 11-17 & Karmanyaah & Break exit-rank ties toward the lower MED \\
-\texttt{5ff1ac1} & 11-17 & Karmanyaah & docs(notes): Record the MED tie-break fix and its measurements \\
-\texttt{f8ff3df} & 11-17 & Karmanyaah & feat(network): show destinations of non-cost drops in switch details \\
-\texttt{8e07827} & 11-17 & Karmanyaah & feat(traffic): rank home and company income opportunities \\
-\texttt{9ea099b} & 11-17 & Karmanyaah & docs(notes): Record that transit files bill direct peer traffic \\
-\texttt{b507010} & 11-17 & Karmanyaah & feat(agreements): Add ordered mutual-backup drafts and BLA-terms one-way backup \\
-\texttt{0fbca56} & 11-17 & Arnav & gitignored examples/agreements \\
-\texttt{de8777b} & 11-17 & Arnav & whoops gitignored the wrong thing \\
-\texttt{9a9656c} & 11-17 & Arnav & chore(git): Hide untracked agreement scratch files \\
-\texttt{82117c3} & 11-17 & Arnav & feat(agreements): Set Round 3 terms for one-way backup files \\
-\texttt{12f010b} & 11-17 & Karmanyaah & feat(agreements): Add ordered-chain transit with per-class prices \\
-\texttt{79879f8} & 11-17 & Karmanyaah & feat(microwave-map): Show real world layouts and rank chain transit \\
-\texttt{3af6b9d} & 11-17 & Karmanyaah & docs(notes): Record chain transit kit run and Trading value \\
-\texttt{43b5b98} & 11-17 & Karmanyaah & docs(notes): Record why a middle reseller should sign two files \\
-\texttt{c7a70af} & 11-17 & Karmanyaah & docs(w4): Value Rapid Otters transit; load the API key from .env \\
-\texttt{f65ffb1} & 11-17 & Karmanyaah & docs(w4): Add Rapid Otters' Round 3 partners and sector-5 buy value \\
-\texttt{570e672} & 11-17 & Karmanyaah & Add transit route exposure analysis to local viewer \\
-\texttt{afc0072} & 11-17 & Karmanyaah & Add live Urgent agreement priorities to tools viewer \\
-\texttt{0a19e4d} & 11-17 & Karmanyaah & docs(w4): Summarize Rapid Otters deals at the top of the notes \\
-\texttt{4abb7f8} & 11-17 & Karmanyaah & Load local API key configuration through the harness \\
-\texttt{177252f} & 11-17 & Karmanyaah & Show compact world status counts for each urgent category \\
-\texttt{66e1b20} & 11-17 & Arnav & documented mutual backup \\
-\texttt{2c273ba} & 11-17 & Karmanyaah & docs(w4): Weigh Rapid Otters' \$0.50 transit and swap offer \\
-\texttt{48d77a9} & 11-17 & Karmanyaah & feat(agreements): Add World 1 chain drafts through Rapid Otters' microwave \\
-\texttt{96a2291} & 11-17 & Karmanyaah & docs(w4): Log the Rapid Otters transit deal and \#876 validation \\
-\texttt{b542e38} & 11-17 & Karmanyaah & feat(policy): Export routes to Rapid Otters for W4 transit file \#873 \\
-\texttt{de388a8} & 11-17 & Karmanyaah & docs(policy): Mark the W4 Rapid Otters exports Round 3 only, under file \#876 \\
-\texttt{c969f39} & 11-17 & Arnav & docs(notes): Add a running round decision log and keep agents on it \\
-\texttt{f6f7350} & 11-17 & Karmanyaah & feat(policy): Keep RedBull's W2 microwave routes local-only (W2-EXPORT-002) \\
-\texttt{a027736} & 11-17 & Arnav & docs(notes): Add log of hardball tactics and their rule status \\
-\texttt{4857bc8} & 11-17 & Karmanyaah & docs(notes): Log the Round 3 switch build, the W2 RedBull rule and the held PRs \\
-\texttt{257a563} & 11-17 & Karmanyaah & docs(notes): Mark the Round 3 switch build as uploaded \\
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{27be5ce} & 11-12 & r2 logs from website \\
+\texttt{7d2d57c} & 11-12 & docs(plan): Add plan for the local tools site and Money tab. \\
+\texttt{a2a0ca4} & 11-12 & docs(plan): Keep round data on the tools/dashboard branch. \\
+\texttt{bbff2cf} & 11-13 & feat(money): Load round statements, readings and rules \\
+\texttt{12829c9} & 11-13 & feat(money): Break utility into statement lines and reconcile \\
+\texttt{ef0bbc3} & 11-13 & feat(money): Rank home, company, fee and per-link losses \\
+\texttt{d23cab4} & 11-13 & feat(money): Summarise each round and rank leaks across worlds \\
+\texttt{f6991cb} & 11-13 & feat(site): Serve team tools as tabs on localhost \\
+\texttt{c6c3f5b} & 11-13 & feat(site): Add Money tab ranking leaks across worlds \\
+\texttt{cb15131} & 11-13 & docs(site): Document make site and the Money tab \\
+\texttt{f6f63d4} & 11-13 & fix(money): Catch bad statements per round and cross-check rules \\
+\texttt{f790556} & 11-13 & fix(site): Show server errors and frame leaks as costs \\
+\texttt{3fa33fc} & 11-16 & chore(arena): Splice in the Round 3 update from the course kit \\
+\texttt{64bd5cf} & 11-16 & fix(tests): Build agreements and read settlements in the new form \\
+\texttt{52c0e6c} & 11-16 & docs(agents): Add the Round 3 briefs to the files agents must read \\
+\texttt{a99bde3} & 11-16 & feat(money): Split missed home revenue into intentional and accidental \\
+\texttt{654a8ad} & 11-16 & docs from the ta \\
+\texttt{ce4f5aa} & 11-16 & gitignored env \\
+\texttt{c7449c2} & 11-16 & chore: import A4 harness and consolidate coaching docs \\
+\texttt{0a959d4} & 11-16 & refactor(a4): migrate settlement callers to agreement files \\
+\texttt{5d2700c} & 11-16 & chore(a4): archive obsolete examples and historical notes \\
+\texttt{b8a2718} & 11-16 & chore(a4): remove Round 1 reconstruction and consolidate plans \\
+\texttt{300763e} & 11-16 & chore: delete retired plans and root diagnostic log \\
+\texttt{afc561a} & 11-16 & chore: ignore local environment file \\
+\texttt{e82723c} & 11-16 & docs(agents): Allow game reads through the course read API \\
+\texttt{1fa11fe} & 11-16 & feat(money): Fetch round statements and readings from the read API \\
+\texttt{8057790} & 11-16 & chore: remove tracked submission build artifacts \\
+\texttt{e39c0ce} & 11-16 & docs(notes): Record multi-party agreement and transit chain insights \\
+\texttt{dcbfe65} & 11-16 & Add agreement, hardware and traffic views to the team tools site \\
+\texttt{633f69f} & 11-17 & docs(notes): Record backup transit value from kit storm runs \\
+\texttt{016ab5b} & 11-17 & refactor(runs): flatten round downloads and preserve archive provenance \\
+\texttt{8f85ed7} & 11-17 & feat(money): show settlement receipts and counterpart traffic history \\
+\texttt{41fb91f} & 11-17 & feat(traffic): compare replay observations with rule-defined demand \\
+\texttt{4891b41} & 11-17 & feat(site): add replay network usage and intentional-drop accounting \\
+\texttt{acf1df2} & 11-17 & feat(agreements): add mutual backup drafts for all four worlds \\
+\texttt{12532a8} & 11-17 & feat(agreements): add capped World 1 Badgers transit draft \\
+\texttt{4d23f36} & 11-17 & docs(notes): record backup products and pricing hypotheses \\
+\texttt{db9bb1b} & 11-17 & docs(notes): Add backup transit valuation, one-way agreement files and kit blockers \\
+\texttt{7314e97} & 11-17 & chore(data): Move the API snapshot out of runs/ \\
+\texttt{4454511} & 11-17 & docs(notes): Drop negligible Amazon/Netflix q from backup valuation \\
+\texttt{95ae984} & 11-17 & docs(notes): Add south-pass neighbour standings to backup transit notes \\
+\texttt{e7a7b65} & 11-17 & docs(notes): Point backup section of INSIGHTS.md to backup-transit.md \\
+\texttt{e3e5988} & 11-17 & docs(notes): Count Calls at home pay only and simplify backup messages \\
+\texttt{9b8ebb7} & 11-17 & docs(notes): Record the confirmed Round 3 cutoff (22:00 CT) \\
+\texttt{1b53131} & 11-17 & Break exit-rank ties toward the lower MED \\
+\texttt{5ff1ac1} & 11-17 & docs(notes): Record the MED tie-break fix and its measurements \\
+\texttt{f8ff3df} & 11-17 & feat(network): show destinations of non-cost drops in switch details \\
+\texttt{8e07827} & 11-17 & feat(traffic): rank home and company income opportunities \\
+\texttt{9ea099b} & 11-17 & docs(notes): Record that transit files bill direct peer traffic \\
+\texttt{b507010} & 11-17 & feat(agreements): Add ordered mutual-backup drafts and BLA-terms one-way backup \\
+\texttt{0fbca56} & 11-17 & gitignored examples/agreements \\
+\texttt{de8777b} & 11-17 & whoops gitignored the wrong thing \\
+\texttt{9a9656c} & 11-17 & chore(git): Hide untracked agreement scratch files \\
+\texttt{82117c3} & 11-17 & feat(agreements): Set Round 3 terms for one-way backup files \\
+\texttt{12f010b} & 11-17 & feat(agreements): Add ordered-chain transit with per-class prices \\
+\texttt{79879f8} & 11-17 & feat(microwave-map): Show real world layouts and rank chain transit \\
+\texttt{3af6b9d} & 11-17 & docs(notes): Record chain transit kit run and Trading value \\
+\texttt{43b5b98} & 11-17 & docs(notes): Record why a middle reseller should sign two files \\
+\texttt{c7a70af} & 11-17 & docs(w4): Value Rapid Otters transit; load the API key from .env \\
+\texttt{f65ffb1} & 11-17 & docs(w4): Add Rapid Otters' Round 3 partners and sector-5 buy value \\
+\texttt{570e672} & 11-17 & Add transit route exposure analysis to local viewer \\
+\texttt{afc0072} & 11-17 & Add live Urgent agreement priorities to tools viewer \\
+\texttt{0a19e4d} & 11-17 & docs(w4): Summarize Rapid Otters deals at the top of the notes \\
+\texttt{4abb7f8} & 11-17 & Load local API key configuration through the harness \\
+\texttt{177252f} & 11-17 & Show compact world status counts for each urgent category \\
+\texttt{66e1b20} & 11-17 & documented mutual backup \\
+\texttt{2c273ba} & 11-17 & docs(w4): Weigh Rapid Otters' \$0.50 transit and swap offer \\
+\texttt{48d77a9} & 11-17 & feat(agreements): Add World 1 chain drafts through Rapid Otters' microwave \\
+\texttt{96a2291} & 11-17 & docs(w4): Log the Rapid Otters transit deal and \#876 validation \\
+\texttt{b542e38} & 11-17 & feat(policy): Export routes to Rapid Otters for W4 transit file \#873 \\
+\texttt{de388a8} & 11-17 & docs(policy): Mark the W4 Rapid Otters exports Round 3 only, under file \#876 \\
+\texttt{c969f39} & 11-17 & docs(notes): Add a running round decision log and keep agents on it \\
+\texttt{f6f7350} & 11-17 & feat(policy): Keep RedBull's W2 microwave routes local-only (W2-EXPORT-002) \\
+\texttt{a027736} & 11-17 & docs(notes): Add log of hardball tactics and their rule status \\
+\texttt{4857bc8} & 11-17 & docs(notes): Log the Round 3 switch build, the W2 RedBull rule and the held PRs \\
+\texttt{257a563} & 11-17 & docs(notes): Mark the Round 3 switch build as uploaded \\
 \bottomrule
 \end{longtable}
 
 \subsection*{Round 4 (Thu Nov 19, 22:00 CT): 33 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{7d564db} & 11-17 & Arnav & docs(notes): Log the Round 3 switch choice and the W1 \#880 source revert \\
-\texttt{9bebc25} & 11-18 & Karmanyaah & feat(hardware): add auction valuations and live partner comparison \\
-\texttt{c562f6b} & 11-18 & Arnav & docs(notes): Record the v3.0.0 tag and Round 3 release \\
-\texttt{16b7cf1} & 11-18 & Arnav & chore(logs): Add Round 3 statements and meter readings \\
-\texttt{9c3c886} & 11-18 & Arnav & chore(logs): Add Round 3 switch logs for Worlds 1-4 \\
-\texttt{c5d3b43} & 11-18 & Arnav & feat(agreements): Add shared-cache joint-bid files for all worlds \\
-\texttt{299bce4} & 11-18 & Arnav & docs(notes): Start the Round 4 log with the shared-cache joint bids \\
-\texttt{617d196} & 11-18 & Arnav & docs(research): Add the peering negotiation research report \\
-\texttt{30d32d0} & 11-18 & Arnav & feat(agreements): Add spatulameow to the W2 and W3 east cache bids \\
-\texttt{c2caf21} & 11-18 & Arnav & refactor(agreements): Drop the no-payments line from cache joint bids \\
-\texttt{4a931fd} & 11-18 & Arnav & feat(agreements): Raise the W4 cache joint bids to 50 cr per party \\
-\texttt{fbb674f} & 11-18 & Arnav & feat(agreements): Add bevo\_baddies to both W2 cache joint bids \\
-\texttt{79b8dcb} & 11-19 & Arnav & updated a4-notes \\
-\texttt{b9108cd} & 11-19 & Karmanyaah & feat(agreements): Add generated peering, transit and cache-access files \\
-\texttt{0f3b819} & 11-19 & Karmanyaah & feat(agreements): Add the backup transit file generator \\
-\texttt{10c621f} & 11-19 & Karmanyaah & docs(agreements): Restamp the backup file list with the 02:05Z state read \\
-\texttt{27b6836} & 11-19 & Karmanyaah & fix(agreements): Make the cache fee flat and apply review findings \\
-\texttt{807617b} & 11-19 & Arnav & docs(decisions): Log the W1 and W2 peering files for Round 4 \\
-\texttt{2ce3c59} & 11-19 & Karmanyaah & feat(agreements): Drop the estimate line from the backup buy files \\
-\texttt{4911618} & 11-19 & Karmanyaah & feat(agreements): Reword the estimate line in the backup sell files \\
-\texttt{095e5ac} & 11-19 & Karmanyaah & feat(agreements): Shorten the estimate line in the backup sell files \\
-\texttt{f460b9c} & 11-19 & Karmanyaah & feat(agreements): Halve the backup cap for buyers with a repair crew \\
-\texttt{024711e} & 11-19 & Karmanyaah & docs(decisions): Log the backup buy-file and crew-cap changes \\
-\texttt{798776e} & 11-19 & Karmanyaah & Handle agreement renewals and transit coverage in Urgent \\
-\texttt{5f318cc} & 11-19 & Karmanyaah & docs(notes): Record the decision to send transit files and skip cache access \\
-\texttt{9bc91f1} & 11-19 & Karmanyaah & feat(agreements): Name the networks a transit buyer reaches through us \\
-\texttt{b9793c7} & 11-19 & Karmanyaah & refactor(agreements): Drop peering files and network names from transit \\
-\texttt{e292149} & 11-19 & Karmanyaah & refactor(agreements): Give the cross-ring reach as a count in W2 transit \\
-\texttt{3050efa} & 11-19 & Arnav & created TODO doc \\
-\texttt{5215fc7} & 11-19 & Arnav & todo update \\
-\texttt{f80c183} & 11-19 & Karmanyaah & feat(switch): Treat signed transit buyers as customers within a price test \\
-\texttt{0b58731} & 11-19 & Karmanyaah & docs(notes): Add the switch build handoff for the Round 4 cutoff \\
-\texttt{c94dc80} & 11-19 & Karmanyaah & fix(switch): Check buyer routes against known neighbours, not file text \\
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{7d564db} & 11-17 & docs(notes): Log the Round 3 switch choice and the W1 \#880 source revert \\
+\texttt{9bebc25} & 11-18 & feat(hardware): add auction valuations and live partner comparison \\
+\texttt{c562f6b} & 11-18 & docs(notes): Record the v3.0.0 tag and Round 3 release \\
+\texttt{16b7cf1} & 11-18 & chore(logs): Add Round 3 statements and meter readings \\
+\texttt{9c3c886} & 11-18 & chore(logs): Add Round 3 switch logs for Worlds 1-4 \\
+\texttt{c5d3b43} & 11-18 & feat(agreements): Add shared-cache joint-bid files for all worlds \\
+\texttt{299bce4} & 11-18 & docs(notes): Start the Round 4 log with the shared-cache joint bids \\
+\texttt{617d196} & 11-18 & docs(research): Add the peering negotiation research report \\
+\texttt{30d32d0} & 11-18 & feat(agreements): Add spatulameow to the W2 and W3 east cache bids \\
+\texttt{c2caf21} & 11-18 & refactor(agreements): Drop the no-payments line from cache joint bids \\
+\texttt{4a931fd} & 11-18 & feat(agreements): Raise the W4 cache joint bids to 50 cr per party \\
+\texttt{fbb674f} & 11-18 & feat(agreements): Add bevo\_baddies to both W2 cache joint bids \\
+\texttt{79b8dcb} & 11-19 & updated a4-notes \\
+\texttt{b9108cd} & 11-19 & feat(agreements): Add generated peering, transit and cache-access files \\
+\texttt{0f3b819} & 11-19 & feat(agreements): Add the backup transit file generator \\
+\texttt{10c621f} & 11-19 & docs(agreements): Restamp the backup file list with the 02:05Z state read \\
+\texttt{27b6836} & 11-19 & fix(agreements): Make the cache fee flat and apply review findings \\
+\texttt{807617b} & 11-19 & docs(decisions): Log the W1 and W2 peering files for Round 4 \\
+\texttt{2ce3c59} & 11-19 & feat(agreements): Drop the estimate line from the backup buy files \\
+\texttt{4911618} & 11-19 & feat(agreements): Reword the estimate line in the backup sell files \\
+\texttt{095e5ac} & 11-19 & feat(agreements): Shorten the estimate line in the backup sell files \\
+\texttt{f460b9c} & 11-19 & feat(agreements): Halve the backup cap for buyers with a repair crew \\
+\texttt{024711e} & 11-19 & docs(decisions): Log the backup buy-file and crew-cap changes \\
+\texttt{798776e} & 11-19 & Handle agreement renewals and transit coverage in Urgent \\
+\texttt{5f318cc} & 11-19 & docs(notes): Record the decision to send transit files and skip cache access \\
+\texttt{9bc91f1} & 11-19 & feat(agreements): Name the networks a transit buyer reaches through us \\
+\texttt{b9793c7} & 11-19 & refactor(agreements): Drop peering files and network names from transit \\
+\texttt{e292149} & 11-19 & refactor(agreements): Give the cross-ring reach as a count in W2 transit \\
+\texttt{3050efa} & 11-19 & created TODO doc \\
+\texttt{5215fc7} & 11-19 & todo update \\
+\texttt{f80c183} & 11-19 & feat(switch): Treat signed transit buyers as customers within a price test \\
+\texttt{0b58731} & 11-19 & docs(notes): Add the switch build handoff for the Round 4 cutoff \\
+\texttt{c94dc80} & 11-19 & fix(switch): Check buyer routes against known neighbours, not file text \\
 \bottomrule
 \end{longtable}
 
 \subsection*{Round 5 (Mon Nov 30, 22:00 CT): 34 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{477d7a6} & 11-19 & Arnav & feat(switch): Build the Round 4 switch from the post-cutoff agreements \\
-\texttt{a151dc7} & 11-19 & Arnav & docs(notes): Record the decisions in effect for Round 4 \\
-\texttt{5087356} & 11-19 & Arnav & chore(data): Save Round 3 and Round 4 statements and readings \\
-\texttt{92422d6} & 11-19 & Arnav & chore(data): Save the Round 4 switch logs and replays \\
-\texttt{74c0550} & 11-20 & Arnav & feat(tools): Add the replay analysis scripts used for Round 4 \\
-\texttt{8f2c7ff} & 11-20 & Arnav & docs(notes): Write up the Round 4 findings by world \\
-\texttt{2624f31} & 11-30 & Karmanyaah & chore(runs): Add Round 4 statements, readings, logs and replays \\
-\texttt{94d2f9e} & 11-30 & Arnav & feat(site): Count border traffic by neighbour and AS pair \\
-\texttt{28ba47c} & 11-30 & Arnav & feat(site): Join border traffic with agreements per round \\
-\texttt{66e9b4c} & 11-30 & Arnav & feat(site): Add the Agreement traffic tab \\
-\texttt{3e95600} & 11-30 & Arnav & feat(site): Colour agreement kinds and money on the traffic tab \\
-\texttt{bb42def} & 11-30 & Karmanyaah & feat(switch): Gate shared-cache traffic per partner from cache\_access.txt \\
-\texttt{d875f73} & 11-30 & Karmanyaah & feat(tools): Add sync\_sales.py to sync signed sales into the switch lists \\
-\texttt{c2919ab} & 11-30 & Karmanyaah & test(switch): Parse names against a frozen README in the signed-list tests \\
-\texttt{1a9d97b} & 11-30 & Karmanyaah & fix(tools): Abort cleanly on a bad read and drop W3/W4 price clashes \\
-\texttt{d26682b} & 11-30 & Karmanyaah & feat(sell): Round 5 sales menu: two transit tiers, free allowance, peering \\
-\texttt{4b77603} & 11-30 & Karmanyaah & docs(notes): Merge the Round 5 decision rows into one section \\
-\texttt{865329c} & 11-30 & Karmanyaah & feat(sell): Offer near transit across the ring (W3 123455, W4 LAN Lords) \\
-\texttt{0f6d0c4} & 11-30 & Karmanyaah & feat(agreements): Replace W3 backup \#713 with a file that ignores loops \\
-\texttt{b2480a3} & 11-30 & Karmanyaah & docs(agreements): Add the jknetwork message for the \#713 replacement \\
-\texttt{0e0e510} & 11-30 & Karmanyaah & feat(sell): Price the full transit tier at our cost (W1 \$0.80, W2 \$0.85) \\
-\texttt{3e17a10} & 11-30 & Arnav & fix(site): Count renewing agreement files on the Agreements tab \\
-\texttt{2e0b62e} & 11-30 & Karmanyaah & feat(sell): Raise transit caps to \$250 near / \$400 full \\
-\texttt{eb3c493} & 11-30 & Karmanyaah & docs(notes): Round 5 sales messages, sent status and decisions \\
-\texttt{6b9930d} & 11-30 & Karmanyaah & docs(notes): Mark Round 5 sales messages sent through 15:24 CT \\
-\texttt{7162efd} & 11-30 & Karmanyaah & feat(sell): On-time transit for Packet Lanterns; urgent page checks cache partners \\
-\texttt{10d0f91} & 11-30 & Karmanyaah & feat(switch): Buy W4 transit from LAN Lords (\#1438) and sell Bmobile W4 at 160 Mb free \\
-\texttt{727e60e} & 11-30 & Karmanyaah & docs(notes): 9:50 steps: no withdrawals, sync from the main checkout \\
-\texttt{3c9119f} & 11-30 & Karmanyaah & feat(site): Priority 4 says what to do before the 9:50 sync \\
-\texttt{a5d4475} & 11-30 & Karmanyaah & feat(site): Group covered evidence into signed, renewing, offered and ended \\
-\texttt{7e26f8b} & 11-30 & Karmanyaah & chore(switch): Sync Round 5 cache access and transit buyers (read 03:46Z) \\
-\texttt{f58a80f} & 11-30 & Karmanyaah & chore(switch): Rapid Otters buys W2 transit (\#1542): allow cache, list as buyer \\
-\texttt{e835eab} & 11-30 & Karmanyaah & chore(switch): Re-sync at 03:51Z (no change in buyers or cache access) \\
-\texttt{4424b8d} & 11-30 & Karmanyaah & chore(switch): 123455 buys W1 transit (\#1459): allow cache, list as buyer \\
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{477d7a6} & 11-19 & feat(switch): Build the Round 4 switch from the post-cutoff agreements \\
+\texttt{a151dc7} & 11-19 & docs(notes): Record the decisions in effect for Round 4 \\
+\texttt{5087356} & 11-19 & chore(data): Save Round 3 and Round 4 statements and readings \\
+\texttt{92422d6} & 11-19 & chore(data): Save the Round 4 switch logs and replays \\
+\texttt{74c0550} & 11-20 & feat(tools): Add the replay analysis scripts used for Round 4 \\
+\texttt{8f2c7ff} & 11-20 & docs(notes): Write up the Round 4 findings by world \\
+\texttt{2624f31} & 11-30 & chore(runs): Add Round 4 statements, readings, logs and replays \\
+\texttt{94d2f9e} & 11-30 & feat(site): Count border traffic by neighbour and AS pair \\
+\texttt{28ba47c} & 11-30 & feat(site): Join border traffic with agreements per round \\
+\texttt{66e9b4c} & 11-30 & feat(site): Add the Agreement traffic tab \\
+\texttt{3e95600} & 11-30 & feat(site): Colour agreement kinds and money on the traffic tab \\
+\texttt{bb42def} & 11-30 & feat(switch): Gate shared-cache traffic per partner from cache\_access.txt \\
+\texttt{d875f73} & 11-30 & feat(tools): Add sync\_sales.py to sync signed sales into the switch lists \\
+\texttt{c2919ab} & 11-30 & test(switch): Parse names against a frozen README in the signed-list tests \\
+\texttt{1a9d97b} & 11-30 & fix(tools): Abort cleanly on a bad read and drop W3/W4 price clashes \\
+\texttt{d26682b} & 11-30 & feat(sell): Round 5 sales menu: two transit tiers, free allowance, peering \\
+\texttt{4b77603} & 11-30 & docs(notes): Merge the Round 5 decision rows into one section \\
+\texttt{865329c} & 11-30 & feat(sell): Offer near transit across the ring (W3 123455, W4 LAN Lords) \\
+\texttt{0f6d0c4} & 11-30 & feat(agreements): Replace W3 backup \#713 with a file that ignores loops \\
+\texttt{b2480a3} & 11-30 & docs(agreements): Add the jknetwork message for the \#713 replacement \\
+\texttt{0e0e510} & 11-30 & feat(sell): Price the full transit tier at our cost (W1 \$0.80, W2 \$0.85) \\
+\texttt{3e17a10} & 11-30 & fix(site): Count renewing agreement files on the Agreements tab \\
+\texttt{2e0b62e} & 11-30 & feat(sell): Raise transit caps to \$250 near / \$400 full \\
+\texttt{eb3c493} & 11-30 & docs(notes): Round 5 sales messages, sent status and decisions \\
+\texttt{6b9930d} & 11-30 & docs(notes): Mark Round 5 sales messages sent through 15:24 CT \\
+\texttt{7162efd} & 11-30 & feat(sell): On-time transit for Packet Lanterns; urgent page checks cache partners \\
+\texttt{10d0f91} & 11-30 & feat(switch): Buy W4 transit from LAN Lords (\#1438) and sell Bmobile W4 at 160 Mb free \\
+\texttt{727e60e} & 11-30 & docs(notes): 9:50 steps: no withdrawals, sync from the main checkout \\
+\texttt{3c9119f} & 11-30 & feat(site): Priority 4 says what to do before the 9:50 sync \\
+\texttt{a5d4475} & 11-30 & feat(site): Group covered evidence into signed, renewing, offered and ended \\
+\texttt{7e26f8b} & 11-30 & chore(switch): Sync Round 5 cache access and transit buyers (read 03:46Z) \\
+\texttt{f58a80f} & 11-30 & chore(switch): Rapid Otters buys W2 transit (\#1542): allow cache, list as buyer \\
+\texttt{e835eab} & 11-30 & chore(switch): Re-sync at 03:51Z (no change in buyers or cache access) \\
+\texttt{4424b8d} & 11-30 & chore(switch): 123455 buys W1 transit (\#1459): allow cache, list as buyer \\
 \bottomrule
 \end{longtable}
 
 \subsection*{Round 6 (Wed Dec 2, 22:00 CT): 8 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{9726061} & 11-30 & Arnav & chore(runs): Add Round 5 statements, readings, logs and replays \\
-\texttt{c4a4a36} & 12-01 & Arnav & docs(notes): Log Round 5 agreement decisions and sales message holds \\
-\texttt{8299144} & 12-01 & Arnav & docs(notes): Add Round 6 LAN Lords decisions and message draft \\
-\texttt{6730212} & 12-01 & Arnav & feat(tools): Add reach-gap and Tier-1 source replay scripts \\
-\texttt{d29edc1} & 12-01 & Arnav & docs(notes): Add the Round 5 money audit \\
-\texttt{0a07aa7} & 12-02 & Karmanyaah & docs(notes): Log Round 6 agreement work; flag unpaid transit on the dashboard \\
-\texttt{ea11490} & 12-02 & Arnav & docs: Add the Round 6 update agent pickup brief \\
-\texttt{39b90e3} & 12-02 & Arnav & docs: Add the Rounds 6-9 strategy notes PDF \\
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{9726061} & 11-30 & chore(runs): Add Round 5 statements, readings, logs and replays \\
+\texttt{c4a4a36} & 12-01 & docs(notes): Log Round 5 agreement decisions and sales message holds \\
+\texttt{8299144} & 12-01 & docs(notes): Add Round 6 LAN Lords decisions and message draft \\
+\texttt{6730212} & 12-01 & feat(tools): Add reach-gap and Tier-1 source replay scripts \\
+\texttt{d29edc1} & 12-01 & docs(notes): Add the Round 5 money audit \\
+\texttt{0a07aa7} & 12-02 & docs(notes): Log Round 6 agreement work; flag unpaid transit on the dashboard \\
+\texttt{ea11490} & 12-02 & docs: Add the Round 6 update agent pickup brief \\
+\texttt{39b90e3} & 12-02 & docs: Add the Rounds 6-9 strategy notes PDF \\
 \bottomrule
 \end{longtable}
 
 \subsection*{Round 7 (Fri Dec 4, 22:00 CT): 25 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{5d63413} & 12-02 & Arnav & chore(runs): Add Round 6 switch logs and W2-W4 replays \\
-\texttt{caeb92d} & 12-02 & Arnav & feat(switch): Sync Round 6 transit buyers and cache access \\
-\texttt{8b2c12e} & 12-02 & Arnav & docs(notes): Log the Round 6 switch build and its rationale \\
-\texttt{b0a61cb} & 12-03 & Arnav & chore(runs): Add Round 6 statements, readings and border reports \\
-\texttt{39aa486} & 12-03 & Arnav & docs(notes): Add Round 6 findings: red flags and missed opportunities \\
-\texttt{5393de3} & 12-04 & Karmanyaah & feat(tools): Add counterfactual simulator; simulate proposed agreements \\
-\texttt{8b475b5} & 12-04 & Karmanyaah & docs(notes): Log Round 7 sales, Auction 3 table and credit balances \\
-\texttt{1e740a3} & 12-04 & Karmanyaah & feat(switch): Relax a W3/W4 cache block that clashes with the other world to allow \\
-\texttt{c69bbb0} & 12-04 & Karmanyaah & docs: Correct Round 3 and Round 4 cutoff times to 10:00 PM Central \\
-\texttt{e58b441} & 12-04 & Karmanyaah & fix(tools): Keep the cache allowed for every team paying us for transit \\
-\texttt{6ebe09c} & 12-04 & Karmanyaah & feat(site): Allocate actual statement income on the Traffic replay layer \\
-\texttt{680ffd6} & 12-04 & Karmanyaah & feat(site): Add a Trading tab for Jane Street company q and reach \\
-\texttt{c13ec7d} & 12-04 & Karmanyaah & feat(site): Show on the Agreements tab what our switch gives each partner \\
-\texttt{fef32c9} & 12-04 & Karmanyaah & feat(site): Add private-interconnect placement evidence to the Hardware tab \\
-\texttt{b2e7afc} & 12-04 & Karmanyaah & docs(notes): Add routing and backup options after the professor's Ed reply \\
-\texttt{9295f09} & 12-04 & Karmanyaah & docs(notes): Add the shared-cache owner strategy, outreach and traffic notes \\
-\texttt{745dbe5} & 12-04 & Karmanyaah & docs(notes): Add the Round 5 deal review and Nov 30 world-map transcriptions \\
-\texttt{b944a87} & 12-04 & Karmanyaah & chore(submission): Add the W1 LAN Lords paid-peering source and W3 \#713 hash \\
-\texttt{5c3caf1} & 12-04 & Karmanyaah & W1 microwave queueing: share a full link equally or by price (default off) \\
-\texttt{06718e8} & 12-04 & Karmanyaah & docs(notes): Simulate the W1 Round 7 transit offers \\
-\texttt{54e6950} & 12-04 & Karmanyaah & docs(notes): Add the Round 7 status handoff; enable the bevo\_baddies buyer line \\
-\texttt{e4dcd70} & 12-04 & Karmanyaah & docs(notes): Add the W1 missing-agreement analysis; enable the boneless buyer line \\
-\texttt{43ce938} & 12-04 & Karmanyaah & docs(notes): Add transit-buy options for all worlds \\
-\texttt{1d3ef21} & 12-04 & Karmanyaah & docs(notes): Add the W2 missing-agreement analysis \\
-\texttt{42284fb} & 12-04 & Karmanyaah & docs(notes): Add the W3/W4 missing-agreement analysis \\
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{5d63413} & 12-02 & chore(runs): Add Round 6 switch logs and W2-W4 replays \\
+\texttt{caeb92d} & 12-02 & feat(switch): Sync Round 6 transit buyers and cache access \\
+\texttt{8b2c12e} & 12-02 & docs(notes): Log the Round 6 switch build and its rationale \\
+\texttt{b0a61cb} & 12-03 & chore(runs): Add Round 6 statements, readings and border reports \\
+\texttt{39aa486} & 12-03 & docs(notes): Add Round 6 findings: red flags and missed opportunities \\
+\texttt{5393de3} & 12-04 & feat(tools): Add counterfactual simulator; simulate proposed agreements \\
+\texttt{8b475b5} & 12-04 & docs(notes): Log Round 7 sales, Auction 3 table and credit balances \\
+\texttt{1e740a3} & 12-04 & feat(switch): Relax a W3/W4 cache block that clashes with the other world to allow \\
+\texttt{c69bbb0} & 12-04 & docs: Correct Round 3 and Round 4 cutoff times to 10:00 PM Central \\
+\texttt{e58b441} & 12-04 & fix(tools): Keep the cache allowed for every team paying us for transit \\
+\texttt{6ebe09c} & 12-04 & feat(site): Allocate actual statement income on the Traffic replay layer \\
+\texttt{680ffd6} & 12-04 & feat(site): Add a Trading tab for Jane Street company q and reach \\
+\texttt{c13ec7d} & 12-04 & feat(site): Show on the Agreements tab what our switch gives each partner \\
+\texttt{fef32c9} & 12-04 & feat(site): Add private-interconnect placement evidence to the Hardware tab \\
+\texttt{b2e7afc} & 12-04 & docs(notes): Add routing and backup options after the professor's Ed reply \\
+\texttt{9295f09} & 12-04 & docs(notes): Add the shared-cache owner strategy, outreach and traffic notes \\
+\texttt{745dbe5} & 12-04 & docs(notes): Add the Round 5 deal review and Nov 30 world-map transcriptions \\
+\texttt{b944a87} & 12-04 & chore(submission): Add the W1 LAN Lords paid-peering source and W3 \#713 hash \\
+\texttt{5c3caf1} & 12-04 & W1 microwave queueing: share a full link equally or by price (default off) \\
+\texttt{06718e8} & 12-04 & docs(notes): Simulate the W1 Round 7 transit offers \\
+\texttt{54e6950} & 12-04 & docs(notes): Add the Round 7 status handoff; enable the bevo\_baddies buyer line \\
+\texttt{e4dcd70} & 12-04 & docs(notes): Add the W1 missing-agreement analysis; enable the boneless buyer line \\
+\texttt{43ce938} & 12-04 & docs(notes): Add transit-buy options for all worlds \\
+\texttt{1d3ef21} & 12-04 & docs(notes): Add the W2 missing-agreement analysis \\
+\texttt{42284fb} & 12-04 & docs(notes): Add the W3/W4 missing-agreement analysis \\
 \bottomrule
 \end{longtable}
 
 \subsection*{Round 8 (Mon Dec 7, 22:00 CT): 55 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{4285e4a} & 12-06 & Arnav & feat(site): Flag agreement links that drop or delay our traffic \\
-\texttt{1a73fd8} & 12-06 & Arnav & chore(runs): Add Round 7 logs, replays, statements, readings and borders \\
-\texttt{580e90e} & 12-06 & Arnav & chore(cfsim): Re-infer Round 7 and add Round 8 assumptions and overlays \\
-\texttt{c07092d} & 12-06 & Arnav & docs(notes): Add Round 7 findings and Round 8 agreement values \\
-\texttt{7240e92} & 12-06 & Arnav & feat(a4-switch): Add the rules in the submitted Round 7 build \\
-\texttt{b8891cc} & 12-06 & Arnav & feat(sell): Cap Bmobile's W4 files at \$125 transit and \$85 cache \\
-\texttt{8729636} & 12-06 & Arnav & feat(cfsim): Add a volume tier to the transit settle models \\
-\texttt{e3d9cc4} & 12-06 & Arnav & test(agreements): Check GPT 1's \#1848 file; add free peering sources \\
-\texttt{9a1027f} & 12-06 & Arnav & docs(notes): Log the late Round 7 decisions and open switch items \\
-\texttt{3f7ff78} & 12-06 & Arnav & chore(runs): Reformat the Round 4 statements as fetch.py writes them \\
-\texttt{3119375} & 12-07 & Karmanyaah & docs(notes): Add the Round 8 todo plan from the Round 7 findings \\
-\texttt{67a3bb0} & 12-07 & Karmanyaah & docs(notes): Save the Ledger page as of Dec 7 15:10 CT \\
-\texttt{33ad8b7} & 12-07 & Karmanyaah & feat(agreements): Add the W2 GPT 1 strict file and the Round 8 handoff \\
-\texttt{fe015fb} & 12-07 & Karmanyaah & feat(agreements): Add the milder W2 GPT 1 refund file and the two-step plan \\
-\texttt{7ac31c5} & 12-07 & Karmanyaah & docs(notes): Record the \#1942 wasm check in the Round 8 todo \\
-\texttt{4fbf9e5} & 12-07 & Karmanyaah & docs(notes): List every partner dropping our traffic in R7 \\
-\texttt{0a67432} & 12-07 & Karmanyaah & docs(notes): Plan delivery-penalty files for partners losing >10\%; GPT 1 sim \\
-\texttt{0e77226} & 12-07 & Karmanyaah & docs(notes): Make the R8 delivery-penalty files one-way \\
-\texttt{b564cd1} & 12-07 & Karmanyaah & docs(notes): Set the R8 delivery penalty at \$0.50 per Mb, them to us only \\
-\texttt{26af34b} & 12-07 & Karmanyaah & docs(notes): Set the R8 penalty ladder: A \$1 one-way, B \$0.50 one-way, C two-way \\
-\texttt{89ad630} & 12-07 & Arnav & fix(sim): Compile each switch program once, not once per switch \\
-\texttt{69b2416} & 12-07 & Arnav & fix(sell): Refresh the sell list and checksums from the Dec 3 state \\
-\texttt{6e55af2} & 12-07 & Arnav & test(agreements): Check the tiered W1 Network Champions counteroffer \\
-\texttt{b843f49} & 12-07 & Arnav & feat(agreements): Add the Round 8 W1 microwave transit files \\
-\texttt{c391269} & 12-07 & Arnav & feat(agreements): Add the W2 network transit file \\
-\texttt{2695d31} & 12-07 & Arnav & feat(agreements): Add the W3 123455 on-time file and check \#2021 \\
-\texttt{fdfe7a6} & 12-07 & Arnav & feat(switch): Add the Round 8 switch changes as patches \\
-\texttt{5627094} & 12-07 & Arnav & chore(cfsim): Add the Round 8 simulator inputs and results \\
-\texttt{64c26de} & 12-07 & Arnav & docs(notes): Log the Round 8 decisions, open items and messages \\
-\texttt{38b3b63} & 12-07 & Arnav & docs(notes): Add Karmanyaah's handoff for the Round 8 switch build \\
-\texttt{d0309a6} & 12-07 & Karmanyaah & docs(notes): Log re-offering the W2 GPT 1 refund file \\
-\texttt{dae3dbc} & 12-07 & Karmanyaah & docs(notes): Log accepting GPT 1's W2 counter \#2014 \\
-\texttt{d37a913} & 12-07 & Karmanyaah & docs(notes): Log \#2014 signed, \#1273 declined, \#2020 withdrawn \\
-\texttt{c933acd} & 12-07 & Karmanyaah & docs(notes): Log W3 \#2021 signed and \#1544 declined \\
-\texttt{d44720f} & 12-07 & Karmanyaah & feat(agreements): Add the W4 GPT 1 file on \#2014's terms \\
-\texttt{efca289} & 12-07 & Karmanyaah & docs(notes): Note 123455's W3 microwave is for Trading and Calls (R9 idea) \\
-\texttt{1ad9751} & 12-07 & Karmanyaah & feat(agreements): Add the split Burst Lanterns credit (\$72 in R8 and R9) \\
-\texttt{2b964b4} & 12-07 & Karmanyaah & fix(agreements): Make the Burst Lanterns credit a 1-round renewing file, \$72 x 2 \\
-\texttt{02632de} & 12-07 & Karmanyaah & fix(agreements): Make the Burst Lanterns credit a flat \$72 a round \\
-\texttt{60bec71} & 12-07 & Karmanyaah & fix(agreements): Word the Burst Lanterns credit as a \#1616 discount \\
-\texttt{11628b7} & 12-07 & Karmanyaah & docs(notes): Log \#2017 declined \\
-\texttt{a0cf10d} & 12-07 & Karmanyaah & docs(notes): Note why \#2017 was declined \\
-\texttt{f5546b3} & 12-07 & Karmanyaah & docs(notes): Log the Silent Falcons peering offers \\
-\texttt{4aa45b3} & 12-07 & Karmanyaah & feat(a4-switch): Round 8 build: changes A–E \\
-\texttt{18b200d} & 12-07 & Karmanyaah & docs(notes): Log the W4 \#1573 decline and its undo deadline \\
-\texttt{9ba9792} & 12-07 & Karmanyaah & docs(notes): Add tonight's checklist to the Round 8 todo \\
-\texttt{985e2bc} & 12-07 & Karmanyaah & docs(notes): Quick pass on transit we could buy before the R8 cutoff \\
-\texttt{5942a8d} & 12-07 & Karmanyaah & docs(notes): Save the 123455 chat; plan their W1 transit for R9 \\
-\texttt{89f0664} & 12-07 & Karmanyaah & docs(notes): Add the cache-access check to the 21:50 rebuild \\
-\texttt{68eb4fb} & 12-07 & Karmanyaah & docs(notes): Log the R8 switch upload \\
-\texttt{4b81894} & 12-07 & Karmanyaah & docs(notes): Log the R8 switch dry run passing \\
-\texttt{ffcf275} & 12-07 & Karmanyaah & docs(notes): Log the 21:50 rebuild check: no change needed \\
-\texttt{4080e4f} & 12-07 & Karmanyaah & docs(notes): Log the \#1573 undo and \#2067 withdrawal \\
-\texttt{ee2dc5f} & 12-07 & Karmanyaah & docs(notes): Leave \#2045 and \#2046 open past the cutoff \\
-\texttt{7fa6d82} & 12-07 & Karmanyaah & docs(notes): Add the Round 8 log and the Round 9 todo \\
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{4285e4a} & 12-06 & feat(site): Flag agreement links that drop or delay our traffic \\
+\texttt{1a73fd8} & 12-06 & chore(runs): Add Round 7 logs, replays, statements, readings and borders \\
+\texttt{580e90e} & 12-06 & chore(cfsim): Re-infer Round 7 and add Round 8 assumptions and overlays \\
+\texttt{c07092d} & 12-06 & docs(notes): Add Round 7 findings and Round 8 agreement values \\
+\texttt{7240e92} & 12-06 & feat(a4-switch): Add the rules in the submitted Round 7 build \\
+\texttt{b8891cc} & 12-06 & feat(sell): Cap Bmobile's W4 files at \$125 transit and \$85 cache \\
+\texttt{8729636} & 12-06 & feat(cfsim): Add a volume tier to the transit settle models \\
+\texttt{e3d9cc4} & 12-06 & test(agreements): Check GPT 1's \#1848 file; add free peering sources \\
+\texttt{9a1027f} & 12-06 & docs(notes): Log the late Round 7 decisions and open switch items \\
+\texttt{3f7ff78} & 12-06 & chore(runs): Reformat the Round 4 statements as fetch.py writes them \\
+\texttt{3119375} & 12-07 & docs(notes): Add the Round 8 todo plan from the Round 7 findings \\
+\texttt{67a3bb0} & 12-07 & docs(notes): Save the Ledger page as of Dec 7 15:10 CT \\
+\texttt{33ad8b7} & 12-07 & feat(agreements): Add the W2 GPT 1 strict file and the Round 8 handoff \\
+\texttt{fe015fb} & 12-07 & feat(agreements): Add the milder W2 GPT 1 refund file and the two-step plan \\
+\texttt{7ac31c5} & 12-07 & docs(notes): Record the \#1942 wasm check in the Round 8 todo \\
+\texttt{4fbf9e5} & 12-07 & docs(notes): List every partner dropping our traffic in R7 \\
+\texttt{0a67432} & 12-07 & docs(notes): Plan delivery-penalty files for partners losing >10\%; GPT 1 sim \\
+\texttt{0e77226} & 12-07 & docs(notes): Make the R8 delivery-penalty files one-way \\
+\texttt{b564cd1} & 12-07 & docs(notes): Set the R8 delivery penalty at \$0.50 per Mb, them to us only \\
+\texttt{26af34b} & 12-07 & docs(notes): Set the R8 penalty ladder: A \$1 one-way, B \$0.50 one-way, C two-way \\
+\texttt{89ad630} & 12-07 & fix(sim): Compile each switch program once, not once per switch \\
+\texttt{69b2416} & 12-07 & fix(sell): Refresh the sell list and checksums from the Dec 3 state \\
+\texttt{6e55af2} & 12-07 & test(agreements): Check the tiered W1 Network Champions counteroffer \\
+\texttt{b843f49} & 12-07 & feat(agreements): Add the Round 8 W1 microwave transit files \\
+\texttt{c391269} & 12-07 & feat(agreements): Add the W2 network transit file \\
+\texttt{2695d31} & 12-07 & feat(agreements): Add the W3 123455 on-time file and check \#2021 \\
+\texttt{fdfe7a6} & 12-07 & feat(switch): Add the Round 8 switch changes as patches \\
+\texttt{5627094} & 12-07 & chore(cfsim): Add the Round 8 simulator inputs and results \\
+\texttt{64c26de} & 12-07 & docs(notes): Log the Round 8 decisions, open items and messages \\
+\texttt{38b3b63} & 12-07 & docs(notes): Add Karmanyaah's handoff for the Round 8 switch build \\
+\texttt{d0309a6} & 12-07 & docs(notes): Log re-offering the W2 GPT 1 refund file \\
+\texttt{dae3dbc} & 12-07 & docs(notes): Log accepting GPT 1's W2 counter \#2014 \\
+\texttt{d37a913} & 12-07 & docs(notes): Log \#2014 signed, \#1273 declined, \#2020 withdrawn \\
+\texttt{c933acd} & 12-07 & docs(notes): Log W3 \#2021 signed and \#1544 declined \\
+\texttt{d44720f} & 12-07 & feat(agreements): Add the W4 GPT 1 file on \#2014's terms \\
+\texttt{efca289} & 12-07 & docs(notes): Note 123455's W3 microwave is for Trading and Calls (R9 idea) \\
+\texttt{1ad9751} & 12-07 & feat(agreements): Add the split Burst Lanterns credit (\$72 in R8 and R9) \\
+\texttt{2b964b4} & 12-07 & fix(agreements): Make the Burst Lanterns credit a 1-round renewing file, \$72 x 2 \\
+\texttt{02632de} & 12-07 & fix(agreements): Make the Burst Lanterns credit a flat \$72 a round \\
+\texttt{60bec71} & 12-07 & fix(agreements): Word the Burst Lanterns credit as a \#1616 discount \\
+\texttt{11628b7} & 12-07 & docs(notes): Log \#2017 declined \\
+\texttt{a0cf10d} & 12-07 & docs(notes): Note why \#2017 was declined \\
+\texttt{f5546b3} & 12-07 & docs(notes): Log the Silent Falcons peering offers \\
+\texttt{4aa45b3} & 12-07 & feat(a4-switch): Round 8 build: changes A–E \\
+\texttt{18b200d} & 12-07 & docs(notes): Log the W4 \#1573 decline and its undo deadline \\
+\texttt{9ba9792} & 12-07 & docs(notes): Add tonight's checklist to the Round 8 todo \\
+\texttt{985e2bc} & 12-07 & docs(notes): Quick pass on transit we could buy before the R8 cutoff \\
+\texttt{5942a8d} & 12-07 & docs(notes): Save the 123455 chat; plan their W1 transit for R9 \\
+\texttt{89f0664} & 12-07 & docs(notes): Add the cache-access check to the 21:50 rebuild \\
+\texttt{68eb4fb} & 12-07 & docs(notes): Log the R8 switch upload \\
+\texttt{4b81894} & 12-07 & docs(notes): Log the R8 switch dry run passing \\
+\texttt{ffcf275} & 12-07 & docs(notes): Log the 21:50 rebuild check: no change needed \\
+\texttt{4080e4f} & 12-07 & docs(notes): Log the \#1573 undo and \#2067 withdrawal \\
+\texttt{ee2dc5f} & 12-07 & docs(notes): Leave \#2045 and \#2046 open past the cutoff \\
+\texttt{7fa6d82} & 12-07 & docs(notes): Add the Round 8 log and the Round 9 todo \\
 \bottomrule
 \end{longtable}
 
 \subsection*{Round 9 (Wed Dec 9, 22:00 CT): 62 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{18881f2} & 12-08 & Arnav & chore(runs): Add Round 8 logs and replays \\
-\texttt{0ee4d69} & 12-09 & Karmanyaah & docs(notes): Save the 2026-12-09 ledger page \\
-\texttt{d78ab55} & 12-09 & Karmanyaah & feat(site): Show each agreement's refund clause as a three-tier pill \\
-\texttt{4f3a1b7} & 12-09 & Karmanyaah & feat(site): Add free-peering and lapsed/declined filters to Agreements \\
-\texttt{b734ae5} & 12-09 & Karmanyaah & test(agreements): Probe settlement wasms for late and lost billing \\
-\texttt{416c361} & 12-09 & Karmanyaah & test(agreements): Probe settlement wasms on 30 random rounds \\
-\texttt{101b0bf} & 12-09 & Arnav & docs(notes): Remove dubious-practices.md \\
-\texttt{e698f55} & 12-09 & Karmanyaah & docs(notes): Log R9 GPT 1 decisions (sign \#2105, decline \#2107) \\
-\texttt{c5665b7} & 12-09 & Karmanyaah & docs(notes): Mark W4 \#2105 signed and \#1573 declined; \#2107 to Arnav \\
-\texttt{d0ef27a} & 12-09 & Karmanyaah & docs(notes): Mark W1 \#2107 declined by Arnav \\
-\texttt{ab8a706} & 12-09 & Karmanyaah & feat(site): Filter the Agreements tab by buys and sells \\
-\texttt{f6ca9e5} & 12-09 & Karmanyaah & fix(site): Drop empty notes on the Agreements tab instead of printing null \\
-\texttt{0316464} & 12-09 & Karmanyaah & feat(site): Add Route map tab: reach per first hop with agreement terms \\
-\texttt{591ce05} & 12-09 & Karmanyaah & fix(site): Route map highlight overrides the buy/sell filter; ring indirect carriers \\
-\texttt{c02c35a} & 12-09 & Karmanyaah & feat(site): Route map setting to highlight everything a hop can reach \\
-\texttt{e727390} & 12-09 & Karmanyaah & fix(site): Route map lists every cross-ring link that fits a hop; destination view keeps its old panel \\
-\texttt{e961a29} & 12-09 & Karmanyaah & feat(site): Route map checkbox for ledger agreements of the highlighted AS \\
-\texttt{42b71de} & 12-09 & Karmanyaah & feat(tools): Rank transit buys by reach added, from the relationship graph \\
-\texttt{a2d6131} & 12-09 & Karmanyaah & docs(tools): Say buy\_reach hops count links from us, not ASes \\
-\texttt{9be3874} & 12-09 & Karmanyaah & docs(notes): Save the ledger's new entries as of 2026-12-09 20:05 CT \\
-\texttt{8628f1f} & 12-09 & Karmanyaah & chore(cfsim): Rebuild world assumptions for Round 9 from R8 data \\
-\texttt{02d98b4} & 12-09 & Karmanyaah & docs(notes): Log Burst Lanterns' \#2174 credit request for Arnav \\
-\texttt{a7fb468} & 12-09 & Karmanyaah & chore(cfsim): Add the 20:05 CT ledger pairs to the Round 9 assumptions \\
-\texttt{5212f66} & 12-09 & Karmanyaah & docs(notes): Log the decision to decline Burst Lanterns' \#2174 \\
-\texttt{5df206e} & 12-09 & Karmanyaah & feat(site): Route map table of what each buy would add \\
-\texttt{b3f25b9} & 12-09 & Karmanyaah & chore(cfsim): Simulate the Round 9 buy\_reach candidates \\
-\texttt{8491c10} & 12-09 & Karmanyaah & fix(site): Scroll the Route map buy table in its own box \\
-\texttt{5c0aa76} & 12-09 & Karmanyaah & fix(site): Scroll the Route map first-hop table in its own box \\
-\texttt{55a90c4} & 12-09 & Karmanyaah & feat(site): Route map lays each world out map-left, tables-right on wide screens \\
-\texttt{559d8de} & 12-09 & Karmanyaah & feat(site): Show, dim or hide buy candidates that already pay us \\
-\texttt{338905f} & 12-09 & Karmanyaah & fix(site): Cache access alone doesn't mark a buy candidate as paying us \\
-\texttt{7dcce5a} & 12-09 & Karmanyaah & feat(agreements): On-time replacements for our W2 buys without one \\
-\texttt{14b5c09} & 12-09 & Karmanyaah & chore(cfsim): Simulate the W2 on-time buys against sellers that drop our traffic \\
-\texttt{f540e86} & 12-09 & Karmanyaah & feat(agreements): Round 9 on-time transit buys with a \$50 refund (11 sellers) \\
-\texttt{670d570} & 12-09 & Karmanyaah & docs(r9): Drop the W3 buys from AS9-AS12, keep spatulameow only \\
-\texttt{d9cb618} & 12-09 & Karmanyaah & feat(agreements): R9 buys refund \$0.50 per late or lost Mb; drop 4 W3 files \\
-\texttt{af65b72} & 12-09 & Karmanyaah & feat(agreements): Rebuild W3 Claude 2 and Anycast Badgers buys with the per-Mb refund (held in dropped/) \\
-\texttt{900c67e} & 12-09 & Karmanyaah & docs(ledger): Entries to 20:31 CT Dec 9 \\
-\texttt{5c9ef79} & 12-09 & Karmanyaah & docs(r9): Upload list for the Round 9 cutoff \\
-\texttt{573d03a} & 12-09 & Karmanyaah & feat(agreements): Plain-language reads text on the R9 buy files \\
-\texttt{ea521b5} & 12-09 & Karmanyaah & chore(cfsim): Sim Round 9 \$0.50 buy in W4 \\
-\texttt{7aa49f5} & 12-09 & Karmanyaah & chore(cfsim): Sim Round 9 \$0.50 buy in W4 \\
-\texttt{e0402ea} & 12-09 & Karmanyaah & feat(agreements): Drop the 'pays the difference' line from the R9 buy text \\
-\texttt{8bb2336} & 12-09 & Karmanyaah & docs(r9): Log the W4 Bmobile buy sim \\
-\texttt{f978f90} & 12-09 & Karmanyaah & feat(agreements): \$150 cap on the small R9 buys (Jumbo Comets, RedBull, Bmobile, W3 Claude 2, Anycast Badgers) \\
-\texttt{cf421f7} & 12-09 & Karmanyaah & chore(cfsim): Sim Round 9 \$0.50 buys in W2 \\
-\texttt{1d8bd84} & 12-09 & Karmanyaah & chore(cfsim): Sim Round 9 \$0.50 buys in W1 \\
-\texttt{11ce4e2} & 12-09 & Karmanyaah & feat(agreements): Free on-time Mb per round on the R9 buys by sector distance (140 adjacent, 30 far) \\
-\texttt{ee3611a} & 12-09 & Karmanyaah & docs(r9): Log the buy-file terms and the W2 buy sim \\
-\texttt{651e8fc} & 12-09 & Karmanyaah & docs(r9): Log the W1 buy sim \\
-\texttt{f54320b} & 12-09 & Karmanyaah & feat(agreements): Say why the first Mb are free in the R9 buy text \\
-\texttt{dac832a} & 12-09 & Karmanyaah & feat(agreements): W2 123455 replacement keeps \#434's \$0.85 price \\
-\texttt{ca56faa} & 12-09 & Karmanyaah & feat(agreements): W2 RedBull replacement keeps \#498's \$0.85 price \\
-\texttt{9f0f13a} & 12-09 & Karmanyaah & chore(cfsim): Sim Round 9 \$0.50 buys in W3 \\
-\texttt{5dd608b} & 12-09 & Karmanyaah & docs(r9): Log the W3 buy sim \\
-\texttt{1299c95} & 12-09 & Arnav & feat(agreements): Add R9 \$0.60 transit offers to 24 free peers \\
-\texttt{c4cfc3a} & 12-09 & Karmanyaah & feat(agreements): Fold cache access into the W3 spatulameow and W4 Bmobile transit buys \\
-\texttt{523f02e} & 12-09 & Arnav & fix(agreements): Drop R9 sell offers to teams we offer to buy from \\
-\texttt{24760e6} & 12-09 & Karmanyaah & data(r8): Border reports, readings and statements for Round 8 \\
-\texttt{e3bb2d8} & 12-09 & Karmanyaah & feat(site): Add priority-0 label-conflict section to Urgent! \\
-\texttt{aae6431} & 12-09 & Karmanyaah & feat(agreements): spatulameow refund \$0.25 per late or lost Mb \\
-\texttt{aee4d7f} & 12-09 & Karmanyaah & docs(r9): Pass, drop or dump per-Mb decision table \\
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{18881f2} & 12-08 & chore(runs): Add Round 8 logs and replays \\
+\texttt{0ee4d69} & 12-09 & docs(notes): Save the 2026-12-09 ledger page \\
+\texttt{d78ab55} & 12-09 & feat(site): Show each agreement's refund clause as a three-tier pill \\
+\texttt{4f3a1b7} & 12-09 & feat(site): Add free-peering and lapsed/declined filters to Agreements \\
+\texttt{b734ae5} & 12-09 & test(agreements): Probe settlement wasms for late and lost billing \\
+\texttt{416c361} & 12-09 & test(agreements): Probe settlement wasms on 30 random rounds \\
+\texttt{101b0bf} & 12-09 & docs(notes): Remove dubious-practices.md \\
+\texttt{e698f55} & 12-09 & docs(notes): Log R9 GPT 1 decisions (sign \#2105, decline \#2107) \\
+\texttt{c5665b7} & 12-09 & docs(notes): Mark W4 \#2105 signed and \#1573 declined; \#2107 to Arnav \\
+\texttt{d0ef27a} & 12-09 & docs(notes): Mark W1 \#2107 declined by Arnav \\
+\texttt{ab8a706} & 12-09 & feat(site): Filter the Agreements tab by buys and sells \\
+\texttt{f6ca9e5} & 12-09 & fix(site): Drop empty notes on the Agreements tab instead of printing null \\
+\texttt{0316464} & 12-09 & feat(site): Add Route map tab: reach per first hop with agreement terms \\
+\texttt{591ce05} & 12-09 & fix(site): Route map highlight overrides the buy/sell filter; ring indirect carriers \\
+\texttt{c02c35a} & 12-09 & feat(site): Route map setting to highlight everything a hop can reach \\
+\texttt{e727390} & 12-09 & fix(site): Route map lists every cross-ring link that fits a hop; destination view keeps its old panel \\
+\texttt{e961a29} & 12-09 & feat(site): Route map checkbox for ledger agreements of the highlighted AS \\
+\texttt{42b71de} & 12-09 & feat(tools): Rank transit buys by reach added, from the relationship graph \\
+\texttt{a2d6131} & 12-09 & docs(tools): Say buy\_reach hops count links from us, not ASes \\
+\texttt{9be3874} & 12-09 & docs(notes): Save the ledger's new entries as of 2026-12-09 20:05 CT \\
+\texttt{8628f1f} & 12-09 & chore(cfsim): Rebuild world assumptions for Round 9 from R8 data \\
+\texttt{02d98b4} & 12-09 & docs(notes): Log Burst Lanterns' \#2174 credit request for Arnav \\
+\texttt{a7fb468} & 12-09 & chore(cfsim): Add the 20:05 CT ledger pairs to the Round 9 assumptions \\
+\texttt{5212f66} & 12-09 & docs(notes): Log the decision to decline Burst Lanterns' \#2174 \\
+\texttt{5df206e} & 12-09 & feat(site): Route map table of what each buy would add \\
+\texttt{b3f25b9} & 12-09 & chore(cfsim): Simulate the Round 9 buy\_reach candidates \\
+\texttt{8491c10} & 12-09 & fix(site): Scroll the Route map buy table in its own box \\
+\texttt{5c0aa76} & 12-09 & fix(site): Scroll the Route map first-hop table in its own box \\
+\texttt{55a90c4} & 12-09 & feat(site): Route map lays each world out map-left, tables-right on wide screens \\
+\texttt{559d8de} & 12-09 & feat(site): Show, dim or hide buy candidates that already pay us \\
+\texttt{338905f} & 12-09 & fix(site): Cache access alone doesn't mark a buy candidate as paying us \\
+\texttt{7dcce5a} & 12-09 & feat(agreements): On-time replacements for our W2 buys without one \\
+\texttt{14b5c09} & 12-09 & chore(cfsim): Simulate the W2 on-time buys against sellers that drop our traffic \\
+\texttt{f540e86} & 12-09 & feat(agreements): Round 9 on-time transit buys with a \$50 refund (11 sellers) \\
+\texttt{670d570} & 12-09 & docs(r9): Drop the W3 buys from AS9-AS12, keep spatulameow only \\
+\texttt{d9cb618} & 12-09 & feat(agreements): R9 buys refund \$0.50 per late or lost Mb; drop 4 W3 files \\
+\texttt{af65b72} & 12-09 & feat(agreements): Rebuild W3 Claude 2 and Anycast Badgers buys with the per-Mb refund (held in dropped/) \\
+\texttt{900c67e} & 12-09 & docs(ledger): Entries to 20:31 CT Dec 9 \\
+\texttt{5c9ef79} & 12-09 & docs(r9): Upload list for the Round 9 cutoff \\
+\texttt{573d03a} & 12-09 & feat(agreements): Plain-language reads text on the R9 buy files \\
+\texttt{ea521b5} & 12-09 & chore(cfsim): Sim Round 9 \$0.50 buy in W4 \\
+\texttt{7aa49f5} & 12-09 & chore(cfsim): Sim Round 9 \$0.50 buy in W4 \\
+\texttt{e0402ea} & 12-09 & feat(agreements): Drop the 'pays the difference' line from the R9 buy text \\
+\texttt{8bb2336} & 12-09 & docs(r9): Log the W4 Bmobile buy sim \\
+\texttt{f978f90} & 12-09 & feat(agreements): \$150 cap on the small R9 buys (Jumbo Comets, RedBull, Bmobile, W3 Claude 2, Anycast Badgers) \\
+\texttt{cf421f7} & 12-09 & chore(cfsim): Sim Round 9 \$0.50 buys in W2 \\
+\texttt{1d8bd84} & 12-09 & chore(cfsim): Sim Round 9 \$0.50 buys in W1 \\
+\texttt{11ce4e2} & 12-09 & feat(agreements): Free on-time Mb per round on the R9 buys by sector distance (140 adjacent, 30 far) \\
+\texttt{ee3611a} & 12-09 & docs(r9): Log the buy-file terms and the W2 buy sim \\
+\texttt{651e8fc} & 12-09 & docs(r9): Log the W1 buy sim \\
+\texttt{f54320b} & 12-09 & feat(agreements): Say why the first Mb are free in the R9 buy text \\
+\texttt{dac832a} & 12-09 & feat(agreements): W2 123455 replacement keeps \#434's \$0.85 price \\
+\texttt{ca56faa} & 12-09 & feat(agreements): W2 RedBull replacement keeps \#498's \$0.85 price \\
+\texttt{9f0f13a} & 12-09 & chore(cfsim): Sim Round 9 \$0.50 buys in W3 \\
+\texttt{5dd608b} & 12-09 & docs(r9): Log the W3 buy sim \\
+\texttt{1299c95} & 12-09 & feat(agreements): Add R9 \$0.60 transit offers to 24 free peers \\
+\texttt{c4cfc3a} & 12-09 & feat(agreements): Fold cache access into the W3 spatulameow and W4 Bmobile transit buys \\
+\texttt{523f02e} & 12-09 & fix(agreements): Drop R9 sell offers to teams we offer to buy from \\
+\texttt{24760e6} & 12-09 & data(r8): Border reports, readings and statements for Round 8 \\
+\texttt{e3bb2d8} & 12-09 & feat(site): Add priority-0 label-conflict section to Urgent! \\
+\texttt{aae6431} & 12-09 & feat(agreements): spatulameow refund \$0.25 per late or lost Mb \\
+\texttt{aee4d7f} & 12-09 & docs(r9): Pass, drop or dump per-Mb decision table \\
 \bottomrule
 \end{longtable}
 
-\subsection*{After the last round: 6 commits}
-\begin{longtable}{@{}l l l p{0.70\linewidth}@{}}
-\toprule Commit & Date & Author & Summary \\ \midrule\endhead
-\texttt{4146de0} & 12-09 & Karmanyaah & data(r9): Border reports, readings and statements for Round 9 \\
-\texttt{d30148a} & 12-09 & Karmanyaah & docs(r9): Log border-report check of the paid-exit drop rule \\
-\texttt{b30d14c} & 12-09 & Karmanyaah & docs(r9): Log why Network Champions inbound doubled in W1 \\
-\texttt{2ca7b60} & 12-10 & Karmanyaah & feat(r9): Round 9 switch, refund buys, peering files and incoming wasm \\
-\texttt{9ada3c5} & 12-11 & Karmanyaah & docs(a4): Add filtered A4 team chat archive \\
-\texttt{c715277} & 12-11 & Arnav & docs(report): Add the A4 final report with chat and commit appendices \\
+\subsection*{After the last round: 8 commits}
+\begin{longtable}{@{}l l p{0.80\linewidth}@{}}
+\toprule Commit & Date & Summary \\ \midrule\endhead
+\texttt{4146de0} & 12-09 & data(r9): Border reports, readings and statements for Round 9 \\
+\texttt{d30148a} & 12-09 & docs(r9): Log border-report check of the paid-exit drop rule \\
+\texttt{b30d14c} & 12-09 & docs(r9): Log why Network Champions inbound doubled in W1 \\
+\texttt{2ca7b60} & 12-10 & feat(r9): Round 9 switch, refund buys, peering files and incoming wasm \\
+\texttt{9ada3c5} & 12-11 & docs(a4): Add filtered A4 team chat archive \\
+\texttt{c715277} & 12-11 & docs(report): Add the A4 final report with chat and commit appendices \\
+\texttt{2ec6a19} & 12-11 & fix(report): Correct claims the grounding review found wrong \\
+\texttt{168838b} & 12-11 & docs(report): Cut the main report to under 1000 words \\
 \bottomrule
 \end{longtable}
