@@ -23,13 +23,11 @@
 
 \section*{Overview}
 
-We played AS5 (W1), AS29 (W2) and AS13 (W3, W4). Results come from our
-statements, meter readings, border reports and replays (\texttt{runs/}). Estimates
-come from kit runs or our simulator (\texttt{tools/cfsim}), which came within
-4--11\% of real utility; we used only paired differences. From Round 3, decisions
-and reasons are logged in \texttt{a4-notes/round-decisions.md}; the switch is in
-\texttt{examples/a4\_switch/}. Round 1 was practice, so the season counts Rounds
-2--9: \textbf{3,357 points}. Received and Paid are totals over the four worlds.
+We played AS5 (W1), AS29 (W2) and AS13 (W3, W4). Sources: [S] statement, [M] meter
+readings, [B] border report, [R] replay, [K] kit run, [Sim] our simulator (within
+4--11\% of real utility, so we used only paired differences). Decisions and reasons
+from Round 3 are in \texttt{a4-notes/round-decisions.md}. Rounds 2--9 count (Round 1
+was practice): \textbf{3,357 points}. Received and Paid are four-world totals.
 
 \begin{center}\small
 \begin{tabular}{@{}l*{9}{r}@{}}
@@ -50,104 +48,115 @@ Paid & \$0 & \$417 & \$274 & \$803 & \$734 & \$1,381 & \$1,433 & \$1,321 & \$1,3
 \section*{Round by round}
 
 \rnd{Round 1 (practice)}{}
-\dec The starter's routing; our own logger, because we didn't know whether the
-website's logs would show drops; peering with whoever would sign (6--9 of 11) to
-keep traffic off the Tier-1; and W4 transit sold to 123455 at \$0.50/Mb.
-\lrn Home Web/Video pays \$1/Mb, but the Tier-1 charges \$1.50/Mb each way and
-delivered only 82--92\% on time (peers: 94--98\%). Kit runs valued each missing
-adjacent peer at about \$125 a round and a missing sector-mate at about \$600.
-\chg Drop Web, Video and Trading at Tier-1 exits; keep Calls (\$35/Mb). Chase
+\dec Starter routing plus our own logger (we didn't know whether the website's logs
+would show drops); peering with whoever would sign (6--9 of 11); W4 transit sold to
+123455 at \$0.50/Mb.
+\lrn The Tier-1 fee took 41--56\% of value [S]: home Web/Video pays \$1/Mb, the
+Tier-1 charges \$1.50/Mb each way and delivered 82--92\% on time, against 94--98\%
+through peers [M]. A missing adjacent peer cost about \$125 a round, a sector-mate
+\$600 [K].
+\chg Drop Web, Video and Trading at Tier-1 exits, keep Calls (\$35/Mb); chase
 missing peerings.
 
 \rnd{Round 2}{}
-\dec Shipped the Tier-1 drop. Bought W2 cross-ring transit from 123455 (\$0.85/Mb,
-for our own traffic only) and RedBull.
-\lrn Across worlds, value fell \$723 while the Tier-1 fee fell \$4,002, so the drop
-paid; utility rose \$360--970 per world. GPT 2 then offered to buy W4 transit at
-\$1/Mb, so prices were below value.
-\chg Sell spare capacity as transit.
+\dec Shipped the drop. Bought W2 cross-ring transit from 123455 (\$0.85/Mb, own
+traffic only) and RedBull: far reach for less than the Tier-1.
+\lrn Value fell \$723, the Tier-1 fee \$4,002; utility rose \$360--970 per world
+[S]. GPT 2 offered to buy W4 transit at \$1/Mb, double our price.
+\chg Sell spare capacity; buy backups before Round 3's heavier failures.
 
 \rnd{Round 3}{}
-\dec We sold W4 transit to Rapid Otters and GPT 2 at \$0.50/Mb; the AI seats had
-withdrawn their richer offers. We signed backup transit with opposite-pass
-sector-mates. When two exits tie, the switch now picks the neighbour's preferred
-one (lower MED); in kit storms this lifted backup delivery from 2--51\% to 100\%
-on time.
-\lrn W4 receipts tripled (\$99 to \$298), though W4 gained only 2.9 points; W3
-gained most (+12.9). A peering beside a transit file labels the pair as peers.
-\chg We priced Auction 2 items in dollars per round: a shared cache would cut
-Tier-1 content by about 40\%.
+\dec Sold W4 transit to Rapid Otters and GPT 2 at \$0.50 (the AI seats withdrew
+richer offers). Signed backups with opposite-pass sector-mates, paid per on-time Mb
+with no standby fee, so an unused one costs \$0. On ties the switch now takes the
+neighbour's preferred exit (lower MED): backup delivery in kit storms rose from
+2--51\% to 100\% [K].
+\lrn W4 receipts tripled (\$99 to \$298) for only 2.9 points; W3 gained 12.9 [S].
+\chg Price Auction 2 in dollars a round: a shared cache diverts 40\% of Tier-1
+content, about \$180 a round per AS served.
 
 \rnd{Round 4}{}
-\dec On that valuation, joint bids won five shared caches, which we host; we also
-won repair crews in every world. We bought 3-round W1 transit from Network
-Champions (NCH, \$0.80 per on-time Mb) for reach across the ring.
-\lrn Caches and new W3 peerings halved Tier-1 Mb in W2 and W3, though about half of
-W3's jump came from its par falling \$387. Each partner got about 120 Mb a round
-from our caches that it no longer paid the Tier-1 for. In W1, lapsed peerings sent
-Calls over the Tier-1 at 0\% on time (home Calls $-$\$213).
-\chg Charge partners for the cache traffic we carry.
+\dec Joint bids won five shared caches, which we host, and a repair crew in every
+world. Bought 3-round W1 transit from Network Champions (NCH, \$0.80 per on-time
+Mb) for cross-ring reach.
+\lrn Caches and new W3 peerings halved the Tier-1 fee in W2 and W3; half of W3's
++29.6 was par falling \$387 [S]. Cache partners got about 120 Mb a round free [R].
+W1 fell 5.8: NCH cost \$360, and lapsed peerings pushed Calls onto the Tier-1,
+where Calls were 0\% on time in every world (home Calls $-$\$213) [S, M]. In
+crossing failures W1, with no backup, dropped 36 Mb; jknetwork bounced all 29.8 Mb
+of our W3 backup traffic, and our backup sale to it refunded \$37 for the loops [R, S].
+\chg Charge for cache traffic; make backup files ignore loops; buy a W1 backup.
 
 \rnd{Round 5}{}
-\dec The switch now serves cache traffic only to partners with a cache-access or
-transit file (\$0.75/Mb on expected cache Mb, capped at \$90--144). We sold near
-transit at \$0.50/Mb and offered cross-ring transit at \$0.80--0.90, billed above
-the volume peering already carried. Five teams signed.
-\lrn Receipts nearly doubled (\$625 to \$1,178). A late decline kept us buying
-Rapid Otters' transit that peering already carried.
-\chg End peerings that sit beside transit.
+\dec Cache traffic now goes only to partners with a cache-access or transit file:
+\$0.75/Mb, half the Tier-1 fee it saves them, capped at \$90--144. Near transit at
+\$0.50; cross-ring at \$0.80--0.90, billed only above the volume peering already
+carried; five teams signed. Our W1 backup offers lapsed.
+\lrn Receipts nearly doubled (\$625 to \$1,178) [S]. A replay audit priced W1's
+missing network peering at \$318 of late home Calls plus company share (q 0.70),
+and failures at \$70--100 in W1, W2 and W4 [R]. Two transit purchases paid \$70 for
+traffic peering carried free. W3 fell 4 points as par rose \$540, more than
+utility's \$445 [S].
+\chg End peerings beside transit; win back network.
 
 \rnd{Round 6}{}
-\dec In W4 we ended our peerings with LAN Lords and GPT 1 and bought only transit
-from them. We sold W1 network full transit with NCH's routes (\$0.80, cap \$400).
-Race control now allowed dumping, blackholing and throttling, and added border
-reports.
-\lrn Labelled as providers, LAN Lords carried 292 Mb with us (from 30) and GPT 1
-378 Mb (from 111); W4 reached 128.5. The team network hit its cap at 956 Mb, beyond
-which reselling NCH's routes earned nothing, while NCH's bill rose \$289.
-\chg In Auction 3 we co-bought a W1 microwave link across the ring to sell transit
-over it.
+\dec W4: ended peerings with LAN Lords and GPT 1, keeping their transit, so we are
+their customer and get full routes. W1: network re-peered and bought full transit
+with NCH's routes (\$0.80 above 160 Mb free, cap \$400). Race control allowed
+blackholing from this round. Auction 3:
+credits are worthless after the season, so we and bevo\_baddies bought a W1
+microwave across the ring to IXP 6.
+\lrn LAN Lords' volume with us rose from 30 to 292 Mb, GPT 1's from 111 to 378 [M].
+network hit its cap at 956 Mb [S]; beyond it, resold NCH routes
+earned nothing while NCH's bill rose \$289. W4 failover via Anycast Owls delivered
+34 of 244 Mb on time [M]; refunds for late Mb cut our bill to \$0 [S].
+\chg Ask NCH for a volume rate; sell microwave transit.
 
 \rnd{Round 7}{}
-\dec We offered microwave transit to six IXP 6 teams at \$0.70. Only GPT 1 (its
-\$0.50 counter) and bevo\_baddies (\$0.20) bought. Two sims disagreed on dropping
-NCH ($-$\$221, $+$\$114), so we let it renew and asked for a volume rate, which
-lapsed.
-\lrn Border reports showed 22--35\% of Web/Video arriving over the microwave lost
-inside us; the replay put nearly all of it in one queue, and showed 185 Mb from NCH
-for network, already at its cap. GPT 1 lost 45\% of our W2 traffic.
-\chg Add delivery clauses to new purchases. Queue the microwave by price. Stop
-announcing capped buyers to NCH.
+\dec Offered microwave transit to six IXP 6 teams at \$0.70 per on-time Mb ([Sim]
+$+$\$480 if all signed) and cross-ring transit to eight W1 neighbours at \$0.70,
+under NCH's \$0.80. W3: bought transit at \$0.20 over Rapid Otters' microwave,
+which we co-paid. Two sims split on dropping NCH ($-$\$221, $+$\$114); we let it
+renew.
+\lrn Two IXP 6 teams bought (GPT 1 at its \$0.50 counter, bevo\_baddies at \$0.20),
+two neighbours bought cross-ring, and our NCH volume rate lapsed. 22--35\% of
+microwave Web/Video was lost inside us [B], nearly all (159.5 of 160.7 Mb) in one queue [R].
+NCH sent 185 Mb for network, already capped [R]. W2's GPT 1 lost 45\% of our traffic
+[B] yet was paid \$140 [S].
+\chg Delivery clauses on purchases; price-ordered microwave queues; stop announcing
+capped buyers to NCH.
 
 \rnd{Round 8}{}
 \dec GPT 1 refused any refund, so its W2 file became \$0.50 per on-time Mb, cap
-\$150; 123455's new W3 file bills our traffic only when on time. We queued the
-microwave by price (sim $+$\$49) and stopped announcing our buyers to NCH (sim:
-NCH's bill $-$\$100). 123455 had ended W1 transit and declined W1 peering for
-Round 9.
-\lrn NCH's bill fell \$169, more than the sim's \$100, and W1 receipts reached
-\$1,638. But price queueing doubled loss for low-price microwave buyers (GPT 1: 28\%
-to 59\%), which the sim had not shown.
+\$150; 123455's new W3 file bills ours only when on time. We queued the microwave
+by price ([Sim] $+$\$49), stopped telling NCH of our buyers ([Sim] its bill
+$-$\$100), and sold jknetwork transit at our \$0.70 counter ([Sim] $+$\$195).
+\lrn NCH's bill fell \$169, more than simulated; W1 receipts reached \$1,638, W1
+148.3 [S]. Price queueing doubled loss for low-price buyers (GPT 1 28\% to 59\%,
+bevo\_baddies 28\% to 61\%) [M]; the sim had not shown it. W4 lost 9 points since
+Round 6 while utility rose \$174: par rose \$380 [S].
 \chg Assume each partner does the worst its file allows.
 
 \rnd{Round 9 (last)}{}
 \dec With no later round to punish us, we planned to blackhole: drop traffic
 arriving on links we sell per Mb crossed unless it left through a customer or ended
-in our AS. Those buyers paid for every Mb whether or not we delivered it, and a
-paid exit cost us. That switch was never merged; the one that ran dropped such
-traffic only when our chosen exit was paid. Expecting the same from others, we
-offered buy files paying only for on-time Mb, with \$0.50 back per late or lost Mb,
-and one-round transit at \$0.60--0.85 (the \$0.60 batch unsimulated).
-\lrn We fell 20 points, 12.5 of them in W3, where utility rose \$118 but par rose
-\$441. The rule discarded 206 Mb of network's traffic in W1, yet network still paid
-its \$400 cap; W1 lost \$344, mostly receipts ($-$\$290) and NCH ($+$\$94). Nobody
-dumped on us, but W3 123455 lost 53 of the 55 Mb we handed it; the Round 8 on-time
-clause cut its bill from \$105 to \$36.
+in our AS; those buyers paid whether or not we delivered, and a paid exit cost us.
+That switch was never merged; the one that ran dropped such traffic only when our
+chosen exit was paid. Expecting the same from others, our buy files paid only for
+on-time Mb, with \$0.50 back per late or lost Mb; we offered one-round transit at
+\$0.60--0.85 (the \$0.60 batch unsimulated).
+\lrn We fell 20 points, 12.5 in W3, where par rose \$441 and utility \$118 [S]. The
+rule discarded 206 Mb of network's W1 traffic [M], yet network paid its \$400 cap;
+W1 lost \$344, mostly receipts ($-$\$290) and NCH ($+$\$94) [S]. Nobody dumped on us
+[B], but W3's 123455 lost 53 of the 55 Mb we handed it [M]; the on-time clause cut
+its bill from \$105 to \$36.
 
 \section*{Looking back}
 
-What paid: avoiding the Tier-1 and selling what we owned. Next time: re-price
-every renewal from measured volume and add delivery clauses from the start.
+What paid: leaving the Tier-1 (fee \$1,770 to \$271 a world) and selling what we
+owned (receipts \$79 to \$2,738). What cost us: renewals priced on old volume and
+purchases without delivery clauses. GPT 1 lost 31\% of our W2 traffic as early as
+Round 4 [M]; we added a clause only in Round 8.
 
 \clearpage
 \appendix
