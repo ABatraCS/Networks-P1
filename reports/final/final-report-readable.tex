@@ -6,7 +6,7 @@
 \usepackage{booktabs,graphicx,enumitem,xcolor}
 \usepackage[hidelinks]{hyperref}
 \usepackage{microtype}
-\setlength{\parskip}{0.45em}
+\setlength{\parskip}{0.4em}
 \setlength{\parindent}{0pt}
 \setlist{nosep,leftmargin=1.4em,topsep=0.2em}
 \newcommand{\rnd}[2]{\subsection*{Round #1 \textmd{\textendash\ #2}}}
@@ -35,10 +35,10 @@ of our value, so we dropped unprofitable traffic and peered widely.
 them, and then made our switch serve cache traffic only to partners who paid. We
 also sold transit, from Round 7 over a microwave link across the ring. Receipts
 grew from \$79 to \$2,738 a round.
-\item \textbf{Protect ourselves} (Round 8). Partners were losing our traffic, so
-we paid only for traffic they delivered.
-\item \textbf{Endgame} (Round 9). With no later round, we planned to drop
-traffic we were paid for either way.
+\item \textbf{Protect ourselves} (Round 8). Partners were losing our traffic and
+still getting paid, so we paid only for what they delivered.
+\item \textbf{Rugpull} (Round 9). With no later round to punish us, we set out to
+drop traffic from buyers who paid either way.
 \end{enumerate}
 Rounds 2--9 count: \textbf{3,357 points}; a score compares our utility with par,
 the course's reference play on the same traffic (Figure~1). Evidence comes from our statements,
@@ -95,7 +95,7 @@ failures.
 \did Sold W4 transit, and signed backups with the sector-mates on the other pass,
 paid only for traffic delivered, so an unused backup costs nothing.
 
-\saw W4's receipts tripled and W3's backup sale paid at once. Tier-1 savings had
+\saw W4's receipts tripled. Tier-1 savings had
 levelled off, so growth now had to come from selling.
 
 \chg Price Auction 2 items in dollars a round. A shared cache serves 40\% of the
@@ -103,12 +103,12 @@ content each member fetches through the Tier-1, so one shared four ways is worth
 four times as much.
 
 \rnd{4}{Shared caches}
-\did Organised joint bids and won five shared caches, which we host; also a repair
-crew in every world and low-latency access in W3. Bought three rounds of transit
+\did Organised joint bids and won five shared caches, which we host, plus
+low-latency access in W3. Bought three rounds of transit
 from \tm{Network Champions} (\tm{NCH}) to reach across the ring.
 
 \saw Caches and new peerings cut Tier-1 fees by a quarter to a half in every
-world. But partners got our cache traffic free. Calls
+world. But partners were freeloading on our cache. Calls
 recovered once they left the Tier-1, in W4 too, which has no low-latency access,
 so that item was not the fix. W1 fell: \tm{NCH} cost \$360 with no visible gain,
 and lapsed peerings pushed Calls back onto the Tier-1. A crossing failure showed
@@ -117,7 +117,8 @@ W1 had no backup.
 \chg Charge for cache traffic, buy a W1 backup and win back lapsed peerings.
 
 \rnd{5}{Charging for what we own}
-\did Our switch now serves cache traffic only to partners who pay, at half the
+\did We cut off the freeloaders: our switch serves cache traffic only to
+partners who pay, at half the
 Tier-1 fee it saves them. We sold transit at \$0.50 on our side of the ring and
 \$0.80--0.90 across it; five teams signed.
 
@@ -150,7 +151,7 @@ disagreed on dropping \tm{NCH}, so we let it renew.
 \saw Only four buyers signed, two below our price, yet they lifted W1 by 19.7
 points. But a quarter to a third of the microwave's Web and Video was lost in one
 of our queues; \tm{NCH} kept sending traffic for \tm{network} after its cap; and
-in W2, \tm{GPT 1} lost almost half our traffic yet was still paid.
+in W2, \tm{GPT 1} lost almost half our traffic and still got paid.
 
 \chg Add delivery clauses to what we buy, queue the microwave by price, and stop
 telling \tm{NCH} about capped buyers.
@@ -168,36 +169,37 @@ thing: lost traffic.
 
 \chg Assume every partner will do the worst its contract allows.
 
-\rnd{9}{The endgame}
-\did The chat was blunt: ``round 9 we can do literally anything without
-consequence, so we should put ourselves in a position to rugpull.'' Our aims were
-to hurt others, protect ourselves and ``keep pretending you are making usual
-deals''. We planned to drop traffic from buyers who pay whether or not we deliver
-it. That switch (PR \#56) was never merged; the one that ran dropped such traffic
-only when forwarding it would cost us. Expecting others to defect, we offered to
-buy only with on-time billing and refunds.
+\rnd{9}{The rugpull}
+\did Blackholing had been legal since Round 6, and ``round 9 we can do literally
+anything without consequence, so we should put ourselves in a position to
+rugpull.'' Our aims were to hurt others, protect ourselves and ``keep pretending
+you are making usual deals''. The plan: blackhole every buyer that paid whether or
+not we delivered. That switch (PR \#56) was never merged; the one that ran
+dropped their traffic only when forwarding it would cost us. Expecting everyone
+else to rugpull too, we offered to buy only with on-time billing and refunds.
 
-\saw Defecting paid a little: \tm{network} was at its cap, so it paid in full
-although we dropped its traffic whenever forwarding would cost us. Our past cost
-more: half of W1's lost
-receipts came from two buyers that had lost over half their traffic through us in
-Round 8 and now sent less or nothing. Nobody dumped on us, but \tm{123455} lost
+\saw The rugpull paid a little: \tm{network} was at its cap, so it paid in full
+while we dropped its traffic whenever forwarding would cost us. Our past cost
+more: half of W1's lost receipts came from two buyers we had already burned in
+Round 8, losing over half their traffic, who now sent less or nothing. Nobody dumped on us, but \tm{123455} lost
 almost everything we sent it in W3; our on-time clause cut its bill by two-thirds.
 
 \section*{How we reasoned about other teams}
 
 \begin{itemize}
-\item \textbf{Grab or cooperate.} In Round 3 we weighed being ``predatory up to
+\item \textbf{Predator or partner.} In Round 3 we weighed being ``predatory up to
 the bound of not getting [our deals] flagged'' against a ``steady state in
-agreements''. We chose priced, renewable deals: players don't ``make the greediest
-optimal decision'', so trust mattered as much as price.
+agreements''. We settled on ``shady deals that hold up even with everything out in
+the open'': priced and renewable, since players don't ``make the greediest optimal
+decision''.
 \item \textbf{Deterrence.} We bid generously for the shared caches: deterring
 rivals beat saving credits, being outbid and having no time to form another joint
 bid.
 \item \textbf{Cartels and chicken.} Our cache partners knew each other and could
 negotiate us ``down to 0''. We weighed ``boiling the frog'' with small rises
 against charging from the start, and saw a game of chicken: we offer paid access,
-they offer free peering. As owners we had the stronger side, so we charged.
+they offer free peering. As owners we had the stronger side, so the offer was ``pay or you don't get
+shit''.
 \item \textbf{Leverage.} We refused to sell \tm{Bmobile} transit below \$0.50
 ``to have leverage for the future''; it bought cache access alone for \$85. We
 threatened not to renew \tm{NCH} unless it cut its rate or capped it; it let our
@@ -213,10 +215,9 @@ first day we planned not to ``trade with the winners''.
 \item \textbf{Mutual transit} (PR \#48) beat free peering in the kit, but
 selling one way beat it: carrying a sector-mate's traffic raises its company
 delivery score, and our contract share falls.
-\item \textbf{Peer heartbeats} for faster failover (PR \#49): no measured gain.
-\item \textbf{Dropping about 30\% of forwarded transit} for buyers without an
-on-time clause (Dec 3: ``we can blame it on upstream''). Only Round 9's narrower
-rule ran.
+\item \textbf{Quietly dropping 30\% of transit} from buyers without an on-time
+clause: ``we can blame it on upstream'' (Dec 3). Only Round 9's narrower rule
+ran.
 \item \textbf{A link across the ring in Auction 2}: about \$25 a round per
 transit customer, not worth the credits then.
 \end{itemize}
@@ -225,7 +226,6 @@ transit customer, not worth the credits then.
 
 \begin{itemize}
 \item Leaving the Tier-1 paid most: its fee fell from \$1,770 to \$271 per world.
-\item Owning what others need paid next: caches, transit and the microwave.
 \item We protected ourselves too late. \tm{GPT 1} lost 31\% of our W2 traffic in
 Round 4, but we added a delivery clause only in Round 8, and old prices kept
 renewing after volumes changed.
