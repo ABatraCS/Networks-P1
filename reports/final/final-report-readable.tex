@@ -40,9 +40,8 @@ we paid only for traffic they delivered.
 \item \textbf{Endgame} (Round 9). With no later round, we planned to drop
 traffic we were paid for either way.
 \end{enumerate}
-Rounds 2--9 count: \textbf{3,357 points}. A score depends on par, the
-utility of the course's reference play on the same traffic, so it can move when
-we change nothing (Figure~1); we say where. Evidence comes from our statements,
+Rounds 2--9 count: \textbf{3,357 points}; a score compares our utility with par,
+the course's reference play on the same traffic (Figure~1). Evidence comes from our statements,
 meter readings, border reports and replays; decisions are logged in
 \texttt{a4-notes/round-decisions.md}. Team names are in italics
 (\tm{123455} and \tm{network} are teams).
@@ -96,8 +95,8 @@ failures.
 \did Sold W4 transit, and signed backups with the sector-mates on the other pass,
 paid only for traffic delivered, so an unused backup costs nothing.
 
-\saw W4's receipts tripled and W3's backup sale paid at once. W1 rose only
-because par fell.
+\saw W4's receipts tripled and W3's backup sale paid at once. Tier-1 savings had
+levelled off, so growth now had to come from selling.
 
 \chg Price Auction 2 items in dollars a round. A shared cache serves 40\% of the
 content each member fetches through the Tier-1, so one shared four ways is worth
@@ -122,9 +121,10 @@ W1 had no backup.
 Tier-1 fee it saves them. We sold transit at \$0.50 on our side of the ring and
 \$0.80--0.90 across it; five teams signed.
 
-\saw Receipts nearly doubled, though most points came from par falling. Our
-replay audit found two losses we caused. Keeping peering beside transit made \tm{LAN Lords} and \tm{Rapid Otters} treat us as a peer, so they passed us no
-routes beyond their own. And the lapsed W1 peering with \tm{network} made our
+\saw Receipts nearly doubled. Our replay audit found two losses we caused.
+Keeping peering beside transit made \tm{LAN Lords} and \tm{Rapid Otters} treat us
+as a peer, so they passed us no routes beyond their own: a deal's label decides
+routing, not just billing. And the lapsed W1 peering with \tm{network} made our
 Calls late and cut three companies' delivery scores.
 
 \chg End every peering that sits beside a transit deal; win back \tm{network}.
@@ -163,7 +163,8 @@ The simulator predicted gains from each.
 
 \saw Hiding buyers beat the forecast, and W1 had its best round. But price queueing doubled loss for the cheapest buyers,
 which the simulator missed, and buyers who pay only for delivered traffic paid
-less: \tm{jknetwork} paid \$93, not \$162. W4 slipped only because par rose.
+less: \tm{jknetwork} paid \$93, not \$162. Both forecasts missed the same
+thing: lost traffic.
 
 \chg Assume every partner will do the worst its contract allows.
 
@@ -176,8 +177,9 @@ it. That switch (PR \#56) was never merged; the one that ran dropped such traffi
 only when forwarding it would cost us. Expecting others to defect, we offered to
 buy only with on-time billing and refunds.
 
-\saw We fell 20 points, mostly because W3's par jumped. Dropping \tm{network}'s
-traffic changed nothing it paid: it was already at its cap. Half of W1's lost
+\saw Defecting paid a little: \tm{network} was at its cap, so it paid in full
+although we dropped its traffic whenever forwarding would cost us. Our past cost
+more: half of W1's lost
 receipts came from two buyers that had lost over half their traffic through us in
 Round 8 and now sent less or nothing. Nobody dumped on us, but \tm{123455} lost
 almost everything we sent it in W3; our on-time clause cut its bill by two-thirds.
